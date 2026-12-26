@@ -31,7 +31,8 @@ player has played it, and only 1080p at 23.976 has (docs/QUALIFICATION.md, G1 to
 A forced copy beyond the standard, 1080p at 50 or 59.94 pictures a second
 (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`), keeps what the files of the title say of
 it, which no disc does: Main or High at level 4.2 at most, 4:2:0 in 8 bits, progressive coding and
-pictures at that rate, on average, over the whole clip.
+pictures at that rate, on average, over the whole clip. Its video takes on average no more than what
+the stream of a disc has room for (40 Mbit/s, less beside a heavy sound that is kept).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes
 them: :func:`align_chapters` moves each one onto the nearest key picture that a decoder can start
@@ -308,7 +309,8 @@ def copy_problems(
     why it cannot, in words of its own. ``off_standard``: the title is declared beyond the
     standard: ``frame_rate`` is its own rate, 50 or 59.94, the rows are those of
     :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`, and even a forced copy is held to what
-    the files of the title say of it (:func:`_beyond_problems`).
+    the files of the title say of it (:func:`_beyond_problems`), ``peak_limit`` then bounding the
+    average rate of the clip too.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -332,7 +334,7 @@ def copy_problems(
         # that starts on another picture would have more marks, or fewer, than the plan has chapters
         declared_problems = [] if rule is not None else [_size_problem(sps, rows)]
         if off_standard:  # what the files of the title say of it is checked
-            declared_problems += _beyond_problems(scan, sps, row, frame_rate)
+            declared_problems += _beyond_problems(scan, sps, row, frame_rate, peak_limit)
         if not scan.starts_with_idr and not idr_start:
             declared_problems.append(tr("ne commence pas par une image IDR"))
         return declared_problems
@@ -550,17 +552,32 @@ def _stream_problems(sps: Sps, rule: CopyRule) -> list[str]:
     return problems
 
 
-def _beyond_problems(scan: VideoScan, sps: Sps, rule: CopyRule, frame_rate: FrameRate) -> list[str]:
+def _beyond_problems(
+    scan: VideoScan, sps: Sps, rule: CopyRule, frame_rate: FrameRate, peak_limit: int
+) -> list[str]:
     """What stops a forced copy beyond the standard (``rule``, one of
     :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): its clip is declared at a format that no
     disc has, so what that says is checked in the stream itself, the profile, the level, the
-    sampling, progressive coding and the pictures at the rate declared. A forced copy of a format
-    of the standard goes without all of this; this one keeps it.
+    sampling, progressive coding and the pictures at the rate declared, and its video is checked to
+    fit the stream of a disc (``peak_limit``). A forced copy of a format of the standard goes
+    without all of this; this one keeps it.
     """
     problems = _stream_problems(sps, rule) + _coding_problems(sps, rule)
     if (uneven := _uneven_rate(scan, frame_rate)) is not None:
         problems.append(uneven)
+    if (heavy := _heavy_rate(scan, frame_rate, peak_limit)) is not None:
+        problems.append(heavy)
     return problems
+
+
+def _pictures_a_second(scan: VideoScan) -> float | None:
+    """The pictures a second that the clip shows on average, from its first to its last time;
+    ``None``: it does not say when its pictures are shown.
+    """
+    if scan.pictures < 2 or scan.first_pts is None or scan.last_pts is None:
+        return None
+    span = scan.last_pts - scan.first_pts
+    return (scan.pictures - 1) * _TICKS / span if span > 0 else None
 
 
 def _uneven_rate(scan: VideoScan, frame_rate: FrameRate) -> str | None:
@@ -569,16 +586,27 @@ def _uneven_rate(scan: VideoScan, frame_rate: FrameRate) -> str | None:
     left out, which the declaration of the clip would not be true of. ``None``: they are, or the
     clip does not say when its pictures are shown.
     """
-    if scan.pictures < 2 or scan.first_pts is None or scan.last_pts is None:
-        return None
-    span = scan.last_pts - scan.first_pts
-    if span <= 0:
-        return None
-    average = (scan.pictures - 1) * _TICKS / span
-    if steady(average, frame_rate.value):
+    average = _pictures_a_second(scan)
+    if average is None or steady(average, frame_rate.value):
         return None
     return tr("cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées").format(
         average=f"{average:.2f}", rate=frame_rate.label
+    )
+
+
+def _heavy_rate(scan: VideoScan, frame_rate: FrameRate, peak_limit: int) -> str | None:
+    """Why the video of the clip takes more, on average, than ``peak_limit`` (bit/s): 40 Mbit/s,
+    less beside a heavy sound that is kept, which the 48 Mbit/s that the clip information declares
+    for the whole stream leave the picture. Cameras record 50 Mbit/s and more. ``None``: it does
+    not. A forced copy does not read the peaks that the stream announces (its HRD): only the
+    average is looked at. ``frame_rate``: the rate of the pictures where they have no times.
+    """
+    shown = _pictures_a_second(scan) or frame_rate.value
+    average = scan.video_bytes * 8 * shown / scan.pictures
+    if average <= peak_limit:
+        return None
+    return tr("débit de {rate:.1f} Mbit/s en moyenne dans la copie ({limit:.1f} au plus)").format(
+        rate=average / 1_000_000, limit=peak_limit / 1_000_000
     )
 
 

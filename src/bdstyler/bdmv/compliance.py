@@ -302,7 +302,7 @@ def check_copy(
     (:func:`skipped_by_forcing`). A forced copy may also take a video beyond the standard, 1080p
     at 50 or 59.94 pictures a second (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): it
     has a rate of its own, which is not the disc's, and keeps the checks of its level, its
-    profile, its sampling and its constant rate.
+    profile, its sampling, its constant rate and its bit rate.
     """
     reasons = check_video(video).reasons
     rule = rule_of(video, video_format)
@@ -341,8 +341,11 @@ def skipped_by_forcing(
 
 def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str, ...]:
     """What stops a forced copy beyond the standard (``rule``): a player reads of it declarations
-    that no disc has, so its profile, its level, its sampling and its constant rate are kept.
-    A variable-rate video, as phones record them, is told by its average rate.
+    that no disc has, so its profile, its level, its sampling and its constant rate are kept, and
+    the video has no more than :data:`MAX_VIDEO_BIT_RATE`, for the clip information declares
+    48 Mbit/s for its whole stream. A variable-rate video, as phones record them, is told by its
+    average rate. An analysis that gives no bit rate (a transport stream) leaves it to the
+    examination of the copied clip (:mod:`bdstyler.bdmv.video_copy`).
     """
     found: list[str] = []
     if video.profile not in _VIDEO_PROFILES["h264"]:
@@ -367,6 +370,10 @@ def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str,
             tr("cadence variable : {average} i/s en moyenne, {rate} annoncées").format(
                 average=average.label, rate=rule.rate.label
             )
+        )
+    if video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
+        found.append(
+            tr("débit {rate:.1f} Mb/s (40 Mb/s au plus)").format(rate=video.bit_rate / 1_000_000)
         )
     return tuple(found)
 

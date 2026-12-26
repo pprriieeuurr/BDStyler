@@ -56,19 +56,29 @@ pytestmark = [
 ]
 
 
-def camera_file(path: Path, rate: tuple[int, int]) -> Path:
-    """Four seconds of what a camera records into an MTS file: 1920×1080 progressive H.264 High at
-    level 4.2 at ``rate``, an IDR picture each second, an AC-3 sound.
+def camera_file(
+    path: Path, rate: tuple[int, int], *, seconds: int = 4, mbps: int | None = None
+) -> Path:
+    """``seconds`` of what a camera records into an MTS file: 1920×1080 progressive H.264 High at
+    level 4.2 at ``rate``, an IDR picture each second, an AC-3 sound; ``mbps``: a video at that
+    constant bit rate (with the padding that keeps it), else what the test pattern takes.
     """
     assert FFMPEG is not None
     every = str(round(rate[0] / rate[1]))
+    at_rate = []
+    if mbps is not None:
+        at_rate = [
+            "-b:v", f"{mbps}M", "-maxrate", f"{mbps}M", "-bufsize", f"{mbps}M",
+            "-x264-params", "nal-hrd=cbr",
+        ]  # fmt: skip
     command = [
         FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y",
         "-f", "lavfi", "-i", f"testsrc2=size=1920x1080:rate={rate[0]}/{rate[1]}",
         "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
-        "-t", "4", "-c:v", "libx264", "-preset", "superfast", "-pix_fmt", "yuv420p",
+        "-t", str(seconds), "-c:v", "libx264", "-preset", "superfast", "-pix_fmt", "yuv420p",
         "-profile:v", "high", "-level:v", "4.2", "-g", every, "-keyint_min", every,
-        "-sc_threshold", "0", "-c:a", "ac3", "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(path),
+        "-sc_threshold", "0", *at_rate, "-c:a", "ac3", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
+        str(path),
     ]  # fmt: skip
     subprocess.run(command, check=True, timeout=300)
     return path
@@ -236,3 +246,29 @@ def test_a_camera_clip_whose_copy_is_not_forced_is_encoded_at_the_rate_of_the_di
     assert stream_values(result.disc.streams / "00001.m2ts", "r_frame_rate") == {
         "r_frame_rate": "24000/1001"
     }
+
+
+def test_a_camera_clip_too_heavy_for_a_disc_stops_the_compilation(
+    tmp_path: Path, qapp: QApplication
+) -> None:
+    """50 Mbit/s, as XAVC S cameras record: more than a disc takes. A transport stream says no bit
+    rate, so the analysis lets it through and the clip made is measured.
+    """
+    title = forced(
+        title_of(
+            "Europe", camera_file(tmp_path / "heavy.MTS", (50, 1), seconds=2, mbps=50), 1, (0,)
+        )
+    )
+    assert title.media is not None and title.media.video is not None
+    assert title.media.video.bit_rate is None
+    job = prepare(
+        project_of_titles(title),
+        CompileSettings(tmp_path / "disc", None, draft=True),
+        render_assets=render_menu_assets,
+        writer=BdmvkitWriter(),
+        render_subtitles=render_screen,
+    )
+    report = execute(job)
+    assert report.outcome is Outcome.FAILED
+    assert "la copie forcée de la vidéo est impossible (débit de " in report.message
+    assert "Mbit/s en moyenne dans la copie (40.0 au plus)" in report.message

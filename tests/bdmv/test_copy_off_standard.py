@@ -136,6 +136,7 @@ class TestTheAnalysis:
                 {"average_frame_rate": FrameRate(47, 1)},
                 "cadence variable : 47.000 i/s en moyenne, 50 annoncées",
             ),
+            ({"bit_rate": 50_000_000}, "débit 50.0 Mb/s (40 Mb/s au plus)"),  # XAVC S
         ],
     )
     def test_the_forced_copy_beyond_the_standard_keeps_these_checks(
@@ -143,6 +144,10 @@ class TestTheAnalysis:
     ) -> None:
         video = dataclasses.replace(VIDEO, **changes)
         assert check_copy(video, FPS_23_976, HD_1080, True) == (reason,)
+
+    def test_the_most_a_disc_takes_is_taken(self) -> None:
+        video = dataclasses.replace(VIDEO, bit_rate=40_000_000)
+        assert check_copy(video, FPS_23_976, HD_1080, True) == ()
 
     def test_a_720_disc_and_the_rate_of_60_refuse_it_forced_or_not(self) -> None:
         assert check_copy(VIDEO, FPS_50, HD_720, True)
@@ -210,6 +215,30 @@ class TestTheExaminationOfTheClip:
     ) -> None:
         (problem,) = self.problems(avc, tmp_path, timed=FrameRate(40, 1))
         assert problem == "cadence variable : 40.00 i/s en moyenne dans la copie, 50 annoncées"
+
+    def test_a_video_too_heavy_for_a_disc_is_refused(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """Whatever the analysis said of it (a transport stream says no bit rate): the clip made
+        is measured. The limit is what the stream of a disc leaves the picture.
+        """
+        sps = avc.Sps(level_idc=42, timing=(1, 100, True)).nal()
+        scan = scan_of(avc, tmp_path, gop(50) * 2, rate=FPS_50, sps=sps)  # 2 s of pictures
+
+        def problems(mbps: float, *, limit: int = 40_000_000) -> list[str]:
+            heavy = dataclasses.replace(scan, video_bytes=round(mbps * 1_000_000 * 2 / 8))
+            return copy_problems(heavy, FPS_50, peak_limit=limit, unchecked=True, off_standard=True)
+
+        assert problems(39.9) == []
+        assert problems(50) == ["débit de 50.0 Mbit/s en moyenne dans la copie (40.0 au plus)"]
+        # a heavy sound that is kept leaves less: the limit that the writer gives for the title
+        assert problems(35, limit=30_000_000) == [
+            "débit de 35.0 Mbit/s en moyenne dans la copie (30.0 au plus)"
+        ]
+        # a forced copy of a format of the standard goes without this check, as before
+        standard = scan_of(avc, tmp_path, gop(24) * 2)
+        heavy = dataclasses.replace(standard, video_bytes=25_000_000)
+        assert copy_problems(heavy, FPS_23_976, unchecked=True) == []
 
     def test_the_examination_of_a_standard_copy_tells_what_it_went_without(
         self, avc: SimpleNamespace, tmp_path: Path
@@ -448,6 +477,23 @@ class TestTheWriter:
         with pytest.raises(BackendError, match=r"niveau 5\.0 \(4\.2 au plus\)"):
             self.write(plan, prepared)
         assert (50, 1) not in table  # left as it was by a writing that stopped
+
+    def test_a_clip_too_heavy_for_a_disc_stops_the_compilation(
+        self,
+        prepared: Prepared,
+        plan: DiscPlan,
+        table: dict[tuple[int, int], tuple[int, int]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The writer measures the clip it makes: 25 MB of picture in 4 s are 50 Mbit/s."""
+        examine = bdmvkit_writer.scan_video
+
+        def heavy(clip: Path, **options: Any) -> Any:
+            return dataclasses.replace(examine(clip, **options), video_bytes=25_000_000)
+
+        monkeypatch.setattr(bdmvkit_writer, "scan_video", heavy)
+        with pytest.raises(BackendError, match=r"débit de 50\.0 Mbit/s en moyenne"):
+            self.write(plan, prepared)
 
     def test_a_rate_of_its_own_is_only_for_a_forced_copy_on_a_1080_disc(
         self, fake_kit: SimpleNamespace, plan: DiscPlan
