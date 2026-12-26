@@ -5,6 +5,8 @@ through FFmpeg, as Kodi does.
   for an MP3 track, and Kodi waited for that sound (``bdmv/psi.py``).
 * No sound starts before the first picture of its clip: libbluray drops what does, and FFmpeg
   then read 5 MB ahead to know the packets that libbluray renames (``bdmv/early_sound.py``).
+* Every packet of a menu announces its length: a large picture of a button made packets of
+  unbounded length, which libbluray drops (``bdmv/bounded_graphics.py``).
 
 The disc is read by the independent reader of ``bdstyler.diagnostics`` and by ffprobe. This does
 not prove that a player plays it: nothing here runs on one.
@@ -13,6 +15,7 @@ not prove that a player plays it: nothing here runs on one.
 from __future__ import annotations
 
 import json
+import random
 import shutil
 import subprocess
 from pathlib import Path
@@ -23,6 +26,8 @@ import pytest
 from bdstyler.diagnostics import bdparse
 
 if TYPE_CHECKING:
+    from PySide6.QtWidgets import QApplication
+
     from .menu_disc_support import MenuDisc
 
 pytest.importorskip("bdmvkit")
@@ -79,6 +84,34 @@ class TestTheClipsOfTheMenus:
             entries = ffprobe(path, "-show_entries", "stream=id,codec_type")["streams"]
             streams = {s["id"]: s["codec_type"] for s in entries}
             assert streams["0x1400"] == "data", streams
+
+
+class TestLargePictures:
+    def test_every_packet_of_a_menu_announces_its_length(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        from PySide6.QtGui import QImage
+
+        from bdstyler.bdmv.pes_check import unbounded_pes
+        from bdstyler.models import FPS_23_976, Rect, VideoFormat
+
+        from .menu_disc_support import disc_of_one_movie, write_disc
+
+        # noise, which run-length coding does not shorten: each state of the button is > 200 KiB
+        noise = QImage(
+            random.Random(1).randbytes(640 * 360 * 4), 640, 360, QImage.Format.Format_RGB32
+        )
+        assert noise.save(str(tmp_path / "noise.png"))
+        project = disc_of_one_movie(tmp_path, VideoFormat.HD_1080, FPS_23_976)
+        button = project.menus[0].buttons()[0]
+        button.style.image_path = tmp_path / "noise.png"
+        button.rect = Rect(160, 360, 640, 360)
+        disc = write_disc(project, tmp_path / "disc")
+        clips = menu_clips(disc)
+        assert clips
+        for path in clips:
+            assert unbounded_pes(path) == [], path.name
+            assert path.stat().st_size > 600_000  # the three pictures are in the clip
 
 
 class TestTheSound:

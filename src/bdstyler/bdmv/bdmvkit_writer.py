@@ -14,7 +14,8 @@ Steps of :meth:`BdmvkitWriter.write`:
 2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat"),
    or copy of its video as it is, examined then (see below);
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
-   clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
+   clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus, their pictures cut
+   to fit packets: :mod:`bdstyler.bdmv.bounded_graphics`);
 4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
    stamps unrelated to time. In the same pass, a sound that starts just before the first picture
    is delayed to start with it (:mod:`bdstyler.bdmv.early_sound`), or libbluray drops its start;
@@ -142,6 +143,7 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_args,
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
+from bdstyler.bdmv.bounded_graphics import bounded_graphics
 from bdstyler.bdmv.early_sound import delay_sound, early_sound
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
@@ -1134,8 +1136,8 @@ class BdmvkitWriter:
             )
             later.report(writing, _ENCODE_SHARE)
             try:
-                # bdmvkit's navigation, completed; the PlayLists it adds come after it
-                with kept_selection(), remembered_streams(out_dir):
+                # bdmvkit's navigation and graphics, completed; the PlayLists it adds come after
+                with kept_selection(), bounded_graphics(), remembered_streams(out_dir):
                     disc_720.write_disc(
                         disc,
                         plan,
