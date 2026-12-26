@@ -166,8 +166,9 @@ def rewrite_ats(
     ``patch``: another change made in the same pass, to the packets as they are read, which keeps
     their number (:mod:`bdstyler.bdmv.early_sound`).
 
-    A cancellation (``context.cancel``) leaves a partially rewritten file: running the operation
-    again fixes it, since it is idempotent.
+    A cancellation (``context.cancel``) leaves a partially rewritten file. Running the operation
+    again fixes its arrival times, since that part is idempotent, but does not complete a
+    ``patch``: a clip whose writing was stopped is made again, as the pipeline does.
     """
     ctx = context or TaskContext()
     scan = ctx.window(0.0, 0.5, tr("Analyse des PCR : {name}").format(name=source.name))
