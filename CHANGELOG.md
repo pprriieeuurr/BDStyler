@@ -94,8 +94,6 @@ Spanish and Italian have not been reviewed by a native speaker.
 
 ### Known limits
 
-* A project made from a template before 0.14.0, in which you switched on a shadow or an outline that the
-  template now draws itself, may no longer be offered the color schemes of the template.
 * A pop-up menu has one page and no time-out, and does not show which track is playing. One that you changed
   (beyond its colors) no longer follows its title: **Make the pop-up menu again** brings it up to date, and
   your changes are lost. All that it shows shares 254 colors: a photograph in it loses some of its shades.
