@@ -45,6 +45,7 @@ from functools import cache
 from typing import Any
 
 from bdstyler.bdmv.plan import (
+    MAX_AUDIO_TRACKS,
     MAX_SUBTITLE_TRACKS,
     SubtitleSource,
     audio_plan_for,
@@ -190,7 +191,7 @@ def standard_popup(project: Project, title: Title) -> Menu:
 # --------------------------------------------------------------------------- #
 def _rows(project: Project, title: Title) -> list[_Row]:
     rows: list[_Row] = []
-    sounds = [track for track in title.audio_tracks if track.enabled]
+    sounds = [track for track in title.audio_tracks if track.enabled][:MAX_AUDIO_TRACKS]
     if len(sounds) > 1:
         rows.append(
             _Row(

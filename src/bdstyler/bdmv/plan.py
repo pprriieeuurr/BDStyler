@@ -122,6 +122,7 @@ from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 __all__ = [
     "AVCHD_MENU_VIDEO_BPS",
     "FORCEABLE_SOURCES",
+    "MAX_AUDIO_TRACKS",
     "MAX_SUBTITLE_TRACKS",
     "MENU_VIDEO_BPS",
     "STOP",
@@ -159,6 +160,9 @@ MENU_VIDEO_BPS = 10_000_000
 AVCHD_MENU_VIDEO_BPS = 8_000_000
 #: Maximum number of channels requested from the AC-3 encoder (5.1); beyond that: downmix.
 _AC3_SURROUND = 6
+#: Maximum number of sound tracks written per title: the PIDs of the primary sounds of a Blu-ray
+#: clip go from 0x1100 to 0x111F.
+MAX_AUDIO_TRACKS = 32
 #: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
 MAX_SUBTITLE_TRACKS = 32
 #: Picture size of a 1080 disc, what a source PGS stream is made for on most discs.
@@ -1354,6 +1358,18 @@ def _audio_plans(
                 AudioMode.AUTO,
             )
         ]
+    if len(chosen) > MAX_AUDIO_TRACKS:
+        message = tr("plus de {max_audio_tracks} pistes audio : les suivantes sont ignorées.")
+        message = message.format(max_audio_tracks=MAX_AUDIO_TRACKS)
+        notes.append(
+            Issue(
+                Severity.WARNING,
+                "title.audio_too_many",
+                tr("« {title} » : {message}").format(title=title.name, message=message),
+                title_id=title.id,
+            )
+        )
+        del chosen[MAX_AUDIO_TRACKS:]
     plans = []
     for number, (stream, language, index, mode) in enumerate(chosen, 1):
         decision = audio_decision(stream, language, index, mode, bit_rate, normalize, avchd)

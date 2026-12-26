@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv.plan import (
+    MAX_AUDIO_TRACKS,
     STOP,
     Destination,
     DestinationKind,
@@ -360,6 +361,23 @@ class TestAudio:
         )
         audio = compile_project(sample_project).titles[0].audio[0]
         assert (audio.stream_index, audio.channels, audio.language) == (4, 6, "ger")
+
+    @pytest.mark.parametrize("checked", [MAX_AUDIO_TRACKS, MAX_AUDIO_TRACKS + 2])
+    def test_a_title_has_no_more_sounds_than_the_disc_takes(
+        self, sample_project: Project, checked: int
+    ) -> None:
+        film = sample_project.titles[0]
+        streams = range(1, checked + 1)
+        film.media = MediaInfo(
+            path=Path("film.mkv"),
+            duration_ms=3_600_000,
+            audio=[AudioStreamInfo(index=index) for index in streams],
+        )
+        film.audio_tracks = [TrackSelection(stream_index=index) for index in streams]
+        plan = compile_project(sample_project)
+        kept = [audio.stream_index for audio in plan.titles[0].audio]
+        assert kept == list(range(1, MAX_AUDIO_TRACKS + 1))
+        assert ("title.audio_too_many" in codes(plan)) == (checked > MAX_AUDIO_TRACKS)
 
     def test_selecting_a_stream_the_analysis_does_not_know_is_an_error(
         self, sample_project: Project

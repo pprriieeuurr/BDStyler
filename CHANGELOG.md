@@ -11,6 +11,20 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (12 AC-3 sounds and 24
+  subtitles, for instance) failed after all its encoding, with `IndexError: index out of range` or a track
+  said to be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts.
+
 ## 2.8.1 — 2026-12-28
 
 A fix of 2.8.0 and of earlier versions: **Copy without re-encoding** wrote a video that its file says to

@@ -438,7 +438,8 @@ them all:
 * **Sound of the selected track**, under the table: what the disc does with the sound of the track you
   selected (see below).
 
-A video without sound gets a silent track: every Blu-ray title must have one.
+A video without sound gets a silent track: every Blu-ray title must have one. A disc holds 32 audio
+tracks per title at most: the checked tracks after the thirty-second are left out.
 
 #### The sound of a track: converted, or the original
 
