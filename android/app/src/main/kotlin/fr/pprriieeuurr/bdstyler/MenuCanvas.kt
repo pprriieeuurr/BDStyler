@@ -287,7 +287,10 @@ internal fun MenuCanvas(
         val scale = size.width / menu.width
         val screen = Rect(Offset.Zero, size)
         drawRect(Color.Black)
-        if (background.kind == "color" || (film != null && backgroundImage == null)) {
+        // on the disc, what a video does not cover (fit "contain") is of the background color
+        if (background.kind == "color" || (film == null && background.kind == "video") ||
+            (film != null && backgroundImage == null)
+        ) {
             drawRect(projectColor(background.color))
         }
         backgroundImage?.let { drawFitted(it, screen, background.fit) }

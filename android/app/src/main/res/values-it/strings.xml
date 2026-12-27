@@ -117,7 +117,7 @@
     <string name="menu_fade_in">Dissolvenza in entrata (s)</string>
     <string name="menu_fade_out">Dissolvenza in uscita (s)</string>
     <string name="menu_clip_duration">Durata del menu (s, 0 = automatica)</string>
-    <string name="menu_clip_hint">Alla fine il lettore fa ripartire il menu, dopo un breve momento di nero: più la durata è breve, più spesso succede. Automatica: almeno 5 minuti, con la musica per intero.</string>
+    <string name="menu_clip_hint">Alla fine il lettore fa ripartire il menu, dopo un breve momento di nero: più la durata è breve, più spesso succede. Automatica: almeno 5 minuti, con la musica per intero; senza musica, il video per intero, fino a 10 minuti.</string>
     <string name="menu_default_button">Pulsante predefinito</string>
     <string name="menu_first_button">(primo pulsante)</string>
     <string name="menu_elements">Elementi</string>

@@ -117,7 +117,7 @@
     <string name="menu_fade_in">Fondu d’entrée (s)</string>
     <string name="menu_fade_out">Fondu de sortie (s)</string>
     <string name="menu_clip_duration">Durée du menu (s, 0 = automatique)</string>
-    <string name="menu_clip_hint">La platine relance le menu à la fin, après un court moment de noir : plus la durée est courte, plus cela arrive souvent. En automatique : au moins 5 minutes, la musique jouée en entier.</string>
+    <string name="menu_clip_hint">La platine relance le menu à la fin, après un court moment de noir : plus la durée est courte, plus cela arrive souvent. En automatique : au moins 5 minutes, la musique jouée en entier ; sans musique, la vidéo l’est, jusqu’à 10 minutes.</string>
     <string name="menu_default_button">Bouton par défaut</string>
     <string name="menu_first_button">(premier bouton)</string>
     <string name="menu_elements">Éléments</string>

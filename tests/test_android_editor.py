@@ -41,7 +41,7 @@ from bdstyler.core.project_io import (
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.core.video_format import apply_video_format
-from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
@@ -54,6 +54,7 @@ from bdstyler.models import (
     ActionKind,
     AudioMode,
     AudioStreamInfo,
+    Background,
     BackgroundKind,
     Button,
     ButtonState,
@@ -115,6 +116,7 @@ def probe(path: Path) -> MediaInfo:
 def ffprobe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(media_import, "probe_media", probe)
     monkeypatch.setattr(media_import, "probe_sound", probe)
+    monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 8.0))
 
 
 def touch(path: Path) -> Path:
@@ -1532,6 +1534,37 @@ def test_the_length_of_a_menu_with_music_and_its_fades(
     session.project.menus[0].music.fade_in_ms = 250  # type: ignore[union-attr]
     session.project.menus[0].clip_duration_ms = 4_400
     assert rows() == (True, 4, 1, 3)
+
+
+def test_the_video_behind_a_menu_is_measured_when_chosen_and_when_found_again(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+
+    def choose(path: str) -> Background:
+        change = {"menu_id": menu_id, "field": "background.video_path", "value": path}
+        session.apply("set_menu", change)
+        return session.project.menus[0].background
+
+    video = touch(tmp_path / "loop.mp4")
+    assert choose(video.as_posix()).video_duration_ms == 8_000
+    assert choose("").video_duration_ms is None
+
+    moved = touch(tmp_path / "moved" / "loop.mp4")
+    choose(video.as_posix())
+    monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 3.0))
+    session.apply("relink", {"old": video.as_posix(), "new": moved.as_posix()})
+    background = session.project.menus[0].background
+    assert (background.video_path, background.video_duration_ms) == (moved, 3_000)
+
+    def refused(path: Path) -> MenuVideo:
+        raise ProbeError("« notes.txt » ne contient aucune image vidéo.")
+
+    monkeypatch.setattr(media_import, "probe_menu_video", refused)
+    with pytest.raises(ProbeError):
+        choose(touch(tmp_path / "notes.txt").as_posix())
+    assert session.project.menus[0].background.video_path == moved  # nothing changed
 
 
 # --------------------------------------------------------------------------- #

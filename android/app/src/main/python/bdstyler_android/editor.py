@@ -657,6 +657,8 @@ class Editor:
             self._stored.setdefault(new_path, original)
             self._remember(original, new_path)
         self.project = relink(self.project, {old_path: new_path})
+        # a video behind a menu may be another one of the same name: its length with it
+        self.project = media_import.remeasured_videos(self.project, [new_path])
 
     def op_find_files(self, candidates: Sequence[str]) -> int:
         """Gives each missing file the candidate of the same name whose folders resemble its own
@@ -819,7 +821,13 @@ class Editor:
         else:
             menu = self._disc_menu(menu_id)
             name = field.partition(".")[2]
-            menu.background = replace(menu.background, **{name: _converted(name, value)})
+            background = replace(menu.background, **{name: _converted(name, value)})
+            if name == "video_path":  # its length goes with it; an unreadable video is refused
+                video = background.video_path
+                background.video_duration_ms = (
+                    None if video is None else media_import.menu_video(video)
+                )
+            menu.background = background
 
     def op_set_music(self, menu_id: str, path: str = "") -> None:
         """The music of a menu, from a sound file (``""``: none)."""
