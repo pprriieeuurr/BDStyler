@@ -2133,6 +2133,26 @@ class TestDialogs:
 
 
 class TestLayout:
+    def test_a_button_that_only_opens_a_menu_shows_a_chevron(self, window: MainWindow) -> None:
+        """Forme and Aligner looked like the commands next to them; Fichier, which opens the File
+        view, had a chevron.
+        """
+
+        def corner_is_plain(button: QToolButton) -> bool:
+            image = button.grab().toImage()
+            ratio = image.devicePixelRatio()
+            x, y = int((button.width() - 12) * ratio), int(1 * ratio)
+            side = int(10 * ratio)
+            colors = {
+                image.pixelColor(x + i, y + j).rgb() for i in range(side) for j in range(side)
+            }
+            return len(colors) == 1
+
+        buttons = {each.defaultAction(): each for each in window._toolbar.buttons.values()}
+        assert corner_is_plain(buttons[window.act_add_text])
+        assert not corner_is_plain(buttons[window.act_add_shape])
+        assert window._header.file_button.icon().isNull()
+
     def test_the_toolbar_gives_up_the_labels_of_the_arrangement_first(
         self, window: MainWindow
     ) -> None:

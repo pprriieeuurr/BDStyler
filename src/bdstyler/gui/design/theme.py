@@ -321,6 +321,14 @@ QToolButton:disabled {{ color: {disabled}; }}
 QToolButton:focus {{ border-color: {accent}; }}
 QToolButton:checked:focus {{ border-color: {text}; }}
 QToolButton::menu-indicator {{ image: none; width: 0; }}
+/* A button that only opens a menu says so with a small chevron. */
+QToolButton[variant="tool"][popupMode="2"]::menu-indicator {{
+    image: url("{down}"); width: 9px; height: 9px;
+    subcontrol-origin: padding; subcontrol-position: top right;
+}}
+QToolButton[variant="tool"][popupMode="2"]:disabled::menu-indicator {{
+    image: url("{down_disabled}");
+}}
 QToolButton[popupMode="1"] {{ padding-right: 16px; }}
 QToolButton[popupMode="1"]::menu-button {{
     border: none; width: 14px; border-top-right-radius: 7px; border-bottom-right-radius: 7px;
@@ -586,6 +594,11 @@ QToolButton#inspectorTab:checked:focus {{ border-bottom: 2px solid {accent}; pad
 #statusBar QLabel {{ color: {muted}; font-size: 12px; }}
 #statusBar QToolButton {{ padding: 2px 6px; color: {muted}; }}
 #statusBar QToolButton:checked {{ color: {text}; }}
+#statusBar QToolButton[popupMode="2"] {{ padding-right: 4px; }}
+#statusBar QToolButton[popupMode="2"]::menu-indicator {{
+    image: url("{down}"); width: 9px; height: 9px;
+    subcontrol-origin: padding; subcontrol-position: right center;
+}}
 #dialogHeader {{ background: {dialog_header}; border-bottom: 1px solid {border}; }}
 #dialogFooter {{ background: {dialog_header}; border-top: 1px solid {border}; }}
 """

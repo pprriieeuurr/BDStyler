@@ -204,11 +204,8 @@ class TitleBar(QWidget):
         self.file_button = QToolButton()
         self.file_button.setObjectName("fileButton")
         self.file_button.setProperty("variant", "box")
-        self.file_button.setText(tr("&Fichier"))
-        self.file_button.setIcon(icons.muted_icon("chevron_down", current()))
-        self.file_button.setIconSize(QSize(12, 12))
-        self.file_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.file_button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.file_button.setText(tr("&Fichier"))  # opens the File view, not a menu
+        self.file_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.file_button.setToolTip(tr("Nouveau, ouvrir, enregistrer, compiler, graver…"))
         self.file_button.clicked.connect(self.fileRequested)
         row.addWidget(self.file_button)
@@ -353,7 +350,6 @@ class TitleBar(QWidget):
     def restyle(self) -> None:
         """The colors changed: the icons of the bar are drawn again."""
         self.back_button.setIcon(icons.themed_icon("arrow_left", current()))
-        self.file_button.setIcon(icons.muted_icon("chevron_down", current()))
         self._template_search_icon.setIcon(icons.muted_icon("search", current()))
 
     def icon(self) -> QIcon:
