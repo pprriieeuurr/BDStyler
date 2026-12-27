@@ -692,6 +692,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
                 else tr("L'interface ne peut pas changer pendant une compilation ou une gravure."),
             )
             return
+        enter_typed_field(self)  # the other window takes over the project, not the fields
         self._settings_saved(self.settings_store.set_interface(interface))
         self.interfaceRequested.emit(interface)
 

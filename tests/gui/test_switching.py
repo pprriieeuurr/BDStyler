@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLineEdit
 
 from bdstyler.core.recovery import FILE_SUFFIX
 from bdstyler.core.settings import (
@@ -25,12 +25,17 @@ from bdstyler.core.settings import (
 from bdstyler.gui import guide_ops
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.layer_delegate import NAME
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.operations import ElementKind
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.switching import InterfaceSwitcher
-from bdstyler.models import ButtonState, Guide, GuideOrientation, Project
+from bdstyler.models import Button, ButtonState, Guide, GuideOrientation, Project
+
+from .test_entry_fields import added_family, field, font_list, open_form, type_in
+
+__all__ = ["added_family"]  # the fixture of a font family that is installed
 
 _CLASSES: dict[str, type[MainWindow]] = {
     MODERN_INTERFACE: ModernWindow,
@@ -301,3 +306,64 @@ class TestAsking:
         assert switcher.window is window
         assert said == ["L'interface ne peut pas changer pendant une compilation ou une gravure."]
         assert read_settings(settings_path).interface is None
+
+
+def type_a_family(window: MainWindow, family: str) -> None:
+    open_form(window, 0, "btn-play")
+    type_in(font_list(window).lineEdit(), family, enter=False)
+
+
+def type_a_layer_name(window: MainWindow, _family: str) -> None:
+    open_form(window, 0, "btn-play")
+    panel = window._layers
+    panel.editItem(panel.element_item("btn-play"), NAME)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None
+    type_in(editor, "Lecture", enter=False)
+
+
+def type_an_instant(window: MainWindow, _family: str) -> None:
+    open_form(window, 0, "btn-play")
+    type_in(field(window, "00:00:00.000"), "00:00:05.000", enter=False)
+
+
+#: What is typed in each field, and whether the button has got it.
+TYPED: dict[str, tuple[Callable[[MainWindow, str], None], Callable[[Button, str], bool]]] = {
+    "font family": (type_a_family, lambda button, family: button.font.family == family),
+    "layer name": (type_a_layer_name, lambda button, _: button.name == "Lecture"),
+    "instant": (type_an_instant, lambda button, _: button.thumbnail_time_ms == 5000),
+}
+
+
+@pytest.mark.parametrize("preferences", [False, True], ids=["command", "preferences"])
+@pytest.mark.parametrize("typed", list(TYPED))
+@pytest.mark.parametrize("interface", [MODERN_INTERFACE, LEGACY_INTERFACE])
+def test_what_is_typed_and_not_entered_is_kept_when_the_interface_changes(
+    switcher: InterfaceSwitcher,
+    interface: str,
+    typed: str,
+    preferences: bool,
+    added_family: str,
+    unexpected: list[BaseException],
+) -> None:
+    window = switcher.switch(interface)  # the first window is the modern one
+    delete_retired_windows()
+    window.activateWindow()
+    put, arrived = TYPED[typed]
+    put(window, added_family)
+    doc = window.document
+
+    if preferences:
+        dialog = window.edit_preferences()
+        QApplication.processEvents()  # the dialog is up, the field is left to it
+        other = LEGACY_INTERFACE if interface == MODERN_INTERFACE else MODERN_INTERFACE
+        dialog.interface_radios[other].setChecked(True)
+        dialog.accept()
+    else:
+        window.act_switch_interface.trigger()  # its button and its menu take no focus
+    wait_for(lambda: switcher.window is not window)
+    delete_retired_windows()
+
+    button = doc.project.menus[0].get_button("btn-play")
+    assert button is not None and arrived(button, added_family)
+    assert unexpected == []
