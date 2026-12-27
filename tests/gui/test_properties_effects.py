@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
     QLabel,
+    QLineEdit,
+    QPlainTextEdit,
     QSpinBox,
     QWidget,
 )
@@ -288,6 +290,20 @@ def test_the_field_of_a_color_leaves_out_the_alpha_of_an_opaque_one(qapp: QAppli
     assert opaque.grab().toImage() == short.grab().toImage()  # written the same
     assert (opaque.shown_code(), veiled.shown_code()) == ("#112233", "#11223380")
     assert opaque.text() == opaque.accessibleName() == opaque.color() == "#112233FF"
+
+
+def test_the_name_shows_what_the_element_is_called_without_one(window: MainWindow) -> None:
+    """The layers call an element without a name by what it shows: the empty field says which,
+    and follows what the panel itself writes."""
+    select(window, "plain-text")
+    name = window._props.findChildren(QLineEdit)[0]
+    assert name.text() == "" and name.placeholderText() == "Texte"
+    editor = window._props.findChild(QPlainTextEdit)
+    assert editor is not None
+    editor.setPlainText("Bonne année")
+    assert name.placeholderText() == "Bonne année"
+    window.document.undo_stack.undo()
+    assert name.placeholderText() == "Texte"
 
 
 @pytest.mark.parametrize("element_id", list(FORMS))

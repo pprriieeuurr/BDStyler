@@ -92,6 +92,7 @@ from .design.widgets import Dot, FocusRing, IconButton, clear_layout, separator
 from .document import ProjectDocument, get_by_path
 from .frame_picker import FramePickerDialog
 from .frame_preview import unavailable_text
+from .layer_rows import unnamed_label
 from .palette_dialog import describe_color
 from .qt_utils import (
     AUDIO_FILTER,
@@ -496,6 +497,26 @@ _ACTION_KINDS: list[tuple[ActionKind, str]] = [
 ]
 
 
+class _ActionList(QListWidget):
+    """The actions of a button. Without one, the list says how to add one: painted, not an item,
+    which could be chosen and counted."""
+
+    @staticmethod
+    def empty_text() -> str:
+        return tr("Aucune action. Ajoutez-en une avec +.")
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if self.count():
+            return
+        painter = QPainter(self.viewport())
+        painter.setPen(QColor(theme_colors().subtle))
+        area = self.viewport().rect().adjusted(8, 4, -8, -4)
+        flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+        painter.drawText(area, int(flags), self.empty_text())
+        painter.end()
+
+
 class ActionsEditor(QWidget):
     """Ordered list of actions + form of the current action.
 
@@ -515,7 +536,7 @@ class ActionsEditor(QWidget):
         self._actions: list[Action] = []
         self._loading = False
 
-        self._list = QListWidget()
+        self._list = _ActionList()
         self._list.setObjectName("actionList")
         self._list.setMaximumHeight(96)
         self._list.currentRowChanged.connect(self._on_row_changed)
@@ -627,6 +648,8 @@ class ActionsEditor(QWidget):
                 self._list.addItem(closing)
         finally:
             self._loading = False
+        # what the empty list shows, for a screen reader too
+        self._list.setAccessibleDescription("" if self._list.count() else self._list.empty_text())
         self._load_current()
 
     def _refresh_item(self, row: int) -> None:
@@ -868,6 +891,7 @@ class PropertiesPanel(QScrollArea):
         self._ids: list[str] = []
         self._refreshers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
+        self._name_field: QLineEdit | None = None  # of the element shown
         self._pushing = False  # true while the panel itself pushes a command
         # What writes the entry under way of each field written when its entry ends: run when
         # the form is taken down
@@ -947,6 +971,8 @@ class PropertiesPanel(QScrollArea):
             refresher()
 
     def on_element_changed(self, menu_id: str, element_id: str) -> None:
+        if menu_id == self._menu_id and element_id in self._ids:
+            self._show_default_name()  # what the panel changes itself counts too
         if not self._pushing and menu_id == self._menu_id and element_id in self._ids:
             self.refresh()
         elif not self._pushing and menu_id == self._menu_id and self._doc is not None:
@@ -1099,6 +1125,7 @@ class PropertiesPanel(QScrollArea):
                 widget.deleteLater()
         self._refreshers.clear()
         self._primary_field = None
+        self._name_field = None
         self._sections.clear()
         self._nothing = None
         self._show_check = None
@@ -1237,10 +1264,21 @@ class PropertiesPanel(QScrollArea):
                 edit.setText(value)
 
         self._refreshers.append(refresh)
+        if path == "name":
+            self._name_field = edit
+            self._refreshers.append(self._show_default_name)
+            self._show_default_name()
         if primary:
             self._primary_field = edit
         form.addRow(label, edit)
         return edit
+
+    def _show_default_name(self) -> None:
+        """The placeholder of the name: what the element is called without one, as the layers
+        show it."""
+        element = self._element()
+        if self._name_field is not None and element is not None:
+            self._name_field.setPlaceholderText(unnamed_label(element))
 
     def _add_spin(
         self, form: QFormLayout, label: str, path: str, low: int, high: int, suffix: str = " px"

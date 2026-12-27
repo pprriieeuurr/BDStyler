@@ -104,10 +104,15 @@ def _content(element: MenuElement) -> str:
 
 
 def element_label(element: MenuElement) -> str:
-    """The name of the element; without one, what it shows (the text of a button, the file of
-    an image, the kind of a shape), and as a last resort its kind.
+    """The name of the element; without one, :func:`unnamed_label`."""
+    return element.name or unnamed_label(element)
+
+
+def unnamed_label(element: MenuElement) -> str:
+    """What an element without a name is called: what it shows (the text of a button, the file
+    of an image, the kind of a shape), and as a last resort its kind.
     """
-    return element.name or _content(element) or kind_name(element.KIND)
+    return _content(element) or kind_name(element.KIND)
 
 
 def element_row(element: MenuElement, group: str | None = None) -> LayerRow:

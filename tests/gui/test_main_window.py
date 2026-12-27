@@ -1308,6 +1308,24 @@ class TestActionsEditor:
         editor.set_data(actions, project)
         return editor
 
+    def test_an_empty_list_says_how_to_add_an_action(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        editor = self.make(qapp, sample_project, [])
+        editor.resize(300, 320)
+        viewport = editor._list.viewport()
+
+        def colors_painted() -> int:
+            image = viewport.grab().toImage()
+            return len(
+                {image.pixel(x, y) for x in range(image.width()) for y in range(image.height())}
+            )
+
+        assert editor._list.count() == 0 and colors_painted() > 1  # words, not a bare list
+        assert editor._list.accessibleDescription() == "Aucune action. Ajoutez-en une avec +."
+        editor._add()
+        assert editor._list.count() == 1 and editor._list.accessibleDescription() == ""
+
     def test_edit_flow_emits_copies(self, qapp: QApplication, sample_project: Project) -> None:
         editor = self.make(qapp, sample_project, [])
         emitted: list[list[Action]] = []
