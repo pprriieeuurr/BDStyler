@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMenu,
     QMessageBox,
@@ -43,6 +44,7 @@ from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore, read_settings
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
+from bdstyler.gui import layer_ops
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.design import icons, tokens
@@ -1171,6 +1173,33 @@ class TestPanels:
         QTest.keyClick(edit, Qt.Key.Key_Escape)  # closes the filter, which gives every row back
         assert edit.isHidden() and not button.isChecked() and edit.text() == ""
         assert shown() == every
+
+    def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
+        self, window: MainWindow
+    ) -> None:
+        """The "Undo" of the title bar takes no focus: it changes the row whose name is typed, as it
+        gives back a former name or shows a hidden element again."""
+        doc, menu = window.document, window.document.project.menus[0]
+        button = menu.get_button("btn-play")
+        assert button is not None
+        layer_ops.set_flag(doc, menu.id, [button.id], "visible", False)
+        layer_ops.rename_element(doc, menu.id, button.id, "Autre")
+        panel = window._navigation.layers_panel
+        item = panel.element_item(button.id)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.text() == "Autre"
+        undo = window._header.undo_button
+        QTest.mouseClick(undo, Qt.MouseButton.LeftButton)  # the former name
+        QApplication.processEvents()
+        assert editor.text() == "Lire le film"  # nothing typed yet: the editor follows its row
+        QTest.keyClicks(editor, "Mon nom")
+        typed = editor.text()
+        QTest.mouseClick(undo, Qt.MouseButton.LeftButton)  # shown again: the row changes
+        QApplication.processEvents()
+        assert button.visible and editor.text() == typed and "Mon nom" in typed
+        QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
 
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
