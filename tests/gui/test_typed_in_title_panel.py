@@ -29,6 +29,7 @@ from bdstyler.core import media_import
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.layer_delegate import NAME
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.track_table import LANGUAGE
 from bdstyler.models import (
@@ -950,4 +951,29 @@ def test_what_is_typed_stays_while_the_other_value_of_its_chapter_is_undone(
     assert after is not None and after.text() == typed
     enter()
     assert (film.chapters[1].name, film.chapters[1].time_ms) == expected
+    assert raised == []
+
+
+def test_a_layer_name_typed_is_entered_before_a_new_menu(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    """These commands take no focus: the rows of the layers go with the menu, and the name."""
+    scene = window.current_scene()
+    assert scene is not None
+    menu = scene.menu()
+    assert menu is not None
+    element = menu.elements[0]
+    panel = window._navigation.layers_panel
+    item = panel.element_item(element.id)
+    panel.setFocus()
+    panel.setCurrentItem(item, NAME)
+    panel.editItem(item, NAME)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and editor.hasFocus()
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon nom")
+
+    window.act_new_menu.trigger()
+    QApplication.processEvents()
+    assert element.name == "Mon nom"
     assert raised == []
