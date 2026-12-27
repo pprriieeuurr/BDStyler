@@ -154,6 +154,9 @@ class LayersPanel(QTreeWidget):
         header = self.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(NAME, header.ResizeMode.Stretch)
+        # The padding that the style sheet gives headers, this hidden one included, makes a
+        # section 39 px wide at least: the eye and the lock took that from the names.
+        header.setMinimumSectionSize(CELL)
         for column in (EYE, LOCK):
             header.setSectionResizeMode(column, header.ResizeMode.Fixed)
             header.resizeSection(column, CELL)

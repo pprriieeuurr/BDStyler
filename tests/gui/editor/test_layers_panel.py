@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidge
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.gui.layer_delegate import LayerColors
+from bdstyler.gui.layer_delegate import CELL, LayerColors
 from bdstyler.gui.layer_ops import reorder_layers
 from bdstyler.gui.layers_panel import LayersPanel
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -57,6 +57,15 @@ class TestRows:
         layers.follow(None)
 
         assert layers.topLevelItemCount() == 0
+
+    def test_the_eye_and_the_lock_take_their_cells_and_the_names_the_rest(
+        self, layers: LayersPanel
+    ) -> None:
+        """The padding of the headers of the style sheet (the application has it here) made these
+        two columns half as wide again, and took that room from the names.
+        """
+        assert [layers.columnWidth(column) for column in (EYE, LOCK)] == [CELL, CELL]
+        assert layers.columnWidth(0) == layers.viewport().width() - 2 * CELL
 
     def test_it_says_why_it_has_no_row(
         self, layers: LayersPanel, doc: ProjectDocument, menu: Menu
