@@ -5,37 +5,22 @@ title of their sections, the buttons of their footers and their height.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QDialogButtonBox, QHBoxLayout, QLabel, QWidget
+from PySide6.QtWidgets import QDialogButtonBox, QLabel, QWidget
 
 from .. import screen_fit
 from .chrome import custom_chrome_supported
 from .dialog import ShellDialog
-from .tokens import Theme, current
-from .widgets import Dot, label
+from .tokens import Theme
+from .widgets import SectionHeading
 
 __all__ = ["add_footer_box", "grow_to_content", "rules", "section_title", "size_to_content"]
 
 
 def section_title(title: str | QLabel) -> QWidget:
-    """A dot and a title in capitals above a part of a dialog, as in the concept drawings.
-
-    ``title``: the text, or a label of the dialog whose text changes. The capitals are those of
-    the font: the text itself stays as written, for the translations and screen readers.
+    """A dot and a title in capitals above a part of a dialog, as in the concept drawings: the
+    heading of the dialogs of compiling and burning (:class:`~.widgets.SectionHeading`).
     """
-    caption = label(title) if isinstance(title, str) else title
-    caption.setProperty("role", "dialogSection")
-    font = caption.font()
-    font.setCapitalization(QFont.Capitalization.AllUppercase)
-    caption.setFont(font)
-    row = QWidget()
-    layout = QHBoxLayout(row)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(8)
-    layout.addWidget(Dot(current().accent, 8), 0, Qt.AlignmentFlag.AlignVCenter)
-    layout.addWidget(caption, 1)
-    return row
+    return SectionHeading(title)
 
 
 def add_footer_box(dialog: ShellDialog, buttons: QDialogButtonBox) -> None:
@@ -85,7 +70,6 @@ def rules(colors: Theme) -> str:
     """The rules of the other dialogs, in ``colors``."""
     return f"""
 /* ==== the other dialogs ==================================================== */
-QLabel[role="dialogSection"] {{ color: {colors.link}; font-size: 11px; font-weight: 700; }}
 QLabel[role="dialogWarning"] {{ color: {colors.warning_text}; }}
 /* A secondary or destructive button keeps its look while it is the one that Enter presses (it
    has the focus): a border of the main color says it, not the look of the primary button. */

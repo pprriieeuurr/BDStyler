@@ -14,7 +14,15 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QSize, Qt
-from PySide6.QtGui import QColor, QEnterEvent, QGuiApplication, QIcon, QPalette, QStyleHints
+from PySide6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QFont,
+    QGuiApplication,
+    QIcon,
+    QPalette,
+    QStyleHints,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -43,8 +51,10 @@ from bdstyler.gui.design.appearance import (
     APPEARANCE_TIPS,
 )
 from bdstyler.gui.design.dialog import window_button
+from bdstyler.gui.design.style_dialogs import section_title
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.output_parts import SectionHeading
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.qt_utils import tone
 from bdstyler.gui.shell.commands import CommandSearch
@@ -428,6 +438,31 @@ class TestWindow:
                 ink_of_words = sentence.palette().color(QPalette.ColorRole.WindowText)
                 assert ink_of_words.name() == tone("warning"), mode
         assert seen[0] != seen[1]  # the two modes do not share it: the test would prove nothing
+
+    def test_the_titles_of_the_sections_of_all_dialogs_are_written_alike(
+        self, qapp: QApplication
+    ) -> None:
+        """The dialogs of compiling and burning spaced their capitals, the others did not."""
+        design_theme.apply(qapp, DARK)
+        written = []
+        for heading in (section_title("Interface"), SectionHeading("Sortie")):
+            [caption] = heading.findChildren(QLabel)
+            caption.ensurePolished()
+            font = caption.font()
+            ink_of_words = caption.palette().color(QPalette.ColorRole.WindowText).name()
+            written.append(
+                (
+                    font.pixelSize(),
+                    font.weight(),
+                    font.capitalization(),
+                    round(font.letterSpacing(), 1),  # Qt keeps sixty-fourths
+                    ink_of_words,
+                )
+            )
+        assert (
+            written
+            == [(11, QFont.Weight.Bold, QFont.Capitalization.AllUppercase, 0.8, DARK.link)] * 2
+        )
 
     def test_a_refusal_stays_in_the_red_of_the_mode(self, window: MainWindow) -> None:
         """A message written in the dark mode stayed in its red once the light one was chosen."""

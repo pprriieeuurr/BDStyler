@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 
 from .design import icons
 from .design.tokens import current
-from .design.widgets import Dot, ElidedLabel, GaugeBar, label
+from .design.widgets import Dot, ElidedLabel, GaugeBar, SectionHeading, label, repolish
 from .qt_utils import tone
 from .screen_fit import FitLog, Shrinkable, ask_again
 
@@ -50,32 +50,6 @@ __all__ = [
     "repolish",
     "settings_form",
 ]
-
-
-class SectionHeading(QWidget):
-    """The title of a group of a dialog, in small capitals after a dot of color; widgets added to
-    :attr:`row` stand at its right.
-    """
-
-    def __init__(self, title: str, kind: str = "accent", parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.row = QHBoxLayout(self)
-        self.row.setContentsMargins(0, 2, 0, 0)
-        self.row.setSpacing(8)
-        colors = current()
-        self.row.addWidget(Dot(colors.warning if kind == "warning" else colors.accent, 8))
-        self.label = label(title)
-        self.label.setObjectName("sectionHeading")
-        self.label.setProperty("kind", kind)
-        font = self.label.font()
-        font.setPixelSize(11)
-        font.setBold(True)
-        # capitals by the font: the text stays as translated
-        font.setCapitalization(QFont.Capitalization.AllUppercase)
-        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.8)
-        self.label.setFont(font)
-        self.row.addWidget(self.label)
-        self.row.addStretch(1)
 
 
 class HeaderPill(QFrame):
@@ -188,14 +162,6 @@ def dialog_button(text: str, variant: str = "secondary", icon: str = "") -> QPus
         button.setIcon(draw(icon, current()))
         button.setIconSize(QSize(16, 16))
     return button
-
-
-def repolish(widget: QWidget) -> None:
-    """Applies the style sheet again, after a property that it reads has changed."""
-    style = widget.style()
-    style.unpolish(widget)
-    style.polish(widget)
-    widget.update()
 
 
 # --------------------------------------------------------------------------- #

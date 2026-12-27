@@ -40,9 +40,6 @@ _RULES = """
 /* ==== compiling, burning, diagnosing ======================================= */
 #headerPill {{ background: {canvas}; border: 1px solid {field_border}; border-radius: 12px; }}
 #headerPill QLabel {{ color: {text_soft}; font-size: 12px; font-weight: 600; }}
-QLabel#sectionHeading {{ color: {link}; }}
-QLabel#sectionHeading[kind="warning"] {{ color: {warning}; }}
-
 #checkList {{ background: {canvas}; border: 1px solid {border}; border-radius: 8px; padding: 4px; }}
 
 #progressCard, #imageCard {{

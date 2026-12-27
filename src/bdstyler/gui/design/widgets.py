@@ -7,7 +7,15 @@ Painted ones read their colors from :func:`~bdstyler.gui.design.tokens.current`.
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt
-from PySide6.QtGui import QAction, QColor, QFontMetrics, QPainter, QPaintEvent, QResizeEvent
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -30,6 +38,7 @@ __all__ = [
     "GaugeBar",
     "IconButton",
     "Pill",
+    "SectionHeading",
     "SegmentedControl",
     "clear_layout",
     "icon_button",
@@ -237,6 +246,36 @@ class Dot(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self._color))
         painter.drawEllipse(self.rect())
+
+
+class SectionHeading(QWidget):
+    """The title of a part of a dialog, in small capitals after a dot of color; widgets added to
+    :attr:`row` stand at its right.
+
+    ``title``: the text, or a label of the dialog whose text changes. The capitals are those of
+    the font: the text itself stays as written, for the translations and screen readers.
+    """
+
+    def __init__(
+        self, title: str | QLabel, kind: str = "accent", parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 2, 0, 0)
+        self.row.setSpacing(8)
+        colors = current()
+        self.row.addWidget(Dot(colors.warning if kind == "warning" else colors.accent, 8))
+        self.label = label(title) if isinstance(title, str) else title
+        self.label.setObjectName("sectionHeading")
+        self.label.setProperty("kind", kind)
+        font = self.label.font()
+        font.setPixelSize(11)
+        font.setBold(True)
+        font.setCapitalization(QFont.Capitalization.AllUppercase)
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.8)
+        self.label.setFont(font)
+        self.row.addWidget(self.label)
+        self.row.addStretch(1)
 
 
 class GaugeBar(QWidget):
