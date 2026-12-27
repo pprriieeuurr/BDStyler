@@ -27,6 +27,7 @@ __all__ = [
     "SEI_RECOVERY_POINT",
     "AccessUnitHead",
     "BitReader",
+    "FieldSlice",
     "H264Error",
     "Hrd",
     "NalType",
@@ -35,7 +36,9 @@ __all__ = [
     "SliceType",
     "Sps",
     "access_unit_head",
+    "complementary_fields",
     "nal_units",
+    "parse_field",
     "parse_pps",
     "parse_slice_start",
     "parse_sps",
@@ -233,6 +236,16 @@ class SliceStart:
     #: The slice is a field of its picture, not a whole frame (``field_pic_flag``); ``None``: it is
     #: not known, because no SPS was given or the header ends before the flag.
     field_pic: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FieldSlice:
+    """The first slice of a picture coded as a field: what tells the two fields of one frame."""
+
+    frame_num: int
+    bottom_field: bool
+    #: The slice is of an IDR picture (``nal_unit_type`` 5).
+    idr: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -570,6 +583,43 @@ def _field_pic(bits: BitReader, sps: Sps) -> bool | None:
         return bits.flag()
     except H264Error:
         return None
+
+
+def parse_field(nal: bytes | bytearray, sps: Sps) -> FieldSlice | None:
+    """The field that the slice NAL unit ``nal`` (type 1 or 5, its header byte included) is of:
+    ``frame_num`` and, behind ``field_pic_flag``, ``bottom_field_flag`` (§ 7.3.3). ``None``: a
+    frame picture, or a header that ends before them.
+    """
+    if sps.frame_mbs_only:
+        return None
+    bits = BitReader(unescape(nal[1:_SLICE_START_BYTES]))
+    try:
+        bits.ue()  # first_mb_in_slice
+        bits.ue()  # slice_type
+        bits.ue()  # pic_parameter_set_id
+        if sps.separate_colour_plane:
+            bits.u(2)  # colour_plane_id
+        frame_num = bits.u(sps.log2_max_frame_num)
+        if not bits.flag():  # field_pic_flag
+            return None
+        bottom = bits.flag()
+    except H264Error:
+        return None
+    return FieldSlice(frame_num, bottom, nal[0] & 0x1F == NalType.IDR)
+
+
+def complementary_fields(first: FieldSlice | None, second: FieldSlice | None) -> bool:
+    """Whether ``second`` is the other field of the frame that ``first`` is a field of: the same
+    ``frame_num``, the other parity, and not an IDR picture, which starts a frame of its own
+    (§ 7.4.1.2.4).
+    """
+    return (
+        first is not None
+        and second is not None
+        and first.frame_num == second.frame_num
+        and first.bottom_field != second.bottom_field
+        and not second.idr
+    )
 
 
 def _at_most(value: int, limit: int, name: str) -> int:

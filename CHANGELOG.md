@@ -11,6 +11,19 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.4.4 — 2026-12-27
+
+A fix of **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) played at twice its speed** on a player (reported on
+  an Xbox One, [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41)), its sound at the right one:
+  most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of each frame back
+  in one packet, as a disc has them. If the times of the pictures then do not go from one frame to the next, the
+  compilation stops and says around where. Not tried on a player.
+
 ## 2.4.3 — 2026-12-27
 
 Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
