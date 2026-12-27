@@ -687,7 +687,8 @@ class _TitleDelegate(QStyledItemDelegate):
         )
         used = metrics.horizontalAdvance(shown) + 10
         if width - used > 30:
-            painter.setPen(QColor(colors.faint))
+            # Words that are read (the duration, the state): not in the faint of the marks.
+            painter.setPen(QColor(colors.muted if selected or hovered else colors.subtle))
             painter.drawText(
                 baseline.adjusted(used, 0, 0, 0),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,

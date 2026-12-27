@@ -66,7 +66,7 @@ def palette(colors: Theme) -> QPalette:
         QPalette.ColorRole.ButtonText: colors.text,
         QPalette.ColorRole.Highlight: colors.accent_strong,
         QPalette.ColorRole.HighlightedText: colors.accent_text,
-        QPalette.ColorRole.PlaceholderText: colors.faint,
+        QPalette.ColorRole.PlaceholderText: colors.subtle,
         QPalette.ColorRole.ToolTipBase: colors.control,
         QPalette.ColorRole.ToolTipText: colors.text,
         QPalette.ColorRole.Link: colors.link,
@@ -327,12 +327,15 @@ QTextBrowser {{
     background: {field}; color: {text}; border: 1px solid {field_border}; border-radius: 7px;
     padding: 4px 8px; selection-background-color: {accent_strong};
     selection-color: {accent_text};
+    /* Without it, what an empty field says it wants is the text color half transparent. */
+    placeholder-text-color: {subtle};
 }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTimeEdit:focus, QComboBox:focus,
 QPlainTextEdit:focus, QTextEdit:focus, QTextBrowser:focus {{ border-color: {accent}; }}
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QTimeEdit:disabled,
 QComboBox:disabled, QPlainTextEdit:disabled {{
     color: {disabled}; border-color: {border}; background: {panel};
+    placeholder-text-color: {disabled};
 }}
 QLineEdit[readOnly="true"] {{ color: {muted}; }}
 /* The arrow takes its own 22 px out of the text: a padding as wide again left a third of a
@@ -500,7 +503,7 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #windowButton[close="true"]:hover {{ background: {danger_strong}; }}
 #commandSearch {{ background: {canvas}; border-color: {border}; padding: 6px 10px; }}
 #toolbar {{ background: {toolbar}; border-bottom: 1px solid {border}; }}
-#toolbarCaption {{ color: {faint}; font-size: 9px; font-weight: 700; }}
+#toolbarCaption {{ color: {subtle}; font-size: 10px; font-weight: 700; }}
 /* The two buttons that make the disc: the words in bold and farther from the edges. */
 #toolbar QPushButton#compileButton, #toolbar QPushButton#burnButton {{
     font-weight: 600; padding: 6px 16px;

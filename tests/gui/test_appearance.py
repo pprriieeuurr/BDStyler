@@ -13,13 +13,17 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, QSize, Qt
+from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
+    QAction,
     QColor,
     QEnterEvent,
     QFont,
+    QFontMetrics,
     QGuiApplication,
     QIcon,
+    QImage,
+    QPainter,
     QPalette,
     QStyleHints,
 )
@@ -31,6 +35,8 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMenu,
     QPushButton,
+    QStyle,
+    QStyleOptionViewItem,
     QWidget,
 )
 
@@ -60,7 +66,9 @@ from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.qt_utils import tone
 from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.file_view import HOME
+from bdstyler.gui.shell.sidebar import Sidebar
 from bdstyler.gui.shell.status_bar import ViewButton
+from bdstyler.gui.shell.toolbar import Tool, Toolbar
 from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
 from bdstyler.gui.track_table import TrackTable
 from bdstyler.i18n import tr
@@ -503,6 +511,63 @@ class TestWindow:
             written
             == [(11, QFont.Weight.Bold, QFont.Capitalization.AllUppercase, 0.8, DARK.link)] * 2
         )
+
+    def test_the_informative_words_are_not_in_the_faint_color(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        """What follows the name of a title, the caption of a group of the toolbar and what an
+        empty field says it wants were in colors of 2.8 to 3.8:1.
+        """
+        for scheme in tokens.SCHEMES:
+            colors = tokens.theme("blue", scheme)
+            design_theme.apply(qapp, colors)
+            panel = Sidebar(tokens.COMFORTABLE)
+            panel.set_document(ProjectDocument(sample_project))
+            videos = panel.video_list
+            index = videos.model().index(0, 0)
+            metrics = QFontMetrics(videos.font())
+            after_name = 42 + metrics.horizontalAdvance(str(index.data())) + 10
+            for state, expected in (
+                (QStyle.StateFlag.State_Enabled, colors.subtle),
+                (QStyle.StateFlag.State_Selected, colors.muted),
+                (QStyle.StateFlag.State_MouseOver, colors.muted),
+            ):
+                option = QStyleOptionViewItem()
+                option.font, option.fontMetrics = videos.font(), metrics
+                option.rect = QRect(0, 0, 300, 28)
+                option.state = state
+                image = QImage(300, 28, QImage.Format.Format_ARGB32_Premultiplied)
+                image.fill(QColor(colors.panel))
+                painter = QPainter(image)
+                videos.itemDelegate().paint(painter, option, index)
+                painter.end()
+                drawn = {
+                    image.pixelColor(x, y).name() for x in range(after_name, 296) for y in range(28)
+                }
+                assert expected in drawn and colors.faint not in drawn, (scheme, expected)
+
+            tools = [Tool(QAction("Texte"), "text", "Texte")]
+            bar = Toolbar(
+                add=tools,
+                media=tools,
+                organise=tools,
+                compile_action=QAction("Compiler"),
+                burn_actions=[],
+                metrics=tokens.COMFORTABLE,
+            )
+            captions = bar.findChildren(QLabel, "toolbarCaption")
+            assert captions
+            for caption in captions:
+                caption.ensurePolished()
+                assert caption.palette().color(QPalette.ColorRole.WindowText).name() == colors.subtle
+                assert caption.font().pixelSize() >= 10
+
+            field = QLineEdit()
+            field.setPlaceholderText("Nom du modèle")
+            field.ensurePolished()
+            wanted = field.palette().color(QPalette.ColorRole.PlaceholderText)
+            assert (wanted.name(), wanted.alpha()) == (colors.subtle, 255)
+            assert tokens.contrast(wanted.name(), colors.field) >= 4.5
 
     def test_a_refusal_stays_in_the_red_of_the_mode(self, window: MainWindow) -> None:
         """A message written in the dark mode stayed in its red once the light one was chosen."""
