@@ -805,6 +805,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._update_window_title()
         self._update_undo_actions()
         self._update_actions()
+        # The canvas of the former project went with the focus, which Qt would give to a button
+        # of the bars, ringed as if the keyboard had been used: the menu shown takes it.
+        view = self.current_view()
+        if view is not None:
+            view.setFocus()
 
     def _alive(self) -> bool:
         """False while the window is being destroyed.

@@ -2218,6 +2218,22 @@ class TestKeyboard:
         QApplication.processEvents()
         window.update_size_gauge()  # raised "Internal C++ object already deleted"
 
+    def test_a_project_shown_gives_the_keyboard_to_its_menu(
+        self, window: MainWindow, sample_project: Project
+    ) -> None:
+        """Left to Qt when the canvas of the former project went, the focus fell to a button of
+        the bars or to a tab of the inspector, ringed as if the keyboard had been used.
+        """
+        window.activateWindow()
+        QApplication.processEvents()
+        assert QApplication.focusWidget() is window.current_view()
+        view = window.current_view()
+        assert view is not None
+        view.setFocus()
+        window.set_document(ProjectDocument(sample_project))
+        QApplication.processEvents()
+        assert QApplication.focusWidget() is window.current_view()
+
     def test_a_click_on_the_status_bar_leaves_the_focus_on_the_menu(
         self, window: MainWindow
     ) -> None:
