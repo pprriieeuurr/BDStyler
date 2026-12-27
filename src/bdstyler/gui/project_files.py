@@ -249,8 +249,9 @@ class ProjectFiles(WindowActions):
         ).format(missing=count, shown=shown)
         box = QMessageBox(QMessageBox.Icon.Warning, tr("Fichiers introuvables"), text, parent=self)
         search = box.addButton(tr("Chercher dans un dossier…"), QMessageBox.ButtonRole.ActionRole)
-        box.addButton(tr("Ouvrir sans eux"), QMessageBox.ButtonRole.AcceptRole)
+        skip = box.addButton(tr("Ouvrir sans eux"), QMessageBox.ButtonRole.AcceptRole)
         box.setDefaultButton(search)
+        box.setEscapeButton(skip)  # Escape and the close button do what is harmless
         box.exec()
         if box.clickedButton() is not search:
             return None

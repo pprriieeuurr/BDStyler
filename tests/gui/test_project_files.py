@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from bdstyler.core.project_io import save_project
 from bdstyler.gui import project_files
@@ -83,6 +84,32 @@ def test_enter_looks_for_the_missing_files(
     monkeypatch.setattr(QMessageBox, "exec", answer)
     assert window._ask_missing_folder_box([tmp_path / "film.mkv"], "") is None
     assert defaults == ["Chercher dans un dossier…"]
+
+
+@pytest.mark.parametrize(
+    "dismiss",
+    [lambda box: QTest.keyClick(box, Qt.Key.Key_Escape), lambda box: box.close()],
+    ids=["escape", "close"],
+)
+def test_the_missing_files_box_is_dismissed_without_looking_for_them(
+    window: MainWindow,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    dismiss: Callable[[QMessageBox], object],
+) -> None:
+    clicked: list[str] = []
+
+    def answer(box: QMessageBox) -> int:
+        box.show()
+        dismiss(box)
+        assert not box.isVisible()
+        clicked.append(box.clickedButton().text())
+        return 0
+
+    monkeypatch.setattr(QMessageBox, "exec", answer)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *_: pytest.fail("asked"))
+    assert window._ask_missing_folder_box([tmp_path / "film.mkv"], "") is None
+    assert clicked == ["Ouvrir sans eux"]  # what is harmless
 
 
 def test_project_filter_names_the_extension(qapp: QApplication) -> None:
