@@ -12,13 +12,13 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QScrollArea
+from PySide6.QtWidgets import QApplication, QListWidgetItem, QScrollArea
 
 from bdstyler import i18n
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.gui.shell.file_view import HELP, HOME, INFO, NEW, OPEN, FileView
+from bdstyler.gui.shell.file_view import HELP, HOME, INFO, NEW, OPEN, FileView, _Gallery
 from bdstyler.models import Project
 
 BUILT_IN = [template.key for template in templates()]
@@ -243,6 +243,32 @@ class TestTemplates:
         assert view.gallery.isVisible() and view.no_match.isHidden()
         assert view.create_button.isEnabled()
         assert not any(view.gallery.item(row).isHidden() for row in range(view.gallery.count()))
+
+    def test_only_a_card_cut_by_the_bottom_fades(self, qapp: QApplication) -> None:
+        """The fade used to veil the names of the last row whole in view."""
+        gallery = _Gallery(single_click=False, scrolls=True)
+        for number in range(12):
+            gallery.addItem(QListWidgetItem(f"Modèle {number}"))
+        gallery.resize(900, 600)
+        gallery.show()
+        qapp.processEvents()
+        cell = gallery.gridSize().height()
+        fade = gallery._fade
+        assert fade is not None
+
+        def fitted(height: int) -> None:
+            gallery.resize(900, height)
+            qapp.processEvents()
+
+        fitted(2 * cell - 5)  # two rows whole, the third one out of view
+        assert gallery.verticalScrollBar().maximum() > 0 and fade.isHidden()
+        fitted(2 * cell + 20)  # the third one begins: it alone fades
+        assert fade.isVisible() and fade.geometry().top() >= 2 * cell
+        fitted(cell + cell // 2)  # the second one is cut in the middle
+        assert fade.isVisible() and fade.height() == 36
+        gallery.scrollToBottom()
+        assert fade.isHidden()
+        gallery.close()
 
 
 class TestUserTemplates:

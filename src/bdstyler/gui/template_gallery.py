@@ -26,6 +26,7 @@ from PySide6.QtCore import (
     QModelIndex,
     QPersistentModelIndex,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -300,6 +301,11 @@ class CardDelegate(QStyledItemDelegate):
         """A card and the room around it: the grid of the list."""
         return self.card_size() + QSize(self.gap, self.gap)
 
+    def card_rect(self, cell: QRect) -> QRect:
+        """Where the card of a cell is painted."""
+        margin, after = self.MARGIN, self.MARGIN - self.gap
+        return cell.adjusted(margin, margin, after, after)
+
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
@@ -318,8 +324,7 @@ class CardDelegate(QStyledItemDelegate):
         else:
             chosen = bool(state & QStyle.StateFlag.State_Selected)
         hovered = bool(state & QStyle.StateFlag.State_MouseOver)
-        margin, after = self.MARGIN, self.MARGIN - self.gap
-        card = QRectF(option.rect.adjusted(margin, margin, after, after))
+        card = QRectF(self.card_rect(option.rect))
         preview = QRectF(
             card.x() + self.inset,
             card.y() + self.inset,

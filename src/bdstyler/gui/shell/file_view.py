@@ -343,21 +343,31 @@ class _Gallery(QListWidget):
     def resizeEvent(self, event: QResizeEvent) -> None:
         self.fit()
         super().resizeEvent(event)
-        if self._fade is not None:
-            viewport = self.viewport().geometry()
-            self._fade.setGeometry(
-                viewport.left(),
-                viewport.bottom() - _Fade.HEIGHT + 1,
-                viewport.width(),
-                _Fade.HEIGHT,
-            )
-            self._fade.raise_()
-            self._show_fade()
+        self._show_fade()
 
     def _show_fade(self, *_args: object) -> None:
-        if self._fade is not None:
-            bar = self.verticalScrollBar()
-            self._fade.setVisible(bar.value() < bar.maximum())
+        """Fades the card that the bottom of the list cuts, from its top at most: a card that is
+        seen whole is never veiled.
+        """
+        if self._fade is None:
+            return
+        height = self.viewport().height()
+        cut = []
+        for row in range(self.count()):
+            item = self.item(row)
+            if item.isHidden():
+                continue
+            card = self.cards.card_rect(self.visualItemRect(item))
+            if card.top() < height <= card.bottom():
+                cut.append(max(0, card.top()))
+        if cut:
+            faded = min(_Fade.HEIGHT, height - min(cut))
+            viewport = self.viewport().geometry()
+            self._fade.setGeometry(
+                viewport.left(), viewport.bottom() - faded + 1, viewport.width(), faded
+            )
+            self._fade.raise_()
+        self._fade.setVisible(bool(cut))
 
     def _choose(self, item: QListWidgetItem) -> None:
         self.chosen.emit(_value(item))
