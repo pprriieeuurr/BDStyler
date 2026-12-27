@@ -241,7 +241,8 @@ masterizzarlo su un disco a due strati (BD-50, DVD-9).
 
 Se qualcosa non va, la finestra indica **Non riuscito.** e il motivo, nel registro; non viene tenuto
 niente di scritto a metà. Se è fallita solo l'immagine ISO, la cartella del disco viene conservata. Dopo un errore o un
-annullamento, **Torna alle impostazioni** riapre la finestra con le stesse scelte.
+annullamento, **Torna alle impostazioni** riapre la finestra con le stesse scelte; se la cartella del disco è
+stata conservata, ne propone una libera accanto.
 
 ## Verificare il disco
 

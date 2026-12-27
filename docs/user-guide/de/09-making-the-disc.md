@@ -248,7 +248,8 @@ Disc mit zwei Schichten (BD-50, DVD-9) zu brennen.
 
 Schlägt etwas fehl, zeigt das Fenster **Fehlgeschlagen.** und im Protokoll den Grund; nichts halb
 Geschriebenes bleibt zurück. Ist nur das ISO-Abbild fehlgeschlagen, bleibt der Disc-Ordner erhalten. Nach einem Fehlschlag
-oder einem Abbruch öffnet **Zurück zu den Einstellungen** das Fenster erneut mit derselben Auswahl.
+oder einem Abbruch öffnet **Zurück zu den Einstellungen** das Fenster erneut mit derselben Auswahl; blieb der
+Disc-Ordner erhalten, schlägt es daneben einen freien vor.
 
 ## Die Disc prüfen
 

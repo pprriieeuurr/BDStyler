@@ -44,10 +44,12 @@ view (:mod:`bdstyler.gui.screen_fit`).
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 import traceback
 from collections.abc import Callable
+from dataclasses import replace
 from enum import Enum, auto
 from pathlib import Path
 
@@ -1234,18 +1236,35 @@ class CompileDialog(ShellDialog):
 
     def take_over(self, earlier: CompileDialog) -> None:
         """The outputs and the boxes chosen in ``earlier``, which this dialog tries again; the
-        rest is in the project. Where the outputs have been written to since, this dialog's own
-        stay.
+        rest is in the project. A disc folder written to since (when the image fails, the disc
+        is kept) gives way to a free one beside it, and an image path that cannot be used any
+        more to this dialog's own.
         """
         self.draft_check.setChecked(earlier.draft_check.isChecked())
         self.iso_check.setChecked(earlier.iso_check.isChecked())
         self.burn_check.setChecked(earlier.burn_check.isChecked())
-        own = self.folder_edit.text(), self.iso_edit.text()
+        own_folder, own_image = self.folder_edit.text(), self.iso_edit.text()
         self.folder_edit.setText(earlier.folder_edit.text())
         self.iso_edit.setText(earlier.iso_edit.text())
+        chosen = self.settings()
+        if check_outputs(replace(chosen, iso_path=None)):  # the folder alone
+            self._move_beside(chosen.disc_dir)
         if check_outputs(self.settings()):
-            self.folder_edit.setText(own[0])
-            self.iso_edit.setText(own[1])
+            self.iso_edit.setText(own_image)
+        if check_outputs(self.settings()):
+            self.folder_edit.setText(own_folder)
+
+    def _move_beside(self, folder: Path) -> None:
+        """A free disc folder beside ``folder``, numbered after it; an image named like
+        ``folder`` follows it.
+        """
+        # NAME_2 beside a NAME was numbered after it: its number goes on
+        stem = re.sub(r"_\d+$", "", folder.name)
+        name = stem if (folder.parent / stem).exists() else folder.name
+        free, image = suggest_outputs(folder.parent, name or disc_label(self._project))
+        self.folder_edit.setText(str(free))
+        if Path(self.iso_edit.text().strip()) == folder.parent / f"{folder.name}.iso":
+            self.iso_edit.setText(str(image))
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(

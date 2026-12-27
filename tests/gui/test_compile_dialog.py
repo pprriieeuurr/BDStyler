@@ -41,7 +41,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.i18n import tr
 from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, Title, VideoQuality
-from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
+from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext
 
 # The sample project cites videos: they must exist to be compiled.
 pytestmark = pytest.mark.usefixtures("sample_media")
@@ -184,6 +184,24 @@ class QuickIso:
         TaskContext(progress, cancel).report("Écriture de l'image ISO", 1.0)
         out_iso.write_bytes(b"\0" * 4096)
         return IsoResult(out_iso, 4096, 2, 1, 1, "abc", verified=True)
+
+
+@dataclasses.dataclass
+class FailingIso(QuickIso):
+    """An image that is not made: ``error`` is raised instead."""
+
+    error: Exception = dataclasses.field(default_factory=lambda: OSError("Disque plein"))
+
+    def build(
+        self,
+        folder: Path,
+        label: str,
+        out_iso: Path,
+        *,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> IsoResult:
+        raise self.error
 
 
 @pytest.fixture
@@ -906,9 +924,63 @@ class TestBurn:
         (tmp_path / "mien").mkdir(exist_ok=True)
         (tmp_path / "mien" / "notes.txt").write_text("à moi")  # written to since
         later = make_dialog()
-        own = later.folder_edit.text()
+        image = later.iso_edit.text()
         later.take_over(dialog)
-        assert later.folder_edit.text() == own and later.compile_button.isEnabled()
+        assert later.folder_edit.text() == str(tmp_path / "mien_2")  # a free one beside it
+        assert later.iso_edit.text() == image and later.compile_button.isEnabled()
+
+    @pytest.mark.parametrize(
+        "error", [OSError("Disque plein"), OperationCancelled()], ids=["failed", "cancelled"]
+    )
+    def test_after_an_image_that_was_not_made_the_disc_goes_beside_the_one_kept(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path, error: Exception
+    ) -> None:
+        dialog = make_dialog(iso=FailingIso(error=error))
+        dialog.folder_edit.setText(str(tmp_path / "grand" / "MonDisque"))
+        dialog.iso_edit.setText(str(tmp_path / "autre" / "MonImage.iso"))
+        dialog.start()
+        assert dialog.wait()
+        assert (tmp_path / "grand" / "MonDisque" / "BDMV").is_dir()  # the disc is kept
+        assert dialog.retry_button.isVisible()
+        again = make_dialog()
+        again.take_over(dialog)
+        assert again.folder_edit.text() == str(tmp_path / "grand" / "MonDisque_2")
+        assert again.iso_edit.text() == str(tmp_path / "autre" / "MonImage.iso")
+        assert again.compile_button.isEnabled()
+
+    @pytest.mark.parametrize("own_name", ["", "MonDisque"], ids=["suggested", "chosen"])
+    def test_an_image_named_like_its_disc_follows_it(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path, own_name: str
+    ) -> None:
+        dialog = make_dialog(iso=FailingIso())
+        if own_name:
+            dialog.folder_edit.setText(str(tmp_path / own_name))
+            dialog.iso_edit.setText(str(tmp_path / f"{own_name}.iso"))
+        name = own_name or "BDSTYLER"
+        assert Path(dialog.folder_edit.text()) == tmp_path / name
+        for number in (2, 3):  # one failure after another: _2 then _3, not _2_2
+            dialog.start()
+            assert dialog.wait()
+            again = make_dialog(iso=FailingIso())
+            again.take_over(dialog)
+            assert Path(again.folder_edit.text()) == tmp_path / f"{name}_{number}"
+            assert Path(again.iso_edit.text()) == tmp_path / f"{name}_{number}.iso"
+            dialog = again
+
+    def test_an_image_written_since_gives_way_but_not_the_folder(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(crash=True))
+        dialog.folder_edit.setText(str(tmp_path / "mien"))
+        dialog.iso_edit.setText(str(tmp_path / "mien_image.iso"))
+        dialog.start()
+        assert dialog.wait()
+        (tmp_path / "mien_image.iso").write_bytes(b"someone else's")
+        again = make_dialog()
+        image = again.iso_edit.text()
+        again.take_over(dialog)
+        assert again.folder_edit.text() == str(tmp_path / "mien")
+        assert again.iso_edit.text() == image and again.compile_button.isEnabled()
 
     def test_a_success_offers_no_way_back(self, make_dialog: Callable[..., CompileDialog]) -> None:
         dialog = make_dialog()

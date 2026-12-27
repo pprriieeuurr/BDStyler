@@ -222,7 +222,8 @@ too large for one layer (BD-25, DVD-5) is reported, with the advice to burn it o
 
 If something fails, the dialog says **Failed.** and why, in the log; nothing half-written is kept. If only
 the ISO image failed, the disc folder is kept. After a failure or a cancellation, **Back to the
-settings** opens the dialog again with the same choices.
+settings** opens the dialog again with the same choices; where the disc folder was kept, it offers a free one
+beside it.
 
 ## Checking the disc
 

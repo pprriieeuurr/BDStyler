@@ -238,7 +238,8 @@ disco de dos capas (BD-50, DVD-9).
 
 Si algo falla, la ventana indica **Error.** y el motivo, en el registro; no se conserva nada escrito a
 medias. Si solo ha fallado la imagen ISO, se conserva la carpeta del disco. Tras un error o una cancelación,
-**Volver a los ajustes** vuelve a abrir la ventana con las mismas opciones.
+**Volver a los ajustes** vuelve a abrir la ventana con las mismas opciones; si se ha conservado la carpeta del
+disco, propone una libre a su lado.
 
 ## Comprobar el disco
 

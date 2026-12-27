@@ -239,7 +239,8 @@ disque de deux couches (BD-50, DVD-9).
 
 Si quelque chose échoue, la boîte indique **Échec.** et pourquoi, dans le journal ; rien d'écrit à moitié
 n'est gardé. Si seule l'image ISO a échoué, le dossier du disque est gardé. Après un échec ou une annulation,
-**Revenir aux réglages** rouvre la boîte avec les mêmes choix.
+**Revenir aux réglages** rouvre la boîte avec les mêmes choix ; si le dossier du disque a été gardé, elle en
+propose un libre à côté de lui.
 
 ## Vérifier le disque
 
