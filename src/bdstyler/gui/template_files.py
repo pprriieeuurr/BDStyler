@@ -36,6 +36,7 @@ from bdstyler.core.user_templates import (
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import Project
 
+from .design.widgets import repolish
 from .document import ProjectDocument
 from .project_files import ProjectFiles
 from .qt_utils import picture_readable
@@ -319,6 +320,8 @@ class TemplateFiles(ProjectFiles):
         )
         box.setTextFormat(Qt.TextFormat.PlainText)  # a name that may come from someone else
         delete = box.addButton(tr("Supprimer"), QMessageBox.ButtonRole.DestructiveRole)
+        delete.setProperty("variant", "danger")  # nothing brings a deleted template back
+        repolish(delete)
         cancel = box.addButton(QMessageBox.StandardButton.Cancel)
         box.setDefaultButton(cancel)
         box.exec()

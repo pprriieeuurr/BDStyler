@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, QRect, Qt, QUrl
-from PySide6.QtGui import QColor, QDropEvent, QImage
+from PySide6.QtGui import QColor, QDropEvent, QImage, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
 
@@ -18,6 +18,7 @@ from bdstyler.core import template_links, user_templates
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
 from bdstyler.gui import template_files
+from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.screen_fit import FRAME_ROOM, FitScrollArea
@@ -275,6 +276,14 @@ def test_deleting_is_confirmed(
         shown.append(box.text())
         assert box.textFormat() == Qt.TextFormat.PlainText
         assert box.defaultButton() is box.button(QMessageBox.StandardButton.Cancel)
+        delete = next(
+            button
+            for button in box.buttons()
+            if box.buttonRole(button) == QMessageBox.ButtonRole.DestructiveRole
+        )
+        delete.ensurePolished()
+        ink = delete.palette().color(QPalette.ColorRole.ButtonText).name()
+        assert ink == tokens.current().danger
         wanted = QMessageBox.ButtonRole.DestructiveRole if confirm else None
         for button in box.buttons():
             if (box.buttonRole(button) == wanted) == confirm:
