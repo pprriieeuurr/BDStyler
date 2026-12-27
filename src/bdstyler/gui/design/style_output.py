@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from .tokens import Theme
+from .tokens import Theme, mix
 
 __all__ = ["rules"]
 
@@ -18,6 +18,9 @@ _DIALOGS = ("#compileDialog", "#burnDialog", "#diagnosisDialog", "#taskDialog")
 def rules(colors: Theme) -> str:
     """The rules of compiling, burning and diagnosing, in ``colors``."""
     values = asdict(colors)
+    # the ground of a result, tinted by its outcome: the words keep 4.5:1 on it
+    for outcome, color in (("success", colors.success), ("error", colors.danger)):
+        values[f"result_{outcome}"] = mix(colors.card, color, 0.1)
     buttons = "".join(_BUTTONS.format(root=root, **values) for root in _DIALOGS)
     return buttons + _RULES.format(**values)
 
@@ -59,6 +62,12 @@ QProgressBar[outcome="cancelled"]::chunk {{ background: {subtle}; }}
 QProgressBar[outcome="doubtful"]::chunk {{ background: {warning}; }}
 QLabel#resultLabel, QLabel#verdictLabel {{
     background: {card}; border: 1px solid {border}; border-radius: 8px; padding: 7px 12px;
+}}
+QLabel#resultLabel[tone="success"], QLabel#verdictLabel[tone="success"] {{
+    background: {result_success}; border-color: {success};
+}}
+QLabel#resultLabel[tone="error"], QLabel#verdictLabel[tone="error"] {{
+    background: {result_error}; border-color: {danger};
 }}
 
 QLabel#formatNote {{

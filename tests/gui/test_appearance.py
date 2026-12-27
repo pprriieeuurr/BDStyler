@@ -74,7 +74,7 @@ from bdstyler.gui.design.appearance import (
 )
 from bdstyler.gui.design.dialog import window_button
 from bdstyler.gui.design.style_dialogs import section_title
-from bdstyler.gui.design.widgets import SegmentedControl
+from bdstyler.gui.design.widgets import SegmentedControl, set_tone
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -276,12 +276,33 @@ class TestPalettes:
         colors = tokens.theme(accent, scheme)
         design_theme.apply(qapp, colors)
         heading = SectionHeading("Vérifications", "warning")
+        blocked = SectionHeading("Vérifications", "danger")
         badge = QLabel("1080p")
         badge.setObjectName("resolutionBadge")
-        for words, ground in ((heading.label, colors.dialog), (badge, colors.accent_soft)):
+        for words, ground in (
+            (heading.label, colors.dialog),
+            (blocked.label, colors.dialog),
+            (badge, colors.accent_soft),
+        ):
             words.ensurePolished()
             ink_of_words = words.palette().color(QPalette.ColorRole.WindowText).name()
             assert tokens.contrast(ink_of_words, ground) >= 4.5, ink_of_words
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("outcome", ["success", "error"])
+    def test_a_result_is_tinted_by_its_outcome(
+        self, qapp: QApplication, outcome: str, scheme: str
+    ) -> None:
+        colors = tokens.theme(scheme=scheme)
+        design_theme.apply(qapp, colors)
+        result = QLabel("✓  Disque compilé")
+        result.setObjectName("resultLabel")
+        set_tone(result, outcome)
+        result.resize(200, 40)
+        ground = result.grab().toImage().pixelColor(100, 3).name()  # inside its border
+        words = result.palette().color(QPalette.ColorRole.WindowText).name()
+        assert ground not in (colors.card, colors.dialog)
+        assert tokens.contrast(words, ground) >= 4.5
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize(
