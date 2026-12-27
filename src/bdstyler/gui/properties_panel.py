@@ -595,6 +595,10 @@ class ActionsEditor(QWidget):
         form.addRow(self._target_label, self._target)
         form.addRow(self._number_label, self._number)
         form.addRow(self._choice_label, self._choice)
+        # a row added with a label of its own gives its field no name: the label is its buddy
+        self._target_label.setBuddy(self._target)
+        self._number_label.setBuddy(self._number)
+        self._choice_label.setBuddy(self._choice)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

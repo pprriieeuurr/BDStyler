@@ -230,7 +230,9 @@ class LayerDelegate(QStyledItemDelegate):
         # Only the name is typed; the eye and the lock are clicked. Qt takes no editor for None.
         if index.column() != NAME:
             return None  # type: ignore[return-value]
-        return super().createEditor(parent, option, index)
+        editor = super().createEditor(parent, option, index)
+        editor.setAccessibleName(tr("Nom"))  # Qt gives the field of a cell no name
+        return editor
 
     def setEditorData(self, editor: QWidget, index: QModelIndex | QPersistentModelIndex) -> None:
         # The row can change while its name is typed (choosing a DVD remakes a standard pop-up

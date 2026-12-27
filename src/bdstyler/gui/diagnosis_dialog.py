@@ -41,6 +41,7 @@ from .design.dialog import ShellDialog
 from .design.widgets import separator, set_tone
 from .output_parts import (
     SectionHeading,
+    add_boxed_row,
     align_form_labels,
     dialog_button,
     settings_form,
@@ -111,7 +112,7 @@ class DiagnosisDialog(ShellDialog):
         row_layout.addWidget(self.path_edit, 1)
         row_layout.addWidget(self.folder_button)
         row_layout.addWidget(self.image_button)
-        form.addRow(tr("Disque :"), row)
+        add_boxed_row(form, tr("Disque :"), row, self.path_edit)
         self.compare_check = QCheckBox(tr("Comparer au projet ouvert"))
         self.compare_check.setToolTip(
             tr(
@@ -133,6 +134,7 @@ class DiagnosisDialog(ShellDialog):
         layout.addWidget(self.verdict_label)
 
         self.report_view = _ReportView()
+        self.report_view.setAccessibleName(tr("Vérifications"))  # the title of its group
         self.report_view.setObjectName("reportView")
         self.report_view.setPlaceholderText(
             tr(

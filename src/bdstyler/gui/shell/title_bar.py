@@ -246,7 +246,10 @@ class TitleBar(QWidget):
         row.addWidget(self.search, _SEARCH_STRETCH)
         self.template_search = QLineEdit()
         self.template_search.setObjectName("commandSearch")
-        self.template_search.setPlaceholderText(tr("Rechercher un modèle…"))
+        prompt = tr("Rechercher un modèle…")
+        self.template_search.setPlaceholderText(prompt)
+        # the placeholder alone is only a description
+        self.template_search.setAccessibleName(prompt.rstrip("…"))
         self.template_search.setClearButtonEnabled(True)
         self._template_search_icon = self.template_search.addAction(
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition

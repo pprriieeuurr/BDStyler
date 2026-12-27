@@ -8437,8 +8437,8 @@ msgstr ""
 msgid "Début"
 msgstr "Start"
 
-#: bdstyler/gui/chapter_editor.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/layer_delegate.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Nom"
 msgstr "Name"
 
@@ -9897,7 +9897,7 @@ msgstr "Drop to add the videos"
 msgid "À propos de BDStyler"
 msgstr "About BDStyler"
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/output_parts.py
 msgid "Journal"
 msgstr "Log"
 
@@ -9979,7 +9979,8 @@ msgstr "PgUp / PgDn: chapters · End: end of the title · Home: Top Menu"
 msgid "P : menu pop-up"
 msgstr "P: pop-up menu"
 
-#: bdstyler/gui/menu_editor/view.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/menu_editor/view.py bdstyler/gui/palette_dialog.py
+#: bdstyler/gui/properties_panel.py
 msgid "Menu"
 msgstr "Menu"
 
@@ -10403,16 +10404,16 @@ msgid "Préférences"
 msgstr "Preferences"
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Dossier de ffmpeg et ffprobe"
+msgstr "ffmpeg and ffprobe folder"
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Vide : ffmpeg et ffprobe du PATH"
 msgstr "Empty: ffmpeg and ffprobe from the PATH"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Vérifier"
 msgstr "Check"
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Dossier de ffmpeg et ffprobe"
-msgstr "ffmpeg and ffprobe folder"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Utiliser la barre de titre du système"
@@ -10435,6 +10436,10 @@ msgid "Interface"
 msgstr "Interface"
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Langue de l'interface"
+msgstr "Interface language"
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Automatique (langue du système)"
 msgstr "Automatic (system language)"
 
@@ -10444,10 +10449,6 @@ msgid ""
 "Langue actuelle : {language}. Un changement prend effet au prochain "
 "démarrage."
 msgstr "Current language: {language}. A change takes effect at the next start."
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Langue de l'interface"
-msgstr "Interface language"
 
 #: bdstyler/gui/preferences_dialog.py
 #, python-brace-format

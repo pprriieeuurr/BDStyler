@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 from bdstyler.i18n import tr
 
 from .design.widgets import icon_button, set_tone
-from .qt_utils import literal_tooltip
+from .qt_utils import NamedEditorDelegate, literal_tooltip
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 
@@ -110,6 +110,7 @@ class TrackTable(QWidget):
         self.table = QTableWidget(0, 4)
         self.table.setObjectName("trackTable")
         self.table.setItemDelegateForColumn(TRACK, _NameDelegate(self.table))
+        self.table.setItemDelegateForColumn(LANGUAGE, NamedEditorDelegate(self.table))
         self.table.setHorizontalHeaderLabels(["", tr("Piste"), tr("Langue"), tr("Disque")])
         self._describe_header(CHECK, tr("Gravée sur le disque"))
         self._describe_header(DISC, tr("Numéro de la piste sur le disque, et ce qu'elle y devient"))

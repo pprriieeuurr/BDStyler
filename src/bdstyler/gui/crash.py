@@ -107,6 +107,7 @@ class ErrorDialog(ShellDialog):
 
         self.details_view = QPlainTextEdit(details)
         self.details_view.setObjectName("errorDetails")
+        self.details_view.setAccessibleName(tr("Erreur inattendue"))  # as the dialog
         self.details_view.setReadOnly(True)
         self.details_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.details_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))

@@ -268,6 +268,7 @@ class RecoveryDialog(ShellDialog):
                 item.setToolTip(literal_tooltip(str(each.project_path)))
             self.list.addItem(item)
         self.list.setCurrentRow(0)
+        message.setBuddy(self.list)  # what a screen reader calls the list
         self.list.itemDoubleClicked.connect(self._open)
         layout.addWidget(self.list, 1)
         note = label(

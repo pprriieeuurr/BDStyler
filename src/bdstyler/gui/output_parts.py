@@ -17,6 +17,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QResizeEvent
 from PySide6.QtWidgets import (
+    QComboBox,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -32,6 +33,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.i18n import tr
+
 from .design import icons
 from .design.tokens import current
 from .design.widgets import Dot, ElidedLabel, GaugeBar, SectionHeading, label, repolish
@@ -45,6 +48,7 @@ __all__ = [
     "HeaderPill",
     "LogView",
     "SectionHeading",
+    "add_boxed_row",
     "align_form_labels",
     "dialog_button",
     "repolish",
@@ -81,6 +85,7 @@ class LogView(FitLog):
     def __init__(self, natural: int, parent: QWidget | None = None) -> None:
         super().__init__(natural, parent)
         self.setObjectName("runLog")
+        self.setAccessibleName(tr("Journal"))
         self.setReadOnly(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
 
@@ -214,6 +219,17 @@ def settings_form(holder: QWidget) -> QFormLayout:
     form.setVerticalSpacing(6)
     form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
     return form
+
+
+def add_boxed_row(form: QFormLayout, label: str, box: QWidget, field: QWidget) -> None:
+    """A row of ``form`` whose field, ``field``, stands in ``box`` with what goes with it. The
+    label of a row names ``box`` only, which a screen reader does not follow into it: ``field``
+    takes the label as its name, and a list of choices as its description too (Linux and macOS
+    take the value of a list for its name)."""
+    field.setAccessibleName(label)
+    if isinstance(field, QComboBox):
+        field.setAccessibleDescription(label)
+    form.addRow(label, box)
 
 
 def align_form_labels(*forms: QFormLayout, extra: tuple[QLabel, ...] = ()) -> None:

@@ -7636,8 +7636,8 @@ msgstr ""
 msgid "Début"
 msgstr ""
 
-#: bdstyler/gui/chapter_editor.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/layer_delegate.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Nom"
 msgstr ""
 
@@ -9006,7 +9006,7 @@ msgstr ""
 msgid "À propos de BDStyler"
 msgstr ""
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/output_parts.py
 msgid "Journal"
 msgstr ""
 
@@ -9080,7 +9080,8 @@ msgstr ""
 msgid "P : menu pop-up"
 msgstr ""
 
-#: bdstyler/gui/menu_editor/view.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/menu_editor/view.py bdstyler/gui/palette_dialog.py
+#: bdstyler/gui/properties_panel.py
 msgid "Menu"
 msgstr ""
 
@@ -9496,15 +9497,15 @@ msgid "Préférences"
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Dossier de ffmpeg et ffprobe"
+msgstr ""
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Vide : ffmpeg et ffprobe du PATH"
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Vérifier"
-msgstr ""
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Dossier de ffmpeg et ffprobe"
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py
@@ -9528,6 +9529,10 @@ msgid "Interface"
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Langue de l'interface"
+msgstr ""
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Automatique (langue du système)"
 msgstr ""
 
@@ -9536,10 +9541,6 @@ msgstr ""
 msgid ""
 "Langue actuelle : {language}. Un changement prend effet au prochain "
 "démarrage."
-msgstr ""
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Langue de l'interface"
 msgstr ""
 
 #: bdstyler/gui/preferences_dialog.py

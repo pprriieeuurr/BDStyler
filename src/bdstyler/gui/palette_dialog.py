@@ -206,6 +206,9 @@ class PaletteDialog(ShellDialog):
         body.addLayout(colors, 1)
 
         self.menu_combo = QComboBox()
+        # beside the title of the preview; Linux and macOS take the menu shown for the name
+        self.menu_combo.setAccessibleName(tr("Menu"))
+        self.menu_combo.setAccessibleDescription(tr("Menu"))
         self.menu_combo.setMaximumWidth(_WIDEST_NAME)
         for menu in self._project.menus:
             self.menu_combo.addItem(menu.name, menu.id)

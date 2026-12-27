@@ -150,6 +150,7 @@ from .output_parts import (
     HeaderPill,
     LogView,
     SectionHeading,
+    add_boxed_row,
     align_form_labels,
     dialog_button,
     repolish,
@@ -410,12 +411,14 @@ class CompileDialog(ShellDialog):
         outputs_form = settings_form(outputs)
         self.folder_edit = QLineEdit()
         self.folder_button = dialog_button(tr("Parcourir…"), icon="folder")
-        outputs_form.addRow(tr("Dossier du disque :"), _row(self.folder_edit, self.folder_button))
+        folder_row = _row(self.folder_edit, self.folder_button)
+        add_boxed_row(outputs_form, tr("Dossier du disque :"), folder_row, self.folder_edit)
         self.iso_check = QCheckBox(tr("Créer aussi une image ISO (UDF 2.50, relue et vérifiée)"))
         outputs_form.addRow("", self.iso_check)
         self.iso_edit = QLineEdit()
         self.iso_button = dialog_button(tr("Parcourir…"), icon="disc")
-        outputs_form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
+        iso_row = _row(self.iso_edit, self.iso_button)
+        add_boxed_row(outputs_form, tr("Image ISO :"), iso_row, self.iso_edit)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
         set_tone(self.output_label, "error")
@@ -442,14 +445,14 @@ class CompileDialog(ShellDialog):
         form.addRow(tr("Vidéo :"), self.quality_combo)
         self.format_choice = FormatChoice(disc.video_format)
         self.format_combo = self.format_choice.combo
-        form.addRow(tr("Format vidéo :"), self.format_choice)
+        add_boxed_row(form, tr("Format vidéo :"), self.format_choice, self.format_combo)
         self.rate_choice = RateChoice(
             disc.frame_rate,
             suggest_disc_frame_rate(self._project.titles, disc.video_format, disc.disc_type.avchd),
             disc.video_format,
         )
         self.rate_combo = self.rate_choice.combo
-        form.addRow(tr("Cadence :"), self.rate_choice)
+        add_boxed_row(form, tr("Cadence :"), self.rate_choice, self.rate_combo)
         self.ac3_combo = option_combo(AC3_BIT_RATE, disc.ac3_bit_rate)
         self._show_ac3()
         form.addRow(tr("Débit AC-3 :"), self.ac3_combo)
@@ -504,6 +507,7 @@ class CompileDialog(ShellDialog):
         checks_layout.addWidget(heading)
         self.checks_list = CheckList(96)
         self.checks_list.setObjectName("checkList")
+        self.checks_list.setAccessibleName(tr("Vérifications"))  # the title of their group
         self.checks_list.setWordWrap(True)
         self.checks_list.setItemDelegate(CheckDelegate(self.checks_list))
         self.checks_list.setResizeMode(QListView.ResizeMode.Adjust)

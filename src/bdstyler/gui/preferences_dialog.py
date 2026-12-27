@@ -126,6 +126,8 @@ class PreferencesDialog(ShellDialog):
         explanation.setWordWrap(True)
         folder = store.settings.tools_dir
         self.folder_edit = QLineEdit(str(folder) if folder is not None else "")
+        # the heading of the section is a widget of its own: its words are given to the field
+        self.folder_edit.setAccessibleName(tr("Dossier de ffmpeg et ffprobe"))
         self.folder_edit.setPlaceholderText(tr("Vide : ffmpeg et ffprobe du PATH"))
         self.folder_edit.setClearButtonEnabled(True)
         self.folder_edit.editingFinished.connect(self.refresh)
@@ -178,7 +180,9 @@ class PreferencesDialog(ShellDialog):
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(6)
-        grid.addWidget(label(tr("Apparence :"), "muted"), 0, 0)
+        appearance_label = label(tr("Apparence :"), "muted")
+        appearance_label.setBuddy(self.appearance_combo)  # what a screen reader calls the list
+        grid.addWidget(appearance_label, 0, 0)
         grid.addWidget(self.appearance_combo, 0, 1)
         grid.addWidget(label(tr("Couleur principale :"), "muted"), 1, 0)
         grid.addWidget(self.accent_picker, 1, 1)
@@ -191,6 +195,10 @@ class PreferencesDialog(ShellDialog):
 
         # ---------------------------------------------------------- language
         self.language_combo = QComboBox()
+        # as its heading: the name for Windows, the description for Linux and macOS, which take
+        # the language shown for the name
+        self.language_combo.setAccessibleName(tr("Langue de l'interface"))
+        self.language_combo.setAccessibleDescription(tr("Langue de l'interface"))
         self.language_combo.addItem(tr("Automatique (langue du système)"), None)
         for language in sorted(available_languages(), key=language_name):
             self.language_combo.addItem(language_name(language), language)

@@ -8,7 +8,17 @@ import re
 from collections import OrderedDict
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QLibraryInfo, QObject, QRectF, QSize, Qt, QTranslator
+from PySide6.QtCore import (
+    QEvent,
+    QLibraryInfo,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRectF,
+    QSize,
+    Qt,
+    QTranslator,
+)
 from PySide6.QtGui import (
     QClipboard,
     QColor,
@@ -25,7 +35,13 @@ from PySide6.QtGui import (
     QResizeEvent,
 )
 from PySide6.QtGui import Qt as GuiQt
-from PySide6.QtWidgets import QLabel, QMenu, QWidget
+from PySide6.QtWidgets import (
+    QLabel,
+    QMenu,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import RGBA, Rect
@@ -374,3 +390,19 @@ class BreakableLabel(QLabel):
         clipboard = QGuiApplication.clipboard()
         if clipboard.supportsSelection() and self.hasSelectedText():
             clipboard.setText(self.selectedText(), QClipboard.Mode.Selection)
+
+
+class NamedEditorDelegate(QStyledItemDelegate):
+    """The field that a cell of a table turns into takes the heading of its column as its name for
+    a screen reader: Qt gives it none."""
+
+    def createEditor(
+        self,
+        parent: QWidget,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> QWidget:
+        editor = super().createEditor(parent, option, index)
+        heading = index.model().headerData(index.column(), Qt.Orientation.Horizontal)
+        editor.setAccessibleName(str(heading or ""))
+        return editor

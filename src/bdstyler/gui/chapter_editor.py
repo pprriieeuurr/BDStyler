@@ -72,7 +72,7 @@ from .design.widgets import icon_button, set_tone
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
-from .qt_utils import breakable, literal_tooltip
+from .qt_utils import NamedEditorDelegate, breakable, literal_tooltip
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 
@@ -151,6 +151,7 @@ class ChapterEditor(QWidget):
         self.table.setObjectName("chapterTable")
         self.table.setAccessibleName(tr("Chapitres"))
         self.table.setHorizontalHeaderLabels([tr("Début"), tr("Nom")])
+        self.table.setItemDelegate(NamedEditorDelegate(self.table))
         header = self.table.horizontalHeader()
         # Fixed width computed from the format: a timecode is never truncated.
         header.setSectionResizeMode(_TIME_COLUMN, QHeaderView.ResizeMode.Fixed)

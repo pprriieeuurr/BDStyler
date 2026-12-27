@@ -75,7 +75,11 @@ class SubtitleLookBox(QGroupBox):
         self.margin_combo = self._combo(grid, tr("Marge :"), SUBTITLE_MARGIN, disc.subtitle_margin)
         self.font_choice = FontChoice(disc.subtitle_font, families)
         font_label = QLabel(tr("Police :"))
+        # the label names the box: a screen reader does not follow it to the list inside, which
+        # takes it as its name and, for Linux and macOS, as its description
         font_label.setBuddy(self.font_choice)
+        self.font_choice.combo.setAccessibleName(font_label.text())
+        self.font_choice.combo.setAccessibleDescription(font_label.text())
         grid.addWidget(font_label, 2, 0)
         grid.addWidget(self.font_choice, 2, 1, 1, 3)
         grid.setColumnStretch(1, 1)

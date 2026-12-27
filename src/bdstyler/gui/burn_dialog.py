@@ -118,6 +118,7 @@ from .design.widgets import separator, set_tone
 from .output_parts import (
     LogView,
     SectionHeading,
+    add_boxed_row,
     align_form_labels,
     dialog_button,
     repolish,
@@ -319,7 +320,7 @@ class BurnDialog(ShellDialog):
         row_layout.setContentsMargins(0, 0, 0, 0)
         row_layout.addWidget(self.drive_combo, 1)
         row_layout.addWidget(self.refresh_button)
-        drive_form.addRow(tr("Graveur :"), row)
+        add_boxed_row(drive_form, tr("Graveur :"), row, self.drive_combo)
         self.disc_label = QLabel(tr("Recherche des graveurs…"))
         self.disc_label.setWordWrap(True)
         self.disc_label.setTextFormat(Qt.TextFormat.PlainText)  # the name of the disc

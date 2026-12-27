@@ -8534,8 +8534,8 @@ msgstr ""
 msgid "Début"
 msgstr "Inicio"
 
-#: bdstyler/gui/chapter_editor.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/layer_delegate.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Nom"
 msgstr "Nombre"
 
@@ -10007,7 +10007,7 @@ msgstr "Suelta para añadir los vídeos"
 msgid "À propos de BDStyler"
 msgstr "Acerca de BDStyler"
 
-#: bdstyler/gui/main_window.py
+#: bdstyler/gui/main_window.py bdstyler/gui/output_parts.py
 msgid "Journal"
 msgstr "Registro"
 
@@ -10091,7 +10091,8 @@ msgstr "RePág / AvPág: capítulos · Fin: final del título · Inicio: Top Men
 msgid "P : menu pop-up"
 msgstr "P: menú emergente"
 
-#: bdstyler/gui/menu_editor/view.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/menu_editor/view.py bdstyler/gui/palette_dialog.py
+#: bdstyler/gui/properties_panel.py
 msgid "Menu"
 msgstr "Menú"
 
@@ -10525,16 +10526,16 @@ msgid "Préférences"
 msgstr "Preferencias"
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Dossier de ffmpeg et ffprobe"
+msgstr "Carpeta de ffmpeg y ffprobe"
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Vide : ffmpeg et ffprobe du PATH"
 msgstr "Vacío: ffmpeg y ffprobe del PATH"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Vérifier"
 msgstr "Comprobar"
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Dossier de ffmpeg et ffprobe"
-msgstr "Carpeta de ffmpeg y ffprobe"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Utiliser la barre de titre du système"
@@ -10557,6 +10558,10 @@ msgid "Interface"
 msgstr "Interfaz"
 
 #: bdstyler/gui/preferences_dialog.py
+msgid "Langue de l'interface"
+msgstr "Idioma de la interfaz"
+
+#: bdstyler/gui/preferences_dialog.py
 msgid "Automatique (langue du système)"
 msgstr "Automático (idioma del sistema)"
 
@@ -10567,10 +10572,6 @@ msgid ""
 "démarrage."
 msgstr ""
 "Idioma actual: {language}. Los cambios se aplican en el próximo inicio."
-
-#: bdstyler/gui/preferences_dialog.py
-msgid "Langue de l'interface"
-msgstr "Idioma de la interfaz"
 
 #: bdstyler/gui/preferences_dialog.py
 #, python-brace-format

@@ -204,6 +204,7 @@ class CommandSearch(QLineEdit):
         results = completer.popup()
         assert results is not None  # the completer makes it
         self._results = results
+        self._results.setAccessibleName(self.prompt)  # the list of what the field found
         self._results.setItemDelegate(_ResultDelegate(self._results))
         self._results.installEventFilter(self)
         self.textEdited.connect(self.search)
