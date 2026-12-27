@@ -1354,6 +1354,12 @@ class TestActionsEditor:
         editor._add()
         assert editor._list.count() == 1 and editor._list.accessibleDescription() == ""
 
+    def test_the_list_has_a_name_for_a_screen_reader(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        editor = self.make(qapp, sample_project, [])  # empty, its description says how to fill it
+        assert editor._list.accessibleName() == "Actions à la validation"
+
     def test_edit_flow_emits_copies(self, qapp: QApplication, sample_project: Project) -> None:
         editor = self.make(qapp, sample_project, [])
         emitted: list[list[Action]] = []

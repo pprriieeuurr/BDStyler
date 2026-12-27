@@ -10880,6 +10880,10 @@ msgid "Aucune action. Ajoutez-en une avec +."
 msgstr "Keine Aktion. Fügen Sie eine mit + hinzu."
 
 #: bdstyler/gui/properties_panel.py
+msgid "Actions à la validation"
+msgstr "Aktionen beim Bestätigen"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Ajouter une action"
 msgstr "Aktion hinzufügen"
 
@@ -11261,10 +11265,6 @@ msgstr "Aussehen (3 Zustände)"
 #: bdstyler/gui/properties_panel.py
 msgid "Sélectionné à l'ouverture du menu"
 msgstr "Beim Öffnen des Menüs ausgewählt"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Actions à la validation"
-msgstr "Aktionen beim Bestätigen"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette vidéo"

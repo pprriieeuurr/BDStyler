@@ -549,6 +549,7 @@ class ActionsEditor(QWidget):
 
         self._list = _ActionList()
         self._list.setObjectName("actionList")
+        self._list.setAccessibleName(tr("Actions à la validation"))  # the title of its section
         self._list.setMaximumHeight(96)
         self._list.currentRowChanged.connect(self._on_row_changed)
 
