@@ -150,6 +150,7 @@ class CommandSearch(QLineEdit):
         self.prompt = _with_keys(tr("Rechercher une commande (Alt+Q)"))
         self._short_prompt = _with_keys(tr("Rechercher (Alt+Q)"))
         self.setPlaceholderText(self.prompt)
+        self.setAccessibleName(self.prompt)  # the placeholder alone is only a description
         self.setClearButtonEnabled(True)
         self._search_icon = self.addAction(
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition

@@ -437,6 +437,7 @@ class _RecentList(QListWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("recentList")
+        self.setAccessibleName(tr("Projets récents"))
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setMouseTracking(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -715,6 +716,7 @@ class FileView(QWidget):
         self._painted.append((self.more_button, "arrow_right", "link"))
         layout.addLayout(_titled(tr("Nouveau"), self.more_button))
         self.home_gallery = _Gallery(single_click=True, scrolls=False)
+        self.home_gallery.setAccessibleName(tr("Nouveau"))
         self.home_gallery.chosen.connect(self._create_usual)
         layout.addWidget(self.home_gallery)
         layout.addSpacing(10)
@@ -752,6 +754,7 @@ class FileView(QWidget):
         self._header_layout = header
 
         self.gallery = _Gallery(single_click=False, scrolls=True)
+        self.gallery.setAccessibleName(tr("Nouveau"))
         self.gallery.chosen.connect(self._create)
         self.gallery.currentItemChanged.connect(self._show_details)
         #: What the search shows when no template has its words.

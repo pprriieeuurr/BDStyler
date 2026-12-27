@@ -903,6 +903,7 @@ class Sidebar(QWidget):
         # -- the menus ---------------------------------------------------------
         self.menu_list = _MenuList()
         self.menu_list.setObjectName("menuList")
+        self.menu_list.setAccessibleName(tr("Menus"))
         self.menu_list.setViewMode(QListView.ViewMode.IconMode)
         self.menu_list.setFlow(QListView.Flow.LeftToRight)
         self.menu_list.setWrapping(True)
@@ -926,6 +927,7 @@ class Sidebar(QWidget):
         # -- the titles --------------------------------------------------------
         self.video_list = _ProjectList()
         self.video_list.setObjectName("videoList")
+        self.video_list.setAccessibleName(tr("Vidéos"))
         self.video_list.setItemDelegate(_TitleDelegate(self.video_list))
         self.video_list.setUniformItemSizes(True)
         titles_heading = _Heading()

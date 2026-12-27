@@ -152,6 +152,7 @@ class MenuView(QGraphicsView):
     def __init__(self, scene: MenuScene, parent: QWidget | None = None) -> None:
         super().__init__(scene, parent)
         self.setObjectName("menuCanvas")  # the rules of design/style_editor.py
+        self.setAccessibleName(tr("Menu"))
         self.setRenderHints(
             QPainter.RenderHint.Antialiasing
             | QPainter.RenderHint.SmoothPixmapTransform

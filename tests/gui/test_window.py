@@ -2064,6 +2064,24 @@ class TestControls:
         assert accented(shown) >= 8 and accented(hidden) == 0
 
 
+def test_the_lists_the_canvas_and_the_search_have_names(window: MainWindow) -> None:
+    """A screen reader said "list" or nothing where the panels, the menu and the search are."""
+    navigation, view = window._navigation, window.current_view()
+    backstage = window._backstage
+    assert view is not None and backstage is not None
+    names = [
+        (navigation.menu_list, "Menus"),
+        (navigation.video_list, "Vidéos"),
+        (view, "Menu"),
+        (window._header.search, window._header.search.prompt),
+        (backstage.gallery, "Nouveau"),
+        (backstage.home_gallery, "Nouveau"),
+        (backstage.recent_list, "Projets récents"),
+        (backstage.home_recent, "Projets récents"),
+    ]
+    assert [widget.accessibleName() for widget, _ in names] == [name for _, name in names]
+
+
 class TestKeyboard:
     def test_tab_goes_through_every_part_of_the_window_and_comes_back_to_its_start(
         self, window: MainWindow
