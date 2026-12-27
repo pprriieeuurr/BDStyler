@@ -448,7 +448,8 @@ def test_every_field_that_a_picture_shows_is_in_its_name(
     """A field of the model left out of the name would leave on the phone the picture drawn
     before it changed. Only what says which element it is, and where, is no part of the name.
     """
-    apart = {"id", "name", "visible", "locked", "group_id"}
+    # name_title_id: the title whose name the text shows; the text is what is drawn
+    apart = {"id", "name", "visible", "locked", "group_id", "name_title_id"}
     first = preview.picture_key(element, ButtonState.NORMAL)
     for field in dataclasses.fields(element):
         value = getattr(element, field.name)

@@ -42,7 +42,7 @@ the [user guide](../user-guide/en/12-android.md).
 | **Burn an ISO image…** on a BD-R, a BD-RE or a recordable DVD (experimental) | **Burn** in the toolbar; File view | |
 | **Burn a disc folder…**: a folder that holds `BDMV` is written as a temporary ISO image, burned, then the image is erased | **Burn** in the toolbar; File view | |
 | **Diagnose a disc…**: read back a disc folder or an ISO image with the independent judges | File view | |
-| **Preferences…**: the ffmpeg folder, the appearance, the main color, the title bar (on Windows), the language | File view | ⌘, on a Mac |
+| **Preferences…**: the ffmpeg folder, the folder of the compiled discs and **Also create an ISO image**, the appearance, the main color, the title bar (on Windows), the language | File view | ⌘, on a Mac |
 | **Quit** | File view | Ctrl+Q on Linux, ⌘Q on a Mac; Alt+F4 on Windows closes the window |
 
 ## Editing a menu
@@ -125,6 +125,7 @@ reordered or renamed, and cannot be the main menu.
 | Command | Where | Shortcut |
 |---|---|---|
 | **Add videos…**: they fill the empty slots first, in the order of their names; the others become new titles | **Add videos** in the toolbar; the button of the **TITLES & VIDEOS** heading; right-click beside the titles; drop the files on the window | |
+| **Name the videos from a list…**: a plain text file, one name per line, in the order of the videos; the texts and buttons that show a name follow ([names of the videos](../user-guide/en/05-videos-and-titles.md#the-names-of-the-videos)) | the list button of the **TITLES & VIDEOS** heading, shown when there are titles; right-click on the heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Remove the empty slots**, and the buttons that lead to them | the button of the **TITLES & VIDEOS** heading, shown when there are empty slots; right-click beside the titles | |
 | **Choose the video…** of a slot, **Replace the video…** of a title | the button of the **Title** tab; right-click on the title; a double-click on an empty slot | |
 | **Analyze again** | the **Title** tab; right-click on the title | |
