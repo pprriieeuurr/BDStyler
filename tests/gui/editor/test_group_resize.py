@@ -535,3 +535,8 @@ class TestTheContextMenu:
         assert not scene.group_resizing()
         assert boxes(doc) == BOXES and doc.undo_stack.isClean()
         assert self.selection(window) == list(BUTTONS)
+
+    def test_the_canvas_keeps_the_options_of_the_inspector(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        assert scene.resize_options is window._props.resize_options

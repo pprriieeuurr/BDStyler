@@ -191,7 +191,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
         self._view_settings = ViewSettings(grid_step=self.settings_store.settings.grid_step)
-        #: What the resizes of several elements keep, shared by the menus.
+        #: What the resizes of several elements keep, shared by the menus and the inspector.
         self._resize_options = ResizeOptions()
         self._restore_state = restore_state
         # Simulation: the player of the disc (none if the disc cannot be made: the problem says
@@ -306,6 +306,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._navigation = self._tree = navigation
         self._layers = navigation.layers_panel
         self._props = PropertiesPanel()
+        self._props.resize_options = self._resize_options
         self._props.checkDetailsRequested.connect(self.show_disc_check)
         self._props.paletteRequested.connect(self._on_palette_requested)
         navigation.backgroundRequested.connect(self._show_background)

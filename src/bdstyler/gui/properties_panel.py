@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,13 @@ from PySide6.QtWidgets import (
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
+from bdstyler.core.group_resize import (
+    GroupResize,
+    ResizeOptions,
+    Scaling,
+    imposes_proportions,
+    selection_box,
+)
 from bdstyler.core.label_placement import Placement
 from bdstyler.core.palette import palette_of
 from bdstyler.core.slots import picture_following_actions
@@ -87,7 +95,7 @@ from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .button_picture_rows import add_shared_rows, add_state_row, fit_options
-from .commands import SetFieldCommand, SetPlaceCommand, Target
+from .commands import ResizeElementsCommand, SetFieldCommand, SetPlaceCommand, Target
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
@@ -844,8 +852,31 @@ def _several_selected(count: int) -> str:
     ).format(count=count)
 
 
+@dataclasses.dataclass
+class _GroupEdit:
+    """A move or a resize of the elements selected being entered in the fields of their box:
+    from what they were when it started, and what it has done. Its steps merge into one undo
+    step, which ``token`` tells from others.
+    """
+
+    resize: GroupResize
+    scaling: Scaling = dataclasses.field(default_factory=Scaling)
+    token: object = dataclasses.field(default_factory=object)
+
+
+def _goes_on(doc: ProjectDocument, edit: _GroupEdit) -> bool:
+    """Whether the elements still are as the last step of ``edit`` left them: nothing was done,
+    or undone, since.
+    """
+    stack = doc.undo_stack
+    top = stack.command(stack.index() - 1) if stack.index() > 0 else None
+    return not stack.busy and isinstance(top, ResizeElementsCommand) and top.session is edit.token
+
+
 class PropertiesPanel(QScrollArea):
-    """Inspector: menu (no selection), element (one selection) or message (several)."""
+    """Inspector: menu (no selection), element (one selection), or (several) where their commands
+    are and the box of those that can be moved and resized as one block.
+    """
 
     #: "Details" of the check of the disc was clicked.
     checkDetailsRequested = Signal()
@@ -865,6 +896,9 @@ class PropertiesPanel(QScrollArea):
         self._label_readers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
+        #: What the resizes of several elements keep: the window shares it with the menus.
+        self.resize_options = ResizeOptions()
+        self._group_edit: _GroupEdit | None = None
         # What writes the entry under way of each field written when its entry ends: run when
         # the form is taken down
         self._entries: list[Callable[[], None]] = []
@@ -914,6 +948,7 @@ class PropertiesPanel(QScrollArea):
             self._build_element_form(element)
         else:
             self._show_message(_several_selected(len(self._ids)))
+            self._build_group_of_several(menu)
             self._build_labels_of_several(menu)
         if self._sections:
             # Each tab on its own: a long name on one would narrow the fields of the others.
@@ -1098,6 +1133,7 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.clear()
         self._label_readers.clear()
         self._primary_field = None
+        self._group_edit = None
         self._sections.clear()
         self._nothing = None
         self._show_check = None
@@ -1563,6 +1599,179 @@ class PropertiesPanel(QScrollArea):
             )
             grid.addWidget(button, index // 2, index % 2)
         return host
+
+    # -- several elements moved and resized as one ---------------------------------
+    def _build_group_of_several(self, menu: Menu) -> None:
+        """With several elements selected, the place and the size of the box of those that are not
+        locked, which move them or resize them as one block (:mod:`bdstyler.core.group_resize`),
+        and what a resize of them does. They hide while there are none.
+        """
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(16, 0, 16, 16)
+        rows.setSpacing(8)
+        caption = QLabel(tr("Zone de la sélection"))
+        caption.setProperty("role", "muted")
+        rows.addWidget(caption)
+        width, height = menu.size
+        spins: list[tuple[QSpinBox, str, int, int]] = []
+        for fields in (
+            (
+                ("x", "X ", tr("Position horizontale de la sélection"), 0, width),
+                ("y", "Y ", tr("Position verticale de la sélection"), 0, height),
+            ),
+            (
+                ("width", "↔ ", tr("Largeur de la sélection"), 1, width),
+                ("height", "↕ ", tr("Hauteur de la sélection"), 1, height),
+            ),
+        ):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            for attr, mark, name, low, high in fields:
+                spin = QSpinBox()
+                spin.setRange(low, high)
+                spin.setPrefix(mark)
+                spin.setSuffix(tr(" px"))
+                spin.setToolTip(name)
+                spin.setAccessibleName(name)
+                # a step for each number entered, not for each of its digits
+                spin.setKeyboardTracking(False)
+                spins.append((spin, attr, low, high))
+                row.addWidget(spin, 1)
+            rows.addLayout(row)
+        keep = QCheckBox(tr("Conserver les proportions"))
+        texts = QCheckBox(tr("Redimensionner aussi les textes"))
+        texts.setToolTip(
+            tr(
+                "Les lettres, les bordures, les coins arrondis, les contours et les ombres "
+                "changent aussi, du plus petit des deux facteurs."
+            )
+        )
+        rows.addWidget(keep)
+        rows.addWidget(texts)
+        self._layout.insertWidget(self._layout.count() - 1, host)  # above the room left
+
+        def follow() -> None:
+            shown = self._menu()
+            box = None if shown is None else selection_box(shown.elements, self._ids)
+            host.setVisible(box is not None)
+            if shown is None or box is None:
+                return
+            for spin, attr, low, high in spins:
+                value: int = getattr(box, attr)
+                admitted = (min(low, value), max(high, value))
+                if (spin.minimum(), spin.maximum()) != admitted:
+                    _quiet(spin, spin.setRange, *admitted)
+                _quiet(spin, spin.setValue, value)
+            imposed = imposes_proportions(shown.elements, self._ids)
+            keep.setEnabled(not imposed)
+            keep.setToolTip(
+                tr("Une forme inclinée impose les mêmes proportions à toute la sélection.")
+                if imposed
+                else tr(
+                    "La largeur et la hauteur, ou un coin tiré, gardent leurs proportions. "
+                    "Maj, en tirant un coin, fait le contraire."
+                )
+            )
+            _quiet(keep, keep.setChecked, imposed or self.resize_options.keep_proportions)
+            _quiet(texts, texts.setChecked, self.resize_options.texts)
+
+        follow()
+        self._refreshers.append(follow)
+        for spin, attr, _low, _high in spins:
+            spin.valueChanged.connect(lambda value, a=attr: self._set_group(a, value))
+            spin.editingFinished.connect(follow)  # the range of before, once it is back in
+        keep.toggled.connect(partial(setattr, self.resize_options, "keep_proportions"))
+        texts.toggled.connect(partial(setattr, self.resize_options, "texts"))
+        doc, menu_id, ids = self._doc, self._menu_id, tuple(self._ids)
+
+        def leave() -> None:
+            # A number typed but not entered (keyboard tracking off) when the form is taken
+            # down is written to the elements that the form was made for, once the change that
+            # takes it down is over (see _write_left_entry).
+            for spin, attr, _low, _high in spins:
+                with QSignalBlocker(spin):
+                    before = spin.value()
+                    spin.interpretText()
+                    typed = spin.value()
+                if typed != before:
+                    edit = self._group_edit
+                    QTimer.singleShot(
+                        0,
+                        self,
+                        partial(self._write_left_group, doc, menu_id, ids, edit, attr, typed),
+                    )
+
+        self._entries.append(leave)
+
+    def _set_group(self, attr: str, value: int) -> None:
+        """Gives ``attr`` of the box of the elements selected ``value`` (:meth:`_write_group`)."""
+        doc = self._doc
+        if doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            self._group_edit = self._write_group(
+                doc, self._menu_id, self._ids, self._group_edit, attr, value
+            )
+        finally:
+            self._pushing = False
+        self.refresh()  # the fields show what was held within the limits
+
+    def _write_left_group(
+        self,
+        doc: ProjectDocument | None,
+        menu_id: str | None,
+        ids: Sequence[str],
+        edit: _GroupEdit | None,
+        attr: str,
+        value: int,
+    ) -> None:
+        """Writes what was typed in a field of the box of a selection whose form was taken down
+        before the entry ended.
+        """
+        if doc is None or menu_id is None or doc is not self._doc:
+            return  # another project is open
+        self._write_group(doc, menu_id, ids, edit, attr, value)
+
+    def _write_group(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        ids: Sequence[str],
+        edit: _GroupEdit | None,
+        attr: str,
+        value: int,
+    ) -> _GroupEdit | None:
+        """Gives ``attr`` of the box of the elements ``ids`` ``value``: moves them, or resizes
+        them about its top left corner, from what they were when the editing ``edit`` started,
+        so that an arrow held down drifts by nothing. The steps of one editing make one undo
+        step; it ends with the form, or once anything else is done. Returns the editing under
+        way.
+        """
+        menu = doc.project.find_menu(menu_id)
+        if menu is None or selection_box(menu.elements, ids) is None:
+            return edit
+        if edit is None or not _goes_on(doc, edit):
+            edit = _GroupEdit(GroupResize(menu.elements, ids, menu.bounds))
+        resize, now = edit.resize, edit.scaling
+        box = resize.box
+        anchor = (Fraction(box.x), Fraction(box.y))
+        if attr == "x":
+            scaling = resize.moved(anchor, value - box.x, now.dy, now)
+        elif attr == "y":
+            scaling = resize.moved(anchor, now.dx, value - box.y, now)
+        else:
+            factor = Fraction(value, getattr(box, attr))
+            uniform = self.resize_options.keep_proportions or resize.uniform
+            sx = factor if uniform or attr == "width" else now.sx
+            sy = factor if uniform or attr == "height" else now.sy
+            scaling = resize.scaled(anchor, sx, sy, now, uniform=uniform)
+        edit.scaling = scaling
+        elements = resize.elements(anchor, scaling, texts=self.resize_options.texts)
+        step = tr("Déplacer") if scaling.sx == 1 == scaling.sy else tr("Redimensionner")
+        ops.resize_elements(doc, menu_id, elements, text=step, session=edit.token)
+        return edit
 
     def _build_labels_of_several(self, menu: Menu) -> None:
         """With several elements selected, the places of the labels of the buttons among them

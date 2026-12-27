@@ -1077,7 +1077,8 @@ class TestPropertiesPanel:
         shown = [w.text() for w in window._props.findChildren(QLabel) if w.isVisible()]
         assert shown == [  # where their commands are: there is no Edit menu to go to
             "2 éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
-            "pour les gérer ensemble."
+            "pour les gérer ensemble.",
+            "Zone de la sélection",  # above the fields that move and resize them as one
         ]
 
     def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
