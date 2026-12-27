@@ -1349,6 +1349,61 @@ class TestPanels:
         QApplication.processEvents()
         assert stack.canRedo() and stack.count() == 1
 
+    def test_an_erased_name_is_not_written_again_over_an_undo(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, titre.text)  # named as its text
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClick(editor, Qt.Key.Key_Delete)  # no name: the row still shows the text
+        assert window.save_to(tmp_path / "film.bdstyler")
+        stack = doc.undo_stack
+        stack.undo()
+        QApplication.processEvents()
+        assert titre.name == titre.text
+        assert window.save_to(tmp_path / "film.bdstyler")
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert titre.name == titre.text and stack.canRedo() and stack.count() == 2
+
+    @pytest.mark.parametrize("change", ["element added", "element brought to front"])
+    def test_an_undo_that_rebuilds_the_layers_drops_the_name_typed(
+        self, change: str, window: MainWindow
+    ) -> None:
+        """Written once the rows are made again, the name would drop the step to redo."""
+        doc = window.document
+        menu = doc.project.menus[0]
+        if change == "element added":
+            window.add_element(ElementKind.SHAPE)
+        else:
+            ops.reorder_elements(doc, menu.id, [menu.elements[0].id], "front")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        play = next(e for e in menu.elements if getattr(e, "label", "") == "Lire le film")
+        item = panel.element_item(play.id)
+        panel.setCurrentItem(item, NAME)  # as a double-click does: clearing the rows writes it
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+
+        QTest.mouseClick(window._header.undo_button, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert menu.get_element(play.id).name == ""
+        assert doc.undo_stack.canRedo() and doc.undo_stack.index() == 0
+
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
     ) -> None:
