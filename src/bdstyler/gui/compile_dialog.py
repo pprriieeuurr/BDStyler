@@ -137,7 +137,7 @@ from .burn import Burner
 from .burn_dialog import BurnDialog
 from .design.dialog import ShellDialog
 from .design.tokens import current, fits_color
-from .design.widgets import Pill, separator, set_tone
+from .design.widgets import Pill, label, separator, set_tone
 from .disc_combos import FormatChoice, RateChoice, option_combo
 from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
@@ -555,6 +555,8 @@ class CompileDialog(ShellDialog):
             )
         )
         self.diagnose_button.setVisible(False)
+        self.preparing_label = label(tr("Préparation des menus…"), role="muted")
+        self.preparing_label.setVisible(False)
         self.cancel_button = dialog_button(tr("Annuler la compilation"), "danger")
         self.cancel_button.setVisible(False)
         self.close_button = dialog_button(tr("Fermer"))
@@ -562,7 +564,7 @@ class CompileDialog(ShellDialog):
         self.compile_button.setDefault(True)
         self.burn_button = dialog_button(tr("Graver le disque…"), "primary", "disc_burn")
         self.burn_button.setVisible(False)
-        for part in (self.estimate, self.open_button, self.diagnose_button):
+        for part in (self.estimate, self.open_button, self.diagnose_button, self.preparing_label):
             self.footer_layout.addWidget(part)
         self.footer_layout.addStretch(1)
         self.add_footer(
@@ -866,6 +868,10 @@ class CompileDialog(ShellDialog):
             except OperationCancelled:
                 return False  # stopped before anything was made: the dialog is as it was
         QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        # preparing holds the interface for seconds: said, and painted now, before it does
+        self.preparing_label.setVisible(True)
+        self.footer_layout.activate()
+        self.footer.repaint()
         try:
             job = prepare(
                 self._project,
@@ -887,6 +893,7 @@ class CompileDialog(ShellDialog):
             return False
         finally:
             QGuiApplication.restoreOverrideCursor()
+            self.preparing_label.setVisible(False)
 
         self._phase = Phase.RUNNING
         self._draft = settings.draft

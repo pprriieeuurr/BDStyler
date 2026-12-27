@@ -660,6 +660,22 @@ class TestCompilation:
         assert opened == [tmp_path]  # the folder that contains the disc and its image
         assert dialog.diagnose_button.isVisible()  # the disc can be read back at once
 
+    def test_the_wait_of_the_preparation_is_announced(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog()
+        render, said = dialog._render_assets, []
+
+        def rendering(*args: Any, **kwargs: Any) -> Any:
+            said.append((dialog.preparing_label.isVisible(), dialog.preparing_label.text()))
+            return render(*args, **kwargs)
+
+        dialog._render_assets = rendering
+        assert not dialog.preparing_label.isVisible()
+        assert dialog.start()
+        assert said == [(True, "Préparation des menus…")]
+        assert not dialog.preparing_label.isVisible()
+
     def test_the_end_is_signalled_to_the_system(
         self, make_dialog: Callable[..., CompileDialog], monkeypatch: pytest.MonkeyPatch
     ) -> None:
