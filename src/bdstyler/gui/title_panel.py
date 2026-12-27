@@ -82,6 +82,7 @@ from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, literal_tooltip
+from .screen_fit import WheelGuard
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
@@ -213,6 +214,8 @@ class TitlePanel(QScrollArea):
         subtitles.rule.hide()  # the last one of the panel
         layout.addWidget(subtitles)
         align_names(host)
+        self._wheel = WheelGuard(self)  # a wheel turned to scroll changes no setting
+        self._wheel.protect(host)
         self.refresh()
 
     # -------------------------------------------------------------- construction

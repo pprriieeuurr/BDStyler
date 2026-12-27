@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QPlainTextEdit,
     QScrollArea,
+    QSlider,
     QWidget,
 )
 
@@ -49,6 +50,7 @@ __all__ = [
     "FitLog",
     "FitScrollArea",
     "FittedDialog",
+    "WheelGuard",
     "ask_again",
     "available_geometry",
     "bounded_height",
@@ -230,14 +232,22 @@ class FitLog(Shrinkable, QPlainTextEdit):
         return max(0, QPlainTextEdit.sizeHint(self).height() - self._natural)
 
 
-class _WheelGuard(QObject):
-    """While the area scrolls, a list or a number box that is only passed over does not take the
-    wheel: it goes to the area that holds it (a wheel turned to scroll must not change a setting).
-    Where the area has nothing to scroll, the boxes are what they always were."""
+class WheelGuard(QObject):
+    """While the area scrolls, a list, a number box or a slider that is only passed over does not
+    take the wheel: it goes to the area that holds it (a wheel turned to scroll must not change a
+    setting). Where the area has nothing to scroll, they are what they always were."""
 
     def __init__(self, area: QScrollArea) -> None:
         super().__init__(area)
         self._area = area
+
+    def protect(self, content: QWidget) -> None:
+        """Guards the lists, the number boxes and the sliders that ``content`` holds now: called
+        again for those of a form that is made again."""
+        for control in content.findChildren(QWidget):
+            if isinstance(control, (QComboBox, QAbstractSpinBox, QSlider)):
+                control.installEventFilter(self)
+                control.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not by the wheel alone
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (
@@ -296,7 +306,7 @@ class FitScrollArea(Shrinkable, QScrollArea):
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._guard = _WheelGuard(self)
+        self._guard = WheelGuard(self)
         self._follower = _FocusFollower(self)
         self._filtered = False
         self._asked = (0, 0)
@@ -366,12 +376,7 @@ class FitScrollArea(Shrinkable, QScrollArea):
             for control in self._content.findChildren(QWidget):
                 if control.focusPolicy() != Qt.FocusPolicy.NoFocus:
                     control.installEventFilter(self._follower)
-            boxes = self._content.findChildren(QComboBox) + self._content.findChildren(
-                QAbstractSpinBox
-            )
-            for box in boxes:
-                box.installEventFilter(self._guard)
-                box.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not by the wheel alone
+            self._guard.protect(self._content)
 
 
 # ---------------------------------------------------------------------- what a window asks for

@@ -105,6 +105,7 @@ from .qt_utils import (
     plain_tooltip,
     to_qcolor,
 )
+from .screen_fit import WheelGuard
 from .shell.status_bar import template_name
 
 # Labels translated when displayed (tr()), once the interface language is installed.
@@ -870,6 +871,7 @@ class PropertiesPanel(QScrollArea):
         self._disc_problem = ""
         self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
         self._background: FormSection | None = None  # of the form of a menu
+        self._wheel = WheelGuard(self)  # a wheel turned to scroll changes no setting
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
         self._layout.setContentsMargins(0, 0, 0, 0)
@@ -920,6 +922,7 @@ class PropertiesPanel(QScrollArea):
             self._layout.insertWidget(0, nothing)
             self._nothing = nothing
             self._show_tab()
+        self._wheel.protect(self._host)
 
     def restyle(self) -> None:
         """The colors changed: what the form drew with them itself (the dot of the check of the

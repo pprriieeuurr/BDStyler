@@ -1,0 +1,160 @@
+"""The wheel over the inspector (the panels on the right of the window): a wheel turned to scroll
+a panel must not change the setting that the pointer passes over.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+
+import pytest
+from PySide6.QtCore import QPoint, QPointF
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QScrollArea,
+    QSlider,
+    QSpinBox,
+    QWidget,
+)
+
+from bdstyler.core import media_import
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.properties_panel import PropertiesPanel
+from bdstyler.gui.title_panel import TitlePanel
+from bdstyler.models import Button, Project, Title
+
+from .test_title_panel import film_media
+
+
+@pytest.fixture
+def doc(qapp: QApplication, sample_project: Project) -> ProjectDocument:
+    film = sample_project.titles[0]
+    film.media = film_media()
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    film.subtitle_tracks = media_import.subtitle_tracks_for(film.media)
+    return ProjectDocument(sample_project)
+
+
+@pytest.fixture
+def film(doc: ProjectDocument) -> Title:
+    return doc.project.titles[0]
+
+
+@pytest.fixture
+def shown(qapp: QApplication) -> Iterator[Callable[[QScrollArea, int], None]]:
+    """``shown(panel, height)``: ``panel`` in a window of that height, hidden again at the end."""
+    made: list[QScrollArea] = []
+
+    def show(panel: QScrollArea, height: int) -> None:
+        made.append(panel)
+        panel.resize(340, height)
+        panel.show()
+        panel.activateWindow()
+        qapp.processEvents()
+
+    yield show
+    for panel in made:
+        panel.hide()
+
+
+def turn_wheel_over(panel: QScrollArea, widget: QWidget) -> None:
+    """A wheel turned over ``widget``: it comes from the window system, as a real one does."""
+    panel.ensureWidgetVisible(widget)
+    QApplication.processEvents()
+    window = panel.windowHandle()
+    assert window is not None
+    middle = widget.mapTo(panel, widget.rect().center())
+    QTest.wheelEvent(window, QPointF(middle), QPoint(0, -120))
+    QApplication.processEvents()
+
+
+class TestTheWheelOverTheTitlePanel:
+    def test_a_list_that_is_only_passed_over_does_not_change_and_the_panel_scrolls(
+        self, doc: ProjectDocument, film: Title, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        shown(panel, 320)
+        assert panel.verticalScrollBar().maximum() > 0
+        combo = panel.end_combo
+        panel.ensureWidgetVisible(combo)
+        chosen, place = combo.currentIndex(), panel.verticalScrollBar().value()
+        turn_wheel_over(panel, combo)
+        assert combo.currentIndex() == chosen
+        assert doc.undo_stack.count() == 0  # nothing of the project changed
+        assert panel.verticalScrollBar().value() > place  # the wheel went to the panel
+
+    def test_a_list_that_has_the_focus_takes_the_wheel(
+        self, doc: ProjectDocument, film: Title, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        shown(panel, 320)
+        combo = panel.end_combo
+        combo.setFocus()
+        QApplication.processEvents()
+        assert combo.hasFocus()
+        chosen = combo.currentIndex()
+        turn_wheel_over(panel, combo)
+        assert combo.currentIndex() != chosen
+
+    def test_where_nothing_scrolls_the_list_is_what_it_was(
+        self, doc: ProjectDocument, film: Title, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        shown(panel, 6000)
+        assert panel.verticalScrollBar().maximum() == 0
+        combo = panel.end_combo
+        chosen = combo.currentIndex()
+        turn_wheel_over(panel, combo)
+        assert combo.currentIndex() != chosen  # as over a list in any window
+
+
+class TestTheWheelOverThePropertiesPanel:
+    def test_the_number_of_a_button_is_not_changed_by_a_wheel_that_scrolls(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        menu = doc.project.menus[0]
+        button = next(element for element in menu.elements if isinstance(element, Button))
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [button.id])
+        shown(panel, 260)
+        assert panel.verticalScrollBar().maximum() > 0
+        for box in panel.findChildren(QSpinBox) + panel.findChildren(QComboBox):
+            if not box.isVisible() or not box.isEnabled():
+                continue
+            panel.verticalScrollBar().setValue(0)
+            turn_wheel_over(panel, box)
+        assert doc.undo_stack.count() == 0
+
+    def test_the_opacity_of_the_background_is_not_changed_by_a_wheel_that_scrolls(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        menu = doc.project.menus[0]
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [])
+        shown(panel, 260)
+        slider = panel.findChild(QSlider)
+        assert slider is not None and slider.isVisible()
+        opacity = slider.value()
+        turn_wheel_over(panel, slider)
+        assert slider.value() == opacity
+        assert doc.undo_stack.count() == 0
+
+    def test_the_boxes_of_a_form_made_again_are_guarded_too(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        menu = doc.project.menus[0]
+        buttons = [element for element in menu.elements if isinstance(element, Button)]
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [buttons[0].id])
+        shown(panel, 260)
+        panel.set_context(doc, menu.id, [buttons[1].id])
+        QApplication.processEvents()
+        box = next(box for box in panel.findChildren(QSpinBox) if box.isVisible())
+        value = box.value()
+        turn_wheel_over(panel, box)
+        assert box.value() == value
+        assert doc.undo_stack.count() == 0
