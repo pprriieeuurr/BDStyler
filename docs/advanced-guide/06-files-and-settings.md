@@ -176,6 +176,8 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "appearance": "system",
   "accent": "blue",
   "system_title_bar": false,
+  "output_dir": "D:/Discs",
+  "compile_iso": true,
   "burn_drive": "D:",
   "burn_speed": null,
   "burn_eject": true,
@@ -192,13 +194,16 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `appearance` | the look of the interface: `system` (dark or light as the system is, and again when it changes; dark where the system says nothing), `dark` or `light`; `null`: `system` (it was `dark` in the betas of 2.0) |
 | `accent` | the main color of the interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
 | `system_title_bar` | `true` keeps the title bar of Windows instead of the one that BDStyler draws (other systems always keep theirs); `false` by default. Taken into account at the next start |
+| `output_dir` | the folder that **Compile disc** proposes its outputs in, as a complete path; `null` (the default): next to the project, else in the videos folder. While that folder is missing (a drive that is unplugged), it is kept and the outputs are proposed as if it were `null`, which the checks of the window say |
+| `compile_iso` | "Also create an ISO image" as the person last chose it, in the window (kept when a compilation starts) or in **Preferences**; `true` by default |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
 | `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
 | `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen with the **View** button of the status bar, **Grid step** |
 
-BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the appearance, the main color, the
-title bar (on Windows) and the language, the **View** button of the status bar sets the appearance, the
+BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the folder and the ISO image of
+the compiled discs, the appearance, the main color, the title bar (on Windows) and the language, the star of
+the **Compile disc** window sets the folder of the discs too, the **View** button of the status bar sets the appearance, the
 main color and the grid step too, the recent projects follow your work, and the burn window saves its burner,
 its speed and its ejection when a burn starts. The file is written atomically at each change; a file that is
 missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a

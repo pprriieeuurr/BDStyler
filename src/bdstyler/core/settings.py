@@ -1,7 +1,8 @@
 """BDStyler preferences: ffmpeg folder, language, appearance (dark, light or the system's), main
-color and title bar of the interface, recent projects, the burner, the speed and the ejection of
-the last burn, the step of the grid of the menu editor, and the interface chosen in BDStyler 1.x
-(JSON file, no Qt).
+color and title bar of the interface, recent projects, the folder proposed for the compiled discs
+and whether an ISO image is made of them, the burner, the speed and the ejection of the last burn,
+the step of the grid of the menu editor, and the interface chosen in BDStyler 1.x (JSON file, no
+Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -108,6 +109,14 @@ class Settings:
     #: Keep the title bar of the system instead of the one BDStyler draws (on Windows; other
     #: systems always keep theirs). Taken into account at startup.
     system_title_bar: bool = False
+    #: The folder proposed for the compiled discs, a complete path; ``None``: next to the project
+    #: (else in the videos folder). Kept while it cannot be reached (a drive that is unplugged):
+    #: nothing is proposed in it meanwhile (:func:`~bdstyler.gui.compile_dialog.
+    #: default_output_base`).
+    output_dir: Path | None = None
+    #: "Also create an ISO image", as the person chose it last, in the "Compile disc" dialog or in
+    #: the preferences.
+    compile_iso: bool = True
     #: The burner of the last burn, as :attr:`bdstyler.burn.Drive.key` names it (its location,
     #: else its name); ``None``: none yet. The burn window reads it; the command line only when
     #: asked (``burn --saved-settings``), so that a script does the same thing every time.
@@ -142,6 +151,16 @@ def _is_speed(value: object) -> bool:
     """A burning speed: a whole number of thousands of bytes per second above zero (``True`` is
     an ``int`` for Python, not a speed)."""
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _complete_path(value: object) -> Path | None:
+    """``value`` as a path if it is a complete one (a relative one would mean another folder at
+    each run), else ``None``.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    path = Path(value)
+    return path if path.is_absolute() else None
 
 
 def _is_grid_step(value: object) -> TypeGuard[int]:
@@ -187,6 +206,7 @@ def read_settings(path: Path) -> Settings:
     accent = data.get("accent")
     appearance = data.get("appearance")
     system_title_bar = data.get("system_title_bar")
+    compile_iso = data.get("compile_iso")
     burn_drive = data.get("burn_drive")
     burn_speed = data.get("burn_speed")
     burn_eject = data.get("burn_eject")
@@ -198,6 +218,8 @@ def read_settings(path: Path) -> Settings:
         accent=accent if _is_accent(accent) else None,
         appearance=appearance if appearance in APPEARANCES else None,
         system_title_bar=system_title_bar if isinstance(system_title_bar, bool) else False,
+        output_dir=_complete_path(data.get("output_dir")),
+        compile_iso=compile_iso if isinstance(compile_iso, bool) else True,
         burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
         burn_speed=burn_speed if _is_speed(burn_speed) else None,
         burn_eject=burn_eject if isinstance(burn_eject, bool) else True,
@@ -222,6 +244,8 @@ def write_settings(settings: Settings, path: Path) -> None:
         "accent": settings.accent,
         "appearance": settings.appearance,
         "system_title_bar": settings.system_title_bar,
+        "output_dir": str(settings.output_dir) if settings.output_dir is not None else None,
+        "compile_iso": settings.compile_iso,
         "burn_drive": settings.burn_drive,
         "burn_speed": settings.burn_speed,
         "burn_eject": settings.burn_eject,
@@ -322,6 +346,26 @@ class SettingsStore:
     def set_system_title_bar(self, system_title_bar: bool) -> str | None:
         """Whether windows keep the title bar of the system, effective at the next startup."""
         self.settings.system_title_bar = system_title_bar
+        return self._save()
+
+    def set_output_dir(self, folder: Path | None) -> str | None:
+        """The folder proposed for the compiled discs, a complete path; ``None``: next to the
+        project. Nothing is written when it does not change.
+        """
+        if folder is not None and not folder.is_absolute():
+            raise ValueError(f"a complete path is expected: {folder}")
+        if folder == self.settings.output_dir:
+            return None
+        self.settings.output_dir = folder
+        return self._save()
+
+    def set_compile_iso(self, compile_iso: bool) -> str | None:
+        """Whether an ISO image is made of the compiled discs unless said otherwise; nothing is
+        written when it does not change.
+        """
+        if compile_iso == self.settings.compile_iso:
+            return None
+        self.settings.compile_iso = compile_iso
         return self._save()
 
     def set_burn_choices(self, drive: str | None, speed: int | None, eject: bool) -> str | None:

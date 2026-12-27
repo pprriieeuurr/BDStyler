@@ -135,6 +135,8 @@ página **Inicio** con las primeras plantillas y, más adelante, tus proyectos r
 
 Las **Preferencias** (**Archivo › Preferencias**) contienen además:
 
+* **Discos compilados**: la carpeta que BDStyler propone para los discos nuevos (vacía: junto al
+  proyecto) y si también se hace de ellos una imagen ISO.
 * **Apariencia**: **Según el sistema** (por defecto), que adopta el modo claro u oscuro del sistema y
   cambia con él, **Oscuro** o **Claro**. **Ver › Apariencia**, abajo en la ventana, también la cambia.
 * **Color principal**: el color de la propia ventana de BDStyler, nunca el de tu disco: se ofrecen ocho, y

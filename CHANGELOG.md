@@ -11,6 +11,24 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Added
+
+* **A folder for your discs** ([issue 43](https://github.com/pprriieeuurr/BDStyler/issues/43)). The
+  **Compile disc** window proposes its outputs in the folder chosen for the discs, instead of next to the
+  project: keep it with the **star** next to **Browse…** (it keeps the folder that holds the disc shown),
+  or set it in **File → Preferences**, under **Compiled discs**. While that folder is missing (a drive
+  that is unplugged), the outputs are proposed as before and the checks say so.
+* **"Also create an ISO image" is remembered** from one disc to the next, as you last ticked it; it is also
+  in the preferences. "Burn the disc at the end" and the draft mode are deliberately not remembered.
+
+### Changed
+
+* A disc folder on a drive that is not there is now said before the compilation starts, like an ISO image
+  there.
+* The preferences scroll on a screen too short for them.
+
 ## 2.4.1 — 2026-12-26
 
 Fixes of 2.4.0. The project file and the `.bdtemplate` file do not change.

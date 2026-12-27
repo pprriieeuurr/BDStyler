@@ -577,6 +577,9 @@ def check_outputs(settings: CompileSettings) -> list[str]:
                 "Le dossier « {disc_dir} » n'est pas vide : choisissez un dossier vide ou absent."
             ).format(disc_dir=disc_dir)
         )
+    elif not disc_dir.exists():
+        # a drive that is not there is said now, not once the writing has begun
+        problems += _folder_obstacles(disc_dir.parent)
     iso_path = settings.iso_path
     if iso_path is not None:
         if not iso_path.is_absolute():
@@ -598,7 +601,7 @@ def check_outputs(settings: CompileSettings) -> list[str]:
             problems += _folder_obstacles(iso_path.parent)
         if _inside(iso_path, disc_dir):
             problems.append(tr("L'image ISO ne peut pas être écrite dans le dossier du disque."))
-    return problems
+    return list(dict.fromkeys(problems))  # the disc and its image may miss the same folder
 
 
 def check_space(settings: CompileSettings, size_bound: int | None) -> list[str]:

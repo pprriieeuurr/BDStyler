@@ -136,7 +136,8 @@
   longer taken for a project.
 * **Preferences** (`core/settings.py`, `gui/preferences_dialog.py`; "Preferences" of the File view, or
   of the application menu on macOS): ffmpeg and ffprobe folder, checked by running them (version,
-  libx264 encoder) and found in the `bin` subfolder of an archive; the main color of the interface, the
+  libx264 encoder) and found in the `bin` subfolder of an archive; the folder proposed for the compiled
+  discs and whether an ISO image is made of them; the main color of the interface, the
   title bar of the system (Windows only, from the next start) and the language; kept in the
   `settings.json` file of the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it).
   Application **icon** drawn by Qt at each size (`gui/icon.py`).
@@ -214,7 +215,9 @@
   `bdmvkit` and `udfkit` are **optional extras, pinned with hashes** (`pip install -e ".[dev,disc]"`);
   without them, everything else works and the compile dialog says what is missing.
 * **Compilation from the interface** (File → "Compile disc…", `Ctrl+Shift+B`, and the toolbar): disc folder
-  and ISO image suggested next to the project (free names found automatically), the disc to burn on (BD-25
+  and ISO image suggested in the folder chosen for the discs, else next to the project (free names found
+  automatically; the star of the window keeps the folder of the disc, the ISO box is remembered — both in
+  `settings.json`, not in the project), the disc to burn on (BD-25
   or BD-50) and the **encoding of the movies** — standard quality (CRF 19), high quality (CRF 17) or fitted
   to the disc — chosen there and kept in the project (since schema 3 of the project file; undoable), checks
   before starting (burnable project, tools present, degradations announced, how the movies will be

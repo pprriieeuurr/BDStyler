@@ -1397,7 +1397,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.recovery.save_now()  # hours of encoding ahead: the unsaved changes are put aside
         dialog = CompileDialog(
             self.document.project,
-            base_dir=default_output_base(self.document.path),
+            base_dir=self._output_base(),
             writer=self.disc_writer(),
             iso_backend=self.iso_backend(),
             set_disc_field=self._set_disc_field,
@@ -1517,7 +1517,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             previous.deleteLater()  # dialog of a previous diagnosis, already closed
         dialog = DiagnosisDialog(
             self.document.project,
-            base_dir=default_output_base(self.document.path),
+            base_dir=self._output_base(),
             path=path,
             compare=compare,
             parent=self,
@@ -1600,7 +1600,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen, _ = QFileDialog.getOpenFileName(
             self,
             tr("Image ISO à graver"),
-            str(default_output_base(self.document.path)),
+            str(self._output_base()),
             tr("Images ISO (*.iso);;Tous les fichiers (*)"),
         )
         return Path(chosen) if chosen else None
@@ -1609,9 +1609,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen = QFileDialog.getExistingDirectory(
             self,
             tr("Dossier du disque à graver (celui qui contient BDMV)"),
-            str(default_output_base(self.document.path)),
+            str(self._output_base()),
         )
         return Path(chosen) if chosen else None
+
+    def _output_base(self) -> Path:
+        """Where the discs are: the folder chosen for them, else next to the project."""
+        return default_output_base(self.document.path, self.settings_store.settings.output_dir)
 
     def _diagnose_compiled(self, disc_dir: Path) -> None:
         """The disc just compiled, compared with the project that gave it: at once."""

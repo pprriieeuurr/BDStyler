@@ -19,17 +19,19 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QFont, QScreen
-from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QPlainTextEdit, QWidget
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.core.settings import SettingsStore, ToolInfo
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.crash import ErrorDialog, report_details
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
+from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.screen_fit import FRAME_ROOM, room
 from bdstyler.models import Project
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext, ToolError
@@ -784,4 +786,43 @@ class TestTheOthers:
         )
         dialog.show()
         holds(dialog, screen)
+        shiboken6.delete(dialog)
+
+
+# ---------------------------------------------------------------------- the preferences
+class TestThePreferencesDialog:
+    @staticmethod
+    def build(tmp_path: Path) -> PreferencesDialog:
+        store = SettingsStore(environ={"PATH": ""})
+        store.set_output_dir(tmp_path)
+        return PreferencesDialog(
+            store, inspect=lambda folder: [ToolInfo("ffmpeg", problem="introuvable")]
+        )
+
+    @pytest.mark.parametrize(("speaks", "points"), LOOKS)
+    def test_it_holds_on_a_small_screen_and_scrolls(
+        self,
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        speaks: str,
+        points: float,
+        tmp_path: Path,
+    ) -> None:
+        look(speaks, points)
+        on_screen(SMALL)
+        dialog = self.build(tmp_path)
+        dialog.show()
+        holds(dialog, SMALL)
+        assert in_view(dialog.buttons.button(QDialogButtonBox.StandardButton.Ok), dialog)
+        assert dialog.scroll_area.verticalScrollBar().maximum() > 0  # the rest is reached
+        shiboken6.delete(dialog)
+
+    def test_it_does_not_scroll_where_the_screen_holds_it(
+        self, on_screen: Callable[[QRect], None], tmp_path: Path
+    ) -> None:
+        on_screen(LARGE)
+        dialog = self.build(tmp_path)
+        dialog.show()
+        settled()
+        assert dialog.scroll_area.verticalScrollBar().maximum() == 0
         shiboken6.delete(dialog)

@@ -195,3 +195,51 @@ def test_the_language_is_saved_for_the_next_start(
     again.language_combo.setCurrentIndex(0)
     again.accept()
     assert read_settings(tmp_path / "settings.json").language is None
+
+
+def test_the_folder_of_the_discs_and_the_iso_image(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+    dialog = PreferencesDialog(store, inspect=inspector)
+    assert dialog.output_edit.text() == "" and dialog.compile_iso_check.isChecked()
+    discs = tmp_path / "discs"
+    discs.mkdir()
+    dialog.choose_output = lambda start: str(discs)
+    dialog.browse_output()
+    assert dialog.output_edit.text() == str(discs) and dialog.output_note.isHidden()
+    dialog.compile_iso_check.setChecked(False)
+    dialog.accept()
+    settings = read_settings(tmp_path / "settings.json")
+    assert (settings.output_dir, settings.compile_iso) == (discs, False)
+
+    again = PreferencesDialog(store, inspect=inspector)
+    assert again.output_edit.text() == str(discs) and not again.compile_iso_check.isChecked()
+    again.output_edit.clear()  # empty: next to the project again
+    again.accept()
+    assert read_settings(tmp_path / "settings.json").output_dir is None
+
+
+def test_a_folder_of_the_discs_that_is_missing_is_said_and_kept(
+    qapp: QApplication, inspector: FakeInspector, tmp_path: Path
+) -> None:
+    """A drive that is unplugged: nothing is lost, and the person is told."""
+    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+    store.set_output_dir(tmp_path / "gone")
+    dialog = PreferencesDialog(store, inspect=inspector)
+    assert not dialog.output_note.isHidden() and "introuvable" in dialog.output_note.text()
+    assert ok_button(dialog)
+    dialog.accept()
+    assert read_settings(tmp_path / "settings.json").output_dir == tmp_path / "gone"
+
+
+def test_a_folder_of_the_discs_must_be_a_complete_path(
+    qapp: QApplication, inspector: FakeInspector
+) -> None:
+    dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspector)
+    dialog.output_edit.setText("discs")
+    assert not ok_button(dialog) and "chemin complet" in dialog.output_note.text()
+    dialog.refresh()  # the check of ffmpeg does not take the refusal back
+    assert not ok_button(dialog)
+    dialog.output_edit.clear()
+    assert ok_button(dialog) and dialog.output_note.isHidden()

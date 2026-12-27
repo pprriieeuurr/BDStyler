@@ -8592,10 +8592,14 @@ msgid "Parcourir…"
 msgstr "Sfoglia…"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Proposer les prochains disques dans ce dossier"
+msgstr "Proponi i prossimi dischi in questa cartella"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque :"
 msgstr "Cartella del disco:"
 
-#: bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/preferences_dialog.py
 msgid "Créer aussi une image ISO (UDF 2.50, relue et vérifiée)"
 msgstr "Crea anche un'immagine ISO (UDF 2.50, riletta e verificata)"
 
@@ -8687,6 +8691,15 @@ msgstr "Masterizza il disco…"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
+msgid ""
+"Le dossier choisi pour les disques est introuvable : « {folder} » (disque "
+"amovible débranché ?). Le disque est proposé ailleurs."
+msgstr ""
+"La cartella scelta per i dischi non si trova: «{folder}» (unità rimovibile "
+"scollegata?). Il disco viene proposto altrove."
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
 msgid "Prêt : {films}, {menus}, volume « {volume} »."
 msgstr "Pronto: {films}, {menus}, volume «{volume}»."
 
@@ -8712,6 +8725,20 @@ msgstr "Dimensione sconosciuta"
 #, python-brace-format
 msgid "≤ {size} / {disc}"
 msgstr "≤ {size} / {disc}"
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid ""
+"Les prochains disques sont proposés dans « {folder} ». Cliquer pour les "
+"proposer de nouveau à côté de leur projet."
+msgstr ""
+"I prossimi dischi vengono proposti in «{folder}». Fai clic per proporli di "
+"nuovo accanto al loro progetto."
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "Proposer les prochains disques dans « {folder} »"
+msgstr "Proponi i prossimi dischi in «{folder}»"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
@@ -8777,6 +8804,10 @@ msgstr "Cartella del disco (vuota o nuova)"
 #: bdstyler/gui/main_window.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
 msgstr "Immagini ISO (*.iso);;Tutti i file (*)"
+
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/preferences_dialog.py
+msgid "Préférences"
+msgstr "Preferenze"
 
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/main_window.py
 msgid "Compilation en cours"
@@ -10130,10 +10161,6 @@ msgid "✓ {tool}, avec libx264 — {path}"
 msgstr "✓ {tool}, con libx264 — {path}"
 
 #: bdstyler/gui/preferences_dialog.py
-msgid "Préférences"
-msgstr "Preferenze"
-
-#: bdstyler/gui/preferences_dialog.py
 msgid "Vide : ffmpeg et ffprobe du PATH"
 msgstr "Vuoto: ffmpeg e ffprobe del PATH"
 
@@ -10144,6 +10171,18 @@ msgstr "Verifica"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Dossier de ffmpeg et ffprobe"
 msgstr "Cartella di ffmpeg e ffprobe"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Vide : à côté du projet (sinon dans « Vidéos »)"
+msgstr "Vuoto: accanto al progetto (altrimenti in «Video»)"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Disques compilés"
+msgstr "Dischi compilati"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Dossier proposé pour les nouveaux disques :"
+msgstr "Cartella proposta per i nuovi dischi:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Utiliser la barre de titre du système"
@@ -10184,6 +10223,22 @@ msgstr "Lingua dell'interfaccia"
 #, python-brace-format
 msgid "✗ Ce dossier n'existe pas : {folder}"
 msgstr "✗ Questa cartella non esiste: {folder}"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Indiquez un chemin complet."
+msgstr "Indica un percorso completo."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid ""
+"Ce dossier est introuvable : tant qu'il manque, les disques sont proposés à "
+"côté de leur projet."
+msgstr ""
+"Questa cartella non si trova: finché manca, i dischi vengono proposti "
+"accanto al loro progetto."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Dossier des disques compilés"
+msgstr "Cartella dei dischi compilati"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format

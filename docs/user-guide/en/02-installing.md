@@ -131,6 +131,8 @@ first templates and, later, your recent projects. [Your first disc](03-first-dis
 
 The **Preferences** (**File › Preferences**) also hold:
 
+* **Compiled discs**: the folder that BDStyler suggests for new discs (empty: next to the project) and
+  whether an ISO image of them is made.
 * **Appearance**: **Follow the system** (the default), which takes the light or dark mode of the system
   and changes with it, **Dark** or **Light**. **View › Appearance**, at the bottom of the window,
   changes it too.

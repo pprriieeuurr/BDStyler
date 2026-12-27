@@ -1,9 +1,11 @@
 """The "Preferences" dialog: folder of ffmpeg and ffprobe, and what BDStyler finds there; the
-main color of the interface, its title bar and its language.
+folder proposed for the compiled discs and whether an ISO image is made of them; the main color of
+the interface, its title bar and its language.
 
-The folder is checked by running the tools (version, libx264 encoder): when the dialog opens,
-after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
-whole of BDStyler (analysis, compilation) and saves it in the user's preferences.
+The folder of ffmpeg is checked by running the tools (version, libx264 encoder): when the dialog
+opens, after "Browse…", when leaving the field and on "Check". Accepting applies it at once to the
+whole of BDStyler (analysis, compilation) and saves it in the user's preferences. The folder of the
+discs may be missing for now (a drive that is unplugged): a note says so, and it is kept.
 
 The main color and the title bar are saved for the window to take them: the color once the
 dialog is accepted (:meth:`~bdstyler.gui.main_window.MainWindow.edit_preferences`), the title
@@ -62,6 +64,7 @@ from .design.style_dialogs import (
 )
 from .design.tokens import current
 from .design.widgets import label, separator
+from .screen_fit import FitScrollArea
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -113,9 +116,16 @@ class PreferencesDialog(ShellDialog):
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
         self.choose_folder: Callable[[str], str] = self._choose_folder_box
-        body = self.body_layout
+        self.choose_output: Callable[[str], str] = self._choose_output_box
+        # Everything but the buttons: it scrolls where the screen is too short (screen_fit).
+        content = QWidget()
+        body = QVBoxLayout(content)
         body.setContentsMargins(24, 18, 24, 18)
         body.setSpacing(10)
+        self._content_layout = body
+        self.body_layout.setContentsMargins(0, 0, 0, 0)
+        self.scroll_area = FitScrollArea(content)
+        self.body_layout.addWidget(self.scroll_area)
 
         # ------------------------------------------------------------ ffmpeg
         explanation = label(tr(_EXPLANATION), "muted")
@@ -149,6 +159,35 @@ class PreferencesDialog(ShellDialog):
         body.addWidget(explanation)
         body.addLayout(row)
         body.addWidget(self._status_box)
+
+        # ------------------------------------------------------ compiled discs
+        kept = store.settings.output_dir
+        #: The folder proposed for the compiled discs; empty: next to their project.
+        self.output_edit = QLineEdit(str(kept) if kept is not None else "")
+        self.output_edit.setPlaceholderText(tr("Vide : à côté du projet (sinon dans « Vidéos »)"))
+        self.output_edit.setClearButtonEnabled(True)
+        self.output_edit.textChanged.connect(self._check_output)
+        output_browse = self._secondary_button(tr("Parcourir…"), "folder")
+        output_browse.clicked.connect(self.browse_output)
+        output_row = QHBoxLayout()
+        output_row.setSpacing(8)
+        output_row.addWidget(self.output_edit, 1)
+        output_row.addWidget(output_browse)
+        #: What is wrong with that folder, if anything.
+        self.output_note = label("", "muted")
+        self.output_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.output_note.setWordWrap(True)
+        #: "Also create an ISO image", as the "Compile disc" dialog opens.
+        self.compile_iso_check = QCheckBox(
+            tr("Créer aussi une image ISO (UDF 2.50, relue et vérifiée)")
+        )
+        self.compile_iso_check.setChecked(store.settings.compile_iso)
+        self._add_separator()
+        body.addWidget(section_title(tr("Disques compilés")))
+        body.addWidget(label(tr("Dossier proposé pour les nouveaux disques :"), "muted"))
+        body.addLayout(output_row)
+        body.addWidget(self.output_note)
+        body.addWidget(self.compile_iso_check)
 
         # --------------------------------------------------------- interface
         #: Dark, light or the system's.
@@ -211,6 +250,7 @@ class PreferencesDialog(ShellDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         add_footer_box(self, self.buttons)
+        self._check_output()
         self.refresh()
         size_to_content(self)
 
@@ -234,18 +274,21 @@ class PreferencesDialog(ShellDialog):
         """Whether the title bar of the system is asked for."""
         return self.system_title_bar_check.isChecked()
 
+    def chosen_output_dir(self) -> Path | None:
+        """The folder typed in for the discs; ``None``: next to their project."""
+        text = self.output_edit.text().strip()
+        return Path(text).expanduser() if text else None
+
     def refresh(self) -> None:
         """Checks the typed folder and shows what BDStyler finds there."""
         folder = self.chosen_dir()
-        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        self._update_ok()
         if folder is not None and not folder.is_dir():
             self.tools = []
             self._show_status(
                 tr("✗ Ce dossier n'existe pas : {folder}").format(folder=folder), problem=True
             )
-            ok.setEnabled(False)
             return
-        ok.setEnabled(True)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             self.tools = list(self._inspect(folder))
@@ -263,13 +306,53 @@ class PreferencesDialog(ShellDialog):
             self.folder_edit.setText(str(locate_tools_dir(Path(chosen))))
             self.refresh()
 
+    def browse_output(self) -> None:
+        start = self.output_edit.text().strip() or str(Path.home())
+        chosen = self.choose_output(start)
+        if chosen:
+            self.output_edit.setText(str(Path(chosen)))
+
+    def _check_output(self) -> None:
+        """Says what is wrong with the folder typed in for the discs, if anything."""
+        folder = self.chosen_output_dir()
+        problem = ""
+        if folder is not None and not folder.is_absolute():
+            problem = tr("Indiquez un chemin complet.")
+        elif folder is not None and not folder.is_dir():
+            problem = tr(
+                "Ce dossier est introuvable : tant qu'il manque, les disques sont proposés à côté "
+                "de leur projet."
+            )
+        self.output_note.setText(problem)
+        self.output_note.setVisible(bool(problem))
+        self._update_ok()
+
+    def _update_ok(self) -> None:
+        """Enables "OK" with a folder of ffmpeg that is there and a complete path for the discs."""
+        tools = self.chosen_dir()
+        output = self.chosen_output_dir()
+        buttons = getattr(self, "buttons", None)
+        if buttons is None:  # the fields are filled before the buttons are made
+            return
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(
+            (tools is None or tools.is_dir()) and (output is None or output.is_absolute())
+        )
+
     # ------------------------------------------------------------- validation
     def accept(self) -> None:
         folder = self.chosen_dir()
         if folder is not None and not folder.is_dir():
             self.refresh()
             return
+        output = self.chosen_output_dir()
+        if output is not None and not output.is_absolute():
+            self._check_output()
+            return
         error = self._store.set_tools_dir(folder)
+        if output != self._store.settings.output_dir:
+            error = self._store.set_output_dir(output) or error
+        if self.compile_iso_check.isChecked() != self._store.settings.compile_iso:
+            error = self._store.set_compile_iso(self.compile_iso_check.isChecked()) or error
         if self.chosen_language() != self._store.settings.language:
             error = self._store.set_language(self.chosen_language()) or error
         if self.chosen_appearance() != self._store.settings.chosen_appearance():
@@ -284,9 +367,9 @@ class PreferencesDialog(ShellDialog):
 
     # ------------------------------------------------------------- layout
     def _add_separator(self) -> None:
-        self.body_layout.addSpacing(4)
-        self.body_layout.addWidget(separator())
-        self.body_layout.addSpacing(4)
+        self._content_layout.addSpacing(4)
+        self._content_layout.addWidget(separator())
+        self._content_layout.addSpacing(4)
 
     @staticmethod
     def _secondary_button(text: str, icon_name: str) -> QPushButton:
@@ -312,6 +395,9 @@ class PreferencesDialog(ShellDialog):
     # ------------------------------------------------------------- dialogs
     def _choose_folder_box(self, start: str) -> str:
         return QFileDialog.getExistingDirectory(self, tr("Dossier de ffmpeg et ffprobe"), start)
+
+    def _choose_output_box(self, start: str) -> str:
+        return QFileDialog.getExistingDirectory(self, tr("Dossier des disques compilés"), start)
 
     def _show_error_box(self, title: str, text: str) -> None:
         QMessageBox.warning(self, title, text)

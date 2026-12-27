@@ -444,7 +444,8 @@ where the same commands use `.venv/bin/python`.
    ![The simulation mode: the first title started from the menu and stopped at its second chapter, with the chapters, the tracks chosen and the keys of the remote control](docs/images/simulation.png)
 
 4. **Compile** (the button of the toolbar, or `Ctrl+Shift+B`): the disc folder and the ISO image are
-   suggested next to the project. Once the disc is written, **Diagnose the disc** reads it back and
+   suggested next to the project, or in the folder chosen for your discs (the star of the window, or
+   **File → Preferences**), and BDStyler remembers whether you make an ISO image. Once the disc is written, **Diagnose the disc** reads it back and
    compares it with the project (**File → Diagnose a disc** does it for any disc folder or ISO image).
 
    ![The Compile disc dialog once the disc is written: the checks, the log, and the buttons to open the folder, diagnose or burn the disc](docs/images/compile-dialog.png)
