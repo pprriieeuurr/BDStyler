@@ -893,7 +893,8 @@ class PropertiesPanel(QScrollArea):
     checkDetailsRequested = Signal()
     #: The palette of the colors of the menus was asked for.
     paletteRequested = Signal()
-    #: The button that had the keyboard is gone with its form: the window takes it back.
+    #: The button that had the keyboard is gone with its form, or about to be disabled: the
+    #: window takes the keyboard back.
     focusReleased = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -1020,6 +1021,7 @@ class PropertiesPanel(QScrollArea):
                     button = ActionButton(action, icon_name, 16)
                     button.setProperty("variant", "box")
                     button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves the canvas
+                    button.focusReleased.connect(self.focusReleased)
                     row.addWidget(button)
             row.addStretch(1)
             rows.addLayout(row)

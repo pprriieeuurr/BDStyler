@@ -1150,6 +1150,75 @@ class TestPropertiesPanel:
         assert len(elements) == before + 2
         assert QApplication.focusWidget() is window.current_view()
 
+    @pytest.mark.parametrize("where", ["panel", "toolbar"])
+    def test_group_and_ungroup_run_from_the_keyboard_give_it_back_to_the_menu(
+        self, window: MainWindow, qapp: QApplication, where: str
+    ) -> None:
+        """Their button is disabled by what it does: Qt gave the focus to the next command, where
+        a second Space dissolved the group just made, or duplicated the selection.
+        """
+        scene = window.current_scene()
+        view = window.current_view()
+        assert scene is not None and view is not None
+        window.activateWindow()
+        (ring,) = view.findChildren(FocusRing)
+        handle = window.windowHandle()
+        assert handle is not None
+        stack = window.document.undo_stack
+        elements = window.document.project.menus[0].elements
+
+        def button_of(action: QAction) -> QToolButton:
+            buttons = (
+                window._toolbar.buttons.values()
+                if where == "toolbar"
+                else window._props.findChildren(QToolButton)
+            )
+            (button,) = [
+                each for each in buttons if each.isVisible() and each.defaultAction() is action
+            ]
+            return button
+
+        def press_space() -> None:
+            QTest.keyClick(handle, Qt.Key.Key_Space)
+            qapp.processEvents()
+
+        scene.select_ids(["btn-play", "btn-extras"])
+        qapp.processEvents()
+        for action in (window.act_group, window.act_ungroup):
+            button_of(action).setFocus(Qt.FocusReason.TabFocusReason)
+            done = stack.index()
+            press_space()
+            assert stack.index() == done + 1 and not action.isEnabled()
+            assert QApplication.focusWidget() is view and ring.isVisible()
+            before = (stack.index(), scene.selected_ids(), len(elements))
+            press_space()  # nothing is done on the menu by it
+            assert (stack.index(), scene.selected_ids(), len(elements)) == before
+
+    def test_the_only_menu_undone_leaves_the_keyboard_in_the_window(
+        self, qapp: QApplication
+    ) -> None:
+        """With no menu left to take the keyboard from a button that the undo disables, Qt moves
+        it on: it was let go, and the next Tab started again from the title bar.
+        """
+        window = MainWindow(ProjectDocument(Project()), restore_state=False)
+        window.show()
+        window.activateWindow()
+        qapp.processEvents()
+        assert window.current_view() is None
+        window.act_new_menu.trigger()
+        qapp.processEvents()
+        (button,) = [
+            each
+            for each in window._toolbar.buttons.values()
+            if each.defaultAction() is window.act_add_text
+        ]
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        assert QApplication.focusWidget() is button
+        window.document.undo_stack.undo()
+        qapp.processEvents()
+        assert window.current_view() is None and not button.isEnabled()
+        assert QApplication.focusWidget() not in (None, button)
+
     def test_the_menu_given_the_keyboard_back_is_ringed_after_the_keys_only(
         self, window: MainWindow, qapp: QApplication
     ) -> None:

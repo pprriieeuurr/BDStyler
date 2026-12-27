@@ -31,7 +31,7 @@ from ..design.dialog import app_badge, window_button
 from ..design.tokens import Metrics, current
 from ..design.widgets import ElidedLabel, Pill, SegmentedControl, separator
 from ..document import ProjectDocument
-from .commands import FIELD_MARGINS, CommandSearch, plain_text, tool_tip
+from .commands import FIELD_MARGINS, CommandButton, CommandSearch, plain_text, tool_tip
 
 __all__ = ["ActionButton", "TitleBar", "WindowButtons", "saved_state"]
 
@@ -43,7 +43,7 @@ def saved_state(doc: ProjectDocument) -> str:
     return tr("Enregistré") if doc.path is not None else tr("Pas encore enregistré")
 
 
-class ActionButton(QToolButton):
+class ActionButton(CommandButton):
     """An icon that follows an action: its state, its name and shortcut in the tool tip."""
 
     def __init__(self, action: QAction, icon_name: str, size: int = 18) -> None:

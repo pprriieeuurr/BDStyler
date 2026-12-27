@@ -1,4 +1,6 @@
-"""The names of the commands, and the search that runs one by its name (Alt+Q)."""
+"""The names of the commands, the buttons that follow them, and the search that runs one by its
+name (Alt+Q).
+"""
 
 from __future__ import annotations
 
@@ -16,9 +18,11 @@ from PySide6.QtCore import (
     QSize,
     Qt,
     QTimer,
+    Signal,
 )
 from PySide6.QtGui import (
     QAction,
+    QActionEvent,
     QColor,
     QIcon,
     QKeySequence,
@@ -35,6 +39,7 @@ from PySide6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QToolButton,
     QWidget,
 )
 
@@ -43,7 +48,15 @@ from bdstyler.i18n import tr
 from ..design import icons
 from ..design.tokens import current
 
-__all__ = ["FIELD_MARGINS", "CommandSearch", "fold", "plain_text", "short_name", "tool_tip"]
+__all__ = [
+    "FIELD_MARGINS",
+    "CommandButton",
+    "CommandSearch",
+    "fold",
+    "plain_text",
+    "short_name",
+    "tool_tip",
+]
 
 #: Matches shown by the search.
 _MATCHES = 12
@@ -76,6 +89,29 @@ def tool_tip(action: QAction) -> str:
         title += f" ({html.escape(keys)})"
     tip = action.statusTip()
     return f"{title}<br>{html.escape(tip)}" if tip else title
+
+
+class CommandButton(QToolButton):
+    """A button that follows an action of the window.
+
+    The action may disable it while the keyboard is on it, as "Group" does once the elements are
+    grouped: Qt would give the keyboard to the next command, where a second Space did something
+    else. The window takes it back first (:attr:`focusReleased`); where it has nothing to give it
+    to, Qt moves it on.
+    """
+
+    #: The keyboard was on the button, which its action is about to disable.
+    focusReleased = Signal()
+
+    def actionEvent(self, event: QActionEvent) -> None:
+        if (
+            event.type() == QEvent.Type.ActionChanged
+            and event.action() == self.defaultAction()
+            and not event.action().isEnabled()
+            and self.window().focusWidget() is self
+        ):
+            self.focusReleased.emit()
+        super().actionEvent(event)  # Qt disables it here
 
 
 def fold(text: str) -> str:

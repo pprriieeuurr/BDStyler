@@ -379,6 +379,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         self._toolbar = self._make_toolbar()
+        self._toolbar.focusReleased.connect(self._focus_canvas)
         column.addWidget(self._toolbar)
         self._canvas = QStackedWidget()
         self._canvas.setObjectName("canvasArea")

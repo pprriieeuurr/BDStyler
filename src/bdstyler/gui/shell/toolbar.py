@@ -42,7 +42,7 @@ from ..design import icons
 from ..design.tokens import Metrics, current, fits_color
 from ..design.widgets import label, separator
 from ..size_gauge import SizeGauge
-from .commands import plain_text, tool_tip
+from .commands import CommandButton, plain_text, tool_tip
 
 __all__ = ["DiscGauge", "Tool", "ToolButton", "Toolbar"]
 
@@ -66,7 +66,7 @@ class Tool(NamedTuple):
     label: str
 
 
-class ToolButton(QToolButton):
+class ToolButton(CommandButton):
     """An icon over its label, that follows an action."""
 
     def __init__(self, tool: Tool) -> None:
@@ -348,6 +348,9 @@ class _Group(QWidget):
 class Toolbar(QWidget):
     """The commands under the title bar: see the module."""
 
+    #: A button that had the keyboard is about to be disabled: the window takes it back.
+    focusReleased = Signal()
+
     def __init__(
         self,
         *,
@@ -381,6 +384,7 @@ class Toolbar(QWidget):
         for index, (caption, tools) in enumerate(groups):
             buttons = [ToolButton(tool) for tool in tools]
             for tool, button in zip(tools, buttons, strict=True):
+                button.focusReleased.connect(self.focusReleased)
                 self.buttons[tool.label] = button
             group = _Group(caption, buttons)
             if index:
