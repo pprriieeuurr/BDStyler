@@ -11,7 +11,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QClipboard
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QFormLayout, QLabel, QWidget
 
 from bdstyler import i18n
 from bdstyler.core import media_import
@@ -1033,17 +1033,22 @@ class TestWindow:
         QApplication.processEvents()
         assert window._props.width() <= pane.width()
 
-    @pytest.mark.parametrize("language_name", ["de", "it", "fr"])
+    @pytest.mark.parametrize(
+        ("language_name", "width"),
+        [("de", 1280), ("it", 1280), ("fr", 1280), ("fr", 1920), ("en", 1920)],
+    )
     def test_the_settings_of_a_subtitle_track_have_the_room_of_their_sentences(
         self,
         qapp: QApplication,
         sample_project: Project,
         language: None,
         language_name: str,
+        width: int,
         tmp_path: Path,
     ) -> None:
         """A copied or converted track says so in a sentence that wraps: the box under the table
-        takes the height of all its lines, and nothing in it is drawn over anything else.
+        takes the height of all its lines, nothing in it is drawn over anything else, and the
+        explanation under it stays under it, as the sentences get shorter too.
         """
         assert i18n.install(language_name) == language_name
         film = analysed_film(
@@ -1056,7 +1061,7 @@ class TestWindow:
             *media_import.subtitle_tracks_for(film.media),
         ]
         window = MainWindow(ProjectDocument(sample_project), restore_state=False)
-        window.resize(1280, 800)
+        window.resize(width, 800)
         window.show()
         qapp.processEvents()
         window.show_title(film.id)
@@ -1064,6 +1069,10 @@ class TestWindow:
         panel = window._title_panel
         table = panel.subtitle_tracks.table
         box = panel.subtitle_track_box
+        form = box.parentWidget().layout()
+        assert isinstance(form, QFormLayout)
+        place_of_box = form.getWidgetPosition(box)[0]
+        explanation = form.itemAt(place_of_box + 1, QFormLayout.ItemRole.SpanningRole).widget()
         for row in (1, 2, 1, 0):  # PGS, DVD, PGS again, then SRT: the box shrinks back
             panel.ensureWidgetVisible(table)
             place = table.visualRect(table.model().index(row, 1)).center()
@@ -1072,6 +1081,7 @@ class TestWindow:
                 qapp.processEvents()
             assert panel.subtitle_tracks.selected_row() == row
             assert box.height() >= box.heightForWidth(box.width()), row
+            assert explanation.y() >= box.y() + box.height(), row
             shown = [
                 child
                 for child in box.settings.children()
