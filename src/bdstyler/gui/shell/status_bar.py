@@ -44,6 +44,9 @@ __all__ = [
 #: Position of 100 % on the zoom slider, whose range is twice this.
 SLIDER_MIDDLE = 100
 _LOW, _HIGH = 0.10, 4.0
+#: The controls of the bar take the focus of the keyboard with Tab only: a click on them leaves
+#: it where it is, on the menu being edited.
+_BY_TAB = Qt.FocusPolicy.TabFocus
 
 
 def slider_zoom(position: int) -> float:
@@ -102,7 +105,7 @@ def _follow(button: QToolButton, action: QAction) -> None:
         button.setAccessibleName(action.text().replace("&", ""))
 
     button.setIconSize(QSize(14, 14))
-    button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    button.setFocusPolicy(_BY_TAB)
     button.clicked.connect(action.trigger)
     action.changed.connect(update)
     update()
@@ -140,7 +143,7 @@ class ZoomControls(QWidget):
         self.slider.setRange(0, 2 * SLIDER_MIDDLE)
         self.slider.setValue(SLIDER_MIDDLE)
         self.slider.setFixedWidth(100)
-        self.slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.slider.setFocusPolicy(_BY_TAB)
         self.slider.setAccessibleName(tr("Zoom"))
         self.slider.valueChanged.connect(self._on_value_changed)
         layout.addWidget(self.slider)
@@ -181,7 +184,7 @@ class ViewButton(QToolButton):
         self.setIconSize(QSize(14, 14))
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setFocusPolicy(_BY_TAB)
         menu = QMenu(self)
         for index, actions in enumerate(sections):
             if index:

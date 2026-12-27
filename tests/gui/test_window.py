@@ -2100,6 +2100,44 @@ class TestKeyboard:
         assert reached.index(navigation.background_row) < reached.index(view)  # not a dead end
         assert len(reached) > 20
 
+    def test_tab_reaches_the_controls_of_the_status_bar_last(self, window: MainWindow) -> None:
+        """Out of the keyboard's reach, they were; reached before the menu, or before a field
+        made after them, they would come in the middle of the window.
+        """
+        window.activateWindow()
+        window.add_element(ElementKind.BUTTON)  # its fields are made after the status bar
+        view = window.current_view()
+        assert view is not None
+        window.setFocus()
+        reached: list[QWidget] = []
+        for _ in range(200):
+            window.focusNextChild()
+            focus = QApplication.focusWidget()
+            assert focus is not None
+            if focus in reached:
+                break
+            reached.append(focus)
+        status = window._zoom_controls
+        (view_button,) = window.statusBar().findChildren(ViewButton)
+        controls = [view_button, status.zoom_out_button, status.slider, status.zoom_in_button]
+        controls.append(status.fit_button)
+        assert reached[-5:] == controls
+        assert view in reached[:-5]
+        window.focusPreviousChild()  # and back from the File button
+        assert QApplication.focusWidget() is status.fit_button
+
+    def test_a_click_on_the_status_bar_leaves_the_focus_on_the_menu(
+        self, window: MainWindow
+    ) -> None:
+        window.activateWindow()
+        view = window.current_view()
+        assert view is not None
+        view.setFocus()
+        status = window._zoom_controls
+        QTest.mouseClick(status.zoom_in_button, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(status.slider, Qt.MouseButton.LeftButton)
+        assert QApplication.focusWidget() is view
+
     def test_tab_stops_once_on_each_part_in_the_order_of_the_window(
         self, window: MainWindow
     ) -> None:

@@ -555,6 +555,15 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._zoom_controls.zoomRequested.connect(self._zoom_to)
         status.addPermanentWidget(self._zoom_controls)
         StatusRoom(status, self._position)
+        controls = self._zoom_controls
+        #: The controls of the bar, in the order in which Tab reaches them: after the rest.
+        self._status_controls: tuple[QWidget, ...] = (
+            view_button,
+            controls.zoom_out_button,
+            controls.slider,
+            controls.zoom_in_button,
+            controls.fit_button,
+        )
 
     def _apply_metrics(self, metrics: tokens.Metrics) -> None:
         """A wider or narrower window: the sizes that go with it."""
@@ -577,6 +586,28 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _on_splitter_moved(self, position: int, index: int) -> None:
         self._panels_dragged = True
+
+    def focusNextPrevChild(self, forward: bool) -> bool:
+        self._keep_status_bar_last()
+        return super().focusNextPrevChild(forward)
+
+    def _keep_status_bar_last(self) -> None:
+        """Qt puts each new widget at the end of the chain of the focus, after the status bar:
+        Tab would reach its controls before the menu, or before the fields made since. They go
+        back to the end.
+        """
+        status = self.statusBar()
+        last: QWidget | None = None
+        widget = self.nextInFocusChain()
+        while widget is not None and widget is not self:
+            # setTabOrder() ignores a widget that takes no focus
+            if widget.focusPolicy() != Qt.FocusPolicy.NoFocus and not status.isAncestorOf(widget):
+                last = widget
+            widget = widget.nextInFocusChain()
+        for control in self._status_controls:
+            if last is not None:
+                QWidget.setTabOrder(last, control)
+            last = control
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
