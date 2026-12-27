@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
@@ -90,6 +91,7 @@ from .document import ProjectDocument, get_by_path
 from .frame_picker import FramePickerDialog
 from .frame_preview import unavailable_text
 from .palette_dialog import describe_color
+from .pending_entry import LineState
 from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
@@ -161,6 +163,8 @@ class _ValueEdit(QLineEdit):
     def __init__(self, value: str) -> None:
         super().__init__(value)
         self._shown = self.text()  # as Qt holds it, which may differ
+        #: Writes the text that it is given; ``False`` when it is refused. See ``_bind_entry``.
+        self.write: Callable[[str], bool] = lambda _entry: False
 
     def show_value(self, value: str) -> None:
         """Shows a value of the project. A text being entered (the field has the focus and holds
@@ -172,13 +176,25 @@ class _ValueEdit(QLineEdit):
             _quiet(self, self.setText, value)
         self._shown = self.text()
 
+    def typed_entry(self) -> str | None:
+        """The text entered and not written yet; ``None`` when there is none."""
+        entry = self.text()
+        return entry if entry != self._shown else None
+
     def take_entry(self) -> str | None:
         """The text entered, to be written once; ``None`` when nothing was."""
-        entry = self.text()
-        if entry == self._shown:
-            return None
-        self._shown = entry
+        entry = self.typed_entry()
+        if entry is not None:
+            self._shown = entry
         return entry
+
+    def enter_in_place(self) -> None:
+        """Writes what is typed as the end of the entry does, and leaves the field as it is:
+        typing goes on where it was. A text refused stays as typed, to be corrected.
+        """
+        entry = self.typed_entry()
+        if entry is not None and self.write(entry):
+            self._shown = entry  # an Undo now shows the value that it gives back
 
 
 def _restyle(widget: QWidget) -> None:
@@ -306,6 +322,87 @@ class FormSection(QWidget):
 # --------------------------------------------------------------------------- #
 # Fields
 # --------------------------------------------------------------------------- #
+class _FamilyCombo(QFontComboBox):
+    """The list of the font families, with a name that may be typed in it: a name typed and not
+    yet entered is written when the entry ends, as a text of :class:`_ValueEdit`. A family not
+    installed is shown as another one, so only a name that the user typed is ever written,
+    never the one merely shown.
+    """
+
+    #: The entry ended (Enter, or the list left). Qt has by then chosen the family typed, when
+    #: it is one of the list.
+    editingFinished = Signal()
+
+    def __init__(self, family: str) -> None:
+        super().__init__()
+        line = self.lineEdit()
+        assert line is not None  # the list of font families is editable
+        self._line = line
+        self._family = ""  # the family of the project that the list was last given
+        self._typed = False  # the user changed the name since it was given
+        self._shown = ""  # the name in the line then: another one for a family not installed
+        #: Writes the family that it is given; ``False`` when it is refused. See ``_bind_entry``.
+        self.write: Callable[[str], bool] = lambda _family: False
+        line.textEdited.connect(self._on_typed)
+        line.editingFinished.connect(self.editingFinished)  # after Qt's own
+        self.show_family(family)
+
+    def show_family(self, family: str) -> None:
+        """Shows the family of the project. A name being typed (the list has the focus and holds
+        another name than the one it was given) is left there, unless the family itself has
+        changed (an Undo of the font): the list then shows what the project holds.
+        """
+        if family == self._family and self.hasFocus() and self._typed_name() is not None:
+            return
+        _quiet(self, self.setCurrentFont, QFont(family))
+        self.mark_shown(family)
+
+    def mark_shown(self, family: str) -> None:
+        """The line holds the name of ``family``, shown or chosen: nothing is left to enter."""
+        self._family = family
+        self._typed = False
+        if isValid(self._line):  # gone before the list itself, when a window is destroyed
+            self._shown = self._line.text()
+
+    def typed_entry(self) -> str | None:
+        """The family typed and not written yet; ``None`` when nothing was typed, or for a name
+        that no family of the list has (Qt writes none either when the list is left).
+        """
+        name = self._typed_name()
+        if name is None:
+            return None
+        index = self.findText(name, Qt.MatchFlag.MatchFixedString)  # whatever the case
+        return self.itemText(index) if index >= 0 else None
+
+    def take_entry(self) -> str | None:
+        """The family typed and not chosen yet, to be written once; ``None`` as
+        :meth:`typed_entry` says.
+        """
+        family, name = self.typed_entry(), self._typed_name()
+        if name is not None:
+            self._typed, self._shown = False, name
+        return family
+
+    def enter_in_place(self) -> None:
+        """Writes the family typed without ending the entry, as :class:`_ValueEdit` does."""
+        family = self.typed_entry()
+        if family is None or not self.write(family):
+            return
+        state = LineState.of(self._line)
+        # given to the list, which an Undo of the font would else find unchanged
+        self.show_family(family)
+        state.put_back(self._line)
+
+    def _typed_name(self) -> str | None:
+        if not isValid(self._line):
+            return None
+        name = self._line.text()
+        return name if self._typed and name != self._shown else None
+
+    def _on_typed(self, _name: str) -> None:
+        self._typed = True
+
+
 class ValueCombo(QComboBox):
     """``QComboBox`` associating an arbitrary Python value with each entry.
 
@@ -1017,25 +1114,30 @@ class PropertiesPanel(QScrollArea):
     # -- fields written when their entry ends -------------------------------------
     def _bind_entry(
         self,
-        edit: _ValueEdit,
+        edit: _ValueEdit | _FamilyCombo,
         step: Callable[[str], SetFieldCommand | None],
         entered: Callable[[], None] | None = None,
     ) -> Callable[[], None]:
         """Writes what is entered in ``edit`` when its entry ends: Enter, the focus leaving it,
         or its form taken down under it (:meth:`_clear`). ``step`` makes the undo step from the
-        text, for what the form was made for; ``entered`` then shows the field again. Gives back
-        what ends the entry, for a text put in the field by other means (a file chosen).
+        text, for what the form was made for; ``entered`` then shows the field again, also when
+        nothing was entered: a field whose text was restored by hand may show a value that an
+        Undo has replaced meanwhile. Gives back what ends the entry, for a text put in the field
+        by other means (a file chosen).
         """
         doc = self._doc
 
-        def finished() -> None:
-            entry = edit.take_entry()
-            if entry is None:
-                return
+        def write(entry: str) -> bool:
             command = step(entry)
             if command is not None:
                 self._push(command)
-            if entered is not None:
+            return command is not None
+
+        def finished() -> None:
+            entry = edit.take_entry()
+            if entry is not None:
+                write(entry)
+            if entered is not None and not (self._ids and self._element() is None):
                 entered()
 
         def leave() -> None:
@@ -1045,6 +1147,7 @@ class PropertiesPanel(QScrollArea):
                 # undo or a redo under way.
                 QTimer.singleShot(0, self, partial(self._write_left_entry, doc, step, entry))
 
+        edit.write = write
         edit.editingFinished.connect(finished)
         self._entries.append(leave)
         return finished
@@ -1204,18 +1307,25 @@ class PropertiesPanel(QScrollArea):
         return button
 
     def _add_font_controls(self, form: QFormLayout, base: str) -> None:
-        family = QFontComboBox()
+        path = f"{base}.family"
+        family = _FamilyCombo(self._read(path))
         family.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         family.setMinimumContentsLength(8)
-        family.setCurrentFont(QFont(self._read(f"{base}.family")))
-        family.activated.connect(
-            lambda _i, c=family: self._push_element(
-                f"{base}.family", c.currentFont().family(), tr("Police"), mergeable=False
-            )
-        )
-        self._refreshers.append(
-            lambda: _quiet(family, family.setCurrentFont, QFont(self._read(f"{base}.family")))
-        )
+
+        def choose(_index: int) -> None:
+            # currentFont(), not the text of the line: for a family not installed it keeps its name
+            chosen = family.currentFont().family()
+            family.mark_shown(chosen)  # the line has nothing left to enter
+            self._push_element(path, chosen, tr("Police"), mergeable=False)
+
+        def refresh() -> None:
+            family.show_family(self._read(path))
+
+        family.activated.connect(choose)
+        # A name typed and neither chosen nor entered: written when the list is left, or when the
+        # form is taken down under it.
+        self._bind_entry(family, self._element_step(path, tr("Police"), str), refresh)
+        self._refreshers.append(refresh)
         form.addRow(tr("Police"), family)
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
         self._add_checks(form, ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")))
@@ -1233,7 +1343,10 @@ class PropertiesPanel(QScrollArea):
         row.addWidget(edit, 1)
         row.addWidget(browse)
 
-        finished = self._bind_entry(edit, self._element_step(path, label, _file_of))
+        def refresh() -> None:
+            edit.show_value(str(self._read(path) or ""))
+
+        finished = self._bind_entry(edit, self._element_step(path, label, _file_of), refresh)
 
         def choose() -> None:
             chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
@@ -1242,9 +1355,6 @@ class PropertiesPanel(QScrollArea):
                 finished()
 
         browse.clicked.connect(lambda _checked=False: choose())
-
-        def refresh() -> None:
-            edit.show_value(str(self._read(path) or ""))
 
         self._refreshers.append(refresh)
         form.addRow(label, host)
