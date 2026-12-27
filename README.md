@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.3, of the 2.4 line**, which only receives the fixes of the later versions, until
+> **Version 2.4.4, of the 2.4 line**, which only receives the fixes of the later versions, until
 > 2027-01-03 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.4.4 fixes a **forced copy** of a video coded as field pictures (PAFF), which could play at twice its
+> speed, its sound at the right one: most likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports, not tried on a
+> player. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 2.4.3 fixes what is typed in a field and not entered yet: it could be lost, written to another
 > chapter, track or title, or left out of the saved file ([CHANGELOG](CHANGELOG.md)).
 > 2.4.2 fixes three faults of the menus of a disc in **Kodi** 21: a disc could stay behind the
