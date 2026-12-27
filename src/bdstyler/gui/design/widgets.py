@@ -158,7 +158,9 @@ class FocusRing(QWidget):
         return False
 
     def _cover(self) -> None:
-        self.setGeometry(self.parentWidget().rect())
+        target = self.parentWidget()
+        assert target is not None  # the ring is made for one, and goes with it
+        self.setGeometry(target.rect())
         self.raise_()  # over the viewport, the scroll bars and the rulers
 
     def paintEvent(self, event: QPaintEvent) -> None:
