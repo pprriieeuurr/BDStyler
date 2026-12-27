@@ -9,7 +9,8 @@ Disc, indem es sie vollständig zurückliest, und wirft sie aus.
 > echten Brenner zu tun: Dort ziehen Sie vielleicht das [Brennprogramm Ihres
 > Systems](#mit-einem-anderen-programm) vor. Das Brennen mehrerer Kopien, das Brennen eines Ordners und
 > das spätere Überprüfen einer Disc wurden nur mit dem **simulierten Brenner der Tests** ausprobiert, nie
-> mit einem echten Brenner und nie auf einem Player.
+> mit einem echten Brenner und nie auf einem Player. Das gilt auch für das Brennen von **DVDs**
+> (experimentell, seit 2.6.0): **Noch keine DVD wurde auf einem echten Laufwerk gebrannt**.
 
 ## Welche Disc kaufen?
 
@@ -18,8 +19,12 @@ Disc, indem es sie vollständig zurückliest, und wirft sie aus.
 | **BD-R** 25 GB | einmal, endgültig | die endgültige Disc: die günstigste, von jedem Blu-ray-Player gelesen |
 | **BD-RE** 25 GB | immer wieder (sie wird zuerst gelöscht) | Versuche: brennen, ansehen, korrigieren, auf dieselbe Disc neu brennen |
 | BD-R oder BD-RE 50 GB („DL“, zwei Schichten) | | lange Videos; BDStyler hat noch keine gebrannt |
+| **DVD+R**, **DVD-R** 4,7 GB | einmal, endgültig | eine [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) (AVCHD, experimentell) |
+| **DVD+RW**, **DVD-RW** 4,7 GB | immer wieder | Versuche mit einer Disc auf DVD |
+| **DVD+R DL** 8,5 GB (zwei Schichten) | einmal, endgültig | eine DVD-9 (eine DVD-R DL wird nicht gebrannt) |
 
-* **Beginnen Sie mit einer BD-RE**, solange Sie lernen: Ein Fehler kostet nichts.
+* **Beginnen Sie mit einer BD-RE**, solange Sie lernen: Ein Fehler kostet nichts. Für eine Disc auf DVD
+  beginnen Sie mit einer **DVD+RW** oder einer **DVD-RW**.
 * Ziehen Sie gewöhnliche BD-R den „LTH“-Discs vor (als günstigere „Low To High“-Discs verkauft): Manche
   Player lesen sie nicht.
 * Die Discs, mit denen BDStyler ausprobiert wurde, tragen den Medien-Code `CMCMAG-BA5` (BD-R mit 25 GB)
@@ -28,7 +33,8 @@ Disc, indem es sie vollständig zurückliest, und wirft sie aus.
 ## Der Brenner
 
 Jeder Blu-ray-Brenner (ein „BD-RE-Laufwerk“, intern oder USB) sollte genügen; ein DVD-Brenner kann keine
-Blu-rays brennen.
+Blu-rays brennen. Für eine [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) genügt
+jedes Laufwerk, das DVDs brennt, ein DVD-Brenner oder ein Blu-ray-Brenner.
 
 * Schließen Sie einen USB-Brenner direkt am Computer an, nicht über einen Hub, und mit eigenem Netzteil,
   falls er eines hat.
@@ -49,8 +55,9 @@ brennen](#einen-ordner-brennen).
   angeschlossen haben.
 * **Disc**: was im gewählten Brenner liegt, alle zwei Sekunden geprüft: Legen Sie eine Disc ein, und das
   Fenster bemerkt sie von selbst. Es sagt, ob die Disc gebrannt werden kann, und wenn nicht, warum.
-* **Geschwindigkeit**: **Automatisch** ist die schnellste Geschwindigkeit bis 2×, die sicherste. Die
-  anderen sind die, die der Brenner für diese Disc angibt.
+* **Geschwindigkeit**: **Automatisch** ist die schnellste Geschwindigkeit bis 2× bei einer Blu-ray-Disc und
+  bis 4× bei einer DVD, die sicherste. Die anderen sind die, die der Brenner für diese Disc angibt, gezählt
+  im 1× ihrer Art (das einer DVD ist 1,385 MB/s, weniger als ein Drittel dessen einer Blu-ray-Disc).
 * **Kopien**: wie viele Discs von dem Abbild gebrannt werden, von 1 bis 99 (siehe [Mehrere Kopien
   brennen](#mehrere-kopien-brennen)). Bei jedem Öffnen des Fensters steht es auf 1.
 * **Disc nach dem Brennen überprüfen**: Die Disc wird vollständig zurückgelesen und Byte für Byte mit dem
@@ -79,22 +86,25 @@ diesem Computer (nie im Projekt).
   gespeicherte Wahl nicht: Sie wird erst ersetzt, wenn Sie mit einem anderen Brenner brennen.
 * Eine Geschwindigkeit, die die Disc nicht anbietet, erscheint als **Automatisch** und wird wieder
   angefragt, sobald eine Disc sie anbietet.
-* **Disc nach dem Brennen überprüfen** wird *nicht* gemerkt: Es ist jedes Mal angehakt. Eine BD-R wird
-  einmal geschrieben, und das Zurücklesen ist der einzige Beweis, dass sie in Ordnung ist; das Häkchen
-  soll also nicht versehentlich von einer Disc zur nächsten entfernt bleiben. Das Entfernen gilt nur für
-  das geöffnete Fenster.
+* **Disc nach dem Brennen überprüfen** wird *nicht* gemerkt: Es ist jedes Mal angehakt. Eine BD-R oder eine
+  DVD±R wird einmal geschrieben, und das Zurücklesen ist der einzige Beweis, dass sie in Ordnung ist; das
+  Häkchen soll also nicht versehentlich von einer Disc zur nächsten entfernt bleiben. Das Entfernen gilt nur
+  für das geöffnete Fenster.
 * Die [Befehlszeile](../../advanced-guide/07-command-line.md#burn-burn-an-image) (auf Englisch) verwendet
   die gemerkten Einstellungen nur mit `--saved-settings`, damit ein Skript jedes Mal dasselbe tut, solange es
   nicht danach fragt.
 
 Klicken Sie auf **Brennen**. BDStyler übernimmt den Brenner (andere Programme können ihn währenddessen
-nicht nutzen), schreibt das Abbild, schließt eine BD-R ab, liest die ganze Disc zurück und wirft sie aus.
+nicht nutzen), schreibt das Abbild, schließt eine BD-R oder eine DVD±R ab, liest die ganze Disc zurück und
+wirft sie aus.
 
 * Das erste Megabyte kann eine halbe Minute dauern: Der Brenner stellt seinen Laser auf die Disc ein.
 * Bei 2× dauert das Schreiben einer vollen BD-R mit 25 GB etwa 45 Minuten, danach liest die Überprüfung
   sie erneut. Eine BD-RE wird etwa halb so schnell geschrieben.
-* **Brennvorgang anhalten** hält ihn an. Eine BD-R, deren Schreiben begonnen hatte, ist verloren; eine
-  BD-RE kann erneut gebrannt werden.
+* **Brennvorgang anhalten** hält ihn an. Eine einmal beschreibbare Disc (BD-R, DVD±R), deren Schreiben
+  begonnen hatte, ist verloren; eine wiederbeschreibbare (BD-RE, DVD±RW) kann erneut gebrannt werden. Bei
+  einer DVD-R kann ein Anhalten, nachdem der Brenner den Platz der Disc reserviert hat, aber bevor etwas
+  geschrieben ist, sie unbrauchbar machen, und das Fenster sagt es.
 * BDStyler lässt sich nicht beenden, solange eine Disc gebrannt oder eine Disc überprüft wird.
 
 Das Fenster endet mit **Fertig.**, **Fehlgeschlagen.** (und dem Grund im Protokoll) oder **Angehalten.**.
@@ -106,13 +116,42 @@ Das Fenster endet mit **Fertig.**, **Fehlgeschlagen.** (und dem Grund im Protoko
 * Eine BD-RE, die etwas enthält, wird nur mit Ihrem Einverständnis gelöscht: BDStyler fragt **Disc
   löschen?** und nennt, was die Disc enthält.
 
+### Eine DVD (experimentell)
+
+Seit 2.6.0 brennt BDStyler auch beschreibbare DVDs, für eine
+[Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell): ein Projekt, dessen **Disc** eine
+**DVD-5 AVCHD** oder eine **DVD-9 AVCHD** ist.
+
+> [!WARNING]
+> Mit BDStyler wurde noch keine DVD auf einem echten Laufwerk gebrannt: Der DVD-Teil wurde nur mit dem
+> simulierten Brenner der Tests ausprobiert. Machen Sie Ihren ersten Versuch mit einer **DVD+RW** oder einer
+> **DVD-RW**.
+
+* **Die Discs**: **DVD+R**, **DVD+R DL** und **DVD-R** werden einmal geschrieben und abgeschlossen;
+  **DVD+RW** und **DVD-RW** können erneut gebrannt werden. Eine DVD-9 braucht eine **DVD+R DL**: BDStyler
+  brennt keine DVD-R DL, auch keine DVD-RAM, keine DVD+RW DL und keine CD (unter macOS, wo
+  es die Disc nicht sieht, kann es sie nicht ablehnen).
+* **Wiederbeschreibbare DVDs**: Eine neue DVD+RW wird formatiert, während sie beschrieben wird. Eine
+  DVD+RW, die Daten enthält, wird überschrieben, und eine DVD-RW, die Daten enthält, wird zuerst gelöscht
+  (ein Schnelllöschen), beides nur mit Ihrem Einverständnis (**Disc löschen?**). Eine leere DVD-RW wird wie
+  eine DVD-R geschrieben.
+* Die Disc wird zurückgelesen und mit dem Abbild verglichen, wie eine Blu-ray-Disc.
+* **Das Abbild einer Blu-ray-Disc, auf eine DVD gebrannt, ist keine AVCHD-Disc**, und die meisten Player
+  werden es nicht lesen. Das Fenster fragt zuerst (**Eine Blu-ray auf einer DVD?**, **Trotzdem brennen?**),
+  und die Befehlszeile gibt dieselbe Warnung aus und macht weiter. Unter macOS, wo BDStyler die Disc nicht
+  sehen kann, warnt es nicht. Um eine Disc auf eine DVD zu bringen, kompilieren Sie ein Projekt, dessen Disc
+  eine DVD-5 oder eine DVD-9 ist.
+* Unter macOS brennt `hdiutil`, wie bei Blu-ray; mit einer DVD wurde das nie ausprobiert, und
+  **Automatisch** verlangt dort auch bei einer DVD 2×.
+
 ### Warum 2×
 
 Brenner geben Geschwindigkeiten von 4×, 6× oder mehr an. Mit dem Brenner und den Discs, mit denen
 BDStyler ausprobiert wurde, schloss die Höchstgeschwindigkeit (6×) die Discs schlecht ab, und drei BD-R,
 die mit 4× gebrannt werden sollten, wurden schon beim allerersten Sektor abgewiesen und waren verloren.
 Seit Version 1.0 brennt BDStyler deshalb höchstens mit 2×, außer Sie wählen eine andere Geschwindigkeit.
-Wählen Sie eine höhere nur, wenn Sie wissen, dass Ihre Discs und Ihr Brenner sie vertragen.
+Wählen Sie eine höhere nur, wenn Sie wissen, dass Ihre Discs und Ihr Brenner sie vertragen. (Bei einer DVD
+geht **Automatisch** bis 4×, eine Geschwindigkeit, die BDStyler nie ausprobiert hat.)
 
 ## Mehrere Kopien brennen
 
@@ -141,9 +180,10 @@ letzten gewechselt wurde:
 * die Disc ist von einer **anderen Marke** als die gerade gebrannte (ihr Medien-Code ist ein anderer).
 
 So wird die Disc, die gerade gebrannt wurde und die Sie sofort wieder einlegen, nie versehentlich noch
-einmal gebrannt: Eine abgeschlossene BD-R wird als bereits gebrannt abgelehnt, und eine BD-RE (die sich
-löschen ließe) bleibt unberührt, mit dem Text **Die Disc im Brenner wurde nicht gewechselt**. Öffnen Sie
-das Fach, nehmen Sie die Disc heraus, legen Sie die nächste ein.
+einmal gebrannt: Eine abgeschlossene Disc (BD-R, DVD±R) wird als bereits gebrannt abgelehnt, und eine
+wiederbeschreibbare, etwa eine BD-RE (die sich löschen ließe), bleibt unberührt, mit dem Text **Die Disc im
+Brenner wurde nicht gewechselt**. Öffnen Sie das Fach, nehmen Sie die Disc heraus, legen Sie die nächste
+ein.
 
 Daraus folgen drei Grenzen:
 
@@ -151,13 +191,13 @@ Daraus folgen drei Grenzen:
   BDStyler das Fach nicht offen gesehen und weiß es nicht: Es sagt **Die Disc im Brenner wurde nicht
   gewechselt**, bis es den Brenner leer gesehen hat. Öffnen Sie das Fach, warten Sie einen Moment und
   schließen Sie es mit der neuen Disc.
-* **Eine BD-RE, die Sie herausnehmen und wieder einlegen, zählt als andere Disc**: Ihr Fach wurde offen
-  gesehen, und nichts auf der Disc sagt, dass sie die gerade gebrannte Kopie enthält. Sie wird dann noch
-  einmal mit demselben Abbild geschrieben, nach der üblichen Frage **Disc löschen?**. Achten Sie darauf,
-  nicht dieselbe BD-RE wieder einzulegen.
-* Bei einer BD-RE, die Daten enthält, wird wie bei jedem Brennvorgang nachgefragt: Antworten Sie **Nein**,
-  und BDStyler lässt die Disc unberührt und wartet weiter auf eine andere; es fragt nicht noch einmal
-  zur selben Disc, nur zu einer, die aus dem Brenner war und zurückgekommen ist.
+* **Eine wiederbeschreibbare Disc (BD-RE, DVD±RW), die Sie herausnehmen und wieder einlegen, zählt als
+  andere Disc**: Ihr Fach wurde offen gesehen, und nichts auf der Disc sagt, dass sie die gerade gebrannte
+  Kopie enthält. Sie wird dann noch einmal mit demselben Abbild geschrieben, nach der üblichen Frage **Disc
+  löschen?**. Achten Sie darauf, nicht dieselbe wieder einzulegen.
+* Bei einer wiederbeschreibbaren Disc, die Daten enthält, wird wie bei jedem Brennvorgang nachgefragt:
+  Antworten Sie **Nein**, und BDStyler lässt die Disc unberührt und wartet weiter auf eine andere; es fragt
+  nicht noch einmal zur selben Disc, nur zu einer, die aus dem Brenner war und zurückgekommen ist.
 
 Die übrigen Regeln einer Serie:
 
@@ -191,14 +231,14 @@ geschrieben.** Nutzen Sie es, um eine Disc noch einmal anzusehen, Tage später, 
 oder wenn Sie gebrannt haben, ohne **Disc nach dem Brennen überprüfen** anzuhaken.
 
 Die Schaltfläche ist verfügbar, wenn das Fenster ein **ISO-Abbild** enthält und im Brenner eine Disc liegt,
-auf der etwas ist: eine BD-R, die gebrannt wurde, oder eine BD-RE, die nicht leer ist. Sonst ist sie
-ausgegraut, und ihr Tooltip sagt, warum:
+auf der etwas ist: eine BD-R oder eine DVD±R, die gebrannt wurde, oder eine wiederbeschreibbare Disc
+(BD-RE, DVD±RW), die nicht leer ist. Sonst ist sie ausgegraut, und ihr Tooltip sagt, warum:
 
 | Was im Brenner liegt | Warum die Schaltfläche ausgegraut ist |
 |---|---|
 | eine leere Disc | es gibt nichts zu überprüfen |
 | keine Disc oder eine Disc, die noch nicht bereit ist | legen Sie die Disc ein oder warten Sie: Der Brenner sieht sie sich gerade an |
-| eine Disc, die keine BD-R und keine BD-RE ist | BDStyler brennt und überprüft nur diese beiden Arten |
+| eine Disc einer anderen Art (eine CD, eine DVD-RAM, eine DVD-R DL …) | BDStyler brennt und überprüft nur BD-R, BD-RE, DVD±R (auch DVD+R DL) und DVD±RW |
 | ein Disc-Ordner statt eines Abbilds | das Abbild, das gebrannt wurde, wird gelöscht, wenn der Brennvorgang endet, und ein später erneut geschriebenes Abbild ist nicht mit dem ersten identisch (jedes trägt die Zeit seiner Erstellung, auf die Sekunde): Vergleichen Sie eine Disc mit dem ISO-Abbild, oder haken Sie **Disc nach dem Brennen überprüfen** an |
 | macOS | macOS liest eine Disc nicht, ohne sie zu brennen |
 | eine Serie, die auf ihre nächste Disc wartet | die Schaltfläche ist ausgeblendet: Die nächste Disc ist die zu brennende |
@@ -213,11 +253,11 @@ nach dem Brenner. Am Ende:
 * Ein **Unterschied** wird mit seinem Sektor genannt (**Die gebrannte Disc weicht bei Sektor 10 vom Abbild
   ab**): Die Disc wird nicht ausgeworfen, sie bleibt liegen, damit Sie sie ansehen können. Eine Disc, die
   sich nicht lesen lässt, sagt, wo.
-* Eine **BD-RE** wird nur auf der Länge des Abbilds verglichen, was immer sie sonst enthält, und das Urteil
-  sagt es: **Disc überprüft: Das Abbild (1,80 GB) ist auf der Disc identisch vorhanden; die Disc enthält
-  23,65 GB, der Rest wurde nicht verglichen.** Dieselben Worte gelten für jede Disc, die mehr enthält als
-  ihr Abbild (abgesehen vom Auffüllen des letzten Blocks): Bewiesen wurde nur das Abbild, nicht, was darauf
-  folgt.
+* Eine **wiederbeschreibbare Disc** (BD-RE, DVD±RW) wird nur auf der Länge des Abbilds verglichen, was
+  immer sie sonst enthält, und das Urteil sagt es: **Disc überprüft: Das Abbild (1,80 GB) ist auf der Disc
+  identisch vorhanden; die Disc enthält 23,65 GB, der Rest wurde nicht verglichen.** Dieselben Worte gelten
+  für jede Disc, die mehr enthält als ihr Abbild (abgesehen vom Auffüllen des letzten Blocks): Bewiesen
+  wurde nur das Abbild, nicht, was darauf folgt.
 
 Eine Überprüfung ändert keine Ihrer gemerkten Einstellungen. Es ist dieselbe Prüfung wie [`bdstyler-cli burn
 --verify-only`](../../advanced-guide/07-command-line.md#--verify-only-check-a-disc-without-burning) (auf
@@ -244,10 +284,10 @@ eine Sache mehr:
 
 Was Sie wissen sollten:
 
-* **Speicherplatz und Zeit.** Das Abbild ist so groß wie das, was die Disc enthält, bis zu 25 GB (oder
-  50): Der Datenträger braucht diesen Platz für die Dauer des Brennvorgangs, und bei einer vollen Disc
-  dauert das Schreiben des Abbilds Minuten, bevor der Brenner beginnt. Das Fenster sagt, wie viel Platz
-  fehlt, wenn es nicht genug ist.
+* **Speicherplatz und Zeit.** Das Abbild ist so groß wie das, was die Disc enthält, bis zu 25 GB (oder 50;
+  4,7 oder 8,5 GB bei einer DVD): Der Datenträger braucht diesen Platz für die Dauer des Brennvorgangs, und
+  bei einer vollen Disc dauert das Schreiben des Abbilds Minuten, bevor der Brenner beginnt. Das Fenster
+  sagt, wie viel Platz fehlt, wenn es nicht genug ist.
 * **Was die Überprüfung beweist.** Das Zurücklesen vergleicht die Disc mit *diesem Abbild*: Es beweist den
   Brennvorgang, wie bei einem Abbild. Abbilder, die BDStyler zu verschiedenen Zeiten aus demselben Ordner
   schreibt, sind nicht identisch (jedes trägt die Zeit seiner Erstellung, auf die Sekunde), daher lässt
@@ -256,9 +296,9 @@ Was Sie wissen sollten:
   ausgegraut, und
   `bdstyler-cli burn --verify-only` nimmt ein Abbild. Um die Möglichkeit zu behalten, eine Disc später zu
   überprüfen, kompilieren Sie mit ihrem ISO-Abbild und bewahren Sie das Abbild auf.
-* **Eine BD-RE, die etwas enthält.** BDStyler fragt nach, bevor es sie löscht, *bevor* es das Abbild
-  schreibt. Ist das Abbild fertig, sieht es sich die Disc noch einmal an: Wurde inzwischen eine andere
-  Disc eingelegt, schreibt es nichts und sagt es; beginnen Sie von vorn.
+* **Eine wiederbeschreibbare Disc, die etwas enthält.** BDStyler fragt nach, bevor es sie löscht, *bevor* es
+  das Abbild schreibt. Ist das Abbild fertig, sieht es sich die Disc noch einmal an: Wurde inzwischen eine
+  andere Disc eingelegt, schreibt es nichts und sagt es; beginnen Sie von vorn.
 * **Weitere Disc brennen** schreibt das Abbild für die nächste Disc erneut: Zwei so gebrannte Discs tragen
   dieselben Dateien, sind aber nicht unbedingt Byte für Byte identisch (das Abbild trägt die Zeit seiner
   Erstellung). Für mehrere Kopien eines Abbilds stellen Sie **Kopien** ein oder verwenden
@@ -279,8 +319,8 @@ Was Sie wissen sollten:
   **Windows-Brenner für Datenträgerabbilder** unter Windows, **Brasero**, **K3b** oder **Xfburn** unter
   Linux und unter macOS ein Terminalfenster, das brennt, sobald eine Disc im Laufwerk liegt (BDStyler
   fragt vorher). Sie verfolgen das Brennen dann in diesem Programm.
-* Jedes Brennprogramm, das ISO-Abbilder auf Blu-ray-Discs brennt, funktioniert ebenso: Das ISO-Abbild
-  ist ein gewöhnliches.
+* Jedes Brennprogramm, das ISO-Abbilder auf Blu-ray-Discs (oder auf DVDs, bei einer Disc auf DVD) brennt,
+  funktioniert ebenso: Das ISO-Abbild ist ein gewöhnliches.
 
 ## Nach dem Brennen
 

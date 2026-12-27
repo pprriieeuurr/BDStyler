@@ -94,7 +94,8 @@ Les plus fréquentes sont listées dans [Fabriquer le disque](09-making-the-disc
 Les vérifications, ou la fin de la compilation, disent que le disque prend plus que ce que contient le
 disque choisi.
 
-* Choisissez **BD-50** dans **Disque**, si vous avez des disques de 50 Go.
+* Choisissez **BD-50** dans **Disque**, si vous avez des disques de 50 Go (pour un disque sur DVD,
+  **DVD-9 AVCHD**, si vous avez des DVD+R DL).
 * Ou choisissez **Vidéo : Ajustée au disque** : la qualité s'adapte pour remplir le disque, sans plus.
 * Ou retirez un titre, ou répartissez les titres sur deux disques (deux projets).
 
@@ -120,17 +121,34 @@ abîmé. Corrigez la cause et compilez de nouveau. Sinon, gardez le journal et
 * Fermez les autres programmes qui pourraient s'en servir (un lecteur, un autre logiciel de gravure).
 * Sous Windows, vérifiez que le graveur apparaît dans l'Explorateur de fichiers.
 
-### « Il faut un BD-R vierge ou un BD-RE »
+### Le graveur refuse le disque
 
-Le disque du graveur est déjà gravé, ou c'est un DVD ou un CD. Mettez un BD-R vierge, ou un BD-RE (que
-BDStyler efface après vous l'avoir demandé).
+La ligne **Disque** de la boîte **Graver le disque** dit pourquoi :
+
+* **Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible.**, ou **Le BD-R du
+  graveur a déjà été gravé : il faut un disque vierge ou réinscriptible.** (la sorte de disque peut être une
+  autre) : mettez un disque vierge, ou un disque réinscriptible (BD-RE, DVD±RW), que BDStyler efface après
+  vous l'avoir demandé.
+* **Le disque du graveur est un DVD-R DL, que BDStyler ne grave pas : prenez un DVD+R DL.**
+* **Le disque du graveur est un CD-R : BDStyler grave les BD-R, les BD-RE, les DVD±R et les DVD±RW.** (ou une
+  autre sorte de disque) : mettez l'un de ceux-là.
+* **Le disque du graveur n'est ni un BD ni un DVD enregistrable.**
+* **Ce graveur ne grave pas les disques Blu-ray : il lui faut un DVD vierge ou réinscriptible.** Un graveur
+  de DVD ne grave qu'un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental). Prenez un
+  graveur Blu-ray pour un disque Blu-ray.
+* **Ce lecteur ne grave ni les disques Blu-ray ni les DVD.** Prenez un autre lecteur.
+* **L'image (…) ne tient pas sur le disque (…).** Mettez un disque plus grand (l'image d'un DVD-9 demande un
+  DVD+R DL), ou faites-en une plus petite.
 
 ### La gravure a échoué
 
 * Essayez un autre disque, idéalement d'une autre marque. Notez le message du journal.
-* Gardez la vitesse **Automatique** (2× au plus).
+* Gardez la vitesse **Automatique** (2× au plus sur un Blu-ray, 4× sur un DVD).
 * Branchez le graveur directement sur l'ordinateur, avec son alimentation.
-* Un BD-R dont l'écriture avait commencé est perdu ; un BD-RE peut être regravé.
+* Un disque qui ne s'écrit qu'une fois (BD-R, DVD±R) et dont l'écriture avait commencé est perdu ; un disque
+  réinscriptible (BD-RE, DVD±RW) peut être regravé. Le message dit ce qu'il en est : **Le disque peut être
+  gravé à nouveau.**, **Le disque est inutilisable.** ou **Le disque n'a pas été touché.** ; sur un DVD-R,
+  **La piste était réservée : le disque est peut-être inutilisable.** est possible aussi.
 * Essayez **Outil du système…**, ou un autre logiciel de gravure, avec la même image ISO : s'il échoue
   aussi, la cause est le disque ou le graveur.
 
@@ -154,6 +172,10 @@ Ouvrez le tiroir, sortez le disque gravé, mettez le suivant, et refermez le tir
   **Dossier…**.
 * Essayez le disque dans un autre lecteur, ou dans un ordinateur.
 * Certains lecteurs ne lisent pas les BD-R « LTH », ou les BD-RE : essayez un BD-R ordinaire.
+* Un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental) demande un lecteur Blu-ray qui
+  lit les disques AVCHD ; un lecteur de DVD ne peut pas le lire, et aucun lecteur n'a encore été essayé avec
+  un tel disque. L'image d'un disque Blu-ray gravée sur un DVD n'est pas un disque AVCHD : compilez un projet
+  dont le disque est un DVD-5 ou un DVD-9.
 * Nettoyez le disque, et vérifiez que le lecteur est à jour (son fabricant propose des mises à jour).
 
 ### Le menu apparaît sans boutons

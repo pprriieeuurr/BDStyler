@@ -4,8 +4,8 @@ quality of the video from it.
 A text ("≤ 18,4 Go / BD-25") and a bar, painted by hand (a style sheet cannot hatch). The sizes
 are those of :class:`~bdstyler.core.pipeline.DiscUsage`, which are upper bounds: the bar is
 hatched until the video is fitted to the disc (then its size is the average the disc is filled
-with), and it turns amber above 90 % of the room, red when even a BD-50 may not hold the disc. The
-tooltip says it in words (:func:`~bdstyler.core.pipeline.usage_lines`).
+with), and it turns amber above 90 % of the room, red when even a disc of two layers may not hold
+it. The tooltip says it in words (:func:`~bdstyler.core.pipeline.usage_lines`).
 
 The gauge never changes the project: its menu *asks* (``choiceRequested``) and the window
 answers with a new usage, as it does for any other change, so that the choice is one undoable
@@ -40,6 +40,7 @@ from PySide6.QtWidgets import QMenu, QSizePolicy, QStatusBar, QToolButton, QWidg
 from bdstyler.core.disc_choices import DISC_SETTINGS, DiscValue
 from bdstyler.core.pipeline import DiscUsage, UsageLevel, usage_lines
 from bdstyler.i18n import format_size, tr
+from bdstyler.models import DiscType
 
 from .design.widgets import menu_heading
 from .qt_utils import tone
@@ -221,8 +222,10 @@ class SizeGauge(QToolButton):
     # ------------------------------------------------------------------ geometry
     def _texts(self) -> list[str]:
         """The longest texts it may show, whatever it shows now."""
-        widest = tr("≤ {size} / {disc}").format(size=format_size(999_900_000_000, 1), disc="BD-50")
-        return [widest, tr("Taille inconnue")]
+        size = format_size(999_900_000_000, 1)
+        shown = tr("≤ {size} / {disc}")
+        widest = [shown.format(size=size, disc=disc.label) for disc in DiscType]
+        return [*widest, tr("Taille inconnue")]
 
     def _metrics(self) -> QFontMetricsF:
         # Exact, not rounded to the pixel: a text measured by the rounded advance may be elided.

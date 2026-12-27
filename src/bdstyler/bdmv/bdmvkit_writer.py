@@ -129,6 +129,11 @@ rate (:meth:`DiscPlan.rate_of`), its title is added to the façade at that rate
 its clip information, its PlayList and the video of its pop-up menu; the other titles and the menus
 keep the disc's, and so does ``index.bdmv``, which would take the first title's.
 
+An AVCHD disc (``DiscType.DVD5`` or ``DVD9``, **experimental**, never tried on a player): the
+movies and the menus are encoded at the rates of a DVD, the sound is AC-3 or LPCM (the plan
+converts a DTS), the pop-up clips arrive slower, and, last of all, the folder is made an AVCHD one
+(:mod:`bdstyler.bdmv.avchd`). It takes no copy beyond the standard.
+
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
 1280×720 menus, no video background (it copies a 1280×720 video as a 1080 disc copies its own
@@ -148,7 +153,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from bdstyler.bdmv import disc_720
+from bdstyler.bdmv import avchd, disc_720
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.audio_chain import (
     AC3_STEREO_BPS,
@@ -221,7 +226,7 @@ from bdstyler.tasks import (
     UnsupportedPlanError,
 )
 
-__all__ = ["MUSIC_AT_LEAST_S", "BdmvkitWriter", "music_plays"]
+__all__ = ["MUSIC_AT_LEAST_S", "BdmvkitWriter", "max_video_bps", "music_plays"]
 
 #: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
@@ -253,7 +258,14 @@ _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
 #: (25.025 and 50.05 GB), the share kept for the encoder missing its average, the most the
 #: transport stream carries (the video of a movie leaves its sound room in it).
-_DISC_BYTES = {DiscType.BD25: 25_025_000_000, DiscType.BD50: 50_050_000_000}
+_DISC_BYTES = {
+    DiscType.BD25: 25_025_000_000,
+    DiscType.BD50: 50_050_000_000,
+    # a DVD, which bdmvkit does not plan (EXPERIMENTAL, AVCHD): its own rates are those of
+    # :mod:`bdstyler.bdmv.avchd`
+    DiscType.DVD5: 4_700_000_000,
+    DiscType.DVD9: 8_540_000_000,
+}
 _RESERVE = 0.03
 _MAX_TS_BPS = 48_000_000
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
@@ -490,6 +502,7 @@ def _clip_command(
     high: bool = False,
     video_format: VideoFormat = VideoFormat.HD_1080,
     repeat_headers: bool = False,
+    disc: DiscType = DiscType.BD25,
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
@@ -509,8 +522,9 @@ def _clip_command(
     key frames; each stream gets the PID that the playlists cite. The video is encoded at the
     job's average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant
     quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less with a sound that
-    is kept and heavy (:func:`_max_video_bps`); its x264 settings code the fields of the source
-    instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
+    is kept and heavy, and at most 16 Mbit/s with a buffer of 14 Mbit on a DVD (``disc``, AVCHD:
+    :func:`max_video_bps`, :mod:`bdstyler.bdmv.avchd`); its x264 settings code the fields of the
+    source instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
     :func:`~bdstyler.bdmv.video_chain.coding_args`).
 
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
@@ -520,7 +534,7 @@ def _clip_command(
     """
     title = job.title
     hd_720 = video_format is VideoFormat.HD_720
-    max_bps = _max_video_bps(title)
+    max_bps = max_video_bps(title, disc)
     fitted = partial(disc_720.fit_filter, formats) if hd_720 else encode.fit_filter
     if hd_720:
         width, height = formats.FRAMES[disc_720.VIDEO]
@@ -571,6 +585,8 @@ def _clip_command(
             video = encode.video_args(fps, max_bps, draft, keys, bitrate=rate)
         if high and not draft and rate is None:
             video = _with_crf(video, _HIGH_CRF)
+        if disc.avchd:
+            video = _with_bufsize(video, min(avchd.AVCHD_VBV_BITS, max_bps))
         video = coding_args(video, title)
     command += [*video, *codecs]
     if job.subtitles:
@@ -591,6 +607,12 @@ def _with_crf(video: list[str], crf: str) -> list[str]:
     """Options of ``encode.video_args`` at another constant quality, nothing else changed."""
     index = video.index("-crf")  # always there without an average rate (bdmvkit 0.8.0, tested)
     return [*video[: index + 1], crf, *video[index + 2 :]]
+
+
+def _with_bufsize(video: list[str], bits: int) -> list[str]:
+    """Options of ``encode.video_args`` with another buffer, nothing else changed."""
+    index = video.index("-bufsize")  # always there (bdmvkit 0.8.0, tested)
+    return [*video[: index + 1], str(bits), *video[index + 2 :]]
 
 
 def _audio_args(encode: Any, track: _ClipTrack, k: int) -> list[str]:
@@ -639,15 +661,36 @@ def _other_bps(title: TitlePlan) -> int:
     return sum(audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
 
 
-def _max_video_bps(title: TitlePlan) -> int:
+def _max_ts_bps(disc: DiscType) -> int:
+    """The most that the transport stream of a disc of ``disc`` carries, in bit/s."""
+    return avchd.AVCHD_TS_BPS if disc.avchd else _MAX_TS_BPS
+
+
+def _max_peak_bps(disc: DiscType) -> int:
+    """The highest rate that a picture of a disc of ``disc`` may have, in bit/s."""
+    return avchd.AVCHD_VIDEO_BPS if disc.avchd else _MAX_VIDEO_BPS
+
+
+def max_video_bps(title: TitlePlan, disc: DiscType = DiscType.BD25) -> int:
     """The highest rate that the picture of a movie may have: 40 Mbit/s, and no more than what its
     sound and subtitles leave of the transport stream (as :func:`_fit_rates` bounds it) when it
     keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. The sound of a
-    default disc never reaches that, and its limit is the constant it always was.
+    default disc never reaches that, and its limit is the constant it always was. On a DVD
+    (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
     """
-    if all(audio.codec == "ac3" for audio in title.audio):
+    if not disc.avchd and all(audio.codec == "ac3" for audio in title.audio):
         return _MAX_VIDEO_BPS
-    return min(_MAX_VIDEO_BPS, int(_MAX_TS_BPS / _MUX_OVERHEAD) - _other_bps(title))
+    return min(_max_peak_bps(disc), int(_max_ts_bps(disc) / _MUX_OVERHEAD) - _other_bps(title))
+
+
+def _over_dvd_rate(scan: VideoScan, peak: int, duration_s: float) -> bool:
+    """Whether the stream of ``scan`` is above what a DVD takes: it announces a peak above
+    ``peak`` (that of this title), or its average is above the AVCHD peak. A forced copy would write
+    it all the same, on a disc that a player would hardly read: the hint does not suggest it.
+    """
+    sps = scan.sps
+    announced = max(sps.nal_hrd.bit_rates) if sps is not None and sps.nal_hrd is not None else 0
+    return announced > peak or scan.video_bytes * 8 > avchd.AVCHD_VIDEO_BPS * duration_s
 
 
 def music_plays(length_s: float) -> int:
@@ -813,9 +856,9 @@ def _fit_rates(
     )
     total = sum(seconds for rate, seconds in zip(fixed, durations, strict=True) if rate is None)
     share = (usable * 8 / _MUX_OVERHEAD - sound - copied) / total if total > 0 else 0.0
-    peak = _MAX_TS_BPS / _MUX_OVERHEAD
+    peak = _max_ts_bps(plan.disc_type) / _MUX_OVERHEAD
     rates = tuple(
-        int(min(share, _MAX_VIDEO_BPS, peak - other)) if rate is None else rate
+        int(min(share, _max_peak_bps(plan.disc_type), peak - other)) if rate is None else rate
         for rate, other in zip(fixed, others, strict=True)
     )
     fitted = [rate for rate, own in zip(rates, fixed, strict=True) if own is None]
@@ -824,11 +867,18 @@ def _fit_rates(
 
 def _copy_rates(plan: DiscPlan) -> list[int | None]:
     """Video rate of each movie whose video is copied, before the copy measures it: the
-    analysis's, else the peak rate; ``None`` for the others.
+    analysis's, else the peak rate; ``None`` for the others. On a DVD, at most the peak that
+    its title may carry, which the examination holds a copy to, unless it is forced.
     """
-    return [
-        (title.copy_bps or _MAX_VIDEO_BPS) if title.copy_video else None for title in plan.titles
-    ]
+    rates: list[int | None] = []
+    for title in plan.titles:
+        rate = None
+        if title.copy_video:
+            rate = title.copy_bps or _max_peak_bps(plan.disc_type)
+            if plan.disc_type.avchd and not title.copy_unchecked:
+                rate = min(rate, max_video_bps(title, plan.disc_type))
+        rates.append(rate)
+    return rates
 
 
 def _no_room(plan: DiscPlan) -> str:
@@ -865,7 +915,7 @@ def _check_chapters(title: TitlePlan, duration_s: float) -> None:
         )
 
 
-def _check_sound(title: TitlePlan, info: MediaInfo) -> None:
+def _check_sound(title: TitlePlan, info: MediaInfo, avchd: bool = False) -> None:
     """Every sound that the plan keeps (a DTS copied, an LPCM track) must still be what the plan
     made it, as the file reads now.
 
@@ -880,7 +930,8 @@ def _check_sound(title: TitlePlan, info: MediaInfo) -> None:
         index = audio.stream_index
         if index is None and info.audio:
             index = info.audio[0].index
-        reason = changed_sound(audio, streams.get(index) if index is not None else None)
+        stream = streams.get(index) if index is not None else None
+        reason = changed_sound(audio, stream, avchd)
         if reason is not None:
             raise BackendError(
                 tr(
@@ -1110,10 +1161,10 @@ class BdmvkitWriter:
             ).format(
                 name=title.name,
                 rate=_MIN_VIDEO_PEAK_BPS / 1_000_000,
-                total=_MAX_TS_BPS / 1_000_000,
+                total=_max_ts_bps(plan.disc_type) / 1_000_000,
             )
             for title in plan.titles
-            if _max_video_bps(title) < _MIN_VIDEO_PEAK_BPS
+            if max_video_bps(title, plan.disc_type) < _MIN_VIDEO_PEAK_BPS
         )
         if plan.video_quality is VideoQuality.FIT and plan.titles:
             durations = _durations(plan)
@@ -1123,11 +1174,11 @@ class BdmvkitWriter:
 
     def size_bound(self, plan: DiscPlan) -> int | None:
         """Every movie at the peak video rate (the encoding at constant quality stays below it,
-        a copy too: its examination holds it to it), or at its average rate when the video is
-        fitted to the disc (the reserve of the disc takes the encoder missing it; a copy at its
-        own), its sound at the rate of its codec, plus room for the menus (with music: for as
-        long as it lasts) and the navigation files. A forced copy, which the examination does not
-        hold to the peak, counts at the rate that the analysis gives it when that is more.
+        a copy too: its examination holds it to it — a forced copy, which nothing holds, at its
+        own average rate when that is more), or at its average rate when the video is fitted to
+        the disc (the reserve of the disc takes the encoder missing it; a copy at its own), its
+        sound at the rate of its codec, plus room for the menus (with music: for as long as it
+        lasts) and the navigation files.
         """
         if _durations(plan) is None:
             return None
@@ -1140,7 +1191,7 @@ class BdmvkitWriter:
             if rates is not None:
                 video = rates[number]
             else:
-                video = _max_video_bps(title)
+                video = max_video_bps(title, plan.disc_type)
                 if title.copy_unchecked:  # its video keeps the rate of its source
                     video = max(video, title.copy_bps or 0)
             bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
@@ -1223,7 +1274,11 @@ class BdmvkitWriter:
                 later.report(writing, _ENCODE_SHARE)
                 try:
                     # bdmvkit's navigation and graphics, completed; the PlayLists it adds come after
+                    rates = (
+                        avchd.menu_rates(encode, formats) if plan.disc_type.avchd else nullcontext()
+                    )
                     with (
+                        rates,
                         kept_selection(),
                         bounded_graphics(),
                         remembered_streams(out_dir) as relisted,
@@ -1244,7 +1299,15 @@ class BdmvkitWriter:
                 except kit.BdmvError as exc:
                     raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
-            clips += write_popups(out_dir, popups)  # their arrival times are right already
+            step = avchd.POPUP_STEP if plan.disc_type.avchd else None
+            clips += write_popups(out_dir, popups, step=step)  # arrival times right already
+            if plan.disc_type.avchd:  # last of all: every navigation file is there
+                try:
+                    avchd.finish(out_dir, min(title.number for title in plan.titles))
+                except (OSError, avchd.AvchdError) as exc:
+                    raise BackendError(
+                        tr("Disque AVCHD impossible : {error}").format(error=exc)
+                    ) from exc
         finally:
             if owns_work_dir and not options.keep_work_dir:
                 try:
@@ -1329,7 +1392,7 @@ class BdmvkitWriter:
                     )
                 )
             _check_chapters(title, duration_ms / 1000)
-            _check_sound(title, info)
+            _check_sound(title, info, plan.disc_type.avchd)
             if title.video_rate is not None:  # a copy beyond the standard cannot turn pictures
                 self._check_upright(title, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
@@ -1757,7 +1820,7 @@ class BdmvkitWriter:
             clip.unlink(missing_ok=True)  # partial clip of a canceled copy
             raise
         forced = title.copy_unchecked
-        peak = _max_video_bps(title)
+        peak = max_video_bps(title, plan.disc_type)
         later = rewrite or (lambda: (end, end))
         if (early := self._refuse_before_conversion(clip, plan, job, scan, peak)) is not None:
             return early
@@ -1787,6 +1850,7 @@ class BdmvkitWriter:
                 True,
                 idr_start=True,
                 off_standard=title.video_rate is not None,
+                avchd=plan.disc_type.avchd,
             )
         ):
             # Not forced, and refused by what a forced copy skips: the second pass cannot change
@@ -1798,6 +1862,7 @@ class BdmvkitWriter:
                     peak,
                     plan.video_format,
                     off_standard=title.video_rate is not None,
+                    avchd=plan.disc_type.avchd,
                 )
             )
             second, why_not = self._repeat_parameter_sets(
@@ -1821,6 +1886,7 @@ class BdmvkitWriter:
             forced,
             idr_start=head.why is not None,
             off_standard=title.video_rate is not None,
+            avchd=plan.disc_type.avchd,
         )
         if head.already_idr:
             problems.append(
@@ -1847,9 +1913,10 @@ class BdmvkitWriter:
         if problems:
             clip.unlink(missing_ok=True)
             # forcing the copy takes it if only what a forced copy skips refuses it, and the first
-            # picture can be made an IDR picture
+            # picture can be made an IDR picture; it is not suggested above the rate of a DVD
             forceable = (
                 not forced
+                and not (plan.disc_type.avchd and _over_dvd_rate(scan, peak, job.duration_s))
                 and aligned.merged is None
                 and head.why is None
                 and not head.unprobed
@@ -1861,6 +1928,7 @@ class BdmvkitWriter:
                     True,
                     idr_start=True,
                     off_standard=title.video_rate is not None,
+                    avchd=plan.disc_type.avchd,
                 )
             )
             return _Refused(tuple(problems), forceable, aligned.merged is not None)
@@ -1871,6 +1939,7 @@ class BdmvkitWriter:
                 peak,
                 plan.video_format,
                 off_standard=title.video_rate is not None,
+                avchd=plan.disc_type.avchd,
             )
             if forced
             else []
@@ -1943,6 +2012,7 @@ class BdmvkitWriter:
             True,
             idr_start=True,
             off_standard=title.video_rate is not None,
+            avchd=plan.disc_type.avchd,
         )
         problems += _merged_problems(aligned, after, None)
         clip.unlink(missing_ok=True)
@@ -2052,6 +2122,7 @@ class BdmvkitWriter:
             draft=False,
             video_format=plan.video_format,
             repeat_headers=repeat_headers,
+            disc=plan.disc_type,
         )
         run_ffmpeg(
             command,
@@ -2151,6 +2222,7 @@ class BdmvkitWriter:
         command = _clip_command(
             encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
             high=plan.video_quality is VideoQuality.HIGH, video_format=plan.video_format,
+            disc=plan.disc_type,
         )  # fmt: skip
         try:
             run_ffmpeg(

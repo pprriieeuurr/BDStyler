@@ -17,7 +17,8 @@ BDStyler makes discs like that from your own videos. You:
 4. **try the disc on the screen**, with the keyboard standing in for the remote control;
 5. let BDStyler **make the disc**: it converts the videos to the Blu-ray format, draws the menus, writes
    the files of the disc and checks them;
-6. **burn** it on a blank Blu-ray disc, then play it on your player.
+6. **burn** it on a blank Blu-ray disc (or, since 2.6.0, on a DVD, as an experiment), then play it on your
+   player.
 
 BDStyler does all of this on your computer. It never sends anything over the network: your videos and
 your projects stay with you.
@@ -30,16 +31,18 @@ your projects stay with you.
 | **ffmpeg** | the free program that BDStyler uses to read and convert videos | Not included with BDStyler: [installing it](02-installing.md#installing-ffmpeg) takes a few minutes. |
 | Free disk space | the disc is written on your disk before it is burned | The disc folder and its ISO image each take the size of the disc (up to 25 GB for a BD-25), plus some room while BDStyler works. The **Compile disc** dialog compares what the disc may need with the free space. |
 | Your videos | the content of the disc | Almost any video file: MP4, MKV, MOV, AVI, M2TS, TS, WMV… See [Videos and titles](05-videos-and-titles.md). |
-| A **Blu-ray burner** | to write the disc | A drive that writes Blu-ray discs; a DVD burner cannot. An external USB burner is fine. |
-| **Blank Blu-ray discs** | the discs you burn | **BD-R** (written once) or **BD-RE** (rewritable). See [which disc to buy](10-burning.md#which-disc-to-buy). |
-| A Blu-ray player | to watch the result | A living-room player, or a game console that reads Blu-ray discs. |
+| A **Blu-ray burner** | to write the disc | A drive that writes Blu-ray discs; a DVD burner cannot, but it can burn a [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental). An external USB burner is fine. |
+| **Blank discs** | the discs you burn | **BD-R** (written once) or **BD-RE** (rewritable), or a blank DVD for a disc on DVD. See [which disc to buy](10-burning.md#which-disc-to-buy). |
+| A Blu-ray player | to watch the result | A living-room player, or a game console that reads Blu-ray discs. A disc on DVD also needs one that reads AVCHD discs; a DVD player cannot play it. |
 
 Without a burner you can still design the disc and make its **ISO image** (a single file that holds the
 whole disc): burn it later, on another computer, or with another program.
 
 ## What BDStyler does not do
 
-* **DVDs**: BDStyler makes Blu-ray discs only, and does not burn DVDs or CDs.
+* **DVD-Video and CDs**: BDStyler does not make the DVDs that DVD players read, and does not burn CDs. On a
+  DVD it can put only a disc in high definition, for a Blu-ray player (AVCHD, experimental, since 2.6.0: see
+  [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental)).
 * **4K, HDR or 3D**: the discs are in full HD (1920 × 1080 pixels), the most common Blu-ray format, which
   every Blu-ray player reads. A 4K video is reduced to full HD. As an **experiment**, a disc can be 720p
   (1280 × 720 pixels) instead, a format that BDStyler writes but that was **played in part on one player only**, at 50 pictures a second:
@@ -82,7 +85,7 @@ has them all.
 * **Burn**: Write the ISO image, or the disc folder, onto one blank disc or several with a burner, and check
   each one.
 
-* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: The kinds of blank discs: a BD-R is written once, a BD-RE can be erased and written again; a BD-25
+* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: The kinds of blank Blu-ray discs: a BD-R is written once, a BD-RE can be erased and written again; a BD-25
   holds 25 GB (one layer), a BD-50 holds 50 GB (two layers).
 
 Next: [Installing BDStyler](02-installing.md).

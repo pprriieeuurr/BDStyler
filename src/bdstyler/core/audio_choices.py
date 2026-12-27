@@ -67,7 +67,8 @@ AUDIO_MODE_OPTIONS: tuple[AudioModeOption, ...] = (
         tr_noop(
             "EXPÉRIMENTAL, pas encore essayé sur une platine. Garde le son tel que le fichier "
             "l'a quand le format Blu-ray le permet : un DTS ou un DTS-HD est copié, un son sans "
-            "perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un AC-3 reste copié. Ces pistes "
+            "perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un AC-3 reste copié. Sur un DVD "
+            "(AVCHD), un DTS est converti en AC-3 et le LPCM est écrit à 48 kHz. Ces pistes "
             "prennent beaucoup de place et en laissent moins au film ; la place d'un DTS-HD MA "
             "est estimée par le haut. Une copie n'est pas complétée par du silence : si ce son "
             "est plus court que le film, il s'arrête avant la fin. Un son que le format ne "

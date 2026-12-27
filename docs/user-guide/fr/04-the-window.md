@@ -142,18 +142,20 @@ vidéo, choisir une musique pour un menu, changer le disque ou la vidéo.
 
 * **La taille est une borne supérieure, jamais une promesse.** Tant que les vidéos ne sont pas
   converties, BDStyler ne peut pas savoir la place qu'elles prendront. En **Qualité standard** et en
-  **Haute qualité**, il compte chaque film au débit le plus élevé que permet le Blu-ray (40 Mbit/s) ; le
-  vrai disque est le plus souvent bien plus petit. Le prix de cette prudence : environ 75 minutes de
-  vidéo se lisent déjà comme plus que ce qu'un BD-25 *peut* contenir. C'est pourquoi le texte dit **≤** et
-  la barre est **hachurée**. Avec **Ajustée au disque**, les vidéos sont converties au débit moyen calculé
-  pour remplir le disque : la taille affichée est celle du disque ainsi calculé, et la barre est pleine.
+  **Haute qualité**, il compte chaque film au débit le plus élevé que permet le Blu-ray (40 Mbit/s ;
+  16 Mbit/s pour un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental)) ; le vrai
+  disque est le plus souvent bien plus petit. Le prix de cette prudence : environ 75 minutes de vidéo se
+  lisent déjà comme plus que ce qu'un BD-25 *peut* contenir (environ 35 minutes comme plus que ce qu'un
+  DVD-5 peut contenir). C'est pourquoi le texte dit **≤** et la barre est **hachurée**. Avec **Ajustée au
+  disque**, les vidéos sont converties au débit moyen calculé pour remplir le disque : la taille affichée est
+  celle du disque ainsi calculé, et la barre est pleine.
 * **La couleur** de la barre dit quelle part du disque cela fait. La **couleur principale** de BDStyler
   (bleu, sauf si vous en avez choisi une autre) : jusqu'à 90 % de sa place. **Ambre** : au-dessus de
   90 % — aucun disque rempli près de sa capacité n'a encore été gravé (voir
   [Compatibilité et limites](../../advanced-guide/10-compatibility-and-limits.md#burning), en anglais),
-  gardez donc de la marge —, ou plus que ne contient le disque choisi mais moins qu'un BD-50. **Rouge** :
-  même un BD-50 pourrait ne pas le contenir. Une vidéo ajustée à un disque qu'elle remplit en prend environ
-  97 %, et se lit donc en ambre.
+  gardez donc de la marge —, ou plus que ne contient le disque choisi mais moins qu'un disque de deux
+  couches de la même sorte (BD-50, DVD-9). **Rouge** : même ce disque de deux couches pourrait ne pas le
+  contenir. Une vidéo ajustée à un disque qu'elle remplit en prend environ 97 %, et se lit donc en ambre.
 * **—** à la place de la taille, avec une barre vide : BDStyler n'a pas encore de chiffre. Survolez la
   jauge pour voir pourquoi : un titre n'est pas analysé (**Analyser à nouveau**), la durée de la musique
   d'un menu n'est pas connue, ou le projet ne peut pas encore être compilé (un titre sans vidéo, un menu
@@ -164,7 +166,9 @@ vidéo, choisir une musique pour un menu, changer le disque ou la vidéo.
   presque plein. Les premières lignes sont celles des **Vérifications** de la boîte **Compiler le
   disque** ([Fabriquer le disque](09-making-the-disc.md#les-vérifications)).
 
-**Cliquez sur la jauge** pour choisir le **Type de disque** (**BD-25** ou **BD-50**) et la **Qualité de
+**Cliquez sur la jauge** pour choisir le **Type de disque** (**BD-25**, **BD-50** ou, depuis la 2.6.0,
+**DVD-5 AVCHD** et **DVD-9 AVCHD**, des
+[disques sur DVD expérimentaux](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental)) et la **Qualité de
 la vidéo** (**Qualité standard**, **Haute qualité** ou **Ajustée au disque**) sans ouvrir la boîte : le
 chiffre change aussitôt. Chaque choix est une étape que **Annuler** reprend. La jauge est grisée, avec la
 raison dans son infobulle, tant que la boîte **Compiler le disque** est ouverte : fermez la boîte pour

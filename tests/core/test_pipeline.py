@@ -20,7 +20,16 @@ import pytest
 from bdstyler import files, i18n
 from bdstyler.bdmv import DiscPlan, PlanError, WriteOptions, WriteResult, compile_project
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
-from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
+from bdstyler.bdmv.capacity import (
+    BD25_BYTES,
+    BD50_BYTES,
+    DVD5_BYTES,
+    DVD9_BYTES,
+    Content,
+    image_size,
+    measure,
+)
+from bdstyler.bdmv.plan import AudioPlan
 from bdstyler.core import pipeline
 from bdstyler.core.pipeline import (
     CompileJob,
@@ -1278,7 +1287,12 @@ class TestDiscUsage:
         assert usage.size_bound == assessment.size_bound
         assert usage.video_rates == assessment.video_rates
         assert usage.below_floor == bool(assessment.video_warnings)
-        room = BD25_BYTES if disc is DiscType.BD25 else BD50_BYTES
+        room = {
+            DiscType.BD25: BD25_BYTES,
+            DiscType.BD50: BD50_BYTES,
+            DiscType.DVD5: DVD5_BYTES,
+            DiscType.DVD9: DVD9_BYTES,
+        }[disc]
         assert usage.room == room
         if assessment.size_bound is None:
             assert (usage.fraction, usage.fits) == (None, None)
@@ -1519,6 +1533,32 @@ class TestDiscUsage:
         usage = disc_usage(sample_project, writer=writer)
         assert not usage.below_floor
         assert assess(sample_project, writer=writer).video_warnings == ()
+
+    @pytest.mark.parametrize(
+        ("minutes", "advice"),
+        [
+            (10, "L'image sera dégradée. Le son d'origine gardé de"),
+            (20, "L'image sera dégradée : choisissez un DVD-9, ou répartissez"),
+        ],
+        ids=["held by the stream", "held by the room"],
+    )
+    def test_below_the_floor_another_disc_is_advised_only_when_it_would_help(
+        self, sample_project: Project, minutes: int, advice: str
+    ) -> None:
+        sample_project.disc.disc_type = DiscType.DVD5
+        sample_project.disc.video_quality = VideoQuality.FIT
+        plan = compile_project(sample_project)
+        kept = tuple(AudioPlan(codec="lpcm", channels=6, bit_depth=depth) for depth in (24, 16))
+        plan = dataclasses.replace(
+            plan,
+            titles=tuple(
+                dataclasses.replace(title, audio=kept, duration_s=minutes * 60.0)
+                for title in plan.titles
+            ),
+        )
+        rates = BdmvkitWriter().video_rates(plan)  # at most the 5.1 Mbit/s the sound leaves
+        [floor] = pipeline._floor_notes(plan, rates)
+        assert advice in floor
 
     def test_the_floor_is_said_for_the_video_a_constant_quality_would_fit(
         self, sample_project: Project

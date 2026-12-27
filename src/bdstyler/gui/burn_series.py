@@ -29,7 +29,6 @@ class Series:
         self.copies = copies
         self.drive = drive
         self.done = 0
-        self._media_id = ""  # of the disc burned last
         self._media: MediaChange | None = None
 
     @property
@@ -60,7 +59,6 @@ class Series:
         self.done += 1
         if self.done >= self.copies:
             return False
-        self._media_id = report.media_id
         self._media = MediaChange(report.media_id)
         return True
 
@@ -78,8 +76,9 @@ class Series:
 
     def await_another(self) -> None:
         """The disc in the drive was refused: another is awaited, the one that was refused having
-        to leave the drive first."""
-        self._media = MediaChange(self._media_id)
+        to leave the drive first. Only the drive seen empty says that it did: the refused disc may
+        be of another make than the one just burned."""
+        self._media = MediaChange()
 
     def start(self) -> None:
         """The disc of the next copy is being burned: nothing is awaited any more."""

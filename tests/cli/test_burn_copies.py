@@ -20,7 +20,6 @@ from bdstyler.burn.job import (
     Disc,
     DiscState,
     Drive,
-    speed_of,
 )
 from bdstyler.burn.macos import HdiutilBackend
 from bdstyler.burn.simulator import SimulatedDrive
@@ -120,7 +119,7 @@ class TestSeveralDiscs:
         drive = SimulatedDrive(settle_polls=0, replaced_after=1)
         watched = watch(drive)
         assert run_cli("burn", iso, "--copies", "2", "--speed", "4", "--no-verify") == cli.SUCCESS
-        assert [(o.speed, o.verify) for o in watched.options] == [(speed_of(4), False)] * 2
+        assert [(o.factor, o.speed, o.verify) for o in watched.options] == [(4, None, False)] * 2
         asked = drive.speeds_asked  # what a burn asks of the drive, twice as many for two discs
         assert len(asked) == 4 and asked[:2] == asked[2:]
         assert 0x28 not in {command[0] for command in drive.commands}  # nothing was read again

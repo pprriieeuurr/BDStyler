@@ -209,16 +209,16 @@ class WindowActions(QMainWindow):
             tr("&Graver une image ISO…"),
             window.burn_image,
             tip=tr(
-                "Graver une image ISO sur un BD-R ou un BD-RE, celle d'un disque compilé par "
-                "exemple"
+                "Graver une image ISO sur un BD ou un DVD enregistrable, celle d'un disque "
+                "compilé par exemple"
             ),
         )
         self.act_burn_folder = a(
             tr("Graver un dossier de d&isque…"),
             window.burn_folder,
             tip=tr(
-                "Graver sur un BD-R ou un BD-RE un dossier de disque (celui qui contient BDMV) : "
-                "BDStyler en écrit d'abord l'image ISO, puis l'efface"
+                "Graver sur un BD ou un DVD enregistrable un dossier de disque (celui qui "
+                "contient BDMV) : BDStyler en écrit d'abord l'image ISO, puis l'efface"
             ),
         )
         self.act_quit = a(tr("&Quitter"), self.close, shortcut=SK.Quit)

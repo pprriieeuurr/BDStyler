@@ -347,6 +347,7 @@ def _channels(track: TrackSelection, project: Project, title: Title) -> int | No
         stream.index,
         mode=track.audio_mode,
         normalize=project.disc.normalize_loudness,
+        avchd=project.disc.disc_type.avchd,
     )
     return plan.channels
 
@@ -554,7 +555,8 @@ def _ingredients(project: Project) -> str:
         (t.id, t.name, t.source_path, t.media, t.audio_tracks, t.subtitle_tracks, t.chapters)
         for t in project.titles
     ]
-    disc = (project.disc.video_format, project.disc.normalize_loudness)
+    settings = project.disc  # a DVD converts some sounds: their buttons name what is heard
+    disc = (settings.video_format, settings.normalize_loudness, settings.disc_type.avchd)
     return repr((disc, project.main_menu() is not None, titles))
 
 

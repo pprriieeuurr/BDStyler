@@ -18,7 +18,8 @@ BDStyler crea dischi come questo a partire dai tuoi video. Tu:
 4. **provi il disco sullo schermo**, con la tastiera al posto del telecomando;
 5. lasci che BDStyler **crei il disco**: converte i video nel formato Blu-ray, disegna i menu, scrive i
    file del disco e li verifica;
-6. **lo masterizzi** su un Blu-ray vergine e lo guardi sul tuo lettore.
+6. **lo masterizzi** su un Blu-ray vergine (o, dalla 2.6.0, su un DVD, come esperimento) e lo guardi sul
+   tuo lettore.
 
 BDStyler fa tutto questo sul tuo computer. Non invia mai nulla in rete: i tuoi video e i tuoi progetti
 restano a casa tua.
@@ -31,16 +32,18 @@ restano a casa tua.
 | **ffmpeg** | il programma libero che BDStyler usa per leggere e convertire i video | Non è incluso in BDStyler: [installarlo](02-installing.md#installare-ffmpeg) richiede pochi minuti. |
 | Spazio sul disco fisso | il disco viene scritto sul disco fisso prima di essere masterizzato | La cartella del disco e la sua immagine ISO occupano ciascuna la dimensione del disco (fino a 25 GB per un BD-25), più un po' di spazio durante il lavoro. La finestra **Compila il disco** confronta ciò di cui il disco può avere bisogno con lo spazio libero. |
 | I tuoi video | il contenuto del disco | Quasi tutti i file video: MP4, MKV, MOV, AVI, M2TS, TS, WMV… Vedi [Video e titoli](05-videos-and-titles.md). |
-| Un **masterizzatore Blu-ray** | per scrivere il disco | Un'unità che masterizza i Blu-ray; un masterizzatore DVD non può farlo. Va bene un masterizzatore esterno USB. |
-| **Blu-ray vergini** | i dischi che masterizzi | **BD-R** (si scrive una volta) o **BD-RE** (riscrivibile). Vedi [quale disco comprare](10-burning.md#quale-disco-comprare). |
-| Un lettore Blu-ray | per guardare il risultato | Un lettore da salotto, o una console per videogiochi che legge i Blu-ray. |
+| Un **masterizzatore Blu-ray** | per scrivere il disco | Un'unità che masterizza i Blu-ray; un masterizzatore DVD non può farlo, ma può masterizzare un [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale). Va bene un masterizzatore esterno USB. |
+| **Dischi vergini** | i dischi che masterizzi | **BD-R** (si scrive una volta) o **BD-RE** (riscrivibile), oppure un DVD vergine per un disco su DVD. Vedi [quale disco comprare](10-burning.md#quale-disco-comprare). |
+| Un lettore Blu-ray | per guardare il risultato | Un lettore da salotto, o una console per videogiochi che legge i Blu-ray. Per un disco su DVD deve anche leggere i dischi AVCHD; un lettore DVD non può riprodurlo. |
 
 Senza masterizzatore puoi comunque progettare il disco e crearne l'**immagine ISO** (un unico file che
 contiene tutto il disco): masterizzala più tardi, su un altro computer o con un altro programma.
 
 ## Che cosa BDStyler non fa
 
-* **DVD**: BDStyler crea solo Blu-ray, e non masterizza né DVD né CD.
+* **DVD-Video e CD**: BDStyler non crea i DVD che leggono i lettori DVD, e non masterizza CD. Su un DVD può
+  mettere solo un disco in alta definizione, per un lettore Blu-ray (AVCHD, sperimentale, dalla 2.6.0: vedi
+  [Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale)).
 * **4K, HDR o 3D**: i dischi sono in Full HD (1920 × 1080 pixel), il formato Blu-ray più diffuso, che
   qualsiasi lettore Blu-ray legge. Un video 4K viene ridotto a Full HD. Come **esperimento**, un disco può
   essere invece 720p (1280 × 720 pixel), un formato che BDStyler scrive ma che è stato **riprodotto in parte
@@ -77,7 +80,7 @@ le raccoglie tutte.
   è la stessa cosa riunita in un unico file, pronto da masterizzare.
 * **Masterizzare**: scrivere l'immagine ISO, o la cartella del disco, su un disco vergine o su più dischi con
   un masterizzatore, e verificare ciascuno.
-* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: i tipi di dischi vergini: un BD-R si scrive una volta, un
+* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: i tipi di Blu-ray vergini: un BD-R si scrive una volta, un
   BD-RE si può cancellare e riscrivere; un BD-25 contiene 25 GB (uno strato), un BD-50 contiene 50 GB (due
   strati).
 

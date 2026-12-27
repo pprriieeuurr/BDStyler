@@ -189,6 +189,13 @@ msgstr ""
 #: bdstyler/bdmv/audio_notes.py
 #, python-brace-format
 msgid ""
+"« {name} » : la piste audio {number} est ramenée de {source:g} à {disc:g} "
+"kHz : un disque AVCHD ne porte pas davantage."
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
 "« {name} » : la piste audio {number} ({audio}) ne peut pas être gardée "
 "({reason}) ; elle sera convertie en AC-3 {channels} canaux."
 msgstr ""
@@ -223,6 +230,19 @@ msgid ""
 "pour en régler le volume à {target:g} LUFS, elle est encodée de nouveau en "
 "AC-3 {layout} à {rate} kb/s, avec une petite perte ; la disposition de ses "
 "canaux passe de {source} à {layout}."
+msgstr ""
+
+#: bdstyler/bdmv/avchd.py
+#, python-brace-format
+msgid ""
+"Disque AVCHD sur {disc} : expérimental, jamais essayé sur une platine. Il "
+"faut un lecteur de Blu-ray qui lit l'AVCHD (un lecteur de DVD ne le lira "
+"pas). La vidéo est limitée à 16 Mbit/s et le son à l'AC-3 ou au LPCM."
+msgstr ""
+
+#: bdstyler/bdmv/avchd.py
+#, python-brace-format
+msgid "{name} n'est pas un fichier de navigation attendu"
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -441,6 +461,11 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "bdmvkit : {error}"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "Disque AVCHD impossible : {error}"
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -668,6 +693,11 @@ msgstr ""
 
 #: bdstyler/bdmv/compliance.py bdstyler/gui/descriptions.py
 msgid "forcés"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "codec {name} non admis sur un disque AVCHD (H.264 seul)"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
@@ -1445,6 +1475,18 @@ msgid ""
 "expérimentale du titre."
 msgstr ""
 
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (16 Mb/s au plus sur un disque AVCHD)"
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"débit estimé à {rate:.1f} Mb/s d'après la taille du fichier (16 Mb/s au plus "
+"sur un disque AVCHD)"
+msgstr ""
+
 #: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
 msgid "aucune piste vidéo"
 msgstr ""
@@ -1553,6 +1595,10 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "un disque AVCHD ne porte pas de DTS"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -2138,6 +2184,13 @@ msgstr ""
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus sur un "
+"disque AVCHD)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
 "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
 "gardé tel quel)"
 msgstr ""
@@ -2249,6 +2302,12 @@ msgstr ""
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
+msgid ""
+"{message} La piste était réservée : le disque est peut-être inutilisable."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
 msgid "{message} Le disque n'a pas été touché."
 msgstr ""
 
@@ -2277,6 +2336,22 @@ msgid "L'image ({size}) ne tient pas sur le disque ({capacity})."
 msgstr ""
 
 #: bdstyler/burn/engine.py
+msgid "Effacement rapide du DVD-RW…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Arrêt demandé : l'effacement doit d'abord se terminer…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Le graveur n'a pas effacé le disque."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+msgid "Formatage du DVD+RW…"
+msgstr ""
+
+#: bdstyler/burn/engine.py
 msgid "Le graveur se prépare à écrire…"
 msgstr ""
 
@@ -2298,6 +2373,13 @@ msgstr ""
 #: bdstyler/burn/engine.py
 #, python-brace-format
 msgid "Le graveur a refusé d'écrire le premier secteur : {detail}."
+msgstr ""
+
+#: bdstyler/burn/engine.py
+#, python-brace-format
+msgid ""
+"{failure} Rien d'autre n'a été écrit, et le graveur dit le disque encore "
+"vierge ; si un nouvel essai échoue aussi, prenez un disque neuf."
 msgstr ""
 
 #: bdstyler/burn/engine.py
@@ -2366,6 +2448,21 @@ msgstr ""
 msgid "Le graveur « {drive} » ne répond pas : {detail}"
 msgstr ""
 
+#: bdstyler/burn/image_kind.py
+#, python-brace-format
+msgid ""
+"L'image est celle d'un disque Blu-ray, et le disque du graveur un {kind} : "
+"la plupart des platines ne le liront pas. Pour un DVD, compilez un disque "
+"AVCHD (DVD-5 ou DVD-9)."
+msgstr ""
+
+#: bdstyler/burn/image_kind.py
+#, python-brace-format
+msgid ""
+"L'image est celle d'un disque AVCHD, fait pour un DVD, et le disque du "
+"graveur un {kind}. Pour un Blu-ray, compilez un disque BD-25 ou BD-50."
+msgstr ""
+
 #: bdstyler/burn/job.py
 #, python-brace-format
 msgid "{factor}×"
@@ -2405,14 +2502,23 @@ msgid "Le graveur n'est pas prêt : il examine peut-être son disque."
 msgstr ""
 
 #: bdstyler/burn/job.py
+#, python-brace-format
 msgid ""
-"Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+"Une piste est réservée sur le {kind} du graveur, après une gravure arrêtée "
+"avant d'écrire : BDStyler ne le grave pas, prenez un disque vierge."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid ""
+"Le disque du graveur est déjà gravé : il faut un disque vierge ou "
+"réinscriptible."
 msgstr ""
 
 #: bdstyler/burn/job.py
 #, python-brace-format
 msgid ""
-"Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+"Le {kind} du graveur a déjà été gravé : il faut un disque vierge ou "
+"réinscriptible."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -2421,17 +2527,30 @@ msgid "Le graveur ne sait pas formater ce {kind}."
 msgstr ""
 
 #: bdstyler/burn/job.py
+msgid ""
+"Le disque du graveur est un DVD-R DL, que BDStyler ne grave pas : prenez un "
+"DVD+R DL."
+msgstr ""
+
+#: bdstyler/burn/job.py
 #, python-brace-format
 msgid ""
-"Le disque du graveur est un {kind} : il faut un BD-R vierge ou un BD-RE."
+"Le disque du graveur est un {kind} : BDStyler grave les BD-R, les BD-RE, les "
+"DVD±R et les DVD±RW."
 msgstr ""
 
 #: bdstyler/burn/job.py
-msgid "Le disque du graveur n'est ni un BD-R vierge ni un BD-RE."
+msgid "Le disque du graveur n'est ni un BD ni un DVD enregistrable."
 msgstr ""
 
 #: bdstyler/burn/job.py
-msgid "Ce lecteur ne grave pas les disques Blu-ray."
+msgid ""
+"Ce graveur ne grave pas les disques Blu-ray : il lui faut un DVD vierge ou "
+"réinscriptible."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid "Ce lecteur ne grave ni les disques Blu-ray ni les DVD."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -2486,6 +2605,17 @@ msgstr ""
 
 #: bdstyler/burn/job.py
 msgid "Gravure interrompue : le disque est incomplet et ne peut plus servir."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid ""
+"Gravure annulée avant d'écrire, mais la piste était réservée : si le graveur "
+"ne dit plus le disque vierge, prenez-en un autre."
+msgstr ""
+
+#: bdstyler/burn/job.py
+msgid ""
+"Gravure annulée avant d'écrire : le disque est effacé, rien n'y est gravé."
 msgstr ""
 
 #: bdstyler/burn/job.py
@@ -2781,28 +2911,31 @@ msgid "compare le dossier du disque à ce que demande ce projet"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "grave une image ISO, ou un dossier de disque, sur un BD-R ou un BD-RE"
+msgid "grave une image ISO, ou un dossier de disque, sur un BD ou un DVD"
 msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"Grave une image ISO sur un BD-R vierge ou un BD-RE, comme « Graver le disque "
-"» : l'image est écrite, le disque est relu en entier et comparé à l'image, "
-"puis éjecté. Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un "
-"BD-RE qui contient des données n'est effacé qu'avec --overwrite. Sans "
-"--drive, le graveur est celui qui contient un disque à graver ; sans "
-"--speed, la vitesse est prudente (2× au plus). Ctrl+C arrête la gravure : un "
-"BD-R dont l'écriture a commencé est perdu, un BD-RE peut être gravé à "
-"nouveau. Un dossier de disque (celui qui contient BDMV) est d'abord écrit en "
-"image ISO temporaire, effacée à la fin : il faut de la place pour une image "
-"entière. --copies grave plusieurs disques à la suite : chacun est éjecté, "
-"puis le graveur attend un autre disque. --system-tool ouvre à la place "
-"l'outil de gravure du système sur l'image et rend la main aussitôt ; l'image "
-"d'un dossier est alors gardée à côté de lui, à effacer ensuite. "
-"--verify-only ne grave rien : il relit un disque déjà gravé et le compare à "
-"l'image. Code de sortie : 0 si le disque est gravé (ou identique à l'image), "
-"1 si la gravure ou la vérification échoue ou est impossible, 2 si l'image ou "
-"le graveur est introuvable, 130 si elle est interrompue."
+"Grave une image ISO sur un disque vierge ou réinscriptible, BD-R ou BD-RE, "
+"ou DVD (expérimental), comme « Graver le disque » : l'image est écrite, le "
+"disque est relu en entier et comparé à l'image, puis éjecté. Un BD-R ou un "
+"DVD±R est fermé ; un BD-RE ou un DVD+RW neuf est d'abord formaté, et un "
+"disque réinscriptible qui contient des données n'est effacé qu'avec "
+"--overwrite. Sans --drive, le graveur est celui qui contient un disque à "
+"graver ; sans --speed, la vitesse est prudente (2× au plus sur un BD, 4× sur "
+"un DVD, 2× sous macOS). Ctrl+C arrête la gravure : un disque qui ne s'écrit "
+"qu'une fois et dont l'écriture a commencé est perdu, un disque "
+"réinscriptible peut être gravé à nouveau. Un dossier de disque (celui qui "
+"contient BDMV) est d'abord écrit en image ISO temporaire, effacée à la fin : "
+"il faut de la place pour une image entière. --copies grave plusieurs disques "
+"à la suite : chacun est éjecté, puis le graveur attend un autre disque. "
+"--system-tool ouvre à la place l'outil de gravure du système sur l'image et "
+"rend la main aussitôt ; l'image d'un dossier est alors gardée à côté de lui, "
+"à effacer ensuite. --verify-only ne grave rien : il relit un disque déjà "
+"gravé et le compare à l'image. Code de sortie : 0 si le disque est gravé (ou "
+"identique à l'image), 1 si la gravure ou la vérification échoue ou est "
+"impossible, 2 si l'image ou le graveur est introuvable, 130 si elle est "
+"interrompue."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -2824,7 +2957,8 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"
+"vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus "
+"sur un Blu-ray, 4× sur un DVD (2× sous macOS)"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -2836,7 +2970,7 @@ msgid "n'éjecte pas le disque à la fin"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "efface un BD-RE qui contient des données, et le grave"
+msgid "efface un disque réinscriptible qui contient des données, et le grave"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3424,10 +3558,9 @@ msgid "Vitesse de la dernière gravure : {speed}"
 msgstr ""
 
 #: bdstyler/cli.py
-#, python-brace-format
 msgid ""
-"La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce "
-"disque : la vitesse automatique est prise."
+"La vitesse de la dernière gravure n'est pas proposée pour ce disque : la "
+"vitesse automatique est prise."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3500,6 +3633,13 @@ msgstr ""
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid ""
+"Les copies se font sur des disques {family}, comme la première : retirez ce "
+"{kind} et insérez le suivant."
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid "option incompatible avec --verify-only : {options}"
 msgid_plural "options incompatibles avec --verify-only : {options}"
 msgstr[0] ""
@@ -3528,6 +3668,11 @@ msgstr ""
 #: bdstyler/cli.py
 #, python-brace-format
 msgid "vitesse « {speed} » incomprise : un multiple (2, 4, 6…) ou « max »"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "En attente de {drive} : le graveur examine son disque…"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3583,10 +3728,11 @@ msgid ""
 "EXPÉRIMENTAL, pas encore essayé sur une platine. Garde le son tel que le "
 "fichier l'a quand le format Blu-ray le permet : un DTS ou un DTS-HD est "
 "copié, un son sans perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un "
-"AC-3 reste copié. Ces pistes prennent beaucoup de place et en laissent moins "
-"au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie n'est "
-"pas complétée par du silence : si ce son est plus court que le film, il "
-"s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
+"AC-3 reste copié. Sur un DVD (AVCHD), un DTS est converti en AC-3 et le LPCM "
+"est écrit à 48 kHz. Ces pistes prennent beaucoup de place et en laissent "
+"moins au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie "
+"n'est pas complétée par du silence : si ce son est plus court que le film, "
+"il s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
 "E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi. La "
 "normalisation du volume (fenêtre de compilation) ne touche pas un son gardé "
 "; un son converti est normalisé comme les autres."
@@ -4132,6 +4278,14 @@ msgstr ""
 
 #: bdstyler/core/disc_choices.py
 msgid "BD-50 (50 Go, deux couches)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "DVD-5 AVCHD (4,7 Go, une couche)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "DVD-9 AVCHD (8,5 Go, deux couches)"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -4893,16 +5047,23 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Vidéo ajustée au BD-25 : {rate} en moyenne, sous les {floor} conseillés pour "
-"la haute définition. L'image sera dégradée : choisissez un BD-50, ou "
+"Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés "
+"pour la haute définition. L'image sera dégradée."
+msgstr ""
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés "
+"pour la haute définition. L'image sera dégradée : choisissez un {bigger}, ou "
 "répartissez les titres sur plusieurs disques."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Vidéo ajustée au BD-50 : {rate} en moyenne, sous les {floor} conseillés pour "
-"la haute définition. L'image sera dégradée : répartissez les titres sur "
+"Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés "
+"pour la haute définition. L'image sera dégradée : répartissez les titres sur "
 "plusieurs disques."
 msgstr ""
 
@@ -5007,8 +5168,8 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-25 n'en "
-"contient (un BD-50 suffira) ; la taille réelle sera vérifiée à la fin."
+"Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un {disc} n'en "
+"contient (un {bigger} suffira) ; la taille réelle sera vérifiée à la fin."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -5159,14 +5320,14 @@ msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
-msgid "Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient."
+msgid "Le disque occupe {size}, {excess} de plus qu'un {disc} n'en contient."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
-"Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : "
-"gravez-le sur un BD-50."
+"Le disque occupe {size}, {excess} de plus qu'un {disc} n'en contient : "
+"gravez-le sur un {bigger}."
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -6598,8 +6759,8 @@ msgstr ""
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Graver une image ISO sur un BD-R ou un BD-RE, celle d'un disque compilé par "
-"exemple"
+"Graver une image ISO sur un BD ou un DVD enregistrable, celle d'un disque "
+"compilé par exemple"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -6608,8 +6769,8 @@ msgstr ""
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Graver sur un BD-R ou un BD-RE un dossier de disque (celui qui contient "
-"BDMV) : BDStyler en écrit d'abord l'image ISO, puis l'efface"
+"Graver sur un BD ou un DVD enregistrable un dossier de disque (celui qui "
+"contient BDMV) : BDStyler en écrit d'abord l'image ISO, puis l'efface"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -7129,8 +7290,9 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les "
-"autres sont celles que le graveur annonce pour ce disque"
+"Automatique : la vitesse la plus rapide jusqu'à 2× sur un Blu-ray et 4× sur "
+"un DVD (2× sous macOS), la plus sûre ; les autres sont celles que le graveur "
+"annonce pour ce disque"
 msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
@@ -7177,8 +7339,9 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
-"BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a "
-"commencé ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la "
+"BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui "
+"ne s'écrit qu'une fois (BD-R, DVD±R) ne se reprend pas dès que l'écriture a "
+"commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau. Pendant la "
 "gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
 msgstr ""
 
@@ -7403,6 +7566,18 @@ msgstr ""
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Effacer le disque ?"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Un Blu-ray sur un DVD ?"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Un AVCHD sur un Blu-ray ?"
+msgstr ""
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Graver quand même ?"
 msgstr ""
 
 #: bdstyler/gui/burn_workers.py
@@ -7978,16 +8153,6 @@ msgid "Annulé."
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
-msgid "Graver l'image ISO du disque sur un BD-R ou un BD-RE"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid ""
-"Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
-"d'abord l'image ISO, puis l'efface"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "{percent} % — Compilation de {name}"
 msgstr ""
@@ -7995,6 +8160,26 @@ msgstr ""
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "restant estimé : {duration}"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Graver l'image ISO du disque sur un DVD enregistrable"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Graver le dossier du disque sur un DVD enregistrable : BDStyler en écrit "
+"d'abord l'image ISO, puis l'efface"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Graver l'image ISO du disque sur un BD-R ou un BD-RE"
+msgstr ""
+
+#: bdstyler/gui/compile_dialog.py
+msgid ""
+"Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
+"d'abord l'image ISO, puis l'efface"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
@@ -10891,7 +11076,7 @@ msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
 "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
 "sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
-"1080, hors de la norme Blu-ray."
+"Blu-ray 1080, hors de la norme."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

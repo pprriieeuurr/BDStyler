@@ -6,8 +6,9 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 2.4**, whose discs are those of 1.6.0, but for the effects of the menus,
-the pictures, frames and shapes of the buttons and, since 2.4.0, the pop-up menus. When a behavior comes from
+Everything here describes **BDStyler 2.6**, whose discs are those of 1.6.0, but for the effects of the menus,
+the pictures, frames and shapes of the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs
+(the menu clips, large button pictures, the first milliseconds of a sound) and, since 2.6.0, the discs on DVD. When a behavior comes from
 a trial on real hardware, the guide says so and names the hardware; when nothing was tried, it says that
 too.
 
@@ -28,8 +29,8 @@ too.
 7. [The command line](07-command-line.md): `bdstyler-cli`, for scripts.
 8. [Checks and diagnosis](08-checks-and-diagnosis.md): what is checked before, during and after a
    compilation, and what no check can prove.
-9. [The burning engine](09-burning-engine.md): how BDStyler burns a BD-R or a BD-RE on Windows, Linux
-   and macOS.
+9. [The burning engine](09-burning-engine.md): how BDStyler burns a BD-R, a BD-RE or a DVD
+   (experimental) on Windows, Linux and macOS.
 10. [Compatibility and limits](10-compatibility-and-limits.md): what was tried, on what, and what
     BDStyler does not do.
 11. [Android in depth](11-android.md): the application, its files and its limits.

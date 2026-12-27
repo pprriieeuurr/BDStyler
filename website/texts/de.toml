@@ -34,7 +34,7 @@ skip = "Zum Inhalt springen"
 [footer]
 credits = [
     [["eine freie Software namens", "BDStyler"], ["ein Film von", "Ihnen"], ["in den Hauptrollen", "Ihre Videos"], ["Menüs gestaltet", "Mit der Maus"], ["Musik der Menüs", "Nach Ihrer Wahl"]],
-    [["Bild", "Full HD"], ["Umwandlung", "ffmpeg"], ["gebrannt auf", "BD-R oder BD-RE"], ["Oberfläche", "In fünf Sprachen"]],
+    [["Bild", "Full HD"], ["Umwandlung", "ffmpeg"], ["gebrannt auf", "BD-R oder BD-RE, ab 2.6.0 auch DVD (experimentell)"], ["Oberfläche", "In fünf Sprachen"]],
     [["Lizenz", "GPL Version 3 oder später"], ["Version", "{version}"]],
 ]
 mention = "BDStyler ist freie Software unter der GNU GPL, Version 3 oder später. © 2026 die Autoren von BDStyler. Diese Website setzt keine Cookies und zählt keine Besuche. Sie liegt bei GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA; GitHub speichert aus Sicherheitsgründen die IP-Adressen der Besucher."
@@ -250,7 +250,7 @@ text = "BDStyler schreibt den Disc-Ordner und sein ISO-Abbild, dann liest es das
 
 [[home.steps.list]]
 title = "Brennen"
-text = "Mit einem Blu-ray-Brenner (ein DVD-Brenner genügt nicht), auf eine BD-R oder eine BD-RE. Die Disc wird vollständig zurückgelesen und Byte für Byte mit dem Abbild verglichen."
+text = "Auf eine BD-R oder eine BD-RE, mit einem Blu-ray-Brenner. Ab 2.6.0 kommt eine AVCHD-Disc auf eine DVD, und dafür genügt ein DVD-Brenner (experimentell, nur mit einem simulierten Brenner ausprobiert). Die Disc wird vollständig zurückgelesen und Byte für Byte mit dem Abbild verglichen."
 
 [home.shelf]
 title = "Im Regal"
@@ -297,7 +297,7 @@ points = [
 title = "Vor dem Brennen lesen"
 not_title = "Was BDStyler nicht macht"
 not = [
-    "**DVDs**: nur Blu-rays.",
+    "**DVD-Video**: keine Disc für DVD-Player. Ab 2.6.0 kann BDStyler eine AVCHD-Disc auf einer DVD erstellen (experimentell, nie auf einem Player ausprobiert), für einen Blu-ray-Player, der AVCHD abspielt.",
     "**4K, HDR oder 3D**: Die Discs sind in Full HD, ein 4K-Video wird darauf verkleinert.",
     "**Gekaufte Discs kopieren.**",
     "**Videos schneiden oder bearbeiten**: Das erledigen Sie vorher, in einem Schnittprogramm.",
@@ -397,8 +397,8 @@ check = ["Eine Datei überprüfen", "Zu jeder Version gehört eine Datei [SHA256
 [download.needs]
 title = "Zum Brennen\nbrauchen Sie"
 list = [
-    ["Einen Blu-ray-Brenner", "Eingebaut oder per USB. Ein DVD-Brenner kann das nicht. Das Brennen mit BDStyler wurde nur unter Windows ausprobiert."],
-    ["Leere Discs", "BD-R (einmal beschreibbar) oder BD-RE (wiederbeschreibbar, ideal zum Ausprobieren). [Welche Disc kaufen?](guide:10-burning#which-disc-to-buy)"],
+    ["Einen Blu-ray-Brenner", "Eingebaut oder per USB. Ein DVD-Brenner kann keine BD-R oder BD-RE brennen; ab 2.6.0 kann er eine AVCHD-Disc auf DVD brennen (experimentell, nur mit einem simulierten Brenner ausprobiert). Das Brennen von Blu-rays mit BDStyler wurde nur unter Windows ausprobiert."],
+    ["Leere Discs", "BD-R (einmal beschreibbar) oder BD-RE (wiederbeschreibbar, ideal zum Ausprobieren). Für eine AVCHD-Disc (ab 2.6.0) eine DVD: zum ersten Ausprobieren eine DVD+RW oder DVD-RW, für zwei Schichten eine DVD+R DL. [Welche Disc kaufen?](guide:10-burning#which-disc-to-buy)"],
     ["ffmpeg", "Das kostenlose Programm, das die Videos liest und umwandelt. Unter Windows und macOS installieren Sie es extra, in wenigen Minuten; unter Debian und Ubuntu wird es zusammen mit BDStyler installiert, und in der Android-App ist es enthalten."],
     ["Speicherplatz", "Für eine 25-GB-Disc: bis zu 25 GB für ihren Ordner, noch einmal so viel für ihr ISO-Abbild und etwas mehr, während BDStyler arbeitet."],
 ]
@@ -600,7 +600,7 @@ picture = "Bild in voller Größe öffnen"
 title = "Fragen zu BDStyler, dem kostenlosen Programm für Blu-rays"
 description = "Ist BDStyler kostenlos? Kann es DVDs erstellen? Welche Player spielen die Discs ab? Wie viel Video passt auf eine Blu-ray? Die Antworten, nach Themen geordnet."
 heading = "Häufige Fragen"
-short = [["Gratis?", "Ja."], ["Ohne Brenner?", "Geht."], ["DVDs?", "Nein."]]
+short = [["Gratis?", "Ja."], ["Ohne Brenner?", "Geht."], ["DVDs?", "Ab 2.6.0."]]
 text = "Die ausführlichen Antworten stehen weiter unten, nach Themen geordnet."
 help_title = "Nicht dabei?"
 help_text = "Beschreiben Sie Ihr Problem auf GitHub (das Projekt läuft dort auf Englisch), mit dem Protokoll von BDStyler, falls Sie es haben. Dafür brauchen Sie ein GitHub-Konto; es ist kostenlos."
@@ -673,12 +673,13 @@ answer = "Ja: Jeder Film ist ein Titel der Disc. Gestalten Sie ein Menü mit ein
 [[faq.groups.list]]
 id = "dvd"
 question = "Kann BDStyler eine DVD erstellen?"
-answer = "Nein, nur Blu-rays. Ein DVD-Player kann keine Blu-ray lesen."
+answer = "Keine DVD-Video: Ein DVD-Player spielt die Discs von BDStyler nicht ab. Ab Version 2.6.0 kann BDStyler eine AVCHD-Disc auf einer DVD erstellen (experimentell, nie auf einem Player ausprobiert): in HD, mit Menüs, für einen Blu-ray-Player, der AVCHD abspielt. Diese DVD kann es auch brennen; das wurde nur mit einem simulierten Brenner ausprobiert."
+more = "guide:09-making-the-disc#avchd-discs-on-dvd-experimental"
 
 [[faq.groups.list]]
 id = "original-sound"
 question = "Bleibt mein DTS- oder TrueHD-Ton auf der Disc erhalten?"
-answer = "Normalerweise wandelt BDStyler ihn in Dolby Digital um, das jeder Blu-ray-Player liest. Sie können aber den Originalton behalten: Wo das Blu-ray-Format es erlaubt, wird DTS dann kopiert und TrueHD ohne Verlust als LPCM geschrieben. Das ist experimentell: Nur ein einziger Player hat eine solche Disc gelesen."
+answer = "Normalerweise wandelt BDStyler ihn in Dolby Digital um, das jeder Blu-ray-Player liest. Sie können aber den Originalton behalten: Wo das Blu-ray-Format es erlaubt, wird DTS dann kopiert und TrueHD ohne Verlust als LPCM geschrieben. Das ist experimentell: Nur ein einziger Player hat eine solche Disc gelesen. Eine AVCHD-Disc auf DVD (ab 2.6.0) enthält kein DTS, und ihr LPCM hat höchstens 48 kHz."
 more = "guide:13-glossary-and-faq#why-is-my-dts-or-truehd-or-flac-sound-converted-to-dolby-digital"
 
 [[faq.groups]]

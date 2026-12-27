@@ -13,7 +13,7 @@ import pytest
 
 from bdstyler import cli
 from bdstyler.burn.engine import MmcBackend
-from bdstyler.burn.job import BurnOptions, BurnReport, Drive, speed_of
+from bdstyler.burn.job import BurnOptions, BurnReport, Drive
 from bdstyler.burn.macos import HdiutilBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.burn.system_tool import BurnTool
@@ -99,7 +99,7 @@ class TestABurnFromAFolder:
         assert (
             run_cli("burn", disc_folder, "--speed", "4", "--no-verify", "--no-eject") == cli.SUCCESS
         )
-        assert watched.options == [BurnOptions(speed=speed_of(4), verify=False, eject=False)]
+        assert watched.options == [BurnOptions(factor=4, verify=False, eject=False)]
 
     def test_a_folder_given_relative_to_where_the_command_runs(
         self,
@@ -487,7 +487,8 @@ class TestWhatIsRefusedBeforeAnythingIsWritten:
         said()
         assert run_cli("burn", disc_folder) == cli.PROBLEMS
         assert said()[-1] == (
-            "Erreur : Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+            "Erreur : Le disque du graveur est déjà gravé : il faut un disque vierge ou "
+            "réinscriptible."
         )
 
     def test_a_disc_too_small_for_the_files_alone(
@@ -765,3 +766,34 @@ class TestOnMacOS:
         lines = said()
         assert lines[0] == "Graveur : HL-DT-ST BD-RE BU40N"
         assert "Dossier : Mon disque" in lines and images_left(disc_folder) == []
+
+
+class TestADiscForADvd:
+    """A Blu-ray disc burned on a DVD is warned about; an AVCHD disc is not."""
+
+    @pytest.fixture
+    def dvd(self, machine: Machine) -> SimulatedDrive:
+        simulated = SimulatedDrive(profile=0x1B, settle_polls=0)
+        machine(simulated)
+        return simulated
+
+    @pytest.mark.parametrize("version", ["0200", "0100"], ids=["blu-ray", "avchd"])
+    def test_the_warning_follows_the_image(
+        self,
+        dvd: SimulatedDrive,
+        disc_folder: Path,
+        iso_spy: Any,
+        run_cli: Run,
+        said: Any,
+        version: str,
+    ) -> None:
+        (disc_folder / "BDMV" / "index.bdmv").write_bytes(
+            b"INDX" + version.encode("ascii") + bytes(148)
+        )
+        assert run_cli("burn", disc_folder) == cli.SUCCESS
+        warnings = [line for line in said() if line.startswith("Avertissement : ")]
+        if version == "0200":
+            assert len(warnings) == 1 and "DVD+R" in warnings[0] and "AVCHD" in warnings[0]
+        else:
+            assert warnings == []
+        assert dvd.finalized

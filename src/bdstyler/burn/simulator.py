@@ -1,4 +1,4 @@
-"""A Blu-ray burner that exists in memory only.
+"""A burner of Blu-ray discs and of DVD that exists in memory only.
 
 :class:`SimulatedDrive` is a :class:`~.scsi.Transport`: it takes the commands of a burn and
 answers as a drive does, with a disc that is written in memory. The tests burn on it — a disc
@@ -8,7 +8,14 @@ answered (an HL-DT-ST BU40N holding a blank BD-R; ``tests/burn/data``).
 It keeps the rules that a real BD-R enforces: a sector is written once, at the next writable
 address and nowhere else; a closed session takes nothing more; a finalized disc neither. A BD-RE
 (``profile=0x43``) is formatted, then written over anywhere, in whole error-correction blocks; it
-is never closed, and it offers the formats that the real drive offered for a new one. What makes
+is never closed, and it offers the formats that the real drive offered for a new one.
+
+The recordable DVD keep the rules of MMC-5 (none was tried on the real drive): a DVD+R (0x1B, DL
+0x2B) is written from its start and closed; a DVD+RW (0x1A) is formatted while it is written and
+its format stopped by closing its session; a DVD-R (0x11) or a DVD-RW (0x14) takes a write only
+once its write parameters ask for a disc-at-once and its track is reserved, and closes the disc
+when its buffer is flushed; a DVD-RW is blanked (0x13, formatted to be written over, becomes
+0x14). Their writes go by blocks of 16 sectors. What makes
 a burn fail can be asked of it: a drive whose buffer is full for a while
 (``busy_writes``), an operation that takes time to end (``settle_polls``), a sector that cannot
 be written (``fail_write_at``) or read (``fail_read_at``), one that reads back differently
@@ -29,10 +36,22 @@ No Qt import, nothing of the operating system here.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from typing import ClassVar
 
-from .mmc import PROFILE_BD_R, PROFILE_BD_RE, PROFILE_BD_ROM, WriteSpeed
+from .mmc import (
+    PROFILE_BD_R,
+    PROFILE_BD_RE,
+    PROFILE_BD_ROM,
+    PROFILE_DVD_PLUS_R,
+    PROFILE_DVD_PLUS_R_DL,
+    PROFILE_DVD_PLUS_RW,
+    PROFILE_DVD_R,
+    PROFILE_DVD_RW_OVERWRITE,
+    PROFILE_DVD_RW_SEQUENTIAL,
+    WriteSpeed,
+)
 from .scsi import (
     DEFAULT_TIMEOUT,
     ILLEGAL_REQUEST,
@@ -47,10 +66,21 @@ from .scsi import (
     command_name,
 )
 
-__all__ = ["BD25_SECTORS", "RecordedDrive", "SimulatedClock", "SimulatedDrive"]
+__all__ = [
+    "BD25_SECTORS",
+    "DVD5_SECTORS",
+    "DVD9_SECTORS",
+    "RecordedDrive",
+    "SimulatedClock",
+    "SimulatedDrive",
+]
 
 #: Sectors of a blank single-layer BD-R that was never formatted.
 BD25_SECTORS = 12_219_392
+#: Sectors of a DVD of one layer and of two, as the DVD+R and DVD+R DL give them.
+DVD5_SECTORS, DVD9_SECTORS = 2_295_104, 4_173_824
+#: Sectors of an error-correction block of a DVD.
+_BLOCK = 16
 #: Sectors of an error-correction block: a closed track ends on one.
 _CLUSTER = 32
 #: What the drive of the trials offered for a new single-layer BD-RE: format type, sectors of the
@@ -69,6 +99,17 @@ _DEFAULT_SPEEDS = (
     WriteSpeed(kbps=17984, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=1),
     WriteSpeed(kbps=8992, read_kbps=26976, end_lba=BD25_SECTORS - 1, rotation=0),
 )
+_DVD_SPEEDS = (
+    WriteSpeed(kbps=11080, read_kbps=22160, end_lba=DVD5_SECTORS - 1, rotation=1),
+    WriteSpeed(kbps=5540, read_kbps=22160, end_lba=DVD5_SECTORS - 1, rotation=1),
+    WriteSpeed(kbps=3324, read_kbps=22160, end_lba=DVD5_SECTORS - 1, rotation=0),
+)
+_MINUS = frozenset({PROFILE_DVD_R, PROFILE_DVD_RW_SEQUENTIAL})
+_PLUS_R = frozenset({PROFILE_DVD_PLUS_R, PROFILE_DVD_PLUS_R_DL})
+#: DVD written anywhere, once formatted.
+_DVD_OVERWRITTEN = frozenset({PROFILE_DVD_PLUS_RW, PROFILE_DVD_RW_OVERWRITE})
+_DVD_RW = frozenset({PROFILE_DVD_RW_OVERWRITE, PROFILE_DVD_RW_SEQUENTIAL})
+_DVD = _MINUS | _PLUS_R | _DVD_OVERWRITTEN
 #: Kinds of disc that the simulated drive says it handles (GET CONFIGURATION, profile list).
 _PROFILES = (0x43, 0x42, 0x41, 0x40, 0x2B, 0x1B, 0x1A, 0x14, 0x13, 0x11, 0x10, 0x0A, 0x09, 0x08)
 
@@ -156,10 +197,11 @@ class SimulatedDrive:
     #: The kind of disc in the drive (0: none); ``loaded``: a disc is in, tray closed.
     profile: int = PROFILE_BD_R
     loaded: bool = True
-    #: Sectors of the disc.
-    capacity: int = BD25_SECTORS
-    #: The drive burns Blu-ray discs.
+    #: Sectors of the disc; 0: those of its kind.
+    capacity: int = 0
+    #: The drive burns Blu-ray discs; the drive burns DVD.
     burner: bool = True
+    burns_dvd: bool = True
     vendor: str = "BDSTYLER"
     product: str = "SIMULATED BD-R"
     revision: str = "1.00"
@@ -221,6 +263,28 @@ class SimulatedDrive:
     #: Every format asked: (type, sub-type, sectors, parameter).
     formats_asked: list[tuple[int, int, int, int]] = field(default_factory=list)
 
+    # a DVD
+    #: A DVD+RW formatted: how far its background format is (1 stopped, 2 running, 3 done).
+    background_format: int = 3
+    #: Close functions that the drive refuses ("invalid field").
+    refused_closes: tuple[int, ...] = ()
+    #: The disc holds the calibration of a laser power already.
+    calibrated: bool = False
+    #: The sense that SEND OPC answers with, as (key, asc, ascq); ``None``: it calibrates.
+    calibration_error: tuple[int, int, int] | None = None
+    #: The drive blanks a DVD-RW.
+    refuses_blank: bool = False
+    #: The write type that the last MODE SELECT asked (2: disc-at-once).
+    write_type: int | None = None
+    #: The mode page that the last MODE SELECT sent.
+    write_page: bytes = b""
+    #: Sectors of the track reserved on a DVD-R or a DVD-RW.
+    reserved_blocks: int | None = None
+    #: Calibrations and blankings done; a disc-at-once closed before its end.
+    calibrations: int = 0
+    blankings: int = 0
+    closed_short: bool = False
+
     # what happened
     data: bytearray = field(default_factory=bytearray)
     tracks: list[_Track] = field(default_factory=lambda: [_Track(start=0)])
@@ -237,12 +301,24 @@ class SimulatedDrive:
     speeds_asked: list[int] = field(default_factory=list)
     #: Every command received, in order.
     commands: list[bytes] = field(default_factory=list)
+    #: The method that answers each command, by operation code.
+    _handlers: ClassVar[dict[int, str]]
     #: Times the tray was opened.
     ejections: int = 0
     _settling: int = 0
     _formatting: int = 0
     _stale: bool = False
     _open_polls: int = 0
+
+    def __post_init__(self) -> None:
+        dvd = self.profile in _DVD
+        if not self.capacity:
+            layers = DVD9_SECTORS if self.profile == PROFILE_DVD_PLUS_R_DL else DVD5_SECTORS
+            self.capacity = layers if dvd else BD25_SECTORS
+        if dvd and self.speeds is _DEFAULT_SPEEDS:
+            self.speeds = _DVD_SPEEDS
+        if dvd and self.formatted_blocks == 11_826_176:
+            self.formatted_blocks = self.capacity
 
     # ------------------------------------------------------------------ the transport
     def claim(self) -> None:
@@ -272,8 +348,8 @@ class SimulatedDrive:
         if size > self.max_transfer:
             raise TransportError("more data than one command may carry", code=87)
         operation = cdb[0]
-        handler = _HANDLERS.get(operation)
-        if handler is None:
+        name = self._handlers.get(operation)
+        if name is None:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x20)
         if operation not in _ALWAYS_ANSWERED:
             if self.attentions > 0:
@@ -281,7 +357,8 @@ class SimulatedDrive:
                 raise self._refuse(cdb, UNIT_ATTENTION, 0x28)
             if operation not in _WITHOUT_DISC:
                 self._ready(cdb)
-        answer = handler(self, cdb, bytes(data_out) if data_out is not None else b"")
+        handler: Callable[[bytes, bytes], bytes] = getattr(self, name)
+        answer = handler(cdb, bytes(data_out) if data_out is not None else b"")
         return answer[:data_in]
 
     # ------------------------------------------------------------------ helpers
@@ -324,10 +401,20 @@ class SimulatedDrive:
         self.ejected = False
         self._stale = False
         self._settling = 0
+        self.reserved_blocks = None
+        self.closed_short = False
 
     @property
     def open_track(self) -> _Track:
         return self.tracks[-1]
+
+    @property
+    def invisible_start(self) -> int | None:
+        """Where the invisible track of a DVD-R or a DVD-RW with a reserved track starts: after
+        the reserved area, as MMC has it; ``None`` when there is none."""
+        if self.profile not in _MINUS or self.finalized or self.reserved_blocks is None:
+            return None
+        return self.reserved_blocks if self.reserved_blocks < self.capacity else None
 
     @property
     def next_writable(self) -> int:
@@ -392,6 +479,12 @@ class SimulatedDrive:
         features += _feature(
             0x0023, 0x09 if profile in (0x41, 0x42, 0x43) else 0x08, bytes([formattable]) + bytes(7)
         )
+        if self.burns_dvd:
+            # as the drive of the trials lists them: DVD+RW, DVD+R, DVD-R/-RW, DVD+R DL
+            for code, first in ((0x002A, 0x01), (0x002B, 0x01), (0x002F, 0x4E), (0x003B, 0x01)):
+                features += _feature(
+                    code, 0x01 if profile in _DVD else 0x00, bytes([first, 0, 0, 0])
+                )
         features += _feature(
             0x0040, 0x09 if profile in (0x40, 0x41, 0x42, 0x43) else 0x08, bytes(28)
         )
@@ -403,6 +496,15 @@ class SimulatedDrive:
 
     # ------------------------------------------------------------------ the disc
     def _disc_information(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile in _DVD_OVERWRITTEN:
+            answer = bytearray(34)
+            answer[0:2] = (32).to_bytes(2, "big")
+            done = self.formatted or self.profile == PROFILE_DVD_RW_OVERWRITE
+            answer[2] = 0x10 | (2 | (3 << 2) if done else 0)  # erasable
+            answer[3] = answer[4] = answer[5] = answer[6] = 1
+            if self.profile == PROFILE_DVD_PLUS_RW and self.formatted:
+                answer[7] = self.background_format
+            return bytes(answer)
         if self.profile == PROFILE_BD_RE:
             answer = bytearray(34)
             answer[0:2] = (32).to_bytes(2, "big")
@@ -420,6 +522,7 @@ class SimulatedDrive:
             status, session = 0, 0
         sessions = self.closed_sessions + (0 if self.finalized else 1)
         last = len(self.tracks) if not self.finalized else self._last_closed_track()
+        last += self.invisible_start is not None
         first = min(
             (n for n, track in enumerate(self.tracks, 1) if track.session == sessions),
             default=last,
@@ -431,7 +534,12 @@ class SimulatedDrive:
         answer[4], answer[9] = sessions & 0xFF, sessions >> 8
         answer[5], answer[10] = first & 0xFF, first >> 8
         answer[6], answer[11] = last & 0xFF, last >> 8
-        answer[7] = 0x20
+        answer[7] = 0x00 if self.profile in _DVD else 0x20
+        if self.profile in _DVD:
+            answer[2] |= 0x10 if self.profile == PROFILE_DVD_RW_SEQUENTIAL else 0x00
+            if self.calibrated:
+                answer[0:2] = (40).to_bytes(2, "big")
+                answer[33] = 1
         return bytes(answer)
 
     def _last_closed_track(self) -> int:
@@ -441,9 +549,18 @@ class SimulatedDrive:
     def _track_information(self, cdb: bytes, data: bytes) -> bytes:
         number = int.from_bytes(cdb[2:6], "big")
         visible = len(self.tracks) if not self.finalized else self._last_closed_track()
-        if cdb[1] & 0x03 != 0x01 or not 1 <= number <= visible:
+        invisible = self.invisible_start
+        if cdb[1] & 0x03 != 0x01 or not 1 <= number <= visible + (invisible is not None):
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
-        track = self.tracks[number - 1]
+        if self.profile in _DVD_OVERWRITTEN:
+            answer = bytearray(36)
+            answer[0:2] = (38).to_bytes(2, "big")
+            answer[2] = answer[3] = 1
+            answer[24:28] = self.formatted_blocks.to_bytes(4, "big")
+            return bytes(answer)
+        # the invisible track of a reserved DVD: blank, after the reserved area
+        hidden = number > visible
+        track = _Track(start=invisible or 0) if hidden else self.tracks[number - 1]
         answer = bytearray(36)
         answer[0:2] = (38).to_bytes(2, "big")
         answer[2], answer[32] = number & 0xFF, number >> 8
@@ -457,16 +574,20 @@ class SimulatedDrive:
             answer[24:28] = track.written.to_bytes(4, "big")
             answer[28:32] = max(0, track.start + track.written - 1).to_bytes(4, "big")
         else:
-            free = self.capacity - track.start - track.written
-            answer[6] = 0x61 if track.written == 0 else 0x21
+            room = self.capacity
+            if self.reserved_blocks is not None and not hidden:
+                room = self.reserved_blocks
+                answer[6] |= 0x80
+            free = room - track.start - track.written
+            answer[6] |= 0x61 if track.written == 0 else 0x21
             answer[7] = 0x01  # the next writable address is valid
             answer[12:16] = (track.start + track.written).to_bytes(4, "big")
             answer[16:20] = free.to_bytes(4, "big")
-            answer[24:28] = (self.capacity - track.start).to_bytes(4, "big")
+            answer[24:28] = (room - track.start).to_bytes(4, "big")
         return bytes(answer)
 
     def _read_capacity(self, cdb: bytes, data: bytes) -> bytes:
-        if self.profile == PROFILE_BD_RE:
+        if self.profile == PROFILE_BD_RE or self.profile in _DVD_OVERWRITTEN:
             if not self.formatted:
                 raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x10)
             last = self.formatted_blocks - 1
@@ -475,6 +596,16 @@ class SimulatedDrive:
         return last.to_bytes(4, "big") + SECTOR.to_bytes(4, "big")
 
     def _format_capacities(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile == PROFILE_DVD_PLUS_RW:
+            current = _capacity_line(self.capacity, 0x02 if self.formatted else 0x01, SECTOR)
+            lines = current + _capacity_line(self.capacity, 0x26 << 2, 0)
+            return bytes([0, 0, 0, len(lines)]) + lines
+        if self.profile in _DVD_RW:
+            written = self.profile == PROFILE_DVD_RW_OVERWRITE or self.next_writable
+            current = _capacity_line(self.capacity, 0x02 if written else 0x01, SECTOR)
+            lines = current + _capacity_line(self.capacity, 0x00, _BLOCK)
+            lines += _capacity_line(self.capacity, 0x15 << 2, _BLOCK)
+            return bytes([0, 0, 0, len(lines)]) + lines
         if self.profile == PROFILE_BD_RE:
             if self.formatted:
                 lines = _capacity_line(self.formatted_blocks, 0x02, SECTOR)
@@ -493,6 +624,8 @@ class SimulatedDrive:
         return bytes([0, 0, 0, len(current)]) + current
 
     def _format_unit(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile == PROFILE_DVD_PLUS_RW:
+            return self._format_plus_rw(cdb, data)
         if self.profile != PROFILE_BD_RE:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x06)
         if cdb[1] != 0x11 or len(data) != 12 or data[0:4] != bytes([0, 0x82, 0, 8]):
@@ -509,7 +642,74 @@ class SimulatedDrive:
         self._formatting = self.format_polls
         return b""
 
+    def _format_plus_rw(self, cdb: bytes, data: bytes) -> bytes:
+        """FORMAT UNIT 26h: the format runs in the background."""
+        if cdb[1] != 0x11 or len(data) != 12 or data[0:4] != bytes([0, 0x02, 0, 8]):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        blocks = int.from_bytes(data[4:8], "big")
+        restart = data[11] & 0x01
+        if data[8] != 0x26 << 2 or blocks != self.capacity or (restart and not self.formatted):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        self.formats_asked.append((0x26, restart, blocks, 0))
+        if not self.formatted:
+            self.data.clear()
+        self.formatted, self.formatted_blocks, self.background_format = True, blocks, 2
+        self._formatting = self.format_polls
+        return b""
+
+    def _blank(self, cdb: bytes, data: bytes) -> bytes:
+        """BLANK of a DVD-RW: it becomes an empty sequential disc."""
+        if self.profile not in _DVD_RW or cdb[1] & 0x07 not in (0, 1) or self.refuses_blank:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x06)
+        self.profile = PROFILE_DVD_RW_SEQUENTIAL
+        self.data.clear()
+        self.tracks = [_Track(start=0)]
+        self.closed_sessions = 0
+        self.finalized = False
+        self.reserved_blocks = None
+        self.blankings += 1
+        self._formatting = self.format_polls
+        return b""
+
+    # ------------------------------------------------------------------ disc-at-once
+    def _mode_sense(self, cdb: bytes, data: bytes) -> bytes:
+        if cdb[2] & 0x3F != 0x05:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        # the page as a drive gives it: parameters that can be saved, a track of 16 sectors,
+        # an audio pause of two seconds
+        page = bytearray([0x85, 0x32, 0x41, 0x05, 0x08, 0x10] + [0] * 46)
+        page[10:16] = bytes([0, 0, 0, 0x10, 0, 0x96])
+        answer = bytearray((6 + len(page)).to_bytes(2, "big")) + bytes(6) + page
+        return bytes(answer)
+
+    def _mode_select(self, cdb: bytes, data: bytes) -> bytes:
+        page = data[8:]
+        if len(page) < 2 or page[0] != 0x05 or len(page) != 2 + page[1] or data[6:8] != bytes(2):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x26)
+        self.write_type, self.write_page = page[2] & 0x0F, page
+        return b""
+
+    def _send_opc(self, cdb: bytes, data: bytes) -> bytes:
+        if self.calibration_error is not None:
+            key, asc, ascq = self.calibration_error
+            raise self._refuse(cdb, key, asc, ascq)
+        self.calibrations += 1
+        self.calibrated = True
+        return b""
+
+    def _reserve_track(self, cdb: bytes, data: bytes) -> bytes:
+        blocks = int.from_bytes(cdb[5:9], "big")
+        blank = not self.finalized and not self.next_writable and self.reserved_blocks is None
+        if self.profile not in _MINUS or self.write_type != 2 or not blank:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
+        if not 0 < blocks <= self.capacity:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        self.reserved_blocks = blocks
+        return b""
+
     def _disc_structure(self, cdb: bytes, data: bytes) -> bytes:
+        if self.profile in _DVD:
+            return self._dvd_structure(cdb, data)
         if cdb[1] & 0x0F != 0x01 or cdb[7] != 0x00:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
         unit = bytearray(4096)
@@ -521,6 +721,25 @@ class SimulatedDrive:
         unit[106:109] = kind.encode("ascii")[:3].ljust(3, b"\0")
         unit[111] = revision & 0xFF
         return (4098).to_bytes(2, "big") + bytes(2) + bytes(unit)
+
+    def _dvd_structure(self, cdb: bytes, data: bytes) -> bytes:
+        """Who made a recordable DVD: ADIP of the "plus" ones, lead-in of the "minus" ones."""
+        maker, kind, revision = self.media_id
+        name = maker.encode("ascii")
+        plus = self.profile in _PLUS_R or self.profile == PROFILE_DVD_PLUS_RW
+        if cdb[1] & 0x0F or cdb[7] != (0x11 if plus else 0x0E):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        if plus:
+            body = bytearray(256)
+            body[19:27] = name[:8].ljust(8, b"\0")
+            body[27:30] = kind.encode("ascii")[:3].ljust(3, b"\0")
+            body[30] = revision & 0xFF
+        else:
+            body = bytearray(8 * 4)
+            body[16], body[24] = 0x03, 0x04
+            whole = name[:12].ljust(12, b"\0")
+            body[17:23], body[25:31] = whole[:6], whole[6:]
+        return (len(body) + 2).to_bytes(2, "big") + bytes(2) + bytes(body)
 
     # ------------------------------------------------------------------ speed
     def _performance(self, cdb: bytes, data: bytes) -> bytes:
@@ -551,8 +770,20 @@ class SimulatedDrive:
         lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
         if self.profile == PROFILE_BD_RE:
             return self._overwrite(cdb, lba, blocks, data)
-        if self.profile != PROFILE_BD_R or self.finalized or self.open_track.closed:
+        if self.profile in _DVD_OVERWRITTEN:
+            return self._overwrite(cdb, lba, blocks, data)
+        sequential = self.profile == PROFILE_BD_R or self.profile in _MINUS | _PLUS_R
+        if not sequential or self.finalized or self.open_track.closed:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x05)
+        if self.profile in _MINUS:
+            if self.write_type != 2:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x64)
+            if self.reserved_blocks is None:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
+            if lba + blocks > self.reserved_blocks:
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
+        if self.profile in _DVD:
+            self._whole_blocks(cdb, lba, blocks)
         if len(data) != blocks * SECTOR:
             raise TransportError("the data do not match the sectors of the command", code=87)
         if self.busy_writes > 0:
@@ -584,9 +815,12 @@ class SimulatedDrive:
             raise self._refuse(cdb, NOT_READY, 0x04, 0x08)
         if self.stalls_above is not None and self.current_speed > self.stalls_above:
             raise TransportError("the simulated drive did not answer in time", code=121)
-        whole = self.max_transfer >= _CLUSTER * SECTOR  # an adapter that carries a whole block
-        if whole and (lba % _CLUSTER or blocks % _CLUSTER):
-            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
+        if self.profile in _DVD:
+            self._whole_blocks(cdb, lba, blocks)
+        else:
+            whole = self.max_transfer >= _CLUSTER * SECTOR  # an adapter that carries a block
+            if whole and (lba % _CLUSTER or blocks % _CLUSTER):
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
         if lba + blocks > self.formatted_blocks:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21)
         failing = self.fail_write_at
@@ -597,13 +831,39 @@ class SimulatedDrive:
         self.data[lba * SECTOR : (lba + blocks) * SECTOR] = data
         return b""
 
+    def _whole_blocks(self, cdb: bytes, lba: int, blocks: int) -> None:
+        """A DVD is written by whole blocks of 16 sectors."""
+        if self.max_transfer >= _BLOCK * SECTOR and (lba % _BLOCK or blocks % _BLOCK):
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x21, 0x02)
+
     def _synchronize(self, cdb: bytes, data: bytes) -> bytes:
         self._settling = self.settle_polls
+        # a disc-at-once is closed as soon as its buffer is flushed, finished or not
+        track = self.open_track
+        at_once = self.profile in _MINUS and self.reserved_blocks is not None
+        if at_once and track.written and not self.finalized:
+            self.closed_short = track.written < (self.reserved_blocks or 0)
+            self._close_track()
+            self.closed_sessions = 1
+            self.finalized = True
+            self._stale = self.stale_until_reload
         return b""
 
     def _close(self, cdb: bytes, data: bytes) -> bytes:
         function, number = cdb[2] & 0x07, int.from_bytes(cdb[4:6], "big")
         if self.profile == PROFILE_BD_RE:  # nothing to close on it
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
+        if function in self.refused_closes:
+            raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+        if self.profile == PROFILE_DVD_PLUS_RW:
+            if function not in (0b000, 0b010):
+                raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
+            if self.background_format == 2:
+                done = len(self.data) >= self.formatted_blocks * SECTOR
+                self.background_format = 3 if done else 1
+            self._settling = self.settle_polls
+            return b""
+        if self.profile in _MINUS:  # nothing to close of a disc-at-once
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
         if self.finalized:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x2C)
@@ -611,7 +871,7 @@ class SimulatedDrive:
             if number != len(self.tracks) or self.open_track.written == 0:
                 raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
             self._close_track()
-        elif function in (0b010, 0b110):
+        elif function in (0b010, 0b110) or (function == 0b101 and self.profile in _PLUS_R):
             forgets = self.forgets_closing_above
             if forgets is not None and self.current_speed > forgets:
                 self._settling = self.settle_polls
@@ -624,7 +884,7 @@ class SimulatedDrive:
             self.closed_sessions = session
             self.open_track.session = session + 1
             self._stale = self.stale_until_reload
-            if function == 0b110:
+            if function in (0b101, 0b110):
                 self.finalized = True
         else:
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
@@ -644,7 +904,7 @@ class SimulatedDrive:
         lba, blocks = int.from_bytes(cdb[2:6], "big"), int.from_bytes(cdb[7:9], "big")
         if self._stale:  # what the real drive answered to everything about its closed disc
             raise self._refuse(cdb, ILLEGAL_REQUEST, 0x24)
-        if self.profile == PROFILE_BD_RE:
+        if self.profile == PROFILE_BD_RE or self.profile in _DVD_OVERWRITTEN:
             if not self.formatted:
                 raise self._refuse(cdb, ILLEGAL_REQUEST, 0x30, 0x10)
             if lba + blocks > self.formatted_blocks or (
@@ -695,25 +955,31 @@ def _capacity_line(blocks: int, kind: int, parameter: int) -> bytes:
 
 
 _HANDLERS = {
-    0x00: SimulatedDrive._test_unit_ready,
-    0x04: SimulatedDrive._format_unit,
-    0x12: SimulatedDrive._inquiry,
-    0x1B: SimulatedDrive._start_stop,
-    0x1E: SimulatedDrive._removal,
-    0x23: SimulatedDrive._format_capacities,
-    0x25: SimulatedDrive._read_capacity,
-    0x28: SimulatedDrive._read,
-    0x2A: SimulatedDrive._write,
-    0x35: SimulatedDrive._synchronize,
-    0x46: SimulatedDrive._configuration,
-    0x51: SimulatedDrive._disc_information,
-    0x52: SimulatedDrive._track_information,
-    0x5B: SimulatedDrive._close,
-    0xAC: SimulatedDrive._performance,
-    0xAD: SimulatedDrive._disc_structure,
-    0xB6: SimulatedDrive._set_streaming,
+    0x00: "_test_unit_ready",
+    0x04: "_format_unit",
+    0x12: "_inquiry",
+    0x1B: "_start_stop",
+    0x1E: "_removal",
+    0x23: "_format_capacities",
+    0x25: "_read_capacity",
+    0x28: "_read",
+    0x2A: "_write",
+    0x35: "_synchronize",
+    0x46: "_configuration",
+    0x51: "_disc_information",
+    0x52: "_track_information",
+    0x53: "_reserve_track",
+    0x54: "_send_opc",
+    0x55: "_mode_select",
+    0x5A: "_mode_sense",
+    0x5B: "_close",
+    0xA1: "_blank",
+    0xAC: "_performance",
+    0xAD: "_disc_structure",
+    0xB6: "_set_streaming",
 }
 #: Commands that a drive answers whatever its state (no unit attention, no "not ready").
 _ALWAYS_ANSWERED = frozenset({0x12})
 #: Commands that need no disc.
 _WITHOUT_DISC = frozenset({0x12, 0x46, 0x1B, 0x1E, 0xAC, 0xB6})
+SimulatedDrive._handlers = _HANDLERS

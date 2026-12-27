@@ -34,6 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from bdstyler.bdmv.avchd import AVCHD_LPCM_RATE
 from bdstyler.i18n import tr
 
 if TYPE_CHECKING:
@@ -297,9 +298,10 @@ def _layout_refusal(stream: AudioStreamInfo) -> Refusal | None:
     return None
 
 
-def lpcm_decision(stream: AudioStreamInfo) -> LpcmChoice | Refusal:
+def lpcm_decision(stream: AudioStreamInfo, avchd: bool = False) -> LpcmChoice | Refusal:
     """What a lossless ``stream`` is written as — LPCM with its channels, its rate and its depth
-    (16 bits for a sample of up to 16, 24 up to 24) — or why it cannot be.
+    (16 bits for a sample of up to 16, 24 up to 24) — or why it cannot be. ``avchd`` (a DVD): the
+    plan writes it at 48 kHz, so the limit of the channels at 192 kHz does not apply.
     """
     refusal = _layout_refusal(stream)
     if refusal is not None:
@@ -322,7 +324,11 @@ def lpcm_decision(stream: AudioStreamInfo) -> LpcmChoice | Refusal:
             tr("échantillons de {bits} bits : le LPCM Blu-ray s'arrête à 24 bits").format(bits=bits)
         )
     depth = 16 if bits <= 16 else 24
-    if stream.sample_rate == LPCM_RATES[-1] and lpcm_slots(stream.channels) > _LPCM_192K_SLOTS:
+    if (
+        not avchd
+        and stream.sample_rate == LPCM_RATES[-1]
+        and lpcm_slots(stream.channels) > _LPCM_192K_SLOTS
+    ):
         return Refusal(
             tr(
                 "{channels} canaux à 192 kHz : le LPCM Blu-ray n'en porte que 6 au plus à cette "
@@ -336,14 +342,17 @@ def lpcm_decision(stream: AudioStreamInfo) -> LpcmChoice | Refusal:
     return LpcmChoice(stream.channels, stream.sample_rate, depth)
 
 
-def keep_choice(stream: AudioStreamInfo) -> DtsChoice | LpcmChoice | Refusal | None:
+def keep_choice(
+    stream: AudioStreamInfo, avchd: bool = False
+) -> DtsChoice | LpcmChoice | Refusal | None:
     """What ``stream`` becomes when its sound is kept: a DTS copy, an LPCM track, or why it
     cannot be; ``None`` for a codec that has no kept form on a disc (the plan converts it).
+    ``avchd``: as :func:`lpcm_decision` says.
     """
     if stream.codec == "dts":
         return dts_decision(stream)
     if stream.codec in LOSSLESS_CODECS or stream.codec.startswith("pcm_"):
-        return lpcm_decision(stream)
+        return lpcm_decision(stream, avchd)
     return None
 
 
@@ -415,20 +424,24 @@ def describe_briefly(audio: AudioPlan) -> str:
     return f"{_NAMES[audio.codec]} {layout_name(audio.channels)}"
 
 
-def changed_sound(audio: AudioPlan, stream: AudioStreamInfo | None) -> str | None:
+def changed_sound(
+    audio: AudioPlan, stream: AudioStreamInfo | None, avchd: bool = False
+) -> str | None:
     """Why a track that the plan keeps (a DTS copied, or an LPCM one) is no longer what the plan
     says it is, as the file reads now (``stream``: the stream the plan designates, ``None`` if the
     file has no such one): a sentence, or ``None`` if it is. The plan was made from an analysis
     that the file may have outlived; the writer asks before it encodes anything, for a track
-    declared wrongly would only be found out when the disc is written.
+    declared wrongly would only be found out when the disc is written. ``avchd`` (a DVD): the
+    plan writes LPCM at 48 kHz at most, whatever the rate of the source.
     """
     if stream is None:
         return tr("elle n'existe plus dans le fichier")
-    choice = keep_choice(stream)
+    choice = keep_choice(stream, avchd)
     if isinstance(choice, DtsChoice):
         now: tuple[str, int, int, int | None] = (choice.codec, choice.channels, choice.rate, None)
     elif isinstance(choice, LpcmChoice):
-        now = ("lpcm", choice.channels, choice.rate, choice.depth)
+        rate = min(choice.rate, AVCHD_LPCM_RATE) if avchd else choice.rate
+        now = ("lpcm", choice.channels, rate, choice.depth)
     else:
         now = ("", 0, 0, None)
     planned = (

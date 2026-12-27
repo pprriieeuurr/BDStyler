@@ -1,6 +1,6 @@
-"""Schema 12 of the project file: the texts that show the name of a video (issue 42).
+"""Schema 13 of the project file: the texts that show the name of a video (issue 42).
 
-A release that reads no further than schema 11 would open a project whose texts follow names,
+A release that reads no further than schema 12 would open a project whose texts follow names,
 ignore the links and save it again without them: renaming a video would no longer rename them.
 Hence the new schema, so that it refuses the file instead.
 """
@@ -47,7 +47,7 @@ def links(project: Project) -> list[str | None]:
 def test_the_links_are_saved_and_read_back(linked: Project, tmp_path: Path) -> None:
     path = tmp_path / "noms.bdstyler"
     save_project(linked, path)
-    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 12
+    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 13
     loaded = load_project(path)
     assert links(loaded) == links(linked)
     assert [link for link in links(loaded) if link] == [title.id for title in linked.titles]
@@ -61,9 +61,9 @@ def test_a_template_keeps_them(linked: Project, tmp_path: Path) -> None:
     assert links(read_template(path).project) == links(linked)
 
 
-def test_a_file_of_schema_11_has_no_link(sample_project: Project) -> None:
+def test_a_file_of_schema_12_has_no_link(sample_project: Project) -> None:
     data = project_to_dict(sample_project)
-    data["schema_version"] = 11
+    data["schema_version"] = 12
     for menu in data["project"]["menus"]:
         for element in menu["elements"]:
             element.pop("name_title_id", None)
@@ -72,7 +72,7 @@ def test_a_file_of_schema_11_has_no_link(sample_project: Project) -> None:
     assert loaded == sample_project  # nothing else changes
 
 
-@pytest.mark.parametrize("known", [9, 10, 11])
+@pytest.mark.parametrize("known", [10, 11, 12])
 def test_the_versions_before_refuse_the_file(
     linked: Project, monkeypatch: pytest.MonkeyPatch, known: int
 ) -> None:
@@ -83,8 +83,8 @@ def test_the_versions_before_refuse_the_file(
     assert f"jusqu'au schéma {known}" in str(refused.value)
 
 
-def test_the_text_of_the_module_says_what_schema_12_holds() -> None:
+def test_the_text_of_the_module_says_what_schema_13_holds() -> None:
     text = " ".join((project_io.__doc__ or "").split())
-    assert "Schema 12 adds the texts that show the name of a title" in text
+    assert "Schema 13 adds the texts that show the name of a title" in text
     assert "name_title_id" in text
     assert f'"schema_version": {Project.SCHEMA_VERSION}' in text

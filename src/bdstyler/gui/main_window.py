@@ -2092,7 +2092,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if analyses is None:
             return
         filled, _added = ops.add_videos(self.document, analyses)
-        self.statusBar().showMessage(media_import.summarize(analyses, len(filled)), 10000)
+        avchd = self.document.project.disc.disc_type.avchd
+        summary = media_import.summarize(analyses, len(filled), avchd)
+        self.statusBar().showMessage(summary, 10000)
 
     def choose_title_video(self, title_id: str) -> None:
         """Chooses the video of a title: a free slot, or one whose video is replaced. The title
@@ -2111,7 +2113,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         ops.assign_video(self.document, title_id, analysis)
         title = self.document.require_title(title_id)
         disc = self.document.project.disc
-        symbol, status = media_import.title_status(title, disc.frame_rate, disc.video_format)
+        symbol, status = media_import.title_status(
+            title, disc.frame_rate, disc.video_format, disc.disc_type.avchd
+        )
         message = tr("« {name} » : {file} — {symbol} {status}").format(
             name=title.name, file=path.name, symbol=symbol, status=status
         )
@@ -2227,7 +2231,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         ops.apply_analysis(self.document, title_id, analysis.info)
         disc = self.document.project.disc
         symbol, status = media_import.title_status(
-            self.document.require_title(title_id), disc.frame_rate, disc.video_format
+            self.document.require_title(title_id),
+            disc.frame_rate,
+            disc.video_format,
+            disc.disc_type.avchd,
         )
         self.statusBar().showMessage(
             tr("« {name} » analysé : {symbol} {status}").format(
@@ -2249,9 +2256,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         title = self.document.project.get_title(title_id)
         if title is not None:
             disc = self.document.project.disc
-            symbol, status = media_import.title_status(title, disc.frame_rate, disc.video_format)
+            avchd = disc.disc_type.avchd
+            symbol, status = media_import.title_status(
+                title, disc.frame_rate, disc.video_format, avchd
+            )
             report = media_import.describe_title(
-                title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+                title, disc.frame_rate, disc.video_format, disc.normalize_loudness, avchd
             )
             lines = [f"{symbol} {status}", "", *report]
             self.show_information(

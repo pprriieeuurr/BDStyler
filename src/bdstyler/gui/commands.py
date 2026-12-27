@@ -36,7 +36,7 @@ _IN_POPUPS = frozenset(
 )
 #: The settings of the disc that they are made of too. The format is changed by
 #: ``operations.set_video_format``, which has them made again itself.
-_DISC_IN_POPUPS = frozenset({"disc.normalize_loudness"})
+_DISC_IN_POPUPS = frozenset({"disc.disc_type", "disc.normalize_loudness"})
 
 #: The elements of a pop-up menu and its button selected.
 _Contents = tuple[list[MenuElement], str | None]

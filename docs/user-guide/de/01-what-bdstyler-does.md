@@ -18,7 +18,8 @@ BDStyler erstellt solche Discs aus Ihren eigenen Videos. Sie:
 4. **probieren die Disc am Bildschirm aus**, die Tastatur dient als Fernbedienung;
 5. lassen BDStyler **die Disc erstellen**: Es wandelt die Videos ins Blu-ray-Format um, zeichnet die
    Menüs, schreibt die Dateien der Disc und prüft sie;
-6. **brennen sie** auf eine leere Blu-ray und sehen sie sich auf Ihrem Player an.
+6. **brennen sie** auf eine leere Blu-ray (oder, seit 2.6.0, als Experiment auf eine DVD) und sehen sie sich
+   auf Ihrem Player an.
 
 All das erledigt BDStyler auf Ihrem Computer. Es sendet nie etwas über das Netzwerk: Ihre Videos und
 Projekte bleiben bei Ihnen.
@@ -31,9 +32,9 @@ Projekte bleiben bei Ihnen.
 | **ffmpeg** | die freie Software, mit der BDStyler Videos liest und umwandelt | Nicht in BDStyler enthalten: [Die Installation](02-installing.md#ffmpeg-installieren) dauert ein paar Minuten. |
 | Platz auf der Festplatte | die Disc wird auf die Festplatte geschrieben, bevor sie gebrannt wird | Der Disc-Ordner und sein ISO-Abbild sind jeweils so groß wie die Disc (bis zu 25 GB bei einer BD-25), dazu etwas Platz während der Arbeit. Das Fenster **Disc kompilieren** vergleicht, was die Disc brauchen kann, mit dem freien Platz. |
 | Ihre Videos | der Inhalt der Disc | Fast alle Videodateien: MP4, MKV, MOV, AVI, M2TS, TS, WMV … Siehe [Videos und Titel](05-videos-and-titles.md). |
-| Einen **Blu-ray-Brenner** | um die Disc zu schreiben | Ein Laufwerk, das Blu-rays brennt; ein DVD-Brenner kann das nicht. Ein externer USB-Brenner genügt. |
-| Leere **Blu-ray-Discs** | die Discs, die Sie brennen | **BD-R** (einmal beschreibbar) oder **BD-RE** (wiederbeschreibbar). Siehe [welche Disc kaufen](10-burning.md#welche-disc-kaufen). |
-| Einen Blu-ray-Player | um das Ergebnis anzusehen | Ein Player fürs Wohnzimmer oder eine Spielkonsole, die Blu-rays abspielt. |
+| Einen **Blu-ray-Brenner** | um die Disc zu schreiben | Ein Laufwerk, das Blu-rays brennt; ein DVD-Brenner kann das nicht, aber er kann eine [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) brennen. Ein externer USB-Brenner genügt. |
+| **Leere Discs** | die Discs, die Sie brennen | **BD-R** (einmal beschreibbar) oder **BD-RE** (wiederbeschreibbar), oder eine leere DVD für eine Disc auf DVD. Siehe [welche Disc kaufen](10-burning.md#welche-disc-kaufen). |
+| Einen Blu-ray-Player | um das Ergebnis anzusehen | Ein Player fürs Wohnzimmer oder eine Spielkonsole, die Blu-rays abspielt. Für eine Disc auf DVD braucht es zudem einen, der AVCHD-Discs liest; ein DVD-Player kann sie nicht abspielen. |
 
 Ohne Brenner können Sie die Disc trotzdem gestalten und ihr **ISO-Abbild** erstellen (eine einzige
 Datei, die die ganze Disc enthält): Brennen Sie es später, auf einem anderen Computer oder mit einem
@@ -41,7 +42,9 @@ anderen Programm.
 
 ## Was BDStyler nicht macht
 
-* **DVDs**: BDStyler erstellt nur Blu-rays und brennt weder DVDs noch CDs.
+* **DVD-Video und CDs**: BDStyler erstellt nicht die DVDs, die DVD-Player lesen, und brennt keine CDs. Auf
+  eine DVD bringt es nur eine Disc in hoher Auflösung, für einen Blu-ray-Player (AVCHD, experimentell, seit
+  2.6.0: siehe [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)).
 * **4K, HDR oder 3D**: Die Discs sind in Full HD (1920 × 1080 Pixel), dem verbreitetsten Blu-ray-Format,
   das jeder Blu-ray-Player abspielt. Ein 4K-Video wird auf Full HD verkleinert. Als **Experiment** kann
   eine Disc stattdessen 720p sein (1280 × 720 Pixel), ein Format, das BDStyler schreibt, das aber **nur teilweise auf einem
@@ -78,7 +81,7 @@ Diese Wörter begegnen Ihnen in BDStyler und in diesem Handbuch. Das
   ist dasselbe in einer einzigen Datei, bereit zum Brennen.
 * **Brennen**: das ISO-Abbild oder den Disc-Ordner mit einem Brenner auf eine oder mehrere leere Discs
   schreiben und jede davon überprüfen.
-* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: die Arten leerer Discs: Eine BD-R wird einmal beschrieben,
+* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: die Arten leerer Blu-ray-Discs: Eine BD-R wird einmal beschrieben,
   eine BD-RE kann gelöscht und neu beschrieben werden; eine BD-25 fasst 25 GB (eine Schicht), eine BD-50
   fasst 50 GB (zwei Schichten).
 

@@ -36,6 +36,7 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     Deinterlace,
+    DiscType,
     EncodingMode,
     FieldOrder,
     FrameRate,
@@ -1033,6 +1034,93 @@ class TestTheShapeOfTheForcedPicture:
         assert copy_refusals(film, FPS_50, HD_720) == []
         text = warning(compile_project(sample_project), "title.video_copied")
         assert text.endswith("Contrôles de l'analyse ignorés : image au format 4:3 (16:9 attendu).")
+
+
+class TestOnADvd:
+    """A DVD (AVCHD) takes a video above 16 Mbit/s only encoded: the box that forces the copy is
+    not suggested for it, and a forced copy says what it goes without."""
+
+    def dvd_film(self, project: Project, bit_rate: int = 38_000_000) -> Title:
+        film = film_of(project, "1080p23.976")
+        assert film.media is not None and film.media.video is not None
+        film.media.video.bit_rate = bit_rate
+        project.disc.disc_type = DiscType.DVD5
+        return film
+
+    def test_a_video_above_the_rate_of_a_dvd_is_refused_and_the_box_not_suggested(
+        self, sample_project: Project
+    ) -> None:
+        film = self.dvd_film(sample_project)
+        plan = compile_project(sample_project)
+        assert "16 Mb/s au plus sur un disque AVCHD" in warning(plan, "title.copy_refused")
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+
+    @pytest.mark.parametrize("rate", [FPS_50, FPS_59_94], ids=["50", "59.94"])
+    def test_a_forced_copy_beyond_the_standard_names_the_blu_ray_that_takes_it(
+        self, sample_project: Project, rate: FrameRate
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", frame_rate=rate)
+        film.copy_unchecked = True
+        sample_project.disc.disc_type = DiscType.DVD5
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        assert "il faut un disque Blu-ray 1080p" in str(stopped.value)
+        sample_project.disc.disc_type = DiscType.BD25  # which takes it
+        assert compile_project(sample_project).titles[0].copy_video
+
+    @pytest.mark.parametrize(
+        ("size", "copied"),
+        [(21_000_000_000, False), (17_000_000_000, True)],
+        ids=["18.9 Mbit/s", "14.4 Mbit/s"],
+    )
+    def test_an_unknown_rate_is_estimated_from_the_size_of_the_file(
+        self, sample_project: Project, size: int, copied: bool
+    ) -> None:
+        # beside the AC-3 (448 kbit/s), a TrueHD of unknown rate: not counted as video on a DVD
+        film = self.dvd_film(sample_project, bit_rate=0)
+        assert film.media is not None
+        film.media.size_bytes, film.media.duration_ms = size, 7_200_000
+        estimate = round(size * 8 / 7200) - 448_000
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video is copied
+        if copied:  # what the fitted video of the disc is budgeted beside
+            assert plan.titles[0].copy_bps == estimate - 4_000_000
+            sample_project.disc.disc_type = DiscType.BD25  # as before
+            assert compile_project(sample_project).titles[0].copy_bps == estimate
+        else:
+            text = warning(plan, "title.copy_refused")
+            assert "débit estimé à" in text and "16 Mb/s au plus sur un disque AVCHD" in text
+            assert "title.copy_forceable" not in film_warnings(plan, film)
+            sample_project.disc.disc_type = DiscType.BD25  # which holds it, as before
+            assert compile_project(sample_project).titles[0].copy_video
+
+    def test_the_box_is_suggested_for_what_a_dvd_takes_forced(
+        self, sample_project: Project
+    ) -> None:
+        film = self.dvd_film(sample_project, bit_rate=12_000_000)
+        assert film.media is not None and film.media.video is not None
+        film.media.video.level = "5.1"
+        assert "title.copy_forceable" in film_warnings(compile_project(sample_project), film)
+
+    def test_a_forced_copy_above_the_rate_of_a_dvd_says_so(self, sample_project: Project) -> None:
+        film = self.dvd_film(sample_project)
+        film.copy_unchecked = True
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video and plan.titles[0].copy_unchecked
+        assert warning(plan, "title.video_copied").endswith(
+            "Contrôles de l'analyse ignorés : débit 38.0 Mb/s (16 Mb/s au plus sur un disque "
+            "AVCHD)."
+        )
+
+    def test_a_video_above_the_rate_of_a_dvd_is_not_said_to_be_copiable(
+        self, sample_project: Project
+    ) -> None:
+        film = self.dvd_film(sample_project)
+        film.encoding = EncodingMode.AUTO
+        plan = compile_project(sample_project)
+        assert "title.video_reencoded" not in film_warnings(plan, film)
+        sample_project.disc.disc_type = DiscType.BD25  # on a Blu-ray, it could be copied
+        assert "title.video_reencoded" in film_warnings(compile_project(sample_project), film)
 
 
 class TestWithoutTheBox:

@@ -100,7 +100,9 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y
     **Sonido original (experimental)**, y dice en qué se convierte la pista en el disco (consulta [Vídeos y
     títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)).
-  * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,
+  * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco
+    (desde la 2.6.0, también DVD-5 y DVD-9: [Discos AVCHD en
+    DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental), experimental),
     la calidad del vídeo, el **Formato de vídeo** (1080, o 720p, experimental: probado solo en parte en un
     único reproductor, a 50 imágenes por segundo únicamente; elegirlo convierte los menús y cambia la velocidad de imagen, como en el ordenador), los
     fotogramas por segundo (la lista es la del formato), el tamaño, el color, el contorno y el margen de los
@@ -156,7 +158,7 @@ del mando a distancia abre sobre la película mientras se reproduce
 > [!WARNING]
 > Nada de esto se ha probado todavía en un teléfono ni en una tableta, y solo un reproductor ha mostrado un
 > menú emergente, hecho en un ordenador. Y un proyecto guardado por esta versión de BDStyler, con menú
-> emergente o sin él, ya no se puede abrir con la versión 2.3 ni con las anteriores, ni en un teléfono ni en
+> emergente o sin él, ya no se puede abrir con la versión 2.5 ni con las anteriores, ni en un teléfono ni en
 > un ordenador: actualiza BDStyler en cada uno.
 
 ## En una tableta

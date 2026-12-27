@@ -33,11 +33,52 @@ warning of the [README](README.md)).
 
 ### Changed
 
-* **The project file moves to schema 12** (for the texts that follow names): 2.5.0 and every earlier release
+* **The project file moves to schema 13** (for the texts that follow names): 2.6.0 and every earlier release
   refuse a project or a template saved by this version.
 * A disc folder on a drive that is not there is now said before the compilation starts, like an ISO image
   there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.0 — 2026-12-27
+
+**A disc can be made on a DVD, as an AVCHD disc** (experimental): the high definition and the menus of a
+Blu-ray on a DVD, for the Blu-ray players that read AVCHD (a DVD player cannot). **The built-in burner also
+burns DVD** (experimental). **Nothing of it has been tried on a player or on a real DVD**: the AVCHD discs
+were read back with libbluray, and the burn was tried on a simulated drive only. Try a rewritable DVD first
+(DVD+RW or DVD-RW).
+
+### Added
+
+* **Two disc types: DVD-5 AVCHD** (4.7 GB, one layer) **and DVD-9 AVCHD** (8.5 GB, two layers), in the lists
+  where the BD-25 and BD-50 are, on the computer and on Android. The disc is made as a Blu-ray is, with the
+  limits of AVCHD: a video of 16 Mbit/s at most (18 Mbit/s for the whole stream) and sounds in AC-3 or in LPCM
+  at 48 kHz. A DTS track that you asked to keep is converted to AC-3, an LPCM track of 96 or 192 kHz is
+  written at 48 kHz, and a video above 16 Mbit/s is not copied as it is, unless you force it (the copy of
+  1080p at 50 or 59.94 that 2.5.0 added is for a Blu-ray disc only). **Fitted to the
+  disc** fits the DVD, and the size gauge shows its room. The checks say that the disc is experimental.
+* **Burning DVD**: DVD+R, DVD+R DL, DVD+RW, DVD-R and DVD-RW, from the **Burn the disc** dialog and from
+  `bdstyler-cli burn`, with any drive that writes DVD, DVD burners included. A blank disc is burned as it is;
+  one that holds data is erased or written over only once you agree. By itself the speed is at most 4× (2× on macOS). The
+  disc is read back and compared with the image, as a Blu-ray is. DVD-R DL, DVD-RAM and CD are not burned (on
+  macOS, where `hdiutil` burns, BDStyler cannot see the disc and so cannot refuse them).
+* **BDStyler says so when the image and the disc do not go together**: a Blu-ray image on a DVD, which most
+  players will not read, and an AVCHD image, made for a DVD, on a Blu-ray disc. The dialog asks before burning
+  it, `bdstyler-cli burn` warns and goes on; on macOS, where the disc cannot be seen, neither says anything.
+  With several drives, the command takes the one whose disc goes with the image, and the next discs of a
+  series of copies are of the family of the first one or of the image. To burn a DVD, compile the project for
+  a DVD-5 or a DVD-9.
+
+### Fixed
+
+* **A series of copies no longer asks about a refused disc every two seconds** when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to leave
+  the drive, then looks at the next one.
+
+### Compatibility
+
+The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
+template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
+one. Keep a copy of the projects that you still want to open there.
 
 ## 2.5.0 — 2026-12-27
 

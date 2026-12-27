@@ -18,7 +18,8 @@ BDStyler fabrique des disques comme celui-là à partir de vos propres vidéos. 
 4. **essayez le disque à l'écran**, le clavier tenant lieu de télécommande ;
 5. laissez BDStyler **fabriquer le disque** : il convertit les vidéos au format Blu-ray, dessine les
    menus, écrit les fichiers du disque et les vérifie ;
-6. **gravez-le** sur un Blu-ray vierge, puis regardez-le sur votre lecteur.
+6. **gravez-le** sur un Blu-ray vierge (ou, depuis la 2.6.0, sur un DVD, à titre d'expérience), puis
+   regardez-le sur votre lecteur.
 
 BDStyler fait tout cela sur votre ordinateur. Il n'envoie jamais rien sur le réseau : vos vidéos et vos
 projets restent chez vous.
@@ -31,16 +32,19 @@ projets restent chez vous.
 | **ffmpeg** | le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos | Non fourni avec BDStyler : [l'installer](02-installing.md#installer-ffmpeg) prend quelques minutes. |
 | De la place sur le disque dur | le disque est écrit sur votre disque dur avant d'être gravé | Le dossier du disque et son image ISO prennent chacun la taille du disque (jusqu'à 25 Go pour un BD-25), plus un peu de place pendant le travail. La boîte **Compiler le disque** compare ce dont le disque peut avoir besoin avec la place libre. |
 | Vos vidéos | le contenu du disque | Presque tous les fichiers vidéo : MP4, MKV, MOV, AVI, M2TS, TS, WMV… Voir [Vidéos et titres](05-videos-and-titles.md). |
-| Un **graveur Blu-ray** | pour écrire le disque | Un lecteur qui grave les Blu-ray ; un graveur de DVD n'en est pas capable. Un graveur externe USB convient. |
-| Des **Blu-ray vierges** | les disques que vous gravez | **BD-R** (gravé une fois) ou **BD-RE** (réinscriptible). Voir [quel disque acheter](10-burning.md#quel-disque-acheter). |
-| Un lecteur Blu-ray | pour regarder le résultat | Un lecteur de salon, ou une console de jeux qui lit les Blu-ray. |
+| Un **graveur Blu-ray** | pour écrire le disque | Un lecteur qui grave les Blu-ray ; un graveur de DVD n'en est pas capable, mais il peut graver un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental). Un graveur externe USB convient. |
+| Des **disques vierges** | les disques que vous gravez | **BD-R** (gravé une fois) ou **BD-RE** (réinscriptible), ou un DVD vierge pour un disque sur DVD. Voir [quel disque acheter](10-burning.md#quel-disque-acheter). |
+| Un lecteur Blu-ray | pour regarder le résultat | Un lecteur de salon, ou une console de jeux qui lit les Blu-ray. Pour un disque sur DVD, il faut en plus qu'il lise les disques AVCHD ; un lecteur de DVD ne peut pas le lire. |
 
 Sans graveur, vous pouvez quand même concevoir le disque et fabriquer son **image ISO** (un seul fichier
 qui contient tout le disque) : gravez-la plus tard, sur un autre ordinateur, ou avec un autre logiciel.
 
 ## Ce que BDStyler ne fait pas
 
-* **Des DVD** : BDStyler ne fabrique que des Blu-ray, et ne grave ni DVD ni CD.
+* **Des DVD-Vidéo et des CD** : BDStyler ne fabrique pas les DVD que lisent les lecteurs de DVD, et ne grave
+  pas de CD. Sur un DVD, il ne peut mettre qu'un disque en haute définition, pour un lecteur Blu-ray (AVCHD,
+  expérimental, depuis la 2.6.0 : voir
+  [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental)).
 * **De la 4K, du HDR ou de la 3D** : les disques sont en Full HD (1920 × 1080 pixels), le format Blu-ray
   le plus courant, que tout lecteur Blu-ray lit. Une vidéo 4K est ramenée en Full HD. À titre d'**expérience**, un disque peut être en
   720p (1280 × 720 pixels) à la place, un format que BDStyler écrit mais qui n'a été **lu qu'en partie sur un seul lecteur**, à 50 images par
@@ -78,7 +82,7 @@ les rassemble tous.
   la même chose réunie en un seul fichier, prêt à graver.
 * **Graver** : écrire l'image ISO, ou le dossier du disque, sur un ou plusieurs disques vierges avec un
   graveur, et vérifier chacun d'eux.
-* **BD-R**, **BD-RE**, **BD-25**, **BD-50** : les sortes de disques vierges : un BD-R s'écrit une fois, un
+* **BD-R**, **BD-RE**, **BD-25**, **BD-50** : les sortes de Blu-ray vierges : un BD-R s'écrit une fois, un
   BD-RE peut être effacé et réécrit ; un BD-25 contient 25 Go (une couche), un BD-50 contient 50 Go (deux
   couches).
 

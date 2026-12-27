@@ -94,7 +94,8 @@ frecuentes se enumeran en [Crear el disco](09-making-the-disc.md#las-comprobacio
 Las comprobaciones, o el final de la compilación, dicen que el disco ocupa más de lo que cabe en el disco
 elegido.
 
-* Elige **BD-50** en **Disco**, si tienes discos de 50 GB.
+* Elige **BD-50** en **Disco**, si tienes discos de 50 GB (para un disco en DVD, **DVD-9 AVCHD**, si tienes
+  discos DVD+R DL).
 * O elige **Vídeo: Ajustado al disco**: la calidad se adapta para llenar el disco, sin pasarse.
 * O quita un título, o reparte los títulos en dos discos (dos proyectos).
 
@@ -120,17 +121,33 @@ archivo dañado. Corrige la causa y vuelve a compilar. Si no, guarda el registro
 * Cierra los demás programas que puedan estar usándola (un reproductor, otro programa de grabación).
 * En Windows, comprueba que la grabadora aparece en el Explorador de archivos.
 
-### «Hace falta un BD-R virgen o un BD-RE»
+### La grabadora rechaza el disco
 
-El disco de la grabadora ya está grabado, o es un DVD o un CD. Pon un BD-R virgen, o un BD-RE (que
-BDStyler borra después de preguntarte).
+La línea **Disco** de la ventana **Grabar el disco** dice por qué:
+
+* **El disco de la grabadora ya está grabado: hace falta un disco virgen o regrabable.**, o **El BD-R de la
+  grabadora ya se ha grabado: hace falta un disco virgen o regrabable.** (la clase de disco puede ser otra):
+  pon un disco virgen, o uno regrabable (BD-RE, DVD±RW), que BDStyler borra después de preguntarte.
+* **El disco de la grabadora es un DVD-R DL, que BDStyler no graba: usa un DVD+R DL.**
+* **El disco de la grabadora es un CD-R: BDStyler graba BD-R, BD-RE, DVD±R y DVD±RW.** (u otra clase de
+  disco): pon uno de esos.
+* **El disco de la grabadora no es ni un BD ni un DVD grabable.**
+* **Esta grabadora no graba discos Blu-ray: necesita un DVD virgen o regrabable.**: una grabadora de DVD
+  solo graba un [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental). Usa una grabadora de
+  Blu-ray para un disco Blu-ray.
+* **Esta unidad no graba discos Blu-ray ni DVD.**: usa otra unidad.
+* **La imagen (…) no cabe en el disco (…).**: pon un disco más grande (la imagen de un DVD-9 necesita un
+  DVD+R DL), o crea una más pequeña.
 
 ### La grabación ha fallado
 
 * Prueba con otro disco, mejor de otra marca. Apunta el mensaje del registro.
-* Deja la velocidad en **Automática** (2× como mucho).
+* Deja la velocidad en **Automática** (2× como mucho en un disco Blu-ray, 4× en un DVD).
 * Conecta la grabadora directamente al ordenador, con su fuente de alimentación.
-* Un BD-R cuya escritura había empezado se pierde; un BD-RE se puede volver a grabar.
+* Un disco de una sola grabación (BD-R, DVD±R) cuya escritura había empezado se pierde; uno regrabable
+  (BD-RE, DVD±RW) se puede volver a grabar. El mensaje dice cuál es el caso: **El disco se puede volver a
+  grabar.**, **El disco es inutilizable.** o **No se ha tocado el disco.**; en un DVD-R, también puede
+  aparecer **La pista estaba reservada: puede que el disco ya no sirva.**
 * Prueba **Herramienta del sistema…**, u otro programa de grabación, con la misma imagen ISO: si también
   falla, la causa es el disco o la grabadora.
 
@@ -154,6 +171,10 @@ saca el disco grabado, pon el siguiente y cierra la bandeja.
   **Carpeta…**.
 * Prueba el disco en otro reproductor, o en un ordenador.
 * Algunos reproductores no leen los BD-R «LTH», o los BD-RE: prueba con un BD-R normal.
+* Un [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental) necesita un reproductor Blu-ray
+  que lea discos AVCHD; un reproductor de DVD no puede reproducirlo, y todavía no se ha probado ningún
+  reproductor con un disco así. La imagen de un disco Blu-ray grabada en un DVD no es un disco AVCHD:
+  compila un proyecto cuyo disco sea un DVD-5 o un DVD-9.
 * Limpia el disco y comprueba que el reproductor está actualizado (su fabricante ofrece actualizaciones).
 
 ### El menú aparece sin botones

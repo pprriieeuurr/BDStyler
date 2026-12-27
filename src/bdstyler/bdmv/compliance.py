@@ -236,10 +236,17 @@ def _level_number(level: str | None) -> float | None:
         return None
 
 
-def check_video(video: VideoStreamInfo) -> StreamCheck:
+def check_video(video: VideoStreamInfo, avchd: bool = False) -> StreamCheck:
+    """What the analysis finds against ``video`` on a disc; with ``avchd``, a DVD: H.264 only,
+    and no limit of rate here, as a DVD takes less
+    (:func:`~bdstyler.bdmv.plan.avchd_rate_problem`).
+    """
     reasons: list[str] = []
     profiles = _VIDEO_PROFILES.get(video.codec)
-    if profiles is None:
+    if avchd and video.codec != "h264":
+        message = tr("codec {name} non admis sur un disque AVCHD (H.264 seul)")
+        reasons.append(message.format(name=_name(video.codec)))
+    elif profiles is None:
         reasons.append(
             tr("codec {name} non admis (H.264, MPEG-2 ou VC-1)").format(name=_name(video.codec))
         )
@@ -268,7 +275,7 @@ def check_video(video: VideoStreamInfo) -> StreamCheck:
         )
     elif video.frame_rate is None or (video.frame_rate, video.scan_type) not in formats:
         reasons.append(_unlisted_rate(video))
-    if video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
+    if not avchd and video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
         reasons.append(
             tr("débit {rate:.1f} Mb/s (40 Mb/s au plus)").format(rate=video.bit_rate / 1_000_000)
         )
@@ -291,6 +298,7 @@ def check_copy(
     disc_rate: FrameRate | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
     unchecked: bool = False,
+    avchd: bool = False,
 ) -> tuple[str, ...]:
     """Why ``video`` cannot be copied as is onto a disc of ``video_format`` at ``disc_rate``
     (``None``: left out), as the analysis sees it; empty if it may be. What a copy takes is the
@@ -302,13 +310,14 @@ def check_copy(
     (:func:`skipped_by_forcing`). A forced copy may also take a video beyond the standard, 1080p
     at 50 or 59.94 pictures a second (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): it
     has a rate of its own, which is not the disc's, and keeps the checks of its level, its
-    profile, its sampling, its constant rate and its bit rate.
+    profile, its sampling, its constant rate and its bit rate. ``avchd``: onto a DVD
+    (:func:`check_video`), which has no such copy, its AVCHD structure having no format for it.
     """
-    reasons = check_video(video).reasons
+    reasons = check_video(video, avchd).reasons
     rule = rule_of(video, video_format)
     if reasons and not (unchecked and video.codec == "h264"):
         return reasons
-    if rule is None and unchecked:
+    if rule is None and unchecked and not avchd:
         beyond = off_standard_rule(video, video_format)
         if beyond is not None:
             return _off_standard_problems(video, beyond)
@@ -328,15 +337,17 @@ def check_copy(
 
 
 def skipped_by_forcing(
-    video: VideoStreamInfo, video_format: VideoFormat = VideoFormat.HD_1080
+    video: VideoStreamInfo, video_format: VideoFormat = VideoFormat.HD_1080, avchd: bool = False
 ) -> tuple[str, ...]:
     """What the checks of a copy find against ``video`` that a copy forced by the user goes
     without: what the analysis finds against the stream, and the shape of its picture (a display
     ratio that is not the row's). Empty: the video would pass them all.
     """
-    rule = rule_of(video, video_format) or off_standard_rule(video, video_format)
+    rule = rule_of(video, video_format)
+    if rule is None and not avchd:
+        rule = off_standard_rule(video, video_format)
     shape = _shape_problems(video, rule) if rule is not None else []
-    return (*check_video(video).reasons, *shape)
+    return (*check_video(video, avchd).reasons, *shape)
 
 
 def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str, ...]:

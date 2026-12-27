@@ -143,18 +143,20 @@ cambiare il disco o il video.
 
 * **La dimensione è un limite superiore, mai una promessa.** Prima che i video vengano convertiti,
   BDStyler non può sapere quanto spazio occuperanno. Con **Qualità standard** e **Alta qualità** conta ogni
-  film alla velocità più alta che il Blu-ray consente (40 Mbit/s); il disco reale di solito è molto più
-  piccolo. Il prezzo di tanta prudenza: circa 75 minuti di video si leggono già come più di quanto un BD-25
-  *possa* contenere. Per questo il testo dice **≤** e la barra è **tratteggiata**. Con **Adattato al
-  disco**, i video vengono convertiti alla velocità media calcolata per riempire il disco: la dimensione
-  mostrata è quella del disco così calcolato, e la barra è piena.
+  film alla velocità più alta che il Blu-ray consente (40 Mbit/s; 16 Mbit/s per un
+  [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale)); il disco reale di solito è molto
+  più piccolo. Il prezzo di tanta prudenza: circa 75 minuti di video si leggono già come più di quanto un
+  BD-25 *possa* contenere (circa 35 minuti come più di quanto possa contenere un DVD-5). Per questo il testo
+  dice **≤** e la barra è **tratteggiata**. Con **Adattato al disco**, i video vengono convertiti alla
+  velocità media calcolata per riempire il disco: la dimensione mostrata è quella del disco così calcolato, e
+  la barra è piena.
 * **Il colore** della barra dice quanta parte del disco si occupa. Il **colore principale** di BDStyler
   (blu, se non ne hai scelto un altro): fino al 90 % del suo spazio. **Ambra**: oltre il 90 %
   — non è ancora stato masterizzato nessun disco riempito quasi al limite della capacità (vedi
   [Compatibilità e limiti](../../advanced-guide/10-compatibility-and-limits.md#burning)), quindi tieni un
-  po' di margine —, oppure più di quanto contiene il disco scelto ma meno di quanto conterrebbe un BD-50.
-  **Rosso**: nemmeno un BD-50 potrebbe contenerlo. Un video adattato a un disco che riempie occupa circa il
-  97 % del disco, quindi appare ambra.
+  po' di margine —, oppure più di quanto contiene il disco scelto ma meno di quanto conterrebbe un disco a
+  due strati dello stesso tipo (BD-50, DVD-9). **Rosso**: nemmeno quel disco a due strati potrebbe
+  contenerlo. Un video adattato a un disco che riempie occupa circa il 97 % del disco, quindi appare ambra.
 * **—** al posto della dimensione, con una barra vuota: BDStyler non ha ancora un numero. Passa il mouse
   sull'indicatore per vedere perché: un titolo non è stato analizzato (**Analizza di nuovo**), la durata
   della musica di un menu non è nota, oppure il progetto non si può ancora compilare (un titolo senza
@@ -165,11 +167,12 @@ cambiare il disco o il video.
   prime righe sono quelle delle **Verifiche** della finestra **Compila il disco** ([Creare il
   disco](09-making-the-disc.md#le-verifiche)).
 
-**Fai clic sull'indicatore** per scegliere il **Tipo di disco** (**BD-25** o **BD-50**) e la **Qualità del
-video** (**Qualità standard**, **Alta qualità** o **Adattato al disco**) senza aprire la finestra: il
-numero cambia subito. Ogni scelta è un passo che **Annulla** ripristina. L'indicatore è disattivato, con il
-motivo nel suggerimento, mentre la finestra **Compila il disco** è aperta: chiudi la finestra per cambiare
-il disco.
+**Fai clic sull'indicatore** per scegliere il **Tipo di disco** (**BD-25**, **BD-50** o, dalla 2.6.0,
+**DVD-5 AVCHD** e **DVD-9 AVCHD**, [dischi sperimentali su
+DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale)) e la **Qualità del video**
+(**Qualità standard**, **Alta qualità** o **Adattato al disco**) senza aprire la finestra: il numero cambia
+subito. Ogni scelta è un passo che **Annulla** ripristina. L'indicatore è disattivato, con il motivo nel
+suggerimento, mentre la finestra **Compila il disco** è aperta: chiudi la finestra per cambiare il disco.
 
 L'indicatore conta un disco come verrà realmente scritto, non come uno in **Modalità bozza**.
 

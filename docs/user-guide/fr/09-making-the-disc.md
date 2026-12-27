@@ -30,8 +30,10 @@ modifications avant de compiler, mais un projet enregistré est plus sûr.
 
 Ces réglages sont enregistrés avec le projet.
 
-* **Disque** : **BD-25 (25 Go, une couche)** ou **BD-50 (50 Go, deux couches)** : le disque vierge que
-  vous graverez. BDStyler vérifie que le disque peut tout contenir.
+* **Disque** : **BD-25 (25 Go, une couche)**, **BD-50 (50 Go, deux couches)** ou, depuis la 2.6.0, **DVD-5
+  AVCHD (4,7 Go, une couche)** ou **DVD-9 AVCHD (8,5 Go, deux couches)**, pour faire le disque sur un DVD
+  (expérimental, voir [les disques AVCHD sur DVD](#disques-avchd-sur-dvd-expérimental)) : le disque vierge
+  que vous graverez. BDStyler vérifie que le disque peut tout contenir.
 * **Vidéo** : comment les vidéos sont converties.
   * **Qualité standard (CRF 19)** : une qualité constante, très bonne, avec les réglages Blu-ray de
     x264. La taille dépend des vidéos. Presque toujours le bon choix.
@@ -54,7 +56,7 @@ Ces réglages sont enregistrés avec le projet.
   format vidéo. Choisissez la cadence de la plupart de vos vidéos : une vidéo à une autre cadence est
   convertie, ce qui répète ou saute des images, et les vérifications disent combien pour chaque titre (sur
   un disque 720p, une vidéo à 25 ou 29,97 passe à 50 ou 59,94, chaque image deux fois). Une exception : une
-  vidéo 1080p à 50 ou 59,94 dont vous forcez la copie ([Vidéos et titres](05-videos-and-titles.md#lecture))
+  vidéo 1080p à 50 ou 59,94 dont vous forcez la copie sur un Blu-ray ([Vidéos et titres](05-videos-and-titles.md#lecture))
   n'est pas convertie. Sous la liste,
   BDStyler nomme la cadence qui convient à vos vidéos quand ce n'est pas celle qui est choisie (une vidéo
   à 50 ou 60 images par seconde compte comme une vidéo à 25 ou 30), avec un bouton pour l'employer.
@@ -132,10 +134,37 @@ vidéo, dans les mêmes réglages du projet. Elle compte chaque vidéo à son d�
 une borne supérieure, jamais une promesse, et elle passe à l'ambre au-delà de 90 % du disque
 ([La jauge de taille](04-the-window.md#la-jauge-de-taille)). Elle est grisée tant que cette boîte est
 ouverte. La jauge compte aussi le son au débit qu'il aura sur le disque : choisissez un **Débit AC-3**
-plus élevé, ou gardez le son d'origine d'une piste DTS, et le nombre monte. La place d'une piste DTS-HD
-Master Audio est estimée par le haut (voir
+plus élevé, ou gardez le son d'origine d'une piste DTS (pas sur un DVD, où elle est convertie), et le nombre
+monte. La place d'une piste DTS-HD Master Audio est estimée par le haut (voir
 [le son d'une piste](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)), si bien que la
 jauge peut dire qu'un disque ne tient pas alors qu'il tiendrait.
+
+## Disques AVCHD sur DVD (expérimental)
+
+Depuis la 2.6.0, **Disque** peut être **DVD-5 AVCHD** ou **DVD-9 AVCHD** : le disque est alors un disque
+**AVCHD**, en haute définition sur un DVD, avec les mêmes images et les mêmes menus qu'un Blu-ray.
+
+> [!WARNING]
+> **Aucun disque AVCHD fait par BDStyler n'a été essayé sur un lecteur.** Il faut un **lecteur Blu-ray qui
+> lit les disques AVCHD** : un lecteur de DVD ne peut pas le lire. Les vérifications de la boîte **Compiler
+> le disque** le disent, et le disque affiché en haut de la boîte est en ambre. Essayez un tel disque sur
+> votre lecteur avant de compter dessus.
+
+Les menus, les menus de chapitres, les menus pop-up et les sous-titres fonctionnent comme sur un Blu-ray, et
+le disque peut aussi être en 720p. Les différences :
+
+* **Débits** : la vidéo à 16 Mbit/s au plus, et le flux entier (vidéo, son et sous-titres) à 18 Mbit/s au
+  plus. Une vidéo que vous avez demandé de copier sans ré-encoder n'est pas copiée mais convertie quand son
+  débit moyen, ou le débit de crête qu'elle annonce, dépasse 16 Mbit/s, sauf si vous
+  [forcez la copie](05-videos-and-titles.md#lecture).
+* **Son** : de l'AC-3 ou du LPCM, à 48 kHz. Une piste DTS que vous avez demandé de garder est convertie en
+  AC-3, et une piste LPCM à 96 ou 192 kHz est écrite à 48 kHz ; les vérifications le disent.
+* **Place** : 4,7 Go sur un DVD-5, 8,5 Go sur un DVD-9. Au débit le plus élevé, un DVD-5 contient environ
+  35 minutes de vidéo. **Ajustée au disque** remplit le DVD.
+
+La compilation écrit le même dossier de disque (`BDMV` et `CERTIFICATE`) et la même sorte d'image ISO
+(UDF 2.50) que pour un Blu-ray, avec les fichiers marqués AVCHD ; les logiciels de lecture qui se servent de
+libbluray l'ouvrent. Pour le graver, voir [Un DVD](10-burning.md#un-dvd-expérimental).
 
 ## Les vérifications
 
@@ -199,7 +228,8 @@ la progression, le journal et les boutons restent visibles.
   qui n'ont pas été repoussés, et une piste sans décalage, n'ajoutent rien.
 
 À la fin, la boîte indique **Terminé.**, et compare la taille réelle du disque au disque choisi : un
-disque trop grand pour un BD-25 est signalé, avec le conseil de le graver sur un BD-50.
+disque trop grand pour une seule couche (BD-25, DVD-5) est signalé, avec le conseil de le graver sur un
+disque de deux couches (BD-50, DVD-9).
 
 * **Ouvrir le dossier** montre le dossier du disque.
 * **Diagnostiquer le disque** ferme cette boîte et vérifie le disque (ci-dessous). Pour le graver ensuite,

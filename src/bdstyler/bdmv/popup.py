@@ -308,9 +308,13 @@ def popup_files(
 # --------------------------------------------------------------------------- #
 # The files
 # --------------------------------------------------------------------------- #
-def write_popups(disc_dir: Path, popups: Sequence[PopupFiles]) -> list[Path]:
+def write_popups(
+    disc_dir: Path, popups: Sequence[PopupFiles], step: int | None = None
+) -> list[Path]:
     """Adds the menus to the folder of the disc, once all its other files are there: their clips
-    take the numbers that follow, and the PlayLists that play them name them. Returns the clips.
+    take the numbers that follow, and the PlayLists that play them name them. ``step``: ticks
+    from a packet to the next of their clips (see :func:`~bdstyler.bdmv.popup_clip.clip_of`,
+    ``None``: a Blu-ray's). Returns the clips.
     """
     folder = disc_dir / "BDMV"
     clips: list[Path] = []
@@ -320,7 +324,9 @@ def write_popups(disc_dir: Path, popups: Sequence[PopupFiles]) -> list[Path]:
         lists = [f"{playlist:05d}.mpls" for playlist in popup.playlists]
         # they play the same clip, from the same time
         start = movie_start((folder / "PLAYLIST" / lists[0]).read_bytes())
-        clip = clip_of(popup.segments, start)
+        clip = (
+            clip_of(popup.segments, start) if step is None else clip_of(popup.segments, start, step)
+        )
         path = folder / "STREAM" / f"{name}.m2ts"
         path.write_bytes(clip.data)
         clips.append(path)

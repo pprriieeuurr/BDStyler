@@ -151,7 +151,8 @@ class TestResolution:
 
 class TestDiscType:
     def test_names(self) -> None:
-        assert [disc.label for disc in DiscType] == ["BD-25", "BD-50"]
+        assert [disc.label for disc in DiscType] == ["BD-25", "BD-50", "DVD-5", "DVD-9"]
+        assert [disc.avchd for disc in DiscType] == [False, False, True, True]
 
 
 class TestNavigation:

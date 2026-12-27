@@ -89,7 +89,8 @@ are listed in [Making the disc](09-making-the-disc.md#the-checks).
 
 The checks, or the end of the compilation, say that the disc takes more than the disc chosen holds.
 
-* Choose **BD-50** in **Disc**, if you have 50 GB discs.
+* Choose **BD-50** in **Disc**, if you have 50 GB discs (for a disc on DVD, **DVD-9 AVCHD**, if you have
+  DVD+R DL discs).
 * Or choose **Video: Fitted to the disc**: the quality adapts to fill the disc, no more.
 * Or remove a title, or spread the titles over two discs (two projects).
 
@@ -113,17 +114,33 @@ Otherwise, keep the log and [ask for help](#getting-help).
 * Close the other programs that may be using it (a player, another burning program).
 * On Windows, check that the burner appears in the File Explorer.
 
-### "A blank BD-R or a BD-RE is needed"
+### The burner refuses the disc
 
-The disc in the burner is already burned, or is a DVD or a CD. Put in a blank BD-R, or a BD-RE (which
-BDStyler erases after asking you).
+The **Disc** line of the **Burn the disc** dialog says why:
+
+* **The disc in the burner is already burned: a blank or rewritable disc is needed.**, or **The BD-R in the
+  burner has already been burned: a blank or rewritable disc is needed.** (the kind of disc may be another):
+  put in a blank disc, or a rewritable one (BD-RE, DVD±RW), which BDStyler erases after asking you.
+* **The disc in the burner is a DVD-R DL, which BDStyler does not burn: use a DVD+R DL.**
+* **The disc in the burner is a CD-R: BDStyler burns BD-R, BD-RE, DVD±R and DVD±RW.** (or another kind of
+  disc): put in one of those.
+* **The disc in the burner is neither a recordable BD nor a recordable DVD.**
+* **This burner does not burn Blu-ray discs: it needs a blank or rewritable DVD.**: a DVD burner burns only
+  a [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental). Use a Blu-ray burner for a
+  Blu-ray disc.
+* **This drive burns neither Blu-ray discs nor DVDs.**: use another drive.
+* **The image (…) does not fit on the disc (…).**: put in a larger disc (the image of a DVD-9 takes a DVD+R
+  DL), or make a smaller one.
 
 ### The burn failed
 
 * Try another disc, ideally of another make. Note the message of the log.
-* Keep the speed **Automatic** (2× at most).
+* Keep the speed **Automatic** (2× at most on a Blu-ray disc, 4× on a DVD).
 * Plug the burner directly into the computer, with its power supply.
-* A BD-R whose writing had begun is lost; a BD-RE can be burned again.
+* A disc written once (BD-R, DVD±R) whose writing had begun is lost; a rewritable one (BD-RE, DVD±RW) can be
+  burned again. The message says which: **The disc can be burned again.**, **The disc is unusable.** or
+  **The disc was not touched.**; on a DVD-R, **The track had been reserved: the disc may be unusable.** is
+  possible too.
 * Try **System tool…**, or another burning program, with the same ISO image: if it fails too, the disc or
   the burner is the cause.
 
@@ -146,6 +163,9 @@ Open the tray, take the burned disc out, put the next one in, and close the tray
 * Check the disc: **File › Diagnose a disc**, choosing the burner's drive with **Folder…**.
 * Try the disc in another player, or in a computer.
 * Some players do not read BD-R "LTH" discs, or BD-RE discs: try an ordinary BD-R.
+* A [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental) takes a Blu-ray player that reads
+  AVCHD discs; a DVD player cannot play it, and no player has been tried with one yet. The image of a Blu-ray
+  disc burned on a DVD is not an AVCHD disc: compile a project whose disc is a DVD-5 or a DVD-9.
 * Clean the disc, and check that the player is up to date (its manufacturer offers updates).
 
 ### The menu appears without buttons

@@ -120,7 +120,9 @@ Click **Compile** in the toolbar (or press **Ctrl+Shift+B**). The **Compile disc
 
 * **Disc folder** and **ISO image**: BDStyler suggests them next to the project. Keep **Also create an
   ISO image** ticked: the image is what gets burned.
-* **Disc**: **BD-25** for a disc of 25 GB, the usual one; **BD-50** for 50 GB.
+* **Disc**: **BD-25** for a disc of 25 GB, the usual one; **BD-50** for 50 GB. Keep **BD-25** here. (Since
+  2.6.0, the list also has **DVD-5 AVCHD** and **DVD-9 AVCHD**, to make the disc on a DVD, an experiment:
+  [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental).)
 * **Video**: keep **Standard quality (CRF 19)**.
 * **Checks**: read this list. A line marked ✗, in red, blocks the disc and says why; ⚠ is a warning to
   read, ✓ is good news. [Making the disc](09-making-the-disc.md#the-checks) explains each kind. With this

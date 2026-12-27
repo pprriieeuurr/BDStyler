@@ -203,10 +203,14 @@ class TestTheDrive:
         ("drive", "said"),
         [
             (
-                SimulatedDrive(profile=0x1A),
-                "Le disque du graveur est un DVD+RW : il faut un BD-R vierge ou un BD-RE.",
+                SimulatedDrive(profile=0x12),
+                "Le disque du graveur est un DVD-RAM : BDStyler grave les BD-R, les BD-RE, les "
+                "DVD±R et les DVD±RW.",
             ),
-            (SimulatedDrive(burner=False), "Ce lecteur ne grave pas les disques Blu-ray."),
+            (
+                SimulatedDrive(burner=False, burns_dvd=False),
+                "Ce lecteur ne grave ni les disques Blu-ray ni les DVD.",
+            ),
             (
                 SimulatedDrive(capacity=200),
                 "L'image (1 Mo) ne tient pas sur le disque (0 Mo).",
@@ -230,7 +234,7 @@ class TestTheDrive:
         )
         dialog = make_burn_dialog(drive)
         assert dialog.disc_label.text() == (
-            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+            "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
         )
         assert not dialog.burn_button.isEnabled()
 
@@ -771,6 +775,93 @@ class TestARewritableDisc:
             "✗  Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
             "avait commencé, le disque est à graver à nouveau."
         )
+
+
+def folder_of_version(root: Path, version: str) -> Path:
+    """A disc folder whose index is of ``version`` ("0100": AVCHD, "0200": Blu-ray)."""
+    bdmv = root / "disc" / "BDMV"
+    (bdmv / "STREAM").mkdir(parents=True)
+    (bdmv / "index.bdmv").write_bytes(b"INDX" + version.encode("ascii") + bytes(1000))
+    (bdmv / "STREAM" / "00000.m2ts").write_bytes(b"G" * 6144 * 8)
+    return root / "disc"
+
+
+# --------------------------------------------------------------------------- #
+class TestADvd:
+    """A DVD: its own speeds, and a DVD-RW that holds data is erased only once the user agreed."""
+
+    def test_a_blank_dvd_plus_r_is_burned(
+        self, make_burn_dialog: Callable[..., BurnDialog], image: Path, burning: SimpleNamespace
+    ) -> None:
+        drive = SimulatedDrive(profile=0x1B)
+        dialog = make_burn_dialog(drive)
+        assert dialog.disc_label.text() == "DVD+R vierge, 4,7 Go (BDSTYL-SIM-000)"
+        assert burning.items(dialog.speed_combo) == ["Automatique (4×)", "8×", "4×", "2,4×"]
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert dialog.result_label.text().startswith("✓  Disque gravé et vérifié")
+        assert drive.finalized and drive.speeds_asked == [5540]
+
+    def test_a_dvd_rw_that_holds_data_is_asked_about_first(
+        self, make_burn_dialog: Callable[..., BurnDialog], image: Path, burning: SimpleNamespace
+    ) -> None:
+        drive = SimulatedDrive(profile=0x13, data=bytearray(b"\x5a" * 2048 * 32))
+        asked: list[Disc] = []
+
+        def confirm(disc: Disc) -> bool:
+            asked.append(disc)
+            return True
+
+        dialog = make_burn_dialog(drive, confirm_overwrite=confirm)
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert [disc.kind for disc in asked] == ["DVD-RW"]
+        assert dialog.result_label.text().startswith("✓  Disque gravé et vérifié")
+        assert drive.blankings == 1
+
+    @pytest.mark.parametrize("answer", [True, False], ids=["agreed", "refused"])
+    def test_a_blu_ray_image_on_a_dvd_is_asked_about_first(
+        self, make_burn_dialog: Callable[..., BurnDialog], tmp_path: Path, answer: bool
+    ) -> None:
+        drive = SimulatedDrive(profile=0x1B)
+        asked: list[str] = []
+
+        def confirm(warning: str) -> bool:
+            asked.append(warning)
+            return answer
+
+        dialog = make_burn_dialog(
+            drive, path=folder_of_version(tmp_path, "0200"), confirm_mismatch=confirm
+        )
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert len(asked) == 1 and "DVD+R" in asked[0] and "AVCHD" in asked[0]
+        assert bool(drive.image) is answer
+
+    def test_an_avchd_image_on_a_blu_ray_disc_is_asked_about_first(
+        self, make_burn_dialog: Callable[..., BurnDialog], tmp_path: Path
+    ) -> None:
+        asked: list[str] = []
+
+        def confirm(warning: str) -> bool:
+            asked.append(warning)
+            return False
+
+        dialog = make_burn_dialog(
+            path=folder_of_version(tmp_path, "0100"), confirm_mismatch=confirm
+        )
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert len(asked) == 1 and "BD-R" in asked[0] and "BD-25" in asked[0]
+
+    def test_an_avchd_image_is_burned_without_a_question(
+        self, make_burn_dialog: Callable[..., BurnDialog], tmp_path: Path
+    ) -> None:
+        drive = SimulatedDrive(profile=0x1B)
+        dialog = make_burn_dialog(drive, path=folder_of_version(tmp_path, "0100"))
+        dialog.burn_button.click()
+        assert dialog.wait()
+        assert drive.finalized
 
 
 # --------------------------------------------------------------------------- #

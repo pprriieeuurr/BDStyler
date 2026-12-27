@@ -9,8 +9,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 12,
-  "app_version": "2.5.0",
+  "schema_version": 13,
+  "app_version": "2.6.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 12 is the current one, from 2.7.0 (2.4 writes 11, 2.3 writes 10, 2.2
-  writes 9). An older project is brought up to date
+* **Versions**: `schema_version` 13 is the current one, from 2.7.0 (2.6 writes 12, 2.4 and 2.5 write 11, 2.3
+  writes 10, 2.2 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -43,16 +43,18 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   ([the project file](../reference/project-file.md#a-turned-shape)), schema 7 to 9 adds the pictures of
   the buttons (none: a project that had none has none, and its buttons stay boxes; schema 8 is the number of
   the release candidate 2.2.0rc1, below), schema 9 to 10 adds the shape of the buttons (all of them
-  rectangles), schema 10 to 11 adds the pop-up menu of each title (a project that had none has none), and
-  schema 11 to 12 adds the links of the texts to the names of the videos (a project that had none has none);
+  rectangles), schema 10 to 11 adds the pop-up menu of each title (a project that had none has none),
+  schema 11 to 12 changes nothing (schema 12 adds the DVD discs, which an older project does not have), and
+  schema 12 to 13 adds the links of the texts to the names of the videos (a project that had none has none);
   the menus of an older project are drawn as they were, to the pixel. A project from a later
   version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
-  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 11
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 12 one, BDStyler 2.2, which
-  writes schema 9, a schema 10 to 12 one, BDStyler 2.3.0, which writes schema 10, a schema 11 or 12 one, and
-  BDStyler 2.4, which writes schema 11, a schema 12 one, rather than open it and drop its guides and groups, the
+  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 13
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 13 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 to 13 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 13 one,
+  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 or 13 one, and BDStyler 2.6, which writes
+  schema 12, a schema 13 one, rather than open it and drop its guides and groups, the
   deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
   shapes of its buttons, the pop-up menus of its titles or the links of its texts to the names of the videos
   when it saves it again, or draw its turned shapes
@@ -116,15 +118,18 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     project that has none is a rectangle, as before. Every file saved by 2.3.0 says schema 10, whatever the
     project uses, so that every earlier version, 2.2 included, refuses it rather than open it and drop the
     shapes.
-  * **Schema 12** (release 2.7.0) holds the links of the texts to the names of the videos: the optional
-    field `name_title_id` of a text element and of a button
-    ([Templates](05-templates.md#names-of-the-videos)), absent or empty for a text that
-    follows no name. Every file saved by 2.7.0 says schema 12, whatever the project uses, so that every
-    earlier version refuses it rather than open it and drop the links.
   * **Schema 11** (release 2.4.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
     [Menus in depth](04-menus-in-depth.md#pop-up-menus)): a menu written like those of the disc, or `null`,
     which a file without the field gets. Every file saved by 2.4.0 says schema 11, whatever the project
     uses, so that every earlier version refuses it rather than open it and drop these menus.
+  * **Schema 12** (release 2.6.0) holds the discs on DVD: the values `"dvd5"` and `"dvd9"` of
+    `disc.disc_type` (AVCHD, experimental). Every file saved by 2.6.0 says schema 12, whatever its disc, so
+    that every earlier version refuses it.
+  * **Schema 13** (release 2.7.0) holds the links of the texts to the names of the videos: the optional
+    field `name_title_id` of a text element and of a button
+    ([Templates](05-templates.md#names-of-the-videos)), absent or empty for a text that
+    follows no name. Every file saved by 2.7.0 says schema 13, whatever the project uses, so that every
+    earlier version refuses it rather than open it and drop the links.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 
@@ -208,7 +213,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `names_file` | the list of the names of the videos chosen on the **New** page or with **Name the videos from a list**, as a complete path; `null`: none |
 | `use_names_file` | whether a project made from a template takes the names of its videos from that list: the check box of the **New** page; `false` by default |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
-| `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
+| `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4× on a Blu-ray disc); `null`: automatic. Kept even when a disc does not offer it |
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
 | `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen with the **View** button of the status bar, **Grid step** |
 
@@ -225,13 +230,13 @@ Three things about the burn fields:
 
 * They belong to the computer, not to a project: a `.bdstyler` file never carries a burner, and nothing
   about them changes the project format.
-* Whether the disc is **verified** after a burn is deliberately *not* stored. A BD-R is written once and
-  its read-back is the only proof that it is good, so every burn window opens with the box ticked; unticking
-  it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and dropped at
-  the next write).
-* The command line reads them only with `bdstyler-cli burn --saved-settings`: otherwise it takes the first
-  burner that holds a disc, at the automatic speed, and ejects, unless its options say otherwise, so that a
-  script does the same thing every time.
+* Whether the disc is **verified** after a burn is deliberately *not* stored. A BD-R or a DVD±R is written
+  once and its read-back is the only proof that it is good, so every burn window opens with the box ticked;
+  unticking it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and
+  dropped at the next write).
+* The command line reads them only with `bdstyler-cli burn --saved-settings`: otherwise it takes the burner
+  whose disc suits the image best ([`burn`](07-command-line.md#burn-burn-an-image)), at the automatic speed,
+  and ejects, unless its options say otherwise, so that a script does the same thing every time.
 
 The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
 that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.

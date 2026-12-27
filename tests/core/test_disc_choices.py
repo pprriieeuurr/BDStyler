@@ -65,7 +65,7 @@ from bdstyler.models import (
 
 #: What each setting offers, in the order of the lists.
 EXPECTED = {
-    "disc_type": [DiscType.BD25, DiscType.BD50],
+    "disc_type": [DiscType.BD25, DiscType.BD50, DiscType.DVD5, DiscType.DVD9],
     "video_quality": [VideoQuality.STANDARD, VideoQuality.HIGH, VideoQuality.FIT],
     "subtitle_size": [SubtitleSize.SMALL, SubtitleSize.NORMAL, SubtitleSize.LARGE],
     "subtitle_color": [SubtitleColor.WHITE, SubtitleColor.YELLOW],
@@ -267,6 +267,8 @@ class TestTexts:
         assert [option.label for option in DISC_TYPE.options] == [
             "BD-25 (25 Go, une couche)",
             "BD-50 (50 Go, deux couches)",
+            "DVD-5 AVCHD (4,7 Go, une couche)",
+            "DVD-9 AVCHD (8,5 Go, deux couches)",
         ]
         assert [option.label for option in VIDEO_QUALITY.options] == [
             "Qualité standard (CRF 19)",

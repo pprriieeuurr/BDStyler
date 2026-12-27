@@ -2508,6 +2508,8 @@ def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str)
             assert [c["name"] for c in choices["disc_types"]] == [
                 "BD-25 (25 GB, one layer)",
                 "BD-50 (50 GB, two layers)",
+                "DVD-5 AVCHD (4.7 GB, one layer)",
+                "DVD-9 AVCHD (8.5 GB, two layers)",
             ]
     finally:
         i18n.install(before)

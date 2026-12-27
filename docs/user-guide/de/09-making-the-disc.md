@@ -31,8 +31,10 @@ Disc kompilieren** oder **Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: B
 
 Diese Einstellungen werden mit dem Projekt gespeichert.
 
-* **Disc**: **BD-25 (25 GB, eine Schicht)** oder **BD-50 (50 GB, zwei Schichten)**: die leere Disc, die
-  Sie brennen werden. BDStyler prüft, ob die Disc alles fassen kann.
+* **Disc**: **BD-25 (25 GB, eine Schicht)**, **BD-50 (50 GB, zwei Schichten)** oder, seit 2.6.0,
+  **DVD-5 AVCHD (4,7 GB, eine Schicht)** oder **DVD-9 AVCHD (8,5 GB, zwei Schichten)**, um die Disc auf
+  einer DVD zu erstellen (experimentell, siehe [AVCHD-Discs auf DVD](#avchd-discs-auf-dvd-experimentell)):
+  die leere Disc, die Sie brennen werden. BDStyler prüft, ob die Disc alles fassen kann.
 * **Video**: wie die Videos umgewandelt werden.
   * **Standardqualität (CRF 19)**: eine gleichbleibende, sehr gute Qualität mit den Blu-ray-Einstellungen
     von x264. Die Größe hängt von den Videos ab. Fast immer die richtige Wahl.
@@ -57,7 +59,7 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   anderen Bildrate wird umgewandelt, wobei Bilder wiederholt oder ausgelassen werden, und die Prüfungen
   sagen, wie viele es bei jedem Titel sind (auf einer 720p-Disc läuft ein Video mit 25 oder 29,97 mit 50
   oder 59,94, jedes Bild doppelt). Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie Sie
-  erzwingen ([Videos und Titel](05-videos-and-titles.md#wiedergabe)), wird nicht umgewandelt. Unter der
+  für eine Blu-ray erzwingen ([Videos und Titel](05-videos-and-titles.md#wiedergabe)), wird nicht umgewandelt. Unter der
   Liste nennt BDStyler die Bildrate, die zu Ihren Videos
   passt, wenn sie nicht die gewählte ist (ein Video mit 50 oder 60 Bildern pro Sekunde zählt als eines
   mit 25 oder 30), mit einer Schaltfläche, sie zu verwenden. BDStyler ändert die Bildrate nie von selbst,
@@ -137,10 +139,37 @@ Videoqualität, in denselben Projekteinstellungen. Sie rechnet jedes Video mit s
 also eine Obergrenze, nie ein Versprechen, und wird ab 90 % der Disc bernsteinfarben ([Die
 Größenanzeige](04-the-window.md#die-größenanzeige)). Solange dieses Fenster geöffnet ist, ist sie
 ausgegraut. Die Anzeige zählt auch den Ton mit der Rate, die er auf der Disc haben wird: Wählen Sie eine
-höhere **AC-3-Bitrate** oder behalten Sie den Originalton einer DTS-Spur, und die Zahl steigt. Der Platz
-einer DTS-HD-Master-Audio-Spur wird nach oben geschätzt (siehe
-[den Ton einer Spur](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)), sodass die
-Anzeige sagen kann, dass eine Disc nicht passt, obwohl sie passen würde.
+höhere **AC-3-Bitrate** oder behalten Sie den Originalton einer DTS-Spur (nicht auf einer DVD, wo er
+umgewandelt wird), und die Zahl steigt. Der Platz einer DTS-HD-Master-Audio-Spur wird nach oben geschätzt
+(siehe [den Ton einer Spur](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)),
+sodass die Anzeige sagen kann, dass eine Disc nicht passt, obwohl sie passen würde.
+
+## AVCHD-Discs auf DVD (experimentell)
+
+Seit 2.6.0 kann **Disc** auch **DVD-5 AVCHD** oder **DVD-9 AVCHD** sein: Die Disc ist dann eine
+**AVCHD**-Disc, in hoher Auflösung auf einer DVD, mit denselben Bildern und Menüs wie eine Blu-ray-Disc.
+
+> [!WARNING]
+> **Noch keine AVCHD-Disc von BDStyler wurde auf irgendeinem Player ausprobiert.** Es braucht einen
+> **Blu-ray-Player, der AVCHD-Discs liest**: Ein DVD-Player kann sie nicht abspielen. Die Prüfungen des
+> Fensters **Disc kompilieren** sagen das, und die oben in diesem Fenster angezeigte Disc ist
+> bernsteinfarben. Probieren Sie eine solche Disc auf Ihrem Player aus, bevor Sie sich darauf verlassen.
+
+Menüs, Kapitelmenüs, Pop-up-Menüs und Untertitel funktionieren wie auf einer Blu-ray-Disc, und die Disc
+kann auch 720p sein. Die Unterschiede:
+
+* **Raten**: das Video mit höchstens 16 Mbit/s und der ganze Stream (Video, Ton und Untertitel) mit
+  höchstens 18 Mbit/s. Ein Video, das ohne Neukodierung kopiert werden sollte, wird stattdessen
+  umgewandelt, wenn seine durchschnittliche Rate oder die angegebene Spitzenrate über 16 Mbit/s liegt,
+  außer wenn Sie [die Kopie erzwingen](05-videos-and-titles.md#wiedergabe).
+* **Ton**: AC-3 oder LPCM, mit 48 kHz. Eine DTS-Spur, die behalten werden sollte, wird in AC-3
+  umgewandelt, und eine LPCM-Spur mit 96 oder 192 kHz wird mit 48 kHz geschrieben; die Prüfungen sagen das.
+* **Platz**: 4,7 GB auf einer DVD-5, 8,5 GB auf einer DVD-9. Bei der höchsten Rate fasst eine DVD-5 etwa
+  35 Minuten Video. **An die Disc angepasst** füllt die DVD.
+
+Die Kompilierung schreibt denselben Disc-Ordner (`BDMV` und `CERTIFICATE`) und dieselbe Art von
+ISO-Abbild (UDF 2.50) wie für eine Blu-ray-Disc, mit als AVCHD gekennzeichneten Dateien; Softwareplayer,
+die libbluray verwenden, öffnen es. Zum Brennen siehe [Eine DVD](10-burning.md#eine-dvd-experimentell).
 
 ## Die Prüfungen
 
@@ -208,8 +237,8 @@ das Protokoll und die Schaltflächen sichtbar bleiben.
   zeigt. Untertitel, die nicht hinausgeschoben wurden, und eine Spur ohne Verschiebung fügen nichts hinzu.
 
 Am Ende zeigt das Fenster **Fertig.** und vergleicht die tatsächliche Größe der Disc mit der gewählten
-Disc: Eine Disc, die für eine BD-25 zu groß ist, wird gemeldet, mit dem Rat, sie auf eine BD-50 zu
-brennen.
+Disc: Eine Disc, die für eine Schicht (BD-25, DVD-5) zu groß ist, wird gemeldet, mit dem Rat, sie auf eine
+Disc mit zwei Schichten (BD-50, DVD-9) zu brennen.
 
 * **Ordner öffnen** zeigt den Disc-Ordner.
 * **Disc diagnostizieren** schließt dieses Fenster und prüft die Disc (siehe unten). Um sie danach zu

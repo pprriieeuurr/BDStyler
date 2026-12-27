@@ -291,12 +291,14 @@ def copy_problems(
     unchecked: bool = False,
     idr_start: bool = False,
     off_standard: bool = False,
+    avchd: bool = False,
 ) -> list[str]:
     """Why the video of ``scan`` cannot go as it is onto a disc of ``video_format`` at
     ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
     the stream are those of its row in :mod:`bdstyler.bdmv.copy_rules`. ``peak_limit``: the
     highest peak rate (bit/s) that the stream may announce, 40 Mbit/s unless the sound that goes
-    with the movie takes room from the transport stream. ``unchecked`` (a forced copy): only what
+    with the movie takes room from the transport stream, 16 Mbit/s at most on a DVD (``avchd``,
+    which the sentence that refuses the peak then says). ``unchecked`` (a forced copy): only what
     keeps the disc from declaring the video, or from placing its chapters, is reported: a size
     that no row of the table has at the rate of the disc (the codec, the scan type and the rate
     of the disc were checked by the analysis), and a clip that does not start on an IDR picture,
@@ -358,7 +360,7 @@ def copy_problems(
                 rate=_announced_rate(rate), disc=frame_rate.label
             )
         )
-    problems += _hrd_problems(sps, peak_limit)
+    problems += _hrd_problems(sps, peak_limit, avchd)
     if scan.sps_changes:
         problems.append(tr("paramètres de séquence qui changent en cours de film"))
     if scan.other_layers:
@@ -644,14 +646,19 @@ def _coding_problems(sps: Sps, rule: CopyRule) -> list[str]:
     return []
 
 
-def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
+def _hrd_problems(sps: Sps, peak_limit: int, avchd: bool = False) -> list[str]:
     hrd = sps.nal_hrd
     if hrd is None:
         return [tr("aucun débit de crête ni tampon annoncé (HRD)")]
     problems: list[str] = []
     peak = max(hrd.bit_rates)
     if peak > peak_limit:
-        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sound that is kept takes room from the stream
+        if avchd:  # a DVD: AVCHD's own limit, less with a sound that takes room
+            text = tr(
+                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus sur un disque "
+                "AVCHD)"
+            )
+        elif peak_limit < MAX_VIDEO_BIT_RATE:  # the sound that is kept takes room from the stream
             text = tr(
                 "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
                 "gardé tel quel)"

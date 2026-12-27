@@ -127,7 +127,9 @@ Haz clic en **Compilar** en la barra de herramientas (o pulsa **Ctrl+Mayús+B**)
 
 * **Carpeta del disco** e **Imagen ISO**: BDStyler las propone junto al proyecto. Deja marcada **Crear
   también una imagen ISO (UDF 2.50, releída y verificada)**: es la imagen que se graba.
-* **Disco**: **BD-25** para un disco de 25 GB, el más común; **BD-50** para 50 GB.
+* **Disco**: **BD-25** para un disco de 25 GB, el más común; **BD-50** para 50 GB. Deja aquí **BD-25**.
+  (Desde la 2.6.0, la lista también tiene **DVD-5 AVCHD** y **DVD-9 AVCHD**, para crear el disco en un DVD,
+  como experimento: [Discos AVCHD en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental).)
 * **Vídeo**: deja **Calidad estándar (CRF 19)**.
 * **Comprobaciones**: lee esta lista. Una línea marcada con ✗, en rojo, bloquea el disco y dice por qué;
   ⚠ es una advertencia que conviene leer, ✓ una buena noticia.

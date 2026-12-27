@@ -43,6 +43,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoStreamInfo,
 )
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled, TaskContext
@@ -244,6 +245,92 @@ class TestRefresh:
         title = new_title(FILM)
         title.subtitle_tracks = [SubtitleTrack(path=Path("film.srt"))]
         assert "subtitle_tracks" not in refreshed_fields(title, media(subtitles=[]))
+
+
+class TestOnADvd:
+    """A DVD (AVCHD) takes neither a video above 16 Mbit/s nor a DTS sound as they are."""
+
+    @staticmethod
+    def above_the_rate() -> MediaInfo:
+        info = media(audio=[media().audio[0]])
+        assert info.video is not None
+        info.video.bit_rate = 38_000_000
+        return info
+
+    @staticmethod
+    def with_a_dts() -> MediaInfo:
+        dts = AudioStreamInfo(index=1, codec="dts", channels=6, bit_rate=1_509_000)
+        return media(audio=[dts])
+
+    @pytest.mark.parametrize("info", [above_the_rate(), with_a_dts()], ids=["video", "sound"])
+    def test_what_a_blu_ray_takes_and_a_dvd_converts(self, info: MediaInfo) -> None:
+        title = new_title(FILM, Analysis(FILM, info=info))
+        assert title_status(title, None, VideoFormat.HD_1080) == ("✓", "conforme")
+        assert title_status(title, None, VideoFormat.HD_1080, avchd=True) == (
+            "↻",
+            "à convertir",
+        )
+
+    @pytest.mark.parametrize(
+        ("codec", "profile", "name"),
+        [("mpeg2video", "Main", "MPEG-2"), ("vc1", "Advanced", "VC-1")],
+        ids=["MPEG-2", "VC-1"],
+    )
+    def test_a_video_that_a_dvd_does_not_carry_is_converted(
+        self, codec: str, profile: str, name: str
+    ) -> None:
+        info = media(audio=[media().audio[0]])
+        assert info.video is not None
+        info.video.codec, info.video.profile = codec, profile
+        title = new_title(FILM, Analysis(FILM, info=info))
+        assert title_status(title, None, VideoFormat.HD_1080)[0] == "✓"
+        assert title_status(title, None, VideoFormat.HD_1080, avchd=True)[0] == "↻"
+        reason = f"codec {name} non admis sur un disque AVCHD (H.264 seul)"
+        assert reason in "\n".join(describe_title(title, avchd=True))
+        assert "AVCHD" not in "\n".join(describe_title(title))
+
+    @pytest.mark.parametrize(
+        ("codec", "bit_rate", "reason"),
+        [
+            ("hevc", 8_000_000, "codec HEVC non admis sur un disque AVCHD (H.264 seul)"),
+            ("h264", 45_000_000, "débit 45.0 Mb/s (16 Mb/s au plus sur un disque AVCHD)"),
+        ],
+        ids=["HEVC", "45 Mbit/s"],
+    )
+    def test_the_report_gives_the_limits_of_a_dvd_not_those_of_a_blu_ray(
+        self, codec: str, bit_rate: int, reason: str
+    ) -> None:
+        info = media(audio=[media().audio[0]])
+        assert info.video is not None
+        info.video.codec, info.video.bit_rate = codec, bit_rate
+        info.video.profile = "Main" if codec == "hevc" else info.video.profile
+        title = new_title(FILM, Analysis(FILM, info=info))
+        text = "\n".join(describe_title(title, avchd=True))
+        assert f"— à convertir : {reason}\n" in text
+        assert "MPEG-2 ou VC-1" not in text and "40 Mb/s" not in text
+
+    def test_an_unknown_rate_above_it_by_the_size_is_converted(self) -> None:
+        info = media(audio=[media().audio[0]])
+        assert info.video is not None
+        info.video.bit_rate = None
+        info.size_bytes, info.duration_ms = 17_000_000_000, 7_200_000
+        title = new_title(FILM, Analysis(FILM, info=info))
+        assert title_status(title, None, VideoFormat.HD_1080, avchd=True)[0] == "↻"
+        assert "débit estimé à" in "\n".join(describe_title(title, avchd=True))
+
+    def test_the_summary_of_an_import_counts_it_so(self) -> None:
+        analyses = [Analysis(FILM, info=self.with_a_dts())]
+        assert summarize(analyses) == "1 titre ajouté — 1 conforme"
+        assert summarize(analyses, avchd=True) == "1 titre ajouté — 1 à convertir"
+
+    def test_the_report_says_why(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=self.above_the_rate()))
+        text = "\n".join(describe_title(title, avchd=True))
+        assert "— à convertir : débit 38.0 Mb/s (16 Mb/s au plus sur un disque AVCHD)\n" in text
+        title = new_title(FILM, Analysis(FILM, info=self.with_a_dts()))
+        text = "\n".join(describe_title(title, avchd=True))
+        assert "— encodée en AC-3 6 canaux (un disque AVCHD ne porte pas de DTS)" in text
+        assert "AVCHD" not in "\n".join(describe_title(title))
 
 
 class TestPresentation:
@@ -489,7 +576,7 @@ class TestTheRateOfTheVideo:
         # later release lets one through, the report does not say that the copy is converted
         monkeypatch.setattr(
             "bdstyler.bdmv.plan.check_copy",
-            lambda video, disc_rate=None, video_format=None, unchecked=False: (),
+            lambda video, disc_rate=None, video_format=None, unchecked=False, avchd=False: (),
         )
         lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
         assert "copiée sans ré-encodage" in "\n".join(lines)

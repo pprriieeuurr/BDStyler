@@ -8,7 +8,8 @@ Every movie of a BDStyler disc is, on the disc:
 * **1920 × 1080**, 16:9, square pixels, 4:2:0 in 8 bits, BT.709 colors;
 * at the **frame rate of the disc** ([below](#the-frame-rate-of-the-disc)), with a key picture at least
   every second and one at the start of each chapter;
-* at most **40 Mbit/s**, with a 30 Mbit buffer.
+* at most **40 Mbit/s**, with a 30 Mbit buffer (16 Mbit/s and 14 Mbit on a DVD,
+  [an AVCHD disc](#avchd-discs-on-dvd-experimental)).
 
 The picture is fitted into the frame without being cut: a smaller video is enlarged, a larger one (4K)
 reduced, and a picture of another shape gets black bars. This is the ffmpeg filter that `bdmvkit` gives,
@@ -62,7 +63,8 @@ quality):
 * `bluray-compat=1` is the Blu-ray mode of x264, which keeps the structure of the pictures within what
   the format allows; `slices=4` cuts each picture into four slices, as level 4.1 needs at 1920 × 1080;
   `aud=1` puts an access unit delimiter before each picture; `nal-hrd=vbr` makes the stream announce its
-  buffer model (40 Mbit/s at most, 30 Mbit of buffer).
+  buffer model (40 Mbit/s at most, 30 Mbit of buffer). On a DVD, `-maxrate 16000000 -bufsize 14000000` (less
+  if the sound takes more of the 18 Mbit/s of the stream), for the menus too.
 * `keyint` is the frame rate rounded (24, 25 or 30): a key picture at least every second, where a player
   can start. `force-cfr=1` keeps the frame rate constant.
 * At 25 and 29.97 frames per second, x264 also gets `fake-interlaced=1:pic-struct=1`
@@ -79,7 +81,8 @@ the cover pictures that some files carry.
 that the disc is full, no more. The rate is computed as `bdmvkit.plan.plan_disc` computes it:
 
 ```text
-room    = the disc (25,025,000,000 or 50,050,000,000 bytes) less 3 %
+room    = the disc (25,025,000,000 or 50,050,000,000 bytes; 4,700,000,000 or
+          8,540,000,000 for a DVD-5 or a DVD-9) less 3 %
           less 16 MB for the files of the disc,
           32 MB for each menu (and, for a menu with music, its picture at 8 Mbit/s and its sound
           at 192 kbit/s for as long as its clip lasts),
@@ -89,22 +92,25 @@ share   = (room × 8 ÷ 1.08 − Σ beside × length − Σ copied video × leng
           ÷ the total length of the movies to encode
 rate    = for each movie to encode: the share, at most 40 Mbit/s,
           and at most 48 Mbit/s ÷ 1.08 less what goes beside it
+          (on a DVD: 16 Mbit/s and 18 Mbit/s ÷ 1.08)
 ```
 
 1.08 is the share of the transport stream (packet headers, tables); 48 Mbit/s is the most that a Blu-ray
-transport stream carries. A sound track counts for its rate on the disc: 192 kbit/s for AC-3 stereo,
-448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the maximum) for a copied
-AC-3 track, and, for a sound that was kept ([below](#keeping-the-original-sound-experimental)), the rate
-of its LPCM samples or its DTS bound, which can take tens of Mbit/s. The 3 % kept aside covers what
-the encoder misses of its average: the encoding is made in one pass, and the real sizes differ a little
-from the computed ones.
+transport stream carries, 18 Mbit/s the most for AVCHD. A sound track counts for its rate on the disc:
+192 kbit/s for AC-3 stereo, 448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the
+maximum) for a copied AC-3 track, and, for a sound that was kept
+([below](#keeping-the-original-sound-experimental)), the rate of its LPCM samples or its DTS bound, which can
+take tens of Mbit/s. The 3 % kept aside covers what the encoder misses of its average: the encoding is made
+in one pass, and the real sizes differ a little from the computed ones.
 
 * When the **Compile disc** dialog opens, the rate is computed from the lengths that the analysis
   gave; it is computed again as the disc is written, from the lengths ffprobe measures then.
 * Movies whose video is copied ([below](#copy-without-re-encoding-experimental)) are made first and take
-  their real room; the others share what is left.
+  their real room; the others share what is left. Until then, a copy counts at the rate that the analysis
+  gives or that the size of its file suggests; on a DVD, at no more than its title may carry, unless it is
+  forced.
 * Below **6 Mbit/s** on average, a high-definition picture visibly suffers: the checks warn, and suggest a
-  BD-50 or several discs.
+  disc of two layers (BD-50, DVD-9) or several discs.
 * When the sound, the subtitles and the menus already fill the disc, there is nothing to share: the checks
   stop the compilation.
 
@@ -125,8 +131,8 @@ shows the most that the disc may take, as the **Size** line of the **Compile dis
 picture is looked at, so it can follow every edit.
 
 * **At constant quality** (standard, high), the size of a movie is not known before it is encoded, so every
-  movie counts at the peak rate of the stream, **40 Mbit/s**, with its sound tracks at the rate of their
-  codec and 256 kbit/s for each subtitle track, then the 1.08 of the transport stream, the files of each
+  movie counts at the peak rate of the stream, **40 Mbit/s** (16 on a DVD), with its sound tracks at the rate
+  of their codec and 256 kbit/s for each subtitle track, then the 1.08 of the transport stream, the files of each
   movie, and the menus: a number that the encoding stays below, never one it reaches. The disc of a quiet
   film is far smaller. The gauge says "≤", hatches its bar, and, when the number exceeds the disc, adds to
   its tooltip the average rate that **Fitted to the disc** would give. One title of 76 minutes with a
@@ -134,7 +140,8 @@ picture is looked at, so it can follow every edit.
   film reads as "perhaps more than a BD-25", though it often fits.
 * **Fitted to the disc**: the video of each movie is at the average rate computed for the lengths of the
   analysis ([above](#fitted-to-the-disc)), and the number is the disc so filled, about 97 % of its room (the
-  3 % reserve is kept aside), less when the 40 Mbit/s peak caps the rate (a short film). The bar is solid.
+  3 % reserve is kept aside), less when the 40 Mbit/s peak (16 on a DVD) caps the rate (a short film). The bar
+  is solid.
   While a length is not known, the gauge shows no size ("— / 25.0 GB" on a BD-25); when nothing is left
   for the picture after the sound, the subtitles and the menus, the bar is red and the tooltip says so.
 * **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
@@ -540,6 +547,33 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   BDStyler fills them at a placeholder rate and drives the lower layer itself. If the installed `bdmvkit`
   lacks a piece of it, the compilation stops with a message that names it and nothing is written.
 
+## AVCHD discs on DVD (experimental)
+
+Since 2.6.0, the **Disc** list of the **Compile disc** dialog also offers **DVD-5 AVCHD (4.7 GB, one layer)**
+and **DVD-9 AVCHD (8.5 GB, two layers)** (`disc_type` `dvd5` or `dvd9`; the Android editor offers them too).
+Such a disc is an **AVCHD disc** on a DVD: the pictures, menus, chapters, pop-up menus and subtitles of a
+Blu-ray disc, held to the limits of AVCHD. It needs a **Blu-ray player that plays AVCHD discs**; a DVD player
+cannot play it. **No player was tried**, and no real DVD was burned
+([Compatibility and limits](10-compatibility-and-limits.md)).
+
+| | Blu-ray disc | DVD (AVCHD) |
+|---|---|---|
+| Video at most | 40 Mbit/s, 30 Mbit buffer | 16 Mbit/s, 14 Mbit buffer |
+| Transport stream at most | 48 Mbit/s | 18 Mbit/s |
+| Sound | AC-3, DTS and DTS-HD, LPCM at 48, 96 or 192 kHz | AC-3, LPCM at 48 kHz |
+| Capacity | 25 or 50 GB | 4.7 or 8.5 GB |
+
+On a DVD, the rates are those of the encoder, over its buffer, not of each instant: the packets are
+timed as on a Blu-ray disc, without a hold at 18 Mbit/s, and a video copied without re-encoding
+keeps its own buffer (30 Mbit at most).
+
+At the highest rate, a DVD-5 holds about 35 minutes of video: for more, choose **Fitted to the disc**, a DVD-9
+or a Blu-ray disc. A DTS track asked to be kept is converted to AC-3, and an LPCM track from a 96 or 192 kHz
+source is written at 48 kHz; the checks say so. A video copied without re-encoding is refused above 16 Mbit/s,
+on average or at its announced peak (unless the copy is forced). The disc is written as a Blu-ray disc, then
+its navigation files are made those of AVCHD
+([How a disc is built](01-how-a-disc-is-built.md#an-avchd-disc-on-a-dvd-experimental)).
+
 ## Copy without re-encoding (experimental)
 
 Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting of the **Title** tab (the box
@@ -650,7 +684,12 @@ disc it goes onto, 16:9 as it is shown, at the frame rate of the disc. If not, t
 formats that the disc takes, and the video is encoded. A video that ffprobe reads as interlaced is the one of
 an interlaced row. One whose pictures are whole but flagged interlaced (what BDStyler itself writes on a disc at
 25 or 29.97, and some camcorders and television files) is read as progressive and refused, as “25 progressive”
-(only the stream tells, and the stream is read once the clip is made).
+(only the stream tells, and the stream is read once the clip is made). On a DVD, the average rate that the
+analysis gives must also be 16 Mbit/s at most, unless the copy is forced. When the file gives no video rate,
+it is estimated from the size of the file less its sounds (one of unknown rate counted at 4 Mbit/s if it is
+lossless, 0.5 Mbit/s if not), and an estimate above 17.6 Mbit/s refuses the copy: the margin covers the
+container, which the estimate counts. The same estimate is what **Fitted to the disc** counts for a copy
+on a DVD, until the writer has made the copy and measured it.
 
 **After**, once its clip is made, BDStyler reads the video stream picture by picture. It must have:
 
@@ -664,7 +703,7 @@ an interlaced row. One whose pictures are whole but flagged interlaced (what BDS
   key pictures could not be measured; an SPS that allows interlaced coding does not tell how each picture is
   coded, so the first slice of each picture is read;
 * at most 4 reference pictures, at most 3 B pictures in a row;
-* a NAL HRD that announces at most 40 Mbit/s and a 30 Mbit buffer;
+* a NAL HRD that announces at most 40 Mbit/s (16 on a DVD) and a 30 Mbit buffer;
 * at least 4 slices in each picture;
 * an IDR picture first, then a key I picture at least every second (every 24, 25, 30, 50 or 60 pictures, the
   rate rounded: one millisecond of slack is allowed, because a Matroska file writes its times in whole
@@ -759,9 +798,11 @@ qualification disc makes one for each row (`--copy FORMAT`,
 The cameras of the AVCHD 2.0 kind write 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second, level
 4.2, often as `.MTS` files. Blu-ray has no 1080p at these rates, so such a video is encoded: at the rate of the
 disc (which leaves out pictures), or as fields with **Native 1080i** on a disc at 25 or 29.97. With **Copy without
-re-encoding** and **Force the copy (at your own risk)**, BDStyler copies it instead onto a **1080** disc, whatever
+re-encoding** and **Force the copy (at your own risk)**, BDStyler copies it instead onto a **1080** Blu-ray disc, whatever
 the rate of the disc (`bdmv/copy_rules.py`, `OFF_STANDARD_RULES`; `bdmv/off_standard.py`). A video that is not
-forced is never copied this way, and a 720p disc does not take it.
+forced is never copied this way, and neither a 720p disc nor a DVD takes it: an
+[AVCHD disc](#avchd-discs-on-dvd-experimental) has no format for it, and a forced copy of one stops the
+compilation of such a disc.
 
 * What the files of the title declare is checked, although the copy is forced: H.264, 1920 × 1080, progressive
   (a video that the analysis reads as interlaced is not copied this way, nor one whose stream allows field
@@ -996,6 +1037,8 @@ checks and in the import report, and the track says in the **On disc** column wh
     refused. A file that does not say its arrangement is kept only for 2, 6 and 8 channels.
 * **A copied sound is not completed with silence**, and neither is an LPCM one that is shorter than the
   film: it stops before the end. An *encoded* sound is cut or completed to the length of the video.
+* **On a DVD** ([AVCHD](#avchd-discs-on-dvd-experimental)), a DTS is encoded as AC-3 (AVCHD takes no DTS), and
+  an LPCM track from a 96 or 192 kHz source is written at 48 kHz; the track and the checks say so.
 * **E-AC-3 is never copied**, and neither is TrueHD as such: they are allowed on a Blu-ray as secondary
   tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
   LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
@@ -1036,11 +1079,14 @@ Nothing here measures the real stream.
 The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
 headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
 sound leaves a movie **less than 4 Mbit/s** is not written: the compilation stops with the title and the
-reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
+reason. A Blu-ray disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s. On a DVD, the rule is
+18 Mbit/s divided by 1.08 less what goes beside the movie, at most 16 Mbit/s, whatever the sound.
 
 When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
 [the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
 not AC-3, how much room that sound takes and that its tracks can go back to AC-3 in the **Title** tab.
+On a DVD, when every movie below 6 Mbit/s already gets all that the stream leaves beside its sound, the
+warning does not advise a bigger disc or several discs: neither would give the picture more.
 
 #### The AC-3 bit rate
 

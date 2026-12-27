@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import importlib
+import itertools
 import shutil
 import struct
 import subprocess
@@ -21,7 +22,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-from bdstyler.bdmv import audio_chain, bdmvkit_writer
+from bdstyler.bdmv import audio_chain, avchd, bdmvkit_writer
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.backend import BdmvWriter, WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import (
@@ -35,7 +36,7 @@ from bdstyler.bdmv.bdmvkit_writer import (
     _ClipTrack,
     _navigation,
 )
-from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES
+from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, DVD5_BYTES, DVD9_BYTES
 from bdstyler.bdmv.plan import (
     STOP,
     AudioPlan,
@@ -971,13 +972,17 @@ class TestFitToDisc:
 
     def test_the_numbers_are_those_of_bdmvkit_plan(self) -> None:
         planner = pytest.importorskip("bdmvkit.plan")
-        capacity = {disc.value: size for disc, size in bdmvkit_writer._DISC_BYTES.items()}
+        capacity = {
+            disc.value: size
+            for disc, size in bdmvkit_writer._DISC_BYTES.items()
+            if not disc.avchd  # bdmvkit plans no DVD
+        }
         assert capacity == planner.CAPACITY
         assert bdmvkit_writer._RESERVE == planner.RESERVE
         assert bdmvkit_writer._MAX_TS_BPS == planner.MAX_TS_BPS
         assert bdmvkit_writer._MUX_OVERHEAD == planner.MUX_OVERHEAD
 
-    @pytest.mark.parametrize("disc", list(DiscType))
+    @pytest.mark.parametrize("disc", [DiscType.BD25, DiscType.BD50])  # bdmvkit plans no DVD
     @pytest.mark.parametrize(
         "durations",
         [(5400.0, 1800.0), (600.0, 300.0), (30_000.0, 9_000.0)],
@@ -1017,11 +1022,18 @@ class TestFitToDisc:
     ) -> None:
         plan = self.fitted(prepared.plan, 7200.0, 3600.0, disc=disc)
         rates = BdmvkitWriter().video_rates(plan)
-        assert rates is not None and max(rates) < 40_000_000  # nothing held back by the peak
+        peak = 16_000_000 if disc.avchd else 40_000_000
+        assert rates is not None and max(rates) < peak  # nothing held back by the peak
         bound = BdmvkitWriter().size_bound(plan)
         usable = int(bdmvkit_writer._DISC_BYTES[disc] * (1 - bdmvkit_writer._RESERVE))
         assert bound is not None and usable * 0.9999 <= bound <= usable
-        assert bound < (BD25_BYTES if disc is DiscType.BD25 else BD50_BYTES)
+        room = {
+            DiscType.BD25: BD25_BYTES,
+            DiscType.BD50: BD50_BYTES,
+            DiscType.DVD5: DVD5_BYTES,
+            DiscType.DVD9: DVD9_BYTES,
+        }
+        assert bound < room[disc]
 
     def test_no_rate_at_constant_quality_or_while_a_length_is_unknown(
         self, prepared: Prepared
@@ -1473,6 +1485,74 @@ class TestVideoCopy:
         return dataclasses.replace(
             plan, titles=(dataclasses.replace(film, copy_unchecked=True), bonus)
         )
+
+    @pytest.mark.parametrize(
+        ("peak", "suggested"),
+        [(40_000_000, False), (14_000_000, True)],
+        ids=["above the rate of a DVD", "within it"],
+    )
+    def test_on_a_dvd_the_box_is_suggested_only_within_its_rate(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        peak: int,
+        suggested: bool,
+    ) -> None:
+        # what a DVD changes of bdmvkit, which the fake one has not
+        encode, formats = sys.modules["bdmvkit.encode"], sys.modules["bdmvkit.formats"]
+        given = encode.video_args
+        monkeypatch.setattr(
+            encode, "video_args", lambda *a, **k: [*given(*a, **k), "-bufsize", "30000000"]
+        )
+        for module, name in itertools.product((encode, formats), ("MAX_VIDEO_BPS", "VBV_BUFFER")):
+            monkeypatch.setattr(module, name, 40_000_000, raising=False)
+        monkeypatch.setattr(avchd, "finish", lambda disc, playlist: None)  # its own tests
+        sps = avc.Sps(nal_hrd=((peak, 14_000_000, False),)).nal()
+        fake_kit.copied_video = copied_video(avc, tmp_path, slices=1, sps=sps)
+        result = self.write(dataclasses.replace(copying, disc_type=DiscType.DVD5), prepared)
+        said = " ".join(result.warnings)
+        assert "moins de 4 tranches" in said and ("Forcer la copie" in said) is suggested
+        assert ("sur un disque AVCHD" in said) is not suggested
+
+    def test_the_size_of_a_forced_copy_counts_its_own_rate(
+        self, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        film = dataclasses.replace(film, duration_s=3600.0, copy_bps=38_000_000)
+        bonus = dataclasses.replace(bonus, duration_s=60.0)
+        plan = dataclasses.replace(copying, disc_type=DiscType.DVD5, titles=(film, bonus))
+        held = BdmvkitWriter().size_bound(plan)  # its examination holds it to the peak of the disc
+        forced = BdmvkitWriter().size_bound(self.forced(plan))
+        assert held is not None and forced is not None
+        more = (38_000_000 - 16_000_000) * 3600 / 8 * bdmvkit_writer._MUX_OVERHEAD
+        assert forced - held == pytest.approx(more, rel=0.001)
+
+    def test_on_a_dvd_a_copy_takes_no_more_room_than_its_title_may_carry(
+        self, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        # one hour at 14 Mbit/s with a LPCM sound, which leaves about 12 Mbit/s to the picture:
+        # the examination cannot take the copy, which must not take all the room
+        sound = dataclasses.replace(film.audio[0], codec="lpcm", channels=6, bit_rate=None)
+        film = dataclasses.replace(film, audio=(sound,), duration_s=3600.0, copy_bps=14_000_000)
+        bonus = dataclasses.replace(bonus, duration_s=300.0)
+        plan = dataclasses.replace(
+            copying,
+            disc_type=DiscType.DVD9,
+            titles=(film, bonus),
+            video_quality=VideoQuality.FIT,
+        )
+        writer = BdmvkitWriter()
+        rates = writer.video_rates(plan)
+        assert rates is not None and rates[0] < 14_000_000
+        assert not any("ne reste rien" in problem for problem in writer.unsupported(plan))
+        # forced, it goes onto the disc as it is, at its own rate
+        forced = writer.video_rates(self.forced(plan))
+        assert forced is None or forced[0] == 14_000_000
 
     def test_a_forced_copy_goes_onto_the_disc_and_says_what_it_went_without(
         self,

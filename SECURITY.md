@@ -20,7 +20,8 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.5 | 2.5.0 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
+| 2.6 | 2.6.0 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
+| 2.5 | 2.5.0 | 2027-01-03 (2.6.0 was published on 2026-12-27) |
 | 2.4 | 2.4.1 | 2027-01-03 (2.5.0 was published on 2026-12-27) |
 | 2.3 | 2.3.1 | 2027-01-02 (2.4.0 was published on 2026-12-26) |
 | 2.2 | 2.2.3 | 2026-12-31 (2.3.0 was published on 2026-12-24) |
@@ -90,9 +91,10 @@ is not what the continuous integration built.
   does not go to sleep while the disc burns: a request that ends with the burn, or with BDStyler);
   **System tool…**, in the burn dialog, starts the burning tool of the system on the image, after asking
   where the tool burns without a question (macOS). Nothing else is started.
-* **The burner.** **Burn the disc…** and `bdstyler-cli burn` write on the disc of the burner you chose,
-  and only on a blank BD-R: on Windows and Linux, BDStyler sends the commands to the drive itself, with
-  the rights of your session (no administrator rights, no driver, no service). While it burns, the drive
+* **The burner.** **Burn the disc…** and `bdstyler-cli burn` write on the disc of the burner you chose:
+  a blank BD-R, BD-RE or (since 2.6.0) recordable DVD, or, once you agree (`--overwrite` on the command line),
+  a BD-RE, a DVD+RW or a DVD-RW that holds data. On Windows and Linux, BDStyler sends the commands to the drive
+  itself, with the rights of your session (no administrator rights, no driver, no service). While it burns, the drive
   is locked for BDStyler and the computer is asked not to go to sleep; both end with the burn, or with
   BDStyler. Looking at a drive — the dialog does so every two seconds — only reads what the drive says
   of itself and of its disc.

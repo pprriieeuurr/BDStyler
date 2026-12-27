@@ -29,8 +29,10 @@ saved project is safer.
 
 These settings are saved with the project.
 
-* **Disc**: **BD-25 (25 GB, one layer)** or **BD-50 (50 GB, two layers)**: the blank disc you will burn.
-  BDStyler checks that the disc can hold everything.
+* **Disc**: **BD-25 (25 GB, one layer)**, **BD-50 (50 GB, two layers)**, or, since 2.6.0, **DVD-5 AVCHD
+  (4.7 GB, one layer)** or **DVD-9 AVCHD (8.5 GB, two layers)**, to make the disc on a DVD (experimental, see
+  [AVCHD discs on DVD](#avchd-discs-on-dvd-experimental)): the blank disc you will burn. BDStyler checks that
+  the disc can hold everything.
 * **Video**: how the videos are converted.
   * **Standard quality (CRF 19)**: a constant, very good quality, with the Blu-ray settings of x264. The
     size depends on the videos. The right choice almost always.
@@ -52,7 +54,7 @@ These settings are saved with the project.
   follows the video format. Choose the rate of most of your videos: a video at another rate is converted,
   which repeats or leaves out pictures, and the checks say how many for each title (on a 720p disc, a
   video at 25 or 29.97 goes at 50 or 59.94, each picture twice). One exception: a 1080p video at 50 or 59.94
-  whose copy you force ([Videos and titles](05-videos-and-titles.md#playback)) is not converted. Under the list, BDStyler names the rate
+  whose copy you force onto a Blu-ray disc ([Videos and titles](05-videos-and-titles.md#playback)) is not converted. Under the list, BDStyler names the rate
   that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per second counts as
   one at 25 or 30), with a button to use it. BDStyler never changes the rate by itself, except when you
   change the video format of the disc: then it takes the rate of the same cadence. A disc at 25 or 29.97
@@ -121,9 +123,36 @@ its menu chooses the disc and the video quality, in the same project settings. I
 its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
 ([The size gauge](04-the-window.md#the-size-gauge)). It is grayed out while this dialog is open. The
 gauge also counts the sound at the rate it will have on the disc: choose a higher **AC-3 bit rate**, or
-keep the original sound of a DTS track, and the number rises. The room of a DTS-HD Master Audio track is
-estimated from above (see [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)),
+keep the original sound of a DTS track (not on a DVD, where it is converted), and the number rises. The room
+of a DTS-HD Master Audio track is estimated from above (see
+[the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)),
 so the gauge may say that a disc does not fit when it would.
+
+## AVCHD discs on DVD (experimental)
+
+Since 2.6.0, **Disc** can be **DVD-5 AVCHD** or **DVD-9 AVCHD**: the disc is then an **AVCHD** disc, in high
+definition on a DVD, with the same pictures and menus as a Blu-ray disc.
+
+> [!WARNING]
+> **No AVCHD disc made by BDStyler has been tried on any player.** It takes a **Blu-ray player that reads
+> AVCHD discs**: a DVD player cannot play it. The checks of the **Compile disc** dialog say so, and the disc
+> shown at the top of the dialog is in amber. Try such a disc on your player before you count on it.
+
+Menus, chapter menus, pop-up menus and subtitles work as on a Blu-ray disc, and the disc can be 720p too.
+The differences:
+
+* **Rates**: the video at 16 Mbit/s at most, and the whole stream (video, sound and subtitles) at
+  18 Mbit/s at most. A video that you asked to copy without re-encoding is converted instead when its average
+  rate, or the peak rate that it announces, is above 16 Mbit/s, unless you
+  [force the copy](05-videos-and-titles.md#playback).
+* **Sound**: AC-3 or LPCM, at 48 kHz. A DTS track that you asked to keep is converted to AC-3, and an LPCM
+  track of 96 or 192 kHz is written at 48 kHz; the checks say so.
+* **Room**: 4.7 GB on a DVD-5, 8.5 GB on a DVD-9. At the highest rate, a DVD-5 holds about 35 minutes of
+  video. **Fitted to the disc** fills the DVD.
+
+The compilation writes the same disc folder (`BDMV` and `CERTIFICATE`) and the same kind of ISO image
+(UDF 2.50) as for a Blu-ray disc, with the files marked as AVCHD; software players that use libbluray open
+it. To burn it, see [A DVD](10-burning.md#a-dvd-experimental).
 
 ## The checks
 
@@ -181,7 +210,8 @@ hidden once the compilation starts, so that the progress, the log and the button
   shows at the end. Subtitles that were not pushed out, and a track with no offset, add nothing.
 
 At the end the dialog says **Done.**, and compares the real size of the disc with the disc chosen: a disc
-too large for a BD-25 is reported, with the advice to burn it on a BD-50.
+too large for one layer (BD-25, DVD-5) is reported, with the advice to burn it on a disc of two layers
+(BD-50, DVD-9).
 
 * **Open folder** shows the disc folder.
 * **Diagnose the disc** closes this dialog and checks the disc (below). To burn it afterwards, use **File ›

@@ -101,8 +101,10 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3
     se serve** e **Audio originale (sperimentale)**, e dice che cosa diventa la traccia sul disco (vedi
     [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)).
-  * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco, la
-    qualità video, il **Formato video** (1080, oppure 720p, sperimentale: riprodotto in parte su un solo lettore, solo a 50 immagini al secondo;
+  * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco (dalla
+    2.6.0, anche DVD-5 e DVD-9: [Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale),
+    sperimentale), la qualità video, il **Formato video** (1080, oppure 720p, sperimentale: riprodotto in
+    parte su un solo lettore, solo a 50 immagini al secondo;
     sceglierlo converte i menu e sposta la frequenza dei fotogrammi, come sul computer), la frequenza dei
     fotogrammi (l'elenco è quello del formato), la dimensione, il colore, il contorno e il margine dei
     sottotitoli, e il riquadro dietro di essi (dalla 1.5.0, gli ultimi tre; il riquadro è sperimentale e ha
@@ -158,7 +160,7 @@ telecomando apre sopra il film mentre viene riprodotto
 > [!WARNING]
 > Niente di tutto questo è ancora stato provato su un telefono o su un tablet, e un solo lettore ha mostrato
 > un menu a comparsa, fatto su un computer. E un progetto salvato da questa versione di BDStyler, con o senza
-> menu a comparsa, non può più essere aperto dalla versione 2.3 né dalle precedenti, né su un telefono né su
+> menu a comparsa, non può più essere aperto dalla versione 2.5 né dalle precedenti, né su un telefono né su
 > un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet

@@ -1,8 +1,8 @@
 """Burning a disc image with the burning program of the system: the other way.
 
-BDStyler burns a BD-R or a BD-RE itself (:mod:`.engine`). What it does not burn — another kind
-of disc, a drive on a system where its engine has no way to the drives — and whoever prefers the
-program they know can hand the image to the burning program of the system, which shows the
+BDStyler burns Blu-ray discs and DVD itself (:mod:`.engine`). What it does not burn — another
+kind of disc, a drive on a system where its engine has no way to the drives — and whoever prefers
+the program they know can hand the image to the burning program of the system, which shows the
 drive, the progress and the check of the disc in its own window.
 
 * **Windows**: the disc image burner of Windows (``isoburn.exe``, the one behind "Burn disc

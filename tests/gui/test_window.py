@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMenu,
     QMessageBox,
@@ -1245,6 +1246,24 @@ class TestPanels:
         QTest.keyClick(edit, Qt.Key.Key_Escape)  # closes the filter, which gives every row back
         assert edit.isHidden() and not button.isChecked() and edit.text() == ""
         assert shown() == every
+
+    def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
+        self, window: MainWindow
+    ) -> None:
+        """Choosing a DVD remakes a standard pop-up menu, whose buttons can be renamed with it."""
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.text() == item.text(NAME)
+        item.setText(NAME, "Autre")  # nothing typed yet: the editor follows its row
+        assert editor.text() == "Autre"
+        QTest.keyClicks(editor, "Mon nom")
+        typed = editor.text()
+        item.setText(NAME, "English 5.1")  # what a refresh of the row does
+        assert editor.text() == typed and "Mon nom" in typed
+        QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
 
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow

@@ -150,19 +150,20 @@ Video analysieren, Musik für ein Menü wählen, die Disc oder das Video ändern
 
 * **Die Größe ist eine Obergrenze, nie ein Versprechen.** Bevor die Videos umgewandelt sind, kann BDStyler
   nicht wissen, wie viel Platz sie brauchen werden. Bei **Standardqualität** und **Hoher Qualität**
-  rechnet es jeden Film mit der höchsten Rate, die Blu-ray erlaubt (40 Mbit/s); die tatsächliche Disc ist
-  meist viel kleiner. Der Preis dieser Vorsicht: Schon etwa 75 Minuten Video erscheinen als mehr, als eine
-  BD-25 fassen *darf*. Deshalb steht im Text **≤** und ist der Balken **schraffiert**. Mit **An die Disc
-  angepasst** werden die Videos mit der durchschnittlichen Rate umgewandelt, die so berechnet wird, dass
-  sie die Disc füllt: Die angezeigte Größe ist die der so berechneten Disc, und der Balken ist voll
-  ausgefüllt.
+  rechnet es jeden Film mit der höchsten Rate, die Blu-ray erlaubt (40 Mbit/s; 16 Mbit/s bei einer
+  [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)); die tatsächliche Disc ist meist
+  viel kleiner. Der Preis dieser Vorsicht: Schon etwa 75 Minuten Video erscheinen als mehr, als eine BD-25
+  fassen *darf* (etwa 35 Minuten als mehr, als eine DVD-5 fassen darf). Deshalb steht im Text **≤** und ist
+  der Balken **schraffiert**. Mit **An die Disc angepasst** werden die Videos mit der durchschnittlichen
+  Rate umgewandelt, die so berechnet wird, dass sie die Disc füllt: Die angezeigte Größe ist die der so
+  berechneten Disc, und der Balken ist voll ausgefüllt.
 * **Die Farbe** des Balkens sagt, wie viel von der Disc das ist. Die **Akzentfarbe** von BDStyler (Blau,
   wenn Sie keine andere gewählt haben): bis zu 90 % ihres Platzes. **Bernstein**: über 90 % — bisher wurde
   noch keine bis zur Kapazitätsgrenze gefüllte Disc gebrannt (siehe [Kompatibilität und
   Grenzen](../../advanced-guide/10-compatibility-and-limits.md#burning), auf Englisch), lassen Sie also
-  etwas Spielraum —, oder mehr, als die gewählte Disc fasst, aber weniger als eine BD-50. **Rot**: Selbst
-  eine BD-50 fasst es vielleicht nicht. Ein an eine Disc angepasstes Video, das sie füllt, belegt etwa
-  97 % von ihr, erscheint also bernsteinfarben.
+  etwas Spielraum —, oder mehr, als die gewählte Disc fasst, aber weniger als eine zweischichtige Disc
+  derselben Art (BD-50, DVD-9). **Rot**: Selbst diese zweischichtige Disc fasst es vielleicht nicht. Ein an
+  eine Disc angepasstes Video, das sie füllt, belegt etwa 97 % von ihr, erscheint also bernsteinfarben.
 * **—** anstelle der Größe, mit leerem Balken: BDStyler hat noch keine Zahl. Zeigen Sie mit der Maus auf
   die Anzeige, um den Grund zu sehen: Ein Titel wurde nicht analysiert (**Erneut analysieren**), die Länge
   der Musik eines Menüs ist nicht bekannt, oder das Projekt kann noch nicht kompiliert werden (ein Titel
@@ -173,11 +174,13 @@ Video analysieren, Musik für ein Menü wählen, die Disc oder das Video ändern
   Zeilen sind die der **Prüfungen** des Fensters **Disc kompilieren** ([Die Disc
   erstellen](09-making-the-disc.md#die-prüfungen)).
 
-**Klicken Sie auf die Anzeige**, um den **Disc-Typ** (**BD-25** oder **BD-50**) und die **Videoqualität**
-(**Standardqualität**, **Hohe Qualität** oder **An die Disc angepasst**) zu wählen, ohne das Fenster zu
-öffnen: Die Zahl ändert sich sofort. Jede Wahl ist ein Schritt, den **Rückgängig** zurücknimmt. Die
-Anzeige ist ausgegraut, mit dem Grund in ihrem Tooltip, solange das Fenster **Disc kompilieren** geöffnet
-ist: Schließen Sie das Fenster, um die Disc zu ändern.
+**Klicken Sie auf die Anzeige**, um den **Disc-Typ** (**BD-25**, **BD-50** oder, seit 2.6.0,
+**DVD-5 AVCHD** und **DVD-9 AVCHD**,
+[experimentelle Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)) und die
+**Videoqualität** (**Standardqualität**, **Hohe Qualität** oder **An die Disc angepasst**) zu wählen, ohne
+das Fenster zu öffnen: Die Zahl ändert sich sofort. Jede Wahl ist ein Schritt, den **Rückgängig**
+zurücknimmt. Die Anzeige ist ausgegraut, mit dem Grund in ihrem Tooltip, solange das Fenster **Disc
+kompilieren** geöffnet ist: Schließen Sie das Fenster, um die Disc zu ändern.
 
 Die Anzeige zählt eine Disc so, wie sie wirklich geschrieben wird, nicht wie eine im **Entwurfsmodus**.
 

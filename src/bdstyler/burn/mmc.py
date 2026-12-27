@@ -3,10 +3,12 @@
 MMC (Multi-Media Commands) is the SCSI command set of CD, DVD and Blu-ray drives. :class:`Mmc`
 sends the commands that a burn needs through a :class:`~.scsi.Transport` and reads the answers
 into plain values: who the drive is, which disc it holds (its *profile*: ``0041h`` is a BD-R
-recorded sequentially, ``0043h`` a BD-RE), whether that disc is blank or formatted, where the
-next sector goes (the *next writable address* of its open track), how fast it can be written;
-then the formatting of a rewritable disc, the write itself, the flush of the drive's buffer, the
-closing of the track and of the disc, and the read-back.
+recorded sequentially, ``0043h`` a BD-RE, ``001Bh`` a DVD+R…), whether that disc is blank or
+formatted, where the next sector goes (the *next writable address* of its open track), how fast
+it can be written; then the formatting or blanking of a rewritable disc, what a DVD-R asks
+before it is written (write parameters, laser calibration, reservation of its track), the write
+itself, the flush of the drive's buffer, the closing of the track and of the disc, and the
+read-back.
 
 The byte layouts follow the MMC-5 draft (mmc5r04) and were compared with what libburn,
 growisofs and dvd+rw-format send. Nothing here decides anything: the order of a burn is in
@@ -46,6 +48,8 @@ __all__ = [
     "CERTIFY_NONE",
     "CERTIFY_QUICK",
     "FORMATTED",
+    "FORMAT_DVD_PLUS_RW",
+    "FORMAT_DVD_RW_QUICK",
     "FORMAT_FULL",
     "FORMAT_NO_SPARE_AREAS",
     "FORMAT_SPARE_AREAS",
@@ -53,6 +57,15 @@ __all__ = [
     "PROFILE_BD_R",
     "PROFILE_BD_RE",
     "PROFILE_BD_ROM",
+    "PROFILE_DVD_PLUS_R",
+    "PROFILE_DVD_PLUS_RW",
+    "PROFILE_DVD_PLUS_R_DL",
+    "PROFILE_DVD_R",
+    "PROFILE_DVD_ROM",
+    "PROFILE_DVD_RW_OVERWRITE",
+    "PROFILE_DVD_RW_SEQUENTIAL",
+    "PROFILE_DVD_R_DL",
+    "PROFILE_DVD_R_DL_JUMP",
     "UNFORMATTED",
     "CloseFunction",
     "Configuration",
@@ -72,6 +85,17 @@ _LOG = logging.getLogger(__name__)
 
 #: Profiles of the discs that matter here (GET CONFIGURATION, "current profile").
 PROFILE_BD_ROM, PROFILE_BD_R, PROFILE_BD_R_RANDOM, PROFILE_BD_RE = 0x40, 0x41, 0x42, 0x43
+#: Those of the DVD: a DVD-RW is written over ("restricted overwrite") or in one go
+#: ("sequential"), a DVD-R DL in two ways ("sequential" and "layer jump").
+PROFILE_DVD_ROM, PROFILE_DVD_R, PROFILE_DVD_RW_OVERWRITE = 0x10, 0x11, 0x13
+PROFILE_DVD_RW_SEQUENTIAL, PROFILE_DVD_R_DL, PROFILE_DVD_R_DL_JUMP = 0x14, 0x15, 0x16
+PROFILE_DVD_PLUS_RW, PROFILE_DVD_PLUS_R, PROFILE_DVD_PLUS_R_DL = 0x1A, 0x1B, 0x2B
+#: Features "DVD+RW", "DVD+R" and "DVD+R DL", which a drive that only reads these discs lists
+#: too: the first bit of their first byte ("Write") says that it writes them.
+FEATURES_DVD_PLUS = (0x002A, 0x002B, 0x003B)
+#: Feature "DVD-R/-RW Write", listed by a drive that writes them: its first byte says whether the
+#: drive has no buffer underrun.
+FEATURE_DVD_R_WRITE = 0x002F
 #: Feature "BD Write": the drive can write BD-R or BD-RE discs.
 FEATURE_PROFILE_LIST, FEATURE_BD_WRITE = 0x0000, 0x0041
 #: Feature "Formattable": what the drive can check of a disc while it formats it.
@@ -79,6 +103,8 @@ FEATURE_FORMATTABLE = 0x0023
 #: Formats of a BD-RE, as READ FORMAT CAPACITIES lists them and FORMAT UNIT asks for them: the
 #: drive's own full format, with spare areas that take the place of defective blocks, without.
 FORMAT_FULL, FORMAT_SPARE_AREAS, FORMAT_NO_SPARE_AREAS = 0x00, 0x30, 0x31
+#: Formats of a DVD: the quick one of a DVD-RW, and the background one of a DVD+RW.
+FORMAT_DVD_RW_QUICK, FORMAT_DVD_PLUS_RW = 0x15, 0x26
 #: Certification of a format with spare areas: none, a check of the whole disc, or of a part.
 CERTIFY_NONE, CERTIFY_FULL, CERTIFY_QUICK = 0b00, 0b10, 0b11
 #: What the first line of READ FORMAT CAPACITIES says of the disc as it is.
@@ -143,10 +169,15 @@ class SessionState(enum.IntEnum):
 
 
 class CloseFunction(enum.IntEnum):
-    """CLOSE TRACK SESSION on a BD-R recorded sequentially (MMC-5 6.3.3.6)."""
+    """CLOSE TRACK SESSION on a BD-R, a DVD+R or a DVD+RW (MMC-5 6.3.3.6)."""
 
     TRACK = 0b001  # the track of the given number gets its end
-    SESSION = 0b010  # the session is closed; the disc stays appendable
+    # the session is closed; a BD-R or a DVD+R stays appendable, the background format of a
+    # DVD+RW is stopped and its lead-out written
+    SESSION = 0b010
+    # a DVD+R closed in the other way, its lead-out at a radius of 30 mm at least; the only one
+    # asked of a DVD+R DL
+    FINALIZE_30MM = 0b101
     FINALIZE = 0b110  # the disc is closed: nothing can be added, any reader takes it
 
 
@@ -199,6 +230,23 @@ class Configuration:
         return FEATURE_BD_WRITE in self.features
 
     @property
+    def writes_dvd(self) -> bool:
+        """The drive burns DVD, of one kind at least (a Blu-ray burner usually does)."""
+        if FEATURE_DVD_R_WRITE in self.features:
+            return True
+        for code in FEATURES_DVD_PLUS:
+            feature = self.features.get(code)
+            if feature is not None and feature.data and feature.data[0] & 0x01:
+                return True
+        return False
+
+    @property
+    def dvd_underrun_protection(self) -> bool:
+        """A DVD-R or a DVD-RW can be written without fear of an empty buffer."""
+        feature = self.features.get(FEATURE_DVD_R_WRITE)
+        return feature is None or not feature.data or bool(feature.data[0] & 0x40)
+
+    @property
     def certifications(self) -> tuple[int, ...]:
         """What FORMAT UNIT may ask to check while it formats a BD-RE, the best first.
 
@@ -225,6 +273,10 @@ class DiscInformation:
     sessions: int
     first_track_in_last_session: int
     last_track_in_last_session: int
+    #: DVD+RW: the background format: 0 none, 1 stopped before its end, 2 running, 3 complete.
+    background_format: int = 0
+    #: The disc holds the calibration of a laser power already (a DVD-R or a DVD-RW).
+    calibrated: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -425,6 +477,9 @@ class Mmc:
             sessions=(data[9] << 8) | data[4],
             first_track_in_last_session=(data[10] << 8) | data[5],
             last_track_in_last_session=(data[11] << 8) | data[6],
+            background_format=data[7] & 0x03,
+            # a longer answer lists the entries of the calibration table of the disc
+            calibrated=int.from_bytes(data[0:2], "big") > 32,
         )
 
     def track_information(self, track: int) -> TrackInformation:
@@ -505,6 +560,37 @@ class Mmc:
             return ""
         return f"{maker}-{kind}-{unit[111]:03d}" if kind else maker
 
+    def dvd_media_id(self, *, plus: bool) -> str:
+        """Who made a recordable DVD, as the disc says it; empty when it does not.
+
+        READ DISC STRUCTURE: the ADIP information of a DVD+R or DVD+RW (format 11h), the
+        information of the lead-in of a DVD-R or DVD-RW (format 0Eh).
+        """
+        try:
+            if plus:
+                data = self._dvd_structure(0x11, 4 + 256)
+                if len(data) < 35:
+                    return ""
+                maker, kind = _text(data[23:31]), _text(data[31:34])
+                if not maker:
+                    return ""
+                return f"{maker}-{kind}-{data[34]:03d}" if kind else maker
+            head = self._dvd_structure(0x0E, 4)
+            if len(head) < 4:
+                return ""
+            size = max(4, min(int.from_bytes(head[0:2], "big") + 2, 0xFFFE))
+            data = self._dvd_structure(0x0E, size)
+        except ScsiError:
+            return ""
+        if len(data) < 35 or data[20] != 0x03 or data[28] != 0x04:
+            return ""
+        return _text(bytes(data[21:27]) + bytes(data[29:35]))
+
+    def _dvd_structure(self, form: int, size: int) -> bytes:
+        size += size % 2
+        cdb = bytes([0xAD, 0x00, 0, 0, 0, 0, 0, form, size >> 8, size & 0xFF, 0, 0])
+        return self.run(cdb, data_in=size, patience=5.0)
+
     # ------------------------------------------------------------------ speed
     def write_speeds(self) -> list[WriteSpeed]:
         """The speeds at which the drive writes this disc, fastest first; empty when the drive
@@ -560,6 +646,55 @@ class Mmc:
         data = bytes([0, 0x82, 0, len(descriptor)]) + descriptor
         cdb = bytes([0x04, 0x11, 0, 0, 0, 0])  # a parameter list follows, format code 1
         self._logged(cdb, data_out=data, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
+
+    def format_background(self, blocks: int, *, restart: bool = False) -> None:
+        """FORMAT UNIT of a DVD+RW (format 26h): the disc is formatted while it is written,
+        ``blocks`` being what :meth:`format_capacities` offers. ``restart`` resumes a format that
+        was stopped. The command returns at once; :meth:`wait_until_ready` follows the work."""
+        descriptor = blocks.to_bytes(4, "big") + bytes([FORMAT_DVD_PLUS_RW << 2, 0, 0, restart])
+        data = bytes([0, 0x02, 0, len(descriptor)]) + descriptor  # "immediately"
+        cdb = bytes([0x04, 0x11, 0, 0, 0, 0])
+        self._logged(cdb, data_out=data, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
+
+    def blank(self) -> None:
+        """BLANK: the minimal (quick) blanking of a DVD-RW, which makes it sequential and
+        empty. The command returns at once; :meth:`wait_until_ready` follows the work."""
+        cdb = bytes([0xA1, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        self._logged(cdb, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
+
+    # ------------------------------------------------------------------ disc-at-once
+    def mode_page(self, page: int) -> bytes:
+        """MODE SENSE(10): the current values of the mode page ``page``, without block
+        descriptors."""
+        head = self.run(bytes([0x5A, 0x08, page, 0, 0, 0, 0, 0, 12, 0]), data_in=12, patience=5.0)
+        if len(head) < 8:
+            raise _short(bytes([0x5A]), head)
+        size = max(12, min(int.from_bytes(head[0:2], "big") + 2, 0xFFFE))
+        cdb = bytes([0x5A, 0x08, page, 0, 0, 0, 0, size >> 8, size & 0xFF, 0])
+        data = self.run(cdb, data_in=size, patience=5.0)
+        start = 8 + int.from_bytes(data[6:8], "big") if len(data) >= 8 else 8
+        if len(data) < start + 2 or data[start] & 0x3F != page:
+            raise _short(cdb, data)
+        found = data[start : start + 2 + data[start + 1]]
+        if len(found) < 2 + data[start + 1]:
+            raise _short(cdb, data)
+        return found
+
+    def select_mode_page(self, page: bytes) -> None:
+        """MODE SELECT(10): the drive takes the mode page ``page``."""
+        data = bytes(8) + page  # an empty header, no block descriptor
+        cdb = bytes([0x55, 0x10, 0, 0, 0, 0, 0, len(data) >> 8, len(data) & 0xFF, 0])
+        self._logged(cdb, data_out=data, patience=5.0)
+
+    def send_opc(self) -> None:
+        """SEND OPC INFORMATION: the drive calibrates the power of its laser on the disc."""
+        cdb = bytes([0x54, 0x01, 0, 0, 0, 0, 0, 0, 0, 0])
+        self._logged(cdb, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
+
+    def reserve_track(self, blocks: int) -> None:
+        """RESERVE TRACK: the disc gets a track of ``blocks`` sectors, written in one go."""
+        cdb = bytes([0x53, 0, 0, 0, 0, *blocks.to_bytes(4, "big"), 0])
+        self._logged(cdb, timeout=LONG_TIMEOUT, patience=LONG_TIMEOUT)
 
     # ------------------------------------------------------------------ writing
     def write(self, lba: int, data: Buffer, *, patience: float = LONG_TIMEOUT) -> None:

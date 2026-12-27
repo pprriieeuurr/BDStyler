@@ -18,9 +18,13 @@
 * **Analysis**: what BDStyler learns about a video when it is added: length, picture, sound, subtitles,
   chapters. Shown by a colored dot in the left pane, and by ✓, ↻, ⚠, ✗, ? or ○ on the **Title** tab.
 * **Audio track**: one soundtrack of a title (a language, a commentary).
+* **AVCHD**: a format of high-definition discs that fits on a DVD, with the pictures and the menus of a
+  Blu-ray disc. BDStyler makes it when the disc is a DVD-5 or a DVD-9 (since 2.6.0, experimental). It takes a
+  Blu-ray player that reads AVCHD discs; a DVD player cannot play it. See
+  [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental).
 * **BD-25**, **BD-50**: blank Blu-ray discs of 25 GB (one layer) and 50 GB (two layers).
 * **BD-R**: a Blu-ray disc written once. **BD-RE**: one that can be erased and written again.
-* **BDMV**: the folder that holds a Blu-ray disc: its videos, menus and playlists.
+* **BDMV**: the folder that holds a Blu-ray disc (or an AVCHD disc): its videos, menus and playlists.
 * **Burn**: write an ISO image onto a blank disc. **Burner**: the drive that does it.
 * **Button**: an item of a menu that the viewer can highlight and activate.
 * **Chapter**: a point of a title where the viewer can jump.
@@ -39,13 +43,16 @@
   converts it to AC-3 unless you ask it to copy it ([Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original),
   experimental). **DTS-HD High Resolution** and **DTS-HD Master Audio** are richer forms of it, the second
   one lossless.
+* **DVD-5**, **DVD-9**: the two sizes of DVD that BDStyler makes AVCHD discs for, 4.7 GB (one layer) and
+  8.5 GB (two layers). Recordable DVDs are written once (**DVD+R**, **DVD-R**, **DVD+R DL**) or can be erased
+  and written again (**DVD+RW**, **DVD-RW**).
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
 * **Forced subtitle**: a subtitle meant to be shown even when the viewer has switched the subtitles off (the
   lines of a foreign language in a film, for example). BDStyler can mark a track as forced (experimental): every
   picture of it carries the Blu-ray flag for it. Whether a player shows it with the subtitles off is not known.
 * **Frame rate**: the number of pictures per second of a video. A BDStyler disc has one frame rate, 23.976
   unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted, except a
-  forced copy of 1080p at 50 or 59.94, outside the standard ([Videos and titles](05-videos-and-titles.md#playback)).
+  forced copy of 1080p at 50 or 59.94 onto a Blu-ray disc, outside the standard ([Videos and titles](05-videos-and-titles.md#playback)).
   See [Making the disc](09-making-the-disc.md#encoding).
 * **Full HD**: a picture of 1920 × 1080 pixels.
 * **Guide**: a line across a menu that you drag out of a ruler, to line items up: they snap to it. It is
@@ -103,7 +110,7 @@
 * **Template**: a ready-made project: menus already designed, buttons already linked to slots.
 * **Title**: one video of the disc.
 * **Top Menu**: the key of the remote control that brings the main menu back.
-* **UDF**: the file system of Blu-ray discs (version 2.50), the one inside the ISO image.
+* **UDF**: the file system of Blu-ray and AVCHD discs (version 2.50), the one inside the ISO image.
 * **Verify a disc**: read a disc that was burned before and compare it with its image, writing nothing
   (see [Checking a disc](10-burning.md#checking-a-disc)).
 * **Video format**: the size of the pictures of the disc, its movies and its menus: 1080 (full HD, the
@@ -114,7 +121,11 @@
 
 ### Can BDStyler make a DVD?
 
-No: Blu-ray discs only. A DVD player cannot read a Blu-ray disc.
+Not a DVD that a DVD player reads: BDStyler does not make the DVD-Video format. Since 2.6.0 it can put a
+disc in high definition on a DVD, in the **AVCHD** format (experimental): choose **DVD-5 AVCHD** or **DVD-9
+AVCHD** in **Disc**, then burn the image on a DVD. Such a disc takes a Blu-ray player that reads AVCHD
+discs, and none has been tried yet. See
+[AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental).
 
 ### Is BDStyler free?
 
@@ -125,24 +136,27 @@ share it and change it. It never shows advertising and never sends anything over
 
 That is the goal, but it cannot be promised yet: only two players (an LG BD350 and a Panasonic DP-UB150)
 have played BDStyler's discs so far. The discs follow the Blu-ray rules and are checked by independent software. Try a disc on
-your player before burning many, and report what you see.
+your player before burning many, and report what you see. An AVCHD disc on a DVD has been tried on no
+player at all.
 
 ### How much video fits on a disc?
 
 It depends on the videos. With **Standard quality**, BDStyler estimates the size before compiling and
 measures it at the end; the **size gauge** shows the estimate as you work. With **Fitted to the disc**,
-the quality adapts so that everything fits, and the checks warn you when the picture would suffer.
+the quality adapts so that everything fits, and the checks warn you when the picture would suffer. A DVD
+holds far less: at the highest rate of an AVCHD disc, about 35 minutes of video fit on a DVD-5.
 
 ### Why is the size gauge hatched, amber, or without a size?
 
 * **Hatched** (and "≤"): the size is the most the disc may take, since BDStyler cannot know before the
   conversion how much room a video at constant quality takes. It counts every movie at the highest rate
-  that Blu-ray allows, so the real disc is usually much smaller. With **Fitted to the disc**, the bar is
-  solid: the videos are converted at the rate computed to fill the disc.
+  that Blu-ray allows (16 Mbit/s on a DVD), so the real disc is usually much smaller. With **Fitted to the
+  disc**, the bar is solid: the videos are converted at the rate computed to fill the disc.
 * **Amber**: the size is above 90 % of the disc chosen, or more than the disc chosen holds but less than a
-  BD-50 would. No disc filled close to its capacity has been burned yet, so keep some margin. A video
-  fitted to a disc that it fills takes about 97 % of it, so it reads amber: that is expected.
-* **Red**: even a BD-50 may not hold it.
+  disc of two layers of its kind (BD-50, DVD-9) would. No disc filled close to its capacity has been burned
+  yet, so keep some margin. A video fitted to a disc that it fills takes about 97 % of it, so it reads
+  amber: that is expected.
+* **Red**: even a disc of two layers may not hold it.
 * **— in place of the size**: a video has not been analyzed, a menu's music has no known length, or the
   project cannot be compiled yet. Point at the gauge: its tooltip says which.
 
@@ -152,8 +166,9 @@ the quality adapts so that everything fits, and the checks warn you when the pic
 
 Yes: set **Copies** in the **Burn the disc** dialog. BDStyler burns a disc, ejects it, waits for you to
 put in the next blank one, and burns it by itself, up to the number asked. It does not burn the disc that
-it has just burned a second time by mistake (a BD-RE that you take out and put back counts as another
-disc: do not put the same one back). See [Burning several copies](10-burning.md#burning-several-copies).
+it has just burned a second time by mistake (a rewritable disc, such as a BD-RE, that you take out and
+put back counts as another disc: do not put the same one back). See
+[Burning several copies](10-burning.md#burning-several-copies).
 
 ### How do I check a disc that I burned a while ago?
 
@@ -241,7 +256,8 @@ DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television)
 Audio could not even be tried where BDStyler is built. Those sounds take a lot of room, which the picture
 then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio track is
 estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is
-converted anyway and the track says why. See
+converted anyway and the track says why. On a disc on DVD (AVCHD), a DTS track is always converted to AC-3,
+and a lossless one is written as LPCM at 48 kHz at most. See
 [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original).
 
 ### Why is my Dolby Digital sound encoded again when I normalize the volume?

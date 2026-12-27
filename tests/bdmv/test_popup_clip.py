@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.bdmv.avchd import POPUP_STEP
 from bdstyler.bdmv.popup_clip import (
     PopupClip,
     clip_information,
@@ -193,9 +194,10 @@ class TestTheTables:
         assert told >> 22 == 3
         assert (told & 0x3FFFFF) * 400 == 188 * 8 * HERTZ / step == 40_608_000
 
-    def test_they_come_back_often_enough(self) -> None:
+    @pytest.mark.parametrize("step", [1000, POPUP_STEP], ids=["blu-ray", "dvd"])
+    def test_they_come_back_often_enough(self, step: int) -> None:
         """Every 100 ms for the program and the clock, every second for the service."""
-        packets = packets_of(clip_of(large_menu(), STARTS["ours"]).data)
+        packets = packets_of(clip_of(large_menu(), STARTS["ours"], step=step).data)
         times = arrivals(packets)
         assert times[-1] - times[0] > 0.3 * HERTZ
         for pid, most in ((PAT, 0.1), (PMT, 0.1), (PCR, 0.1), (SIT, 1)):

@@ -11,11 +11,12 @@
     bdstyler-cli burn IMAGE|FOLDER --system-tool
     bdstyler-cli templates [TEMPLATE] [--json] [--language CODE]
     bdstyler-cli new PROJECT VIDEO... --template TEMPLATE [--variant VARIANT] [--name NAME]
-                     [--disc bd25|bd50] [--quality standard|high|fit] [--video-format FORMAT]
-                     [--frame-rate RATE] [--subtitle-size SIZE] [--subtitle-color COLOR]
-                     [--background [MENU=]IMAGE] [--music [MENU=]SOUND] [--picture PICTURE=IMAGE]
-                     [--text TEXT=VALUE] [--subtitles VIDEO=FILE] [--names FILE] [--keep-order]
-                     [--use-copies] [--overwrite] [--language CODE] [--json]
+                     [--disc bd25|bd50|dvd5|dvd9] [--quality standard|high|fit]
+                     [--video-format FORMAT] [--frame-rate RATE] [--subtitle-size SIZE]
+                     [--subtitle-color COLOR] [--background [MENU=]IMAGE] [--music [MENU=]SOUND]
+                     [--picture PICTURE=IMAGE] [--text TEXT=VALUE] [--subtitles VIDEO=FILE]
+                     [--names FILE] [--keep-order] [--use-copies] [--overwrite]
+                     [--language CODE] [--json]
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
@@ -41,21 +42,25 @@
   ``--frame-rate`` as ``compile`` was given them, for a disc made with them); the UDF structures
   of an ISO image; for both, what libbluray makes of them if ffprobe embeds it. The progress
   goes to the error output, as for ``compile``; Ctrl+C stops the reading.
-* ``burn`` burns an ISO image on a blank BD-R or on a BD-RE as "Burn the disc" does
-  (:mod:`bdstyler.burn`): the image is written, a BD-R is closed — a new BD-RE is formatted
-  first —, the disc is read again and compared with the image, then ejected. A BD-RE that holds
-  data is erased only with ``--overwrite``. The drive is the one that holds a disc to burn, or
-  the one that ``--drive`` names (``--list-drives`` names them all, with their disc). The
-  progress goes to the error output. Ctrl+C asks the burn to stop — a BD-R whose writing has
-  begun is lost, and it is closed so that the drive is left in order; a BD-RE can be burned
-  again —; a second Ctrl+C interrupts at once. ``--system-tool`` hands
-  the image to the burning tool of the system instead (:mod:`bdstyler.burn.system_tool`) and
+* ``burn`` burns an ISO image on a blank or rewritable disc (BD-R, BD-RE, DVD — the DVD
+  EXPERIMENTAL) as "Burn the disc" does (:mod:`bdstyler.burn`): the image is written, a BD-R or
+  a DVD±R is closed — a new BD-RE or DVD+RW is formatted first —, the disc is read again and
+  compared with the image, then ejected. A rewritable disc that holds data is erased only with
+  ``--overwrite``. A Blu-ray image on a DVD is burned after a warning: few players read it there
+  (:mod:`bdstyler.burn.image_kind`). The drive is the one that ``--drive`` names
+  (``--list-drives`` names them all, with their disc), otherwise the one whose disc goes best
+  with the image: it fits, it is of its family, then it erases nothing. The progress goes
+  to the error output. Ctrl+C asks the burn to stop — a disc written once whose writing has
+  begun is lost, and it is closed so that the drive is left in order; a rewritable disc can be
+  burned again —; a second Ctrl+C interrupts at once. ``--system-tool`` hands the image to the
+  burning tool of the system instead (:mod:`bdstyler.burn.system_tool`) and
   returns at once: the burn is started and followed in the window of that tool.
   ``--verify-only`` writes nothing: it reads a disc that was burned before and compares it with
   the image (:mod:`bdstyler.burn.readback`), then ejects it unless ``--no-eject``. Without
-  ``--drive``, the drive is the first one that holds a written disc. It refuses what only a burn
-  does (``--speed``, ``--overwrite``, ``--no-verify``, ``--system-tool``, ``--copies``); macOS
-  cannot read a disc without burning it.
+  ``--drive``, the drive is the first one whose written disc can be the copy of the image (of
+  its family, large enough when the drive tells its size, not a pressed DVD). It refuses what
+  only a burn does (``--speed``, ``--overwrite``, ``--no-verify``, ``--system-tool``,
+  ``--copies``); macOS cannot read a disc without burning it.
   The drive, the speed and the ejection that the burn window used last are only read with
   ``--saved-settings``, and only where the command line does not say otherwise: a script does the
   same thing every time unless it asks for them. Their speed is only asked for a disc that offers
@@ -139,7 +144,8 @@ from bdstyler.burn import (
     next_disc_ok,
     why_not_next,
 )
-from bdstyler.burn.job import FASTEST_KBPS, MAX_COPIES, format_speed, speed_of
+from bdstyler.burn.image_kind import disc_family, disc_mismatch, disc_version, image_family
+from bdstyler.burn.job import FASTEST_KBPS, MAX_COPIES, format_speed
 from bdstyler.burn.readback import LOAD_PATIENCE
 from bdstyler.burn.system_tool import (
     find_burn_tool,
@@ -440,16 +446,19 @@ def _parser() -> argparse.ArgumentParser:
     burn = commands.add_parser(
         "burn",
         add_help=False,
-        help=tr("grave une image ISO, ou un dossier de disque, sur un BD-R ou un BD-RE"),
+        help=tr("grave une image ISO, ou un dossier de disque, sur un BD ou un DVD"),
         description=tr(
-            "Grave une image ISO sur un BD-R vierge ou un BD-RE, comme « Graver le disque » : "
-            "l'image est écrite, le disque est relu en entier et comparé à l'image, puis éjecté. "
-            "Un BD-R est fermé ; un BD-RE neuf est d'abord formaté, et un BD-RE qui contient des "
-            "données n'est effacé qu'avec --overwrite. Sans --drive, le graveur est celui qui "
-            "contient un disque à graver ; sans --speed, la vitesse est prudente (2× au plus). "
-            "Ctrl+C arrête la gravure : un BD-R dont l'écriture a commencé est perdu, un BD-RE "
-            "peut être gravé à nouveau. Un dossier de disque (celui qui contient BDMV) est "
-            "d'abord écrit en image ISO temporaire, effacée à la fin : il faut de la place pour "
+            "Grave une image ISO sur un disque vierge ou réinscriptible, BD-R ou BD-RE, ou DVD "
+            "(expérimental), comme « Graver le disque » : l'image est écrite, le disque est relu "
+            "en entier et comparé à l'image, puis éjecté. Un BD-R ou un DVD±R est fermé ; un "
+            "BD-RE ou un DVD+RW neuf est d'abord formaté, et un disque réinscriptible qui contient "
+            "des données n'est effacé qu'avec --overwrite. Sans --drive, le graveur est celui qui "
+            "contient un disque à graver ; sans --speed, la vitesse est prudente (2× au plus sur "
+            "un BD, 4× sur un DVD, 2× sous macOS). Ctrl+C arrête la gravure : un disque qui ne "
+            "s'écrit qu'une fois et dont l'écriture a commencé est perdu, un disque "
+            "réinscriptible peut être gravé à nouveau. Un dossier de disque (celui qui contient "
+            "BDMV) est d'abord écrit "
+            "en image ISO temporaire, effacée à la fin : il faut de la place pour "
             "une image entière. --copies grave plusieurs disques à la suite : chacun "
             "est éjecté, puis le graveur attend un autre disque. --system-tool ouvre à la place "
             "l'outil de gravure du système sur l'image et rend la main aussitôt ; l'image d'un "
@@ -477,7 +486,10 @@ def _parser() -> argparse.ArgumentParser:
     options.add_argument(
         "--speed",
         metavar=tr("VITESSE"),
-        help=tr("vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus"),
+        help=tr(
+            "vitesse d'écriture : un multiple (2, 4, 6…) ou « max » ; sinon 2× au plus sur un "
+            "Blu-ray, 4× sur un DVD (2× sous macOS)"
+        ),
     )
     options.add_argument(
         "--no-verify", action="store_true", help=tr("ne relit pas le disque après la gravure")
@@ -488,7 +500,7 @@ def _parser() -> argparse.ArgumentParser:
     options.add_argument(
         "--overwrite",
         action="store_true",
-        help=tr("efface un BD-RE qui contient des données, et le grave"),
+        help=tr("efface un disque réinscriptible qui contient des données, et le grave"),
     )
     options.add_argument(
         "--saved-settings",
@@ -1642,7 +1654,7 @@ def _burn(args: argparse.Namespace) -> int:
                 )
             )
         return _hand_over(image)
-    speed = _speed(args.speed)
+    speed, factor = _speed(args.speed)
     #: the speed of the last burn of the window, asked only of a disc that offers it
     saved = args.preferences.burn_speed if args.saved_settings and args.speed is None else None
     if backend is None:
@@ -1655,9 +1667,11 @@ def _burn(args: argparse.Namespace) -> int:
             )
         )
         return PROBLEMS
-    drive, disc = _drive_to_burn(backend, args.drive)
+    version = disc_version(image)
+    drive, disc = _drive_to_burn(backend, args.drive, version, _least_size(image))
     print(tr("Graveur : {drive}").format(drive=drive.label))
-    if saved is not None and disc is not None and disc.state is DiscState.NOT_READY:
+    # what the disc is decides what comes next: said, then waited for, as the burn would
+    if disc is not None and disc.state is DiscState.NOT_READY:
         print(tr("Disque : {disc}").format(disc=disc.describe()), flush=True)
         disc = _disc_once_looked_at(backend, drive, disc)
     if disc is not None:
@@ -1690,8 +1704,11 @@ def _burn(args: argparse.Namespace) -> int:
     if disc is not None and disc.erases and not args.overwrite:
         print(tr("Erreur : {error}").format(error=_overwrite_needed()))
         return PROBLEMS
+    if disc is not None and disc.ready:  # a disc that cannot be burned is not advised about
+        _say_mismatch(version, disc)
     options = BurnOptions(
         speed=speed,
+        factor=factor,
         verify=not args.no_verify,
         eject=not args.no_eject,
         overwrite=args.overwrite,
@@ -1704,9 +1721,29 @@ def _burn(args: argparse.Namespace) -> int:
             )
         )
     sys.stdout.flush()  # seen before the progress, even through a pipe
+    first = disc.kind if disc is not None else ""
     if folder:
-        return _burn_folder(image, backend, drive, options, copies, saved)
-    return _CopySeries(backend, drive, image, options, copies, saved).run()
+        return _burn_folder(image, backend, drive, options, copies, saved, first)
+    return _CopySeries(backend, drive, image, options, copies, saved, first).run()
+
+
+def _say_mismatch(version: str | None, disc: Disc) -> None:
+    """Says that the image is made for the other family of discs (a Blu-ray disc on a DVD, which
+    few players read, or an AVCHD disc on a Blu-ray): the burn goes on."""
+    warning = disc_mismatch(version, disc.kind)
+    if warning:
+        print(tr("Avertissement : {warning}").format(warning=warning))
+
+
+def _least_size(image: Path) -> int:
+    """What the disc of ``image``, an image or a disc folder, must hold at least; 0 when that
+    cannot be told (:func:`_folder_refusal` says why)."""
+    if not image.is_dir():
+        return image.stat().st_size
+    try:
+        return least_image_size(image)
+    except ToolError:
+        return 0
 
 
 def _saved_speed(wanted: int, disc: Disc | None) -> int | None:
@@ -1714,14 +1751,16 @@ def _saved_speed(wanted: int, disc: Disc | None) -> int | None:
     if the disc offers it, otherwise the automatic one (``None``), as that window does; says which.
     """
     if disc is not None and wanted in disc.speeds:
-        print(tr("Vitesse de la dernière gravure : {speed}").format(speed=format_speed(wanted)))
+        said = format_speed(wanted, disc.kind)
+        print(tr("Vitesse de la dernière gravure : {speed}").format(speed=said))
         return wanted
     if disc is not None and disc.ready:  # otherwise, nothing is known of what it offers
+        # no multiple: that of the disc of the last burn may be another (Blu-ray, DVD)
         print(
             tr(
-                "La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce disque : "
-                "la vitesse automatique est prise."
-            ).format(speed=format_speed(wanted))
+                "La vitesse de la dernière gravure n'est pas proposée pour ce disque : la vitesse "
+                "automatique est prise."
+            )
         )
     return None
 
@@ -1782,9 +1821,11 @@ def _burn_folder(
     options: BurnOptions,
     copies: int,
     saved: int | None,
+    first: str = "",
 ) -> int:
     """Burns the disc folder: its image is written once, whatever the number of copies, and
-    erased at the end — a burn that fails or that Ctrl+C stops, included."""
+    erased at the end — a burn that fails or that Ctrl+C stops, included. ``first``: the kind of
+    the disc in the drive."""
     temporary = TemporaryImage(folder)
     try:
         image, code = _make_image(temporary.build)
@@ -1796,7 +1837,7 @@ def _burn_folder(
             )
         )
         sys.stdout.flush()  # seen before the progress, even through a pipe
-        return _CopySeries(backend, drive, image, options, copies, saved).run()
+        return _CopySeries(backend, drive, image, options, copies, saved, first).run()
     finally:
         left = temporary.remove()
         if left:
@@ -1862,10 +1903,15 @@ class _CopySeries:
         options: BurnOptions,
         copies: int,
         saved: int | None = None,
+        first: str = "",
     ) -> None:
         self._backend = backend
         self._drive = drive
         self._image = image
+        #: The kind of the disc of the first copy, and the version of the disc of the image: the
+        #: further copies are burned on discs of the family of one of them (:meth:`_wrong_family`).
+        self._first = first
+        self._version = disc_version(image)
         #: Those of the first disc; ``saved``: the speed of the burn window, asked of each disc
         #: that offers it (:func:`_saved_speed`).
         self._options = options
@@ -1914,6 +1960,7 @@ class _CopySeries:
                 print(tr("Copie {number} sur {total}.").format(number=number, total=self._copies))
             if disc is not None:  # the first disc was looked at, and said, by the command
                 print(tr("Disque : {disc}").format(disc=disc.describe()))
+                _say_mismatch(self._version, disc)
                 if disc.erases and not self._options.overwrite:
                     raise BurnError(_overwrite_needed())
                 if self._saved is not None:
@@ -1955,14 +2002,28 @@ class _CopySeries:
                 reason = str(exc)
             else:
                 failures = 0
-                if next_disc_ok(disc, media):
+                if not next_disc_ok(disc, media):
+                    reason = why_not_next(disc)
+                elif not (reason := self._wrong_family(disc)):
                     return disc
-                reason = why_not_next(disc)
             if reason is not None and reason != told:
                 print(reason, flush=True)
             told = reason
             if stop.wait(_WAIT_SECONDS):  # Ctrl+C
                 raise BurnCancelled(written=False)
+
+    def _wrong_family(self, disc: Disc) -> str:
+        """Why a blank or rewritable disc is not taken as the next one, when its family is neither
+        the one that the image is made for nor the one that the first copy was burned on (a DVD
+        put in among the Blu-ray discs): another is awaited; empty: it is taken."""
+        family = disc_family(disc.kind)
+        wanted = (disc_family(self._first), image_family(self._version))
+        if family and any(wanted) and family not in wanted:
+            return tr(
+                "Les copies se font sur des disques {family}, comme la première : retirez ce "
+                "{kind} et insérez le suivant."
+            ).format(family=wanted[0] or wanted[1], kind=disc.kind)
+        return ""
 
 
 def _refuse_with_verify_only(args: argparse.Namespace) -> None:
@@ -1998,7 +2059,7 @@ def _verify_only(args: argparse.Namespace, backend: Backend | None, image: Path)
             )
         )
         return PROBLEMS
-    drive = _drive_to_verify(backend, args.drive)
+    drive = _drive_to_verify(backend, args.drive, disc_version(image), image.stat().st_size)
     print(tr("Graveur : {drive}").format(drive=drive.label))
     print(
         tr("Image : {name} ({size})").format(
@@ -2073,12 +2134,15 @@ def _list_drives(backend: Backend | None) -> int:
     return SUCCESS
 
 
-def _speed(text: str | None) -> int | None:
-    """``--speed``: thousands of bytes per second; ``None``: the careful speed of BDStyler."""
+def _speed(text: str | None) -> tuple[int | None, float | None]:
+    """``--speed``: the speed (thousands of bytes per second) and the multiple of the nominal
+    speed of the disc; both ``None``: the careful speed of BDStyler. "max" is a speed; a multiple
+    stays one until the disc is known, for a DVD and a Blu-ray disc do not count it alike.
+    """
     if text is None:
-        return None
+        return None, None
     if text.strip().lower() == "max":
-        return FASTEST_KBPS
+        return FASTEST_KBPS, None
     try:
         factor = float(text.strip().rstrip("xX×").replace(",", "."))
     except ValueError:
@@ -2089,35 +2153,92 @@ def _speed(text: str | None) -> int | None:
                 speed=text
             )
         )
-    return speed_of(factor)
+    return None, factor
 
 
-def _drive_to_burn(backend: Backend, wanted: str | None) -> tuple[Drive, Disc | None]:
+def _drive_to_burn(
+    backend: Backend, wanted: str | None, version: str | None = None, size: int = 0
+) -> tuple[Drive, Disc | None]:
     """The drive to burn with, and its disc when it could be looked at: the one that
-    ``--drive`` names, otherwise the first one that holds a disc to burn — one that erases
-    nothing before one that does —, otherwise the first.
+    ``--drive`` names, otherwise the drive with the best disc to burn — one that the image
+    (``size`` bytes at least) fits on, then one of the family that the image is made for
+    (``version``, :func:`~bdstyler.burn.image_kind.disc_version`: a Blu-ray disc is not burned
+    on a DVD while a Blu-ray disc waits in another drive), then one that erases nothing, the
+    first of them —, otherwise the first drive.
     """
-    candidates = _candidate_drives(backend, wanted)
-    for erases in (False, True):
-        for drive, disc in candidates:
-            if disc is not None and disc.ready and disc.erases is erases:
-                return drive, disc
-    return candidates[0]
+
+    def suits(disc: Disc) -> bool:  # a disc to erase does not end the wait for a blank one
+        fits = disc.ready and disc.obstacle(size) is None and not disc.erases
+        return fits and not disc_mismatch(version, disc.kind)
+
+    candidates = _awaited(backend, _candidate_drives(backend, wanted), suits)
+    ready = [(drive, disc) for drive, disc in candidates if disc is not None and disc.ready]
+    if not ready:
+        return candidates[0]
+    return min(
+        ready,
+        key=lambda found: (
+            found[1].obstacle(size) is not None,
+            bool(disc_mismatch(version, found[1].kind)),
+            found[1].erases,
+        ),
+    )
 
 
 #: What a drive that holds a disc written before shows: a BD-R that is closed, a BD-RE with data.
 _WRITTEN = (DiscState.NOT_BLANK, DiscState.OVERWRITABLE)
 
 
-def _drive_to_verify(backend: Backend, wanted: str | None) -> Drive:
-    """The drive whose disc is checked: the one that ``--drive`` names, otherwise the first one
-    that holds a written disc, otherwise the first (the check says what is wrong with its disc,
-    or that the system cannot read it)."""
-    candidates = _candidate_drives(backend, wanted)
+def _drive_to_verify(
+    backend: Backend, wanted: str | None, version: str | None = None, size: int = 0
+) -> Drive:
+    """The drive whose disc is checked: the one that ``--drive`` names, otherwise the one with a
+    written disc that can be the copy of the image — not a pressed DVD, large enough when the
+    drive tells its size, of the family that the image is made for (``version``) —, the first of
+    them; otherwise the written disc that comes closest, and without any the first drive (the
+    check says what is wrong with its disc, or that the system cannot read it)."""
+
+    def suits(disc: Disc) -> bool:
+        written = disc.state in _WRITTEN and not (disc.reserved or disc.pressed)
+        return written and not 0 < disc.capacity < size and not disc_mismatch(version, disc.kind)
+
+    candidates = _awaited(backend, _candidate_drives(backend, wanted), suits)
+    written = [
+        (drive, disc)
+        for drive, disc in candidates
+        # a reserved DVD-R holds nothing: a burn was stopped before it wrote
+        if disc is not None and disc.state in _WRITTEN and not disc.reserved
+    ]
+    if not written:
+        return candidates[0][0]
+    return min(
+        written,
+        key=lambda found: (
+            found[1].pressed,
+            0 < found[1].capacity < size,
+            bool(disc_mismatch(version, found[1].kind)),
+        ),
+    )[0]
+
+
+def _awaited(
+    backend: Backend,
+    candidates: list[tuple[Drive, Disc | None]],
+    suits: Callable[[Disc], bool],
+) -> list[tuple[Drive, Disc | None]]:
+    """``candidates``; when there are several drives and no disc seen suits, the discs that
+    drives are still looking at are waited for first: a Blu-ray disc that loads is not passed
+    over for a blank DVD. A single drive is waited for later, whatever it holds."""
+    if len(candidates) < 2 or any(disc is not None and suits(disc) for _, disc in candidates):
+        return candidates
+    looked = []
     for drive, disc in candidates:
-        if disc is not None and disc.state in _WRITTEN:
-            return drive
-    return candidates[0][0]
+        if disc is not None and disc.state is DiscState.NOT_READY:
+            said = tr("En attente de {drive} : le graveur examine son disque…")
+            print(said.format(drive=drive.label), flush=True)
+            disc = _disc_once_looked_at(backend, drive, disc)
+        looked.append((drive, disc))
+    return looked
 
 
 def _candidate_drives(backend: Backend, wanted: str | None) -> list[tuple[Drive, Disc | None]]:

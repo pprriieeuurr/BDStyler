@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 12). How the file is saved, read, brought up to date and moved is in
+(schema 13). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `12`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.4.1 and the releases before it refuse a schema 12 file, as they would drop the names that its texts follow when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `13`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.6.0 and the releases before it refuse a schema 13 file, as they would drop the names that its texts follow when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -49,8 +49,9 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 8 | 2.2.0rc1 only | the pop-up menu of a title (`popup`, a menu or `null`), which the releases of 2.2 and 2.3 do not have and 2.4.0 reads ([below](#the-files-of-220rc1)) |
 | 9 | 2.2.0 and its fixes | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
 | 10 | 2.3.0, and the release candidate 2.4.0rc1 | the shape of a button, `shape` in its [style](#button-style) |
-| 11 | 2.4.0 and 2.4.1 | the pop-up menu of a title: `popup` (experimental) |
-| 12 | the releases after 2.4 | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
+| 11 | 2.4.0 to 2.5.0 | the pop-up menu of a title: `popup` (experimental) |
+| 12 | 2.6.0 and its fixes | the DVD discs: `"dvd5"` and `"dvd9"` for `disc_type` (AVCHD, experimental) |
+| 13 | 2.7.0 and after | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -81,11 +82,13 @@ by 2.3.0 says schema 10 whether or not a button has one, and so does a template.
 
 And every release before 2.4.0, 2.3.0, 2.4.0rc1 and 2.2.0rc1 included, refuses a schema 11 file: it would
 lose the pop-up menus when it saved it again. 2.4.0 writes every project and every template at schema 11,
-with a pop-up menu or without.
+with a pop-up menu or without. 2.5.0 and the releases before it refuse a schema 12 file, which may ask for a
+DVD that they cannot make; 2.6.0 writes every project and every template at schema 12, for a Blu-ray disc or
+a DVD.
 
-A release that reads no further than schema 11, 2.4.1 included, refuses a schema 12 file: it would lose the
+A release that reads no further than schema 12, 2.6.0 included, refuses a schema 13 file: it would lose the
 links of the texts to the names of the videos when it saved it again, and renaming a video would no longer
-rename them. A release that writes schema 12 does so for every project and every template, whether or not a
+rename them. A release that writes schema 13 does so for every project and every template, whether or not a
 text follows a name.
 
 ### The files of 2.2.0rc1
@@ -107,7 +110,7 @@ That release gave the number 6 to the effects of the elements before release 1.5
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
 * **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 9 from
-  2.2.0, 10 from 2.3.0, 11 from 2.4.0). The migration leaves as they are the shapes that carry `gradient`
+  2.2.0, 10 from 2.3.0, 11 from 2.4.0, 12 from 2.6.0). The migration leaves as they are the shapes that carry `gradient`
   or `shadow` (2.0.0b3 wrote those fields in every shape, and turned its shapes about their center as
   schema 7 does); the look of the subtitles is read with its defaults.
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
@@ -140,7 +143,7 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 | `volume_label` | text | `"BDSTYLER"` | the name a computer shows for the disc; A–Z, 0–9 and `_`, 32 characters at most (other characters are replaced when compiling) |
 | `frame_rate` | `{"numerator", "denominator"}` | `24000/1001` | the frame rate of the disc, chosen in the Compile disc dialog: `24000/1001` (23.976), `25/1` or `30000/1001` (29.97); on a 720 disc: `24000/1001`, `50/1` or `60000/1001` (59.94) |
 | `video_format` | `"1080"`, `"720"` | `"1080"` | the size of the pictures of the disc: its videos, its menus and its subtitles (schema 5, optional: a file without it is a 1080 disc). `"1080"` is 1920 × 1080; `"720"` is 1280 × 720, progressive, at 23.976, 50 or 59.94 a second (experimental: 720p at 50 played in part on one player, the checklist not run; 23.976 and 59.94 not tried on a player). The menus of the disc must have its size (see `resolution` of a [menu](#menu)). A file written by 1.1 holds `menu_resolution` here instead: that key is no longer read, nor written back |
-| `disc_type` | `"bd25"`, `"bd50"` | `"bd25"` | the disc the project is burned on |
+| `disc_type` | `"bd25"`, `"bd50"`, `"dvd5"`, `"dvd9"` | `"bd25"` | the disc the project is burned on. `"dvd5"` and `"dvd9"` (schema 12) are a DVD of one or two layers, which holds an AVCHD disc: video of 16 Mbit/s at most, AC-3 or LPCM sound at 48 kHz (experimental, not tried on a player) |
 | `video_quality` | `"standard"`, `"high"`, `"fit"` | `"standard"` | constant quality CRF 19, constant quality CRF 17, or the average rate that fills the disc |
 | `ac3_bit_rate` | `"auto"`, `"192"`, `"224"`, `"256"`, `"320"`, `"384"`, `"448"`, `"512"`, `"576"`, `"640"` | `"auto"` | the bit rate, in kb/s, of every audio track that is encoded to AC-3 (schema 5, optional: a file without it is `"auto"`). `"auto"` keeps what the disc has always had: 192 kb/s for a stereo track and 448 kb/s for a 5.1 track. Another value gives that rate to both. An AC-3 track copied as it is keeps its own rate, and the music of a menu stays at 192 kb/s. 640 kb/s is the most an AC-3 stream can hold on a Blu-ray; a value outside the list stops the opening |
 | `normalize_loudness` | `true`, `false` | `false` | whether every sound that BDStyler encodes (the AC-3 of the movies, the music of the menus) is brought to the same loudness, -23 LUFS (EBU R128), since 1.3.0 (schema 5, optional: a file without it is `false`, the disc that was always made). Each sound is measured by a first pass and written with a constant gain, so that its integrated loudness is -23 LUFS and its true peak stays under -2 dBTP; a sound that is too quiet to get there under that peak is raised as far as the peak allows, and the warnings of the compilation say where it landed. An AC-3 track that a disc without the setting copies is encoded again (a small loss, announced for each track). A sound kept as it is (a DTS, an LPCM track, an AC-3 track set to keep the original sound) is never touched, and announced as not normalized; a track set to keep that the format cannot keep is converted as it always was, and then normalized like any sound that is encoded. Checked by measuring the files that are written (`ebur128`, about 1 LU), not tried on a player. A value that is not `true` or `false` stops the opening |
@@ -325,7 +328,7 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 7) |
 | `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 7) |
 | `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 7) |
-| `name_title_id` | id or `null` | `null` | a title whose name the text shows: renaming that title, in the editor or from a [list of names](../advanced-guide/05-templates.md#names-of-the-videos), writes its new name in `text` (schema 12). Writing another `text` in the editor clears it. An id that no title has does nothing |
+| `name_title_id` | id or `null` | `null` | a title whose name the text shows: renaming that title, in the editor or from a [list of names](../advanced-guide/05-templates.md#names-of-the-videos), writes its new name in `text` (schema 13). Writing another `text` in the editor clears it. An id that no title has does nothing |
 
 The outline is drawn under the letters, which are drawn over it as without it: a text whose `color` is not
 opaque shows its outline through.
@@ -419,7 +422,7 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 | `actions` | list of [actions](#action) | `[]` | what it does when activated: track choices, then one destination (only the first destination is kept) |
 | `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows (since 2.2.0, experimental: the editor shows it, and the disc has it in the background of the menu). Without a picture that can be taken (a slot, a video that is not analyzed or not found), a button too small, BDStyler draws a play sign in its place. A button of a [pop-up menu](#a-pop-up-menu) shows none |
 | `thumbnail_time_ms` | integer | `0` | the moment of that title to show, in milliseconds, from 0; taken as the picture of the video that shows then (after the end of the video, its last picture) |
-| `name_title_id` | id or `null` | `null` | a title whose name the `label` shows: renaming that title writes its new name in `label` (schema 12), as for a [text](#text) |
+| `name_title_id` | id or `null` | `null` | a title whose name the `label` shows: renaming that title writes its new name in `label` (schema 13), as for a [text](#text) |
 
 #### button style
 
@@ -486,8 +489,8 @@ shown; the other elements are left out:
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 12,
-  "app_version": "2.5.0",
+  "schema_version": 13,
+  "app_version": "2.6.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

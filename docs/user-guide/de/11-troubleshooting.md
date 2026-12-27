@@ -94,7 +94,8 @@ sie sagt. Die häufigsten sind in [Die Disc erstellen](09-making-the-disc.md#die
 Die Prüfungen oder das Ende der Kompilierung sagen, dass die Disc mehr braucht, als die gewählte Disc
 fasst.
 
-* Wählen Sie **BD-50** bei **Disc**, wenn Sie Discs mit 50 GB haben.
+* Wählen Sie **BD-50** bei **Disc**, wenn Sie Discs mit 50 GB haben (bei einer Disc auf DVD **DVD-9 AVCHD**,
+  wenn Sie DVD+R DL haben).
 * Oder wählen Sie **Video: An die Disc angepasst**: Die Qualität passt sich an, um die Disc zu füllen,
   nicht mehr.
 * Oder entfernen Sie einen Titel, oder verteilen Sie die Titel auf zwei Discs (zwei Projekte).
@@ -121,17 +122,35 @@ bewahren Sie das Protokoll auf und [bitten Sie um Hilfe](#hilfe-bekommen).
 * Schließen Sie andere Programme, die ihn verwenden könnten (einen Player, ein anderes Brennprogramm).
 * Prüfen Sie unter Windows, ob der Brenner im Datei-Explorer erscheint.
 
-### „Es wird eine leere BD-R oder eine BD-RE benötigt“
+### Der Brenner lehnt die Disc ab
 
-Die Disc im Brenner ist schon gebrannt, oder sie ist eine DVD oder eine CD. Legen Sie eine leere BD-R ein
-oder eine BD-RE (die BDStyler nach Rückfrage löscht).
+Die Zeile **Disc** des Fensters **Disc brennen** sagt, warum:
+
+* **Die Disc im Brenner ist bereits gebrannt: Es wird eine leere oder wiederbeschreibbare Disc benötigt.**
+  oder **Die BD-R im Brenner wurde bereits gebrannt: Es wird eine leere oder wiederbeschreibbare Disc
+  benötigt.** (die Art der Disc kann eine andere sein): Legen Sie eine leere Disc ein oder eine
+  wiederbeschreibbare (BD-RE, DVD±RW), die BDStyler nach Rückfrage löscht.
+* **Die Disc im Brenner ist eine DVD-R DL, die BDStyler nicht brennt: Nehmen Sie eine DVD+R DL.**
+* **Die Disc im Brenner ist eine CD-R: BDStyler brennt BD-R, BD-RE, DVD±R und DVD±RW.** (oder eine andere
+  Art von Disc): Legen Sie eine von diesen ein.
+* **Die Disc im Brenner ist weder eine beschreibbare BD noch eine beschreibbare DVD.**
+* **Dieser Brenner brennt keine Blu-ray-Discs: Er braucht eine leere oder wiederbeschreibbare DVD.**: Ein
+  DVD-Brenner brennt nur eine [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell). Für
+  eine Blu-ray-Disc nehmen Sie einen Blu-ray-Brenner.
+* **Dieses Laufwerk brennt weder Blu-ray-Discs noch DVDs.**: Nehmen Sie ein anderes Laufwerk.
+* **Das Abbild (…) passt nicht auf die Disc (…).**: Legen Sie eine größere Disc ein (das Abbild einer DVD-9
+  braucht eine DVD+R DL) oder erstellen Sie eine kleinere.
 
 ### Das Brennen ist fehlgeschlagen
 
 * Versuchen Sie eine andere Disc, am besten einer anderen Marke. Notieren Sie die Meldung im Protokoll.
-* Behalten Sie die Geschwindigkeit **Automatisch** (höchstens 2×).
+* Behalten Sie die Geschwindigkeit **Automatisch** (höchstens 2× bei einer Blu-ray-Disc, 4× bei einer DVD).
 * Schließen Sie den Brenner direkt am Computer an, mit seinem Netzteil.
-* Eine BD-R, deren Schreiben begonnen hatte, ist verloren; eine BD-RE kann erneut gebrannt werden.
+* Eine einmal beschreibbare Disc (BD-R, DVD±R), deren Schreiben begonnen hatte, ist verloren; eine
+  wiederbeschreibbare (BD-RE, DVD±RW) kann erneut gebrannt werden. Die Meldung sagt, was zutrifft: **Die
+  Disc kann erneut gebrannt werden.**, **Die Disc ist unbrauchbar.** oder **Die Disc wurde nicht
+  angerührt.**; bei einer DVD-R ist auch **Die Spur war reserviert: Die Disc ist vielleicht unbrauchbar.**
+  möglich.
 * Versuchen Sie **Systemprogramm…** oder ein anderes Brennprogramm mit demselben ISO-Abbild: Schlägt es
   ebenfalls fehl, liegt die Ursache bei der Disc oder beim Brenner.
 
@@ -157,6 +176,10 @@ Sie die gebrannte Disc heraus, legen Sie die nächste ein und schließen Sie das
   **Ordner…** wählen.
 * Probieren Sie die Disc in einem anderen Player oder in einem Computer aus.
 * Manche Player lesen keine BD-R vom Typ „LTH“ oder keine BD-RE: Versuchen Sie eine gewöhnliche BD-R.
+* Eine [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) braucht einen Blu-ray-Player,
+  der AVCHD-Discs liest; ein DVD-Player kann sie nicht abspielen, und noch kein Player wurde damit
+  ausprobiert. Das Abbild einer Blu-ray-Disc, auf eine DVD gebrannt, ist keine AVCHD-Disc: Kompilieren Sie
+  ein Projekt, dessen Disc eine DVD-5 oder eine DVD-9 ist.
 * Reinigen Sie die Disc und prüfen Sie, ob der Player aktuell ist (sein Hersteller bietet Updates an).
 
 ### Das Menü erscheint ohne Schaltflächen

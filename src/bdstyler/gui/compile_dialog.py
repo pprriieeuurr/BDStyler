@@ -495,7 +495,7 @@ class CompileDialog(ShellDialog):
         form.addRow(tr("Format vidéo :"), self.format_choice)
         self.rate_choice = RateChoice(
             disc.frame_rate,
-            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+            suggest_disc_frame_rate(self._project.titles, disc.video_format, disc.disc_type.avchd),
             disc.video_format,
         )
         self.rate_combo = self.rate_choice.combo
@@ -673,6 +673,12 @@ class CompileDialog(ShellDialog):
 
     def _disc_chosen(self) -> None:
         self._choose("disc_type", DiscType(self.disc_combo.currentData()))
+        disc = self._project.disc
+        # a copy beyond the standard counts for the rate on a DVD, which does not take it
+        self.rate_choice.show_rate(
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format, disc.disc_type.avchd),
+        )
 
     def _quality_chosen(self) -> None:
         self._show_quality()
@@ -689,7 +695,7 @@ class CompileDialog(ShellDialog):
         self.rate_choice.show_format(
             disc.video_format,
             disc.frame_rate,
-            suggest_disc_frame_rate(self._project.titles, disc.video_format),
+            suggest_disc_frame_rate(self._project.titles, disc.video_format, disc.disc_type.avchd),
         )
 
     def _rate_chosen(self, rate: FrameRate) -> None:
@@ -699,7 +705,8 @@ class CompileDialog(ShellDialog):
         self._choose("frame_rate", rate)
         disc = self._project.disc
         self.rate_choice.show_rate(
-            disc.frame_rate, suggest_disc_frame_rate(self._project.titles, disc.video_format)
+            disc.frame_rate,
+            suggest_disc_frame_rate(self._project.titles, disc.video_format, disc.disc_type.avchd),
         )
 
     def _subtitles_chosen(self, name: str, value: DiscChoice) -> None:
@@ -839,11 +846,12 @@ class CompileDialog(ShellDialog):
         self._show_estimate(bound, draft)
 
     def _show_format_pill(self, draft: bool) -> None:
-        """The disc and its picture, in the header, after a dot: amber for a 720p disc, which is
-        experimental, and for a draft, which is not compliant.
+        """The disc and its picture, in the header, after a dot: amber for a 720p disc and for a
+        DVD (AVCHD), which are experimental, and for a draft, which is not compliant.
         """
         disc = self._project.disc
-        sure = not draft and disc.video_format is not VideoFormat.HD_720
+        experimental = disc.video_format is VideoFormat.HD_720 or disc.disc_type.avchd
+        sure = not draft and not experimental
         colors = current()
         self.format_pill.show_state(
             f"{disc.disc_type.label} · {picture_name(disc)}",
@@ -1170,17 +1178,7 @@ class CompileDialog(ShellDialog):
         obstacle = self._burn_obstacle()
         self.burn_button.setVisible(succeeded)
         self.burn_button.setEnabled(not obstacle)
-        self.burn_button.setToolTip(
-            obstacle
-            or (
-                tr("Graver l'image ISO du disque sur un BD-R ou un BD-RE")
-                if report.iso is not None
-                else tr(
-                    "Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
-                    "d'abord l'image ISO, puis l'efface"
-                )
-            )
-        )
+        self.burn_button.setToolTip(obstacle or self._burn_tip(report.iso is not None))
         self._update_times()
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=self._project.name))
         self._refresh()
@@ -1245,6 +1243,22 @@ class CompileDialog(ShellDialog):
         if report.iso is not None and report.iso.path.parent == target.parent:
             target = target.parent  # the folder that contains the disc and its image
         self.open_folder(target)
+
+    def _burn_tip(self, has_image: bool) -> str:
+        """What the Burn button does, on the discs that take the disc just compiled."""
+        if self._project.disc.disc_type.avchd:
+            if has_image:
+                return tr("Graver l'image ISO du disque sur un DVD enregistrable")
+            return tr(
+                "Graver le dossier du disque sur un DVD enregistrable : BDStyler en écrit "
+                "d'abord l'image ISO, puis l'efface"
+            )
+        if has_image:
+            return tr("Graver l'image ISO du disque sur un BD-R ou un BD-RE")
+        return tr(
+            "Graver le dossier du disque sur un BD-R ou un BD-RE : BDStyler en écrit "
+            "d'abord l'image ISO, puis l'efface"
+        )
 
     def _burn_obstacle(self) -> str:
         """Why the disc just compiled cannot be burned from here; empty: it can."""

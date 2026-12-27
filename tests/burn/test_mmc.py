@@ -141,7 +141,7 @@ class TestTheAnswersOfARealDrive:
         assert disc.state is DiscState.NOT_BLANK and not disc.ready
         assert target is None
         assert disc.describe() == (
-            "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+            "Le BD-R du graveur a déjà été gravé : il faut un disque vierge ou réinscriptible."
         )
 
     def test_a_disc_that_bdstyler_closed_is_a_bd_rom_for_the_drive(self, unit: Unit) -> None:
@@ -162,7 +162,7 @@ class TestTheAnswersOfARealDrive:
         assert disc.state is DiscState.NOT_BLANK and not disc.ready
         assert target is None
         assert disc.describe() == (
-            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+            "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
         )
 
 
@@ -183,6 +183,17 @@ def test_what_the_format_of_a_bd_re_may_certify(
         data = bytes([formattable]) + bytes(7)
         features[0x0023] = mmc.Feature(0x0023, 2, False, True, data)
     assert mmc.Configuration(mmc.PROFILE_BD_RE, features).certifications == certifications
+
+
+def test_a_drive_that_only_reads_dvd_is_not_one_that_writes_it() -> None:
+    """Such a drive lists the features of DVD+ too, the "Write" bit of their first byte clear."""
+    listed = {code: mmc.Feature(code, 0, False, False, bytes(4)) for code in mmc.FEATURES_DVD_PLUS}
+    assert not mmc.Configuration(0, listed).writes_dvd
+    for code in mmc.FEATURES_DVD_PLUS:
+        writes = {**listed, code: mmc.Feature(code, 0, False, False, bytes([1, 0, 0, 0]))}
+        assert mmc.Configuration(0, writes).writes_dvd
+    dash = mmc.FEATURE_DVD_R_WRITE  # listed by the drives that write DVD-R and DVD-RW
+    assert mmc.Configuration(0, {dash: mmc.Feature(dash, 0, False, False, bytes(4))}).writes_dvd
 
 
 class TestSense:

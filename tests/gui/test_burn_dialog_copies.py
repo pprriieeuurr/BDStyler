@@ -29,7 +29,7 @@ NOT_CHANGED = (
     "Le disque du graveur n'a pas été changé : ouvrez le tiroir, retirez le disque gravé, puis "
     "insérez le suivant."
 )
-ALREADY_BURNED = "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+ALREADY_BURNED = "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
 NEXT_OF_2 = "Insérez le disque suivant : copie 2 sur 2"
 NEXT_OF_3 = "Insérez le disque suivant : copie 2 sur 3"
 FOUR_TIMES = 17984
@@ -393,8 +393,14 @@ class TestTheEndOfASeries:
 
 # --------------------------------------------------------------------------- #
 class TestARewritableDiscBetweenCopies:
+    @pytest.mark.parametrize(
+        "media_id", [("BDSTYL", "SIM", 0), ("CMCMAG", "BA5", 0)], ids=["same make", "other make"]
+    )
     def test_a_rewritable_disc_with_data_is_asked_about_and_refused_it_waits(
-        self, make_burn_dialog: Make, burning: SimpleNamespace
+        self,
+        make_burn_dialog: Make,
+        burning: SimpleNamespace,
+        media_id: tuple[str, str, int],
     ) -> None:
         asked: list[Disc] = []
         answers = [False, True]
@@ -405,7 +411,7 @@ class TestARewritableDiscBetweenCopies:
 
         dialog, machine, _ = first_copy(make_burn_dialog, burning, 2)
         dialog.confirm_overwrite = confirm
-        used = burning.used()
+        used = burning.used(media_id=media_id)
         put_in(dialog, machine, used)  # the question, and "no"
         assert [disc.state for disc in asked] == [DiscState.OVERWRITABLE]
         assert not dialog.is_running() and used.image == b"\x5a" * 2048 * 300

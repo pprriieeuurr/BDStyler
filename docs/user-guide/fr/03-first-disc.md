@@ -129,7 +129,9 @@ disque** s'ouvre :
 
 * **Dossier du disque** et **Image ISO** : BDStyler les propose à côté du projet. Laissez **Créer aussi une
   image ISO (UDF 2.50, relue et vérifiée)** coché : c'est l'image qui se grave.
-* **Disque** : **BD-25** pour un disque de 25 Go, le plus courant ; **BD-50** pour 50 Go.
+* **Disque** : **BD-25** pour un disque de 25 Go, le plus courant ; **BD-50** pour 50 Go. Gardez **BD-25** ici.
+  (Depuis la 2.6.0, la liste a aussi **DVD-5 AVCHD** et **DVD-9 AVCHD**, pour faire le disque sur un DVD, à
+  titre d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental).)
 * **Vidéo** : gardez **Qualité standard (CRF 19)**.
 * **Vérifications** : lisez cette liste. Une ligne marquée ✗, en rouge, bloque le disque et dit pourquoi ;
   ⚠ est un avertissement à lire, ✓ une bonne nouvelle. [Fabriquer le disque](09-making-the-disc.md#les-vérifications)

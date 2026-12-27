@@ -54,8 +54,16 @@ from bdstyler.bdmv import (
     normalize_volume_label,
 )
 from bdstyler.bdmv.audio_chain import audio_bps
-from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
-from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, max_video_bps
+from bdstyler.bdmv.capacity import (
+    BD25_BYTES,
+    BD50_BYTES,
+    DVD5_BYTES,
+    DVD9_BYTES,
+    Content,
+    image_size,
+    measure,
+)
 from bdstyler.bdmv.pgs import Display, PgsError
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.core.bitmap_subtitles import produce as produce_bitmap_subtitles
@@ -136,7 +144,14 @@ _ISO_SIDECARS = (".sha256", ".manifest.json")
 _ISO_SIDECAR_BYTES = 1_000_000
 _MAX_SUGGESTIONS = 999
 #: Room of each disc, its sectors to the byte: what the size of the disc is compared with.
-_DISC_ROOM = {DiscType.BD25: BD25_BYTES, DiscType.BD50: BD50_BYTES}
+_DISC_ROOM = {
+    DiscType.BD25: BD25_BYTES,
+    DiscType.BD50: BD50_BYTES,
+    DiscType.DVD5: DVD5_BYTES,
+    DiscType.DVD9: DVD9_BYTES,
+}
+#: The disc of the same kind that holds more, to propose when a disc of one layer is too small.
+_BIGGER = {DiscType.BD25: DiscType.BD50, DiscType.DVD5: DiscType.DVD9}
 #: Below it, a high definition picture visibly suffers: the quality floor of ``bdmvkit.plan``.
 _FLOOR_BPS = 6_000_000
 #: Share of the room of the disc past which the gauge turns to caution. It is where the display
@@ -311,27 +326,49 @@ def _kept_sound_note(plan: DiscPlan, rates: tuple[int, ...] | None) -> str:
     ).format(name=lowest.name, rate=format_rate(kept))
 
 
+def _held_by_the_stream(plan: DiscPlan, rates: tuple[int, ...] | None) -> bool:
+    """Whether every movie below the floor already gets all that the transport stream leaves it
+    beside its sound (on a DVD, with a sound kept in LPCM): a bigger disc, or fewer titles,
+    would not give its picture more. A rate lower than that is held by the room of the disc."""
+    if rates is None:
+        return False
+    return all(
+        rate >= max_video_bps(title, plan.disc_type)
+        for rate, title in zip(rates, plan.titles, strict=True)
+        if not title.copy_video and rate < _FLOOR_BPS
+    )
+
+
 def _floor_notes(plan: DiscPlan, rates: tuple[int, ...] | None) -> tuple[str, ...]:
     """A warning when the video fitted to the disc falls below the quality floor."""
     if not _below_floor(plan, rates):
         return ()
     rate, floor = format_rate(min(_encoded_rates(plan, rates))), format_rate(_FLOOR_BPS)
     kept = _kept_sound_note(plan, rates)
-    if plan.disc_type is DiscType.BD25:
+    disc, bigger = plan.disc_type, _BIGGER.get(plan.disc_type)
+    if _held_by_the_stream(plan, rates):  # no other disc would give the picture more
         return (
             tr(
-                "Vidéo ajustée au BD-25 : {rate} en moyenne, sous les {floor} conseillés pour la "
-                "haute définition. L'image sera dégradée : choisissez un BD-50, ou répartissez "
+                "Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés pour la "
+                "haute définition. L'image sera dégradée."
+            ).format(disc=disc.label, rate=rate, floor=floor)
+            + kept,
+        )
+    if bigger is not None:
+        return (
+            tr(
+                "Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés pour la "
+                "haute définition. L'image sera dégradée : choisissez un {bigger}, ou répartissez "
                 "les titres sur plusieurs disques."
-            ).format(rate=rate, floor=floor)
+            ).format(disc=disc.label, rate=rate, floor=floor, bigger=bigger.label)
             + kept,
         )
     return (
         tr(
-            "Vidéo ajustée au BD-50 : {rate} en moyenne, sous les {floor} conseillés pour la "
+            "Vidéo ajustée au {disc} : {rate} en moyenne, sous les {floor} conseillés pour la "
             "haute définition. L'image sera dégradée : répartissez les titres sur plusieurs "
             "disques."
-        ).format(rate=rate, floor=floor)
+        ).format(disc=disc.label, rate=rate, floor=floor)
         + kept,
     )
 
@@ -343,8 +380,8 @@ class UsageLevel(StrEnum):
     INCOMPLETE = "incomplete"  # the project cannot be compiled yet: no plan, no size
     FITS = "fits"  # the disc chosen holds it, with room to spare
     TIGHT = "tight"  # the disc chosen holds it, but nearly full (past ``_TIGHT`` of its room)
-    MAY_EXCEED = "may_exceed"  # may be more than the disc chosen holds; a BD-50 would hold it
-    EXCEEDS = "exceeds"  # may be more than even a BD-50 holds
+    MAY_EXCEED = "may_exceed"  # may be more than the disc chosen holds; two layers would hold it
+    EXCEEDS = "exceeds"  # may be more than even a disc of two layers of its kind holds
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,7 +451,8 @@ class DiscUsage:
             return UsageLevel.EXCEEDS
         if bound <= self.room:
             return UsageLevel.TIGHT if _nearly_full(bound, self.disc_type) else UsageLevel.FITS
-        if self.disc_type is DiscType.BD25 and bound <= BD50_BYTES:
+        bigger = _BIGGER.get(self.disc_type)
+        if bigger is not None and bound <= _DISC_ROOM[bigger]:
             return UsageLevel.MAY_EXCEED
         return UsageLevel.EXCEEDS
 
@@ -640,11 +678,12 @@ def size_outlook(size_bound: int, plan: DiscPlan) -> tuple[bool, str]:
         return True, tr("Taille : {size} au plus, de quoi tenir sur un {disc}.").format(
             size=size, disc=disc.label
         )
-    if disc is DiscType.BD25 and size_bound <= BD50_BYTES:
+    bigger = _BIGGER.get(disc)
+    if bigger is not None and size_bound <= _DISC_ROOM[bigger]:
         text = tr(
-            "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un BD-25 n'en contient "
-            "(un BD-50 suffira) ; la taille réelle sera vérifiée à la fin."
-        ).format(size=size)
+            "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un {disc} n'en contient "
+            "(un {bigger} suffira) ; la taille réelle sera vérifiée à la fin."
+        ).format(size=size, disc=disc.label, bigger=bigger.label)
     else:
         text = tr(
             "Taille : jusqu'à {size} selon l'encodage, peut-être plus qu'un {disc} n'en contient ; "
@@ -1216,21 +1255,29 @@ def _content(disc_dir: Path) -> Content | None:
 
 
 def _capacity_notes(size: int, disc: DiscType) -> tuple[str, ...]:
-    """A warning when the disc (its image: ``size`` bytes) exceeds the disc chosen, or even a
-    BD-50.
+    """A warning when the disc (its image: ``size`` bytes) exceeds the disc chosen, or even the
+    disc of two layers of its kind.
     """
-    if size > BD50_BYTES:
+    biggest = _BIGGER.get(disc, disc)
+    if size > _DISC_ROOM[biggest]:
         return (
-            tr("Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient.").format(
-                size=format_size(size, 2), excess=format_size(size - BD50_BYTES, 2)
+            tr("Le disque occupe {size}, {excess} de plus qu'un {disc} n'en contient.").format(
+                size=format_size(size, 2),
+                excess=format_size(size - _DISC_ROOM[biggest], 2),
+                disc=biggest.label,
             ),
         )
-    if size > _DISC_ROOM[disc]:  # a BD-25, then
+    if size > _DISC_ROOM[disc]:  # one layer, then
         return (
             tr(
-                "Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : gravez-le "
-                "sur un BD-50."
-            ).format(size=format_size(size, 2), excess=format_size(size - BD25_BYTES, 2)),
+                "Le disque occupe {size}, {excess} de plus qu'un {disc} n'en contient : gravez-le "
+                "sur un {bigger}."
+            ).format(
+                size=format_size(size, 2),
+                excess=format_size(size - _DISC_ROOM[disc], 2),
+                disc=disc.label,
+                bigger=biggest.label,
+            ),
         )
     return ()
 

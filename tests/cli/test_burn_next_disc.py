@@ -18,7 +18,7 @@ Run = Callable[..., int]
 Watch = Callable[..., Any]
 
 #: A closed BD-R shows itself as a BD-ROM: the burner does not say that it was a BD-R.
-BURNED_AGAIN = "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+BURNED_AGAIN = "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
 NOT_CHANGED = (
     "Le disque du graveur n'a pas été changé : ouvrez le tiroir, retirez le disque gravé, "
     "puis insérez le suivant."
