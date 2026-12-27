@@ -16,19 +16,24 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.6, of the 2.1 line**, which only receives the fixes of the later versions, until
+> **Version 2.1.7, of the 2.1 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> This version fixes the menus of a disc in Kodi 21, where a disc could stay behind the busy dialog and the
+> buttons of a menu with music acted only after a minute or more ([CHANGELOG](CHANGELOG.md)). **Compile the
+> disc again** to have these corrections. They were checked with Kodi 21.3 on Windows on the development
+> version, not on this line, and were not tried on a set-top player, nor with Kodi on Android.
 > New since 2.0: templates can keep pictures and musics as links to their files
 > ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
 > ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
 > Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
-> the discs it writes are those of 1.6.0 but for the menus that use an effect, and what follows is about
-> them. **A project saved by this version no longer opens in 1.x, nor in the betas of 2.0** (the project
-> file is at schema 7). The whole pipeline works and its output is read back by independent software
-> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
+> the discs it writes are those of 1.6.0 but for the menus that use an effect and for what 2.1.7 corrects for
+> Kodi, and what follows is about them. **A project saved by this version no longer opens in 1.x, nor in the
+> betas of 2.0** (the project file is at schema 7). The whole pipeline works and its output is read back by
+> independent software (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a
+> Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
