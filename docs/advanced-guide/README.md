@@ -8,7 +8,7 @@ repeat it.
 
 Everything here describes **BDStyler 2.6**, whose discs are those of 1.6.0, but for the effects of the menus,
 the pictures, frames and shapes of the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs
-in the menus, and, since 2.6.0, the discs on DVD. When a behavior comes from
+(the menu clips, large button pictures, the first milliseconds of a sound) and, since 2.6.0, the discs on DVD. When a behavior comes from
 a trial on real hardware, the guide says so and names the hardware; when nothing was tried, it says that
 too.
 

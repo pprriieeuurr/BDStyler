@@ -45,8 +45,10 @@ burned with it.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, for the movies with a pop-up menu and for the discs on DVD, and
-> what follows is about them. **A project saved by this version no longer opens in 2.5, in 2.4, in 2.3, in 2.2,
+> frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD and,
+> since 2.5.0, for what Kodi needs (the menu clips, large button pictures and the first milliseconds of a
+> sound, tried on no set-top player), and what follows is about them.
+> **A project saved by this version no longer opens in 2.5, in 2.4, in 2.3, in 2.2,
 > in 2.1, in 2.0 or in 1.x** (the project file is at schema 12). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
