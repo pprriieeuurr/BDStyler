@@ -784,10 +784,14 @@ class _Judge:
         self.other_layers = 0
         self.field_pictures = 0
         self.unreadable = 0
+        #: A field alone in the packet before, and its slices: the next one may be the other
+        #: field of its frame.
+        self.lone_field: tuple[FieldSlice, int] | None = None
 
     def unit(self, data: bytearray, pts: int | None, entry: bool) -> None:
         """One PES packet: a picture, its delimiter first, maybe the parameter sets; the two
-        fields of a frame, which a source may carry in one packet, are one picture.
+        fields of a frame, which a source may carry in one packet or in two, are one picture, as
+        they are on a disc (:mod:`~bdstyler.bdmv.field_pairs` puts them in one).
         """
         kinds: list[SliceType | None] = []  # type of the first slice of each picture
         counts: list[int] = []  # slices of each picture
@@ -821,12 +825,37 @@ class _Judge:
         if len(fields) == 2 and complementary_fields(fields[0], fields[1]):
             counts = [min(counts)]  # one frame, of the slices that each of its fields has
             self.missing_delimiters += bare  # each field is an access unit, its delimiter first
+        before = self.lone_field
+        self.lone_field = (
+            (fields[0], counts[0]) if len(fields) == 1 and fields[0] is not None else None
+        )
+        if (
+            before is not None
+            and self.lone_field is not None
+            and complementary_fields(before[0], self.lone_field[0])
+        ):
+            self.lone_field = None
+            self._second_field(data, before[1], counts[0])
+            return
         self.pictures += len(counts)
         self.slices.update(counts)
         if len(counts) != 1:
             self.odd_packets += 1
             return
         self._picture(kinds[0], idr, access_unit_head(data), pts, entry)
+
+    def _second_field(self, data: bytearray, first: int, slices: int) -> None:
+        """The second field of the frame of the packet before, in a packet of its own: no
+        picture, B picture or time of its own, its delimiter looked at all the same.
+        """
+        self.slices[first] -= 1
+        self.slices[min(first, slices)] += 1
+        head = access_unit_head(data)
+        if not head.delimiter:
+            self.missing_delimiters += 1
+        elif not head.delimiter_first:
+            self.late_delimiters += 1
+        self.repeated_sets += head.repeated
 
     def _picture(
         self, kind: SliceType | None, idr: bool, head: AccessUnitHead, pts: int | None, entry: bool
@@ -936,7 +965,7 @@ class _Judge:
             longest_gop=self.longest_gop,
             last_gop=last_gop,
             entries_not_intra=self.entries_not_intra,
-            slices=tuple(sorted(self.slices.items())),
+            slices=tuple(sorted((+self.slices).items())),
             longest_b_run=self.longest_b_run,
             missing_delimiters=self.missing_delimiters,
             late_delimiters=self.late_delimiters,
