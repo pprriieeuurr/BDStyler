@@ -85,7 +85,8 @@ room    = the disc (25,025,000,000 or 50,050,000,000 bytes; 4,700,000,000 or
           8,540,000,000 for a DVD-5 or a DVD-9) less 3 %
           less 16 MB for the files of the disc,
           32 MB for each menu (and, for a menu with music, its picture at 8 Mbit/s and its sound
-          at 192 kbit/s for as long as its clip lasts),
+          at 192 kbit/s for as long as its clip lasts; with a video behind the menu, that video at
+          10 Mbit/s, 8 on a DVD, in the place of the picture, and no sound without a music),
           about 6 MB for each movie (its files, and the slack of the video buffer)
 beside  = for each movie: its sound tracks, and 256 kbit/s for each subtitle track
 share   = (room × 8 ÷ 1.08 − Σ beside × length − Σ copied video × length)
@@ -533,8 +534,9 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
   rate code in every menu. A disc at 1080 is checked as it always has been.
 * **Menus.** The pop-up menu of a title ([Menus in depth](04-menus-in-depth.md#pop-up-menus), experimental)
-  is written at 1280 × 720 like the other menus, and was not tried on a player. The video background of a
-  menu is not on a 720p disc yet, nor on any other.
+  is written at 1280 × 720 like the other menus, and was not tried on a player. The clip of a menu with a
+  [video behind it](04-menus-in-depth.md#a-video-behind-a-menu) (since 2.8.0, experimental) is made at
+  1280 × 720 too, and was never tried on a player, on a 720p disc or on another.
 * **A disc to try it.** The qualification disc has a variant for it, `--video-format 720`
   ([QUALIFICATION.md](../QUALIFICATION.md), section L): the same disc, its menus, titles and subtitles, at
   1280 × 720 and 50 pictures a second, with a white bar that crosses the movie at a steady speed. Software
@@ -1110,12 +1112,12 @@ the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The tar
 **-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.
 
 * **What is measured**: each audio track that the disc encodes as AC-3, and the music of each menu (as the
-  stereo it is encoded as), before any clip is made. A track is measured **once**, however many titles carry
-  it: the same stream of the same file, for the same seconds and written with the same channels. A 5.1 track
-  is measured as 5.1 (the weights of ITU-R BS.1770 for each channel), and a source of 3, 4 or 5 channels
-  that the disc writes as stereo is measured as stereo: it is the sound **as written** that is brought to
-  the level, not the downmix that a player may make of it. A track is measured for the seconds that its
-  clip keeps.
+  stereo it is encoded as, and no more of it than its clip plays), before any clip is made. A track is
+  measured **once**, however many titles carry it: the same stream of the same file, for the same seconds and
+  written with the same channels. A 5.1 track is measured as 5.1 (the weights of ITU-R BS.1770 for each
+  channel), and a source of 3, 4 or 5 channels that the disc writes as stereo is measured as stereo: it is
+  the sound **as written** that is brought to the level, not the downmix that a player may make of it. A
+  track is measured for the seconds that its clip keeps.
 * **How it is done**: two passes, and a constant gain between them. The first reads the whole sound through
   ffmpeg's `ebur128` meter (the integrated loudness, the true peak and the loudness range, `LRA`). The gain is
   the smallest of three: what brings the loudness to -23 LUFS, what keeps the true peak at -2 dBTP, and
@@ -1126,10 +1128,11 @@ the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The tar
   11 LU is the target of R128 for a program, not a limit that BDStyler applies). The ffmpeg `loudnorm`
   filter, the usual tool with two passes, was measured and left aside: with a film of a wide range it falls back
   to its dynamic mode, which lands about 2 LU off the target (-25.1 LUFS for a film measured at -22.2).
-* **The music of a menu**: `bdmvkit` encodes the clip of a menu from a sound file and has no gain of its
-  own, so the gain is written into that file. With the setting, the music is **always** written as a FLAC of
-  the working folder (`menuNN-music.flac`, played as many times as it takes to last 300 s) — also when it is
-  long enough to be played once and would otherwise be used as it is. The file of the user is never touched.
+* **The music of a menu**: the clip of a menu is encoded from a sound file, by `bdmvkit` (by BDStyler for a
+  menu with a video), with no gain of its own, so the gain is written into that file. With the setting, the
+  music is **always** written as a FLAC of the working folder (`menuNN-music.flac`, played as many times as the
+  clip takes, or cut at the length chosen for it) — also when it is long enough to be played once and would
+  otherwise be used as it is. The file of the user is never touched.
 * **What is left as it is**, each case announced in the warnings of the compilation, naming the title and the
   track (or the menu): a sound that **cannot be measured** (silent or under -70 LUFS, shorter than about
   400 ms, a stream that changes its layout in the middle, a file that ffmpeg cannot read) is encoded without a

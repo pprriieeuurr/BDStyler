@@ -113,8 +113,8 @@ on a disc whose clip held the music once (§5).
 `--video-menu` makes a disc whose **main menu plays a video** behind its texts and buttons, again and again
 (since 2.8.0, experimental, **not tried on a player yet**): 10 s of a white bar crossing the screen, color
 patches and the time of the video (2 s with `--quick`), in a clip of 5 minutes that holds it 30 times in a row.
-Four software checks read the clip of the main menu back: how long it lasts, that the picture moves, that it
-goes on without a stop where the video loops and shows the same picture a loop later, and that what the menu
+Five software checks read the clip of the main menu back: how long it lasts, that the picture moves, that it
+goes on without a stop where the video loops, that it shows the same picture a loop later, and that what the menu
 draws over the video is there. The sheet adds checklist X (§3). The compilation warns that the function is
 experimental. It goes with `--music` (the menu then has its sound too) and with no other option. Make it a disc
 of its own (`--out out\qualification-video-menu`).
@@ -538,7 +538,8 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W): **L** is the one of a 720p
+after the grid, G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W), and since 2.8.0 X too
+(a disc with a music and a video behind the menu holds two, H and X): **L** is the one of a 720p
 disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one of a disc whose movie keeps a
 DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
@@ -547,8 +548,9 @@ whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
 player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
 yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet), **U** the one
-of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), and **W** the
-one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5). **R**, the one of a disc whose start is a
+of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), **W** the
+one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5), and **X** the one of a disc whose main menu
+plays a video (`--video-menu`, not tried on a player yet). **R**, the one of a disc whose start is a
 title, and **V**, the one of shaped buttons, are in no sheet: no option of the tool builds those discs, which come out of
 BDStyler from a project, and **no player has tried them yet**.
 
@@ -610,7 +612,8 @@ its chapter (red, green, blue, yellow), and five buttons show a frame of a video
 the "Chapitres" menu is two pages of two chapter buttons side by side, "Retour" on both, "Suivant" on the first and "Précédent" on
 the second, and the "Chapitres" button of the main menu leads to the first page (section U). On a disc made
 with `--popup`, everything above stands and the movie also has a pop-up menu, which the Pop-up key of the remote shows over
-the picture (section W). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
+the picture (section W). On a disc made with `--video-menu`, everything above stands but a video plays behind the main
+menu, again and again (section X). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
 menu during the movie: where sections C to E say "Top Menu" during the movie, press it, then ↑ and OK ("Menu
 principal").
 
@@ -1415,6 +1418,17 @@ you see**, even where it is not what the table expects.
   filter). The source of this disc announces its field order; for a file that does not,
   see [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos). **I3**: the end action of
   the title.
+* **X1 to X8** (`--video-menu` disc): the clip of the main menu was read back before burning (how long it lasts,
+  that it moves without a stop where the video loops, that the menu is drawn over it), so a failure says first
+  what the player does with it. **X1** (a black or a still picture, or nothing drawn over it): the clip of the
+  menu (`bdmv/video_menu.py`); `bdstyler-cli inspect` says if a file of the disc is damaged. **X2** (a stop
+  where the video loops): the clip is one stream, not one for each loop, and the software check looked at the
+  first join, so note whether every loop or only one stops. **X3** (the selection lost when the clip starts
+  again): the same means as for a menu with a music (`bdmv/kept_selection.py`, H2). **X4** (a selection that
+  does not move at once, or a picture that stops when a key is pressed): the buttons (IG) over a moving
+  picture. **X5** (wrong colors): the BT.709 conversion of the video and of the menu drawn over it
+  (`bdmv/video_menu.py`). Until X1 to X8 pass on a player, the video behind a menu stays experimental in every
+  text that describes it.
 
 ## 5. Results
 

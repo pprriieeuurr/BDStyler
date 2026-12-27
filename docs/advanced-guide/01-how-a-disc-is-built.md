@@ -39,7 +39,9 @@ Steps 1 and 2 run in the thread of the interface and are quick. The rest runs in
 copy of the project, while the **Compile disc** dialog shows the progress; closing the dialog offers to
 stop the compilation. **Cancel compilation** stops at once, except during step 5, a single call of
 `bdmvkit`, which stops at its end. With music in a menu, step 5 also encodes the clip of that menu,
-without progress: about a quarter of the length of the clip.
+without progress: about a quarter of the length of the clip. A menu with a video behind it (since 2.8.0,
+experimental) is encoded in that step by BDStyler's own run of ffmpeg, which shows its progress and can be
+stopped ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)).
 
 A compilation that fails or is canceled removes everything it wrote, read-only folders included; what
 cannot be removed all the same (a file still open) is named in its message. It never deletes a file that
@@ -73,9 +75,12 @@ signed.
   whose *marks* are its chapters. A chapter at 0:00 always exists on the disc: if the project does not
   start with one, it is added, and the chapter numbers that the buttons ask for are shifted to match.
 * The **menus** are titles too, numbered after the movies, the main menu first. A menu is a PlayList of
-  a clip that holds its background picture on screen, with an IG stream for its buttons. A menu without
-  music is a clip of one second whose last picture stays on screen; a menu with music is a clip as long as
-  its music, repeated to last at least five minutes ([Menus in depth](04-menus-in-depth.md#music)).
+  a clip that holds its background picture on screen, or plays the video behind it, with an IG stream for
+  its buttons. A menu with neither music nor video is a clip of one second whose last picture stays on
+  screen; a menu with music is a clip as long as its music, repeated to last at least five minutes
+  ([Menus in depth](04-menus-in-depth.md#music)). Since 2.8.0, a menu with a video behind it has a clip of
+  its video ([A video behind a menu](04-menus-in-depth.md#a-video-behind-a-menu)), and a length can be chosen
+  for a menu that has music or a video.
 * **First Play**, what the disc does when it is put in, shows the main menu — or plays a title: the one
   that has **Play when the disc starts** ticked, such as the movie of a project made from the **Direct
   play** template ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). When that
@@ -168,7 +173,8 @@ again, and a player that starts an IG stream again selects a button anew: the de
 if the page names one. The LG BD350 went back to it each time the music started again, whatever button
 had been chosen. The page of such a menu therefore names no default button (`0xFFFF`), and the object of
 the menu selects the default button once, as the menu opens; afterwards, the player keeps the button
-chosen last (PSR 10). This correction, made in 1.0.0, has not been played on that player yet.
+chosen last (PSR 10). This correction, made in 1.0.0, has not been played on that player yet. A menu with a
+video behind it (since 2.8.0, experimental) starts its clip again in the same way, and keeps the button too.
 
 ### Pop-up menus (experimental)
 

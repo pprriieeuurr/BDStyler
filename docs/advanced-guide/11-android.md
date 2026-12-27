@@ -163,11 +163,23 @@ alone, one operation each, and undone by going back to a copy made before.
     computer does, with the same project. The plan, the writer and the judges are those of the computer, and
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that this version saves says schema 13 (12 came with the DVD discs of 2.6,
-    13 with the texts that follow the names of videos), whether or not it has them, and the applications up to
-    2.6 refuse it, as BDStyler does on a computer
-    ([Files and settings](06-files-and-settings.md#the-project-file)).
+  * **The file**: every project that this version saves says schema 14 (12 came with the DVD discs of 2.6,
+    13 with the texts that follow the names of videos, 14 with the lengths and fades of menu clips and the
+    labels apart), whether or not it has them, and the applications up to 2.7 refuse it, as BDStyler does on a
+    computer ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
+* **Menus that move, and labels apart (since 2.8.0, experimental)**: the music of a menu has a **Fade-in (s)**
+  and a **Fade-out (s)** (whole seconds, 0 to 60; a fraction set on the computer is shown rounded up), and a
+  menu with a music or a video behind it a **Menu length (s, 0 = automatic)** (0 to 3600, 1 to 4 becoming
+  5). The **Background** of a menu can be a **Looping video**, chosen among the videos of the phone: it is
+  measured when chosen or found again and refused if it cannot be read, and the canvas shows its first
+  picture. A video button has a **Label** choice with the places of the computer (**In the button**, **Under
+  the picture**, **Right of the picture**, **Left of the picture**, **Above the picture**; a label that the
+  computer laid over the picture reads **Placed by hand**). On the canvas, a tap or a drag on the plate takes
+  the button, which is moved and resized with its plate; the plate alone cannot be dragged. The plan and the
+  writer of the disc are those of the computer ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)).
+  Selecting several elements, and resizing them together, is on the computer only. Nothing of this has been
+  run on a phone or a tablet.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the
@@ -308,11 +320,11 @@ pages have the choices that the dialog of the computer starts from and the phone
 They go after the last menu of the project, and **nothing leads to the first one** until a **Go to a menu** button is
 added by hand in the **Menus** tab. A chapter menu made on a computer, with another grid or with pictures of the
 video, is updated on the phone in the grid it was made in (the mark of its pages holds it) and keeps its pictures of
-the video, as the update of the computer does. Pages made on a computer to be
-[the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) keep their links from title to title when
-they are updated on the phone, and get no **Back**; the phone cannot make such pages, and removing a title on the
-phone does not join the pages around it. None of it has been tried on a phone, and the pages are **not tried on
-a player yet**.
+the video, with the text beside them where it was (since 2.8.0), as the update of the computer does. Pages made on a
+computer to be [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) keep their links from title to
+title when they are updated on the phone, and get no **Back**; the phone cannot make such pages, and removing a title
+on the phone does not join the pages around it. None of it has been tried on a phone, and the pages are **not tried
+on a player yet**.
 
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the

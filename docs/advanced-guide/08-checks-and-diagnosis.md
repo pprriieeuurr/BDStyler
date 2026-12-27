@@ -9,8 +9,9 @@ is burned, what can be known without one.
 The **Checks** list of the **Compile disc** dialog — and `bdstyler-cli validate` — gathers:
 
 * the **validation of the project**: titles without a video, chapters beyond the end of a video or at the
-  same time, buttons outside their menu, buttons of a pop-up menu that overlap, arrows and actions that lead
-  nowhere, missing files, menus without a button…
+  same time, buttons outside their menu, buttons of a pop-up menu that overlap (in any menu, a button whose
+  text is apart from its picture and overlaps another), arrows and actions that lead nowhere, missing files,
+  menus without a button…
 * the **plan of the disc**: what each video, sound track and subtitle track will become, and what will be
   lost on the way (a frame rate converted, an interlaced video deinterlaced, kept as fields (experimental) or left interlaced when you asked for it, a
   lossless track turned into AC-3, a copy refused);

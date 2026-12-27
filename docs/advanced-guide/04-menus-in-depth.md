@@ -12,7 +12,8 @@ video format of the disc) by the painters of the editor itself:
 * **one background picture**: the **Background** (**Solid color**, or a **Still image** with its
   **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**), with every visible element that is not a
   button — texts, images, shapes — flattened on it in stacking order. It becomes the video of the clip,
-  in full color;
+  in full color. With a **Looping video** background (since 2.8.0, experimental), a video plays where that
+  picture was, under the same elements ([A video behind a menu](#a-video-behind-a-menu));
 * **three pictures for each visible button**, of its exact size: **Normal**, **Selected** (the button
   that the arrows of the remote have reached) and **Activated** (shown for a moment when **OK** is
   pressed; how long depends on the player, and the simulation shows it for a quarter of a second). They
@@ -32,8 +33,9 @@ Other things to know:
   shown but cannot be edited; a menu of the other size (an old project, or a disc whose format changed
   by hand) is refused by the checks until you convert it, see
   [A menu in the other format](#a-menu-in-the-other-format) below;
-* a **Looping video** background is not burned yet: the background color is used instead, and the checks
-  warn;
+* a **Looping video** background is burned since 2.8.0, **experimental and never tried on a player**
+  ([A video behind a menu](#a-video-behind-a-menu)); before 2.8.0 it was not, and the background color took
+  its place, so a project that holds one now burns it;
 * a button whose **Visible** box is unticked is not burned; the arrows that led to it do nothing;
 * the **Video thumbnail** of a button shows a picture of the video (since 2.2.0, **experimental**, not tried on
   a player yet; see [The video thumbnail of a button](#the-video-thumbnail-of-a-button) below), and the
@@ -129,6 +131,26 @@ The undo is the exact way back, since it restores the saved values. The elements
 so the navigation of the buttons and the default button of the menu are those of the menu before. The
 checks of a converted menu are the same as for any menu, in the pixels of its new size.
 
+## Resizing several elements together
+
+Since 2.8.0, on the computer (the Android editor selects one element at a time). With **two or more elements**
+selected that are not locked, a dashed frame with eight handles surrounds them all. Dragging a handle resizes
+them together, in one step of **Undo**, and the **Selection area** of the inspector gives the X, the Y, the
+width and the height of the frame: X and Y move the selection, the width and the height resize it from its top
+left corner.
+
+* **Places and sizes are scaled together** about the corner or the side opposite the handle, so the arrangement
+  keeps its shape. A corner keeps the proportions unless **Keep proportions** is unticked (**Shift** does the
+  contrary), a side handle stretches in one direction only, and a shape turned by an angle that is not a
+  multiple of 90 degrees makes the whole selection keep its proportions.
+* **The texts keep their size** unless **Resize the text too** is ticked: the letters, the borders, the
+  corners, the outlines and the shadows are then scaled by the smaller of the two factors, and a length that
+  was not zero stays at least one pixel.
+* **Limits**: no side longer than 16 pixels is made shorter than 16, and what is inside the menu stays inside.
+  Locked elements are left out, the hidden members of a group that is resized whole follow it, and a text apart
+  from its picture ([below](#the-text-apart-from-the-picture)) is scaled with its button.
+* **Esc**, a right click or another selection during the drag gives the resize up.
+
 ## The shape of a button
 
 A button is a rectangle with rounded corners, or one of the fifteen shapes of the decorations
@@ -196,7 +218,8 @@ picture in.
 
 **Where it goes.** The picture takes the top 62 % of the content of the button, inside its padding (8 pixels, more
 for a border wider than 4 pixels, taken from the widest of the three states so that the picture does not move
-when the selection does); the label has what is left under it, 4 pixels further down. A button of 480 × 90
+when the selection does); the label has what is left under it, 4 pixels further down (unless it is
+[apart from the picture](#the-text-apart-from-the-picture)). A button of 480 × 90
 pixels with the default style has a box of 464 × 51 pixels, and a button too small for a box of 2 × 1 pixels keeps
 the play sign. The picture is **fitted to the box as cover** (it fills the box and what overflows is cut), so a
 wide, low box shows a band of the video: make the button taller to see more of it.
@@ -246,6 +269,39 @@ the pictures, [Android](11-android.md)).
 limits](10-compatibility-and-limits.md): the picture is **compressed** with the rest of the background, its colors
 are shifted by the menu encoder and by an untagged source, an HDR video is not tone mapped, and the transparent
 area is not tried on any player.
+
+### The text apart from the picture
+
+Since 2.8.0, **experimental, never tried on a player**, the label of a button that shows a video can be on a
+**plate of its own** beside the picture: the box **Text separate from the picture** of the **Video thumbnail**
+group, then **Below**, **Right**, **Left** or **Above**. With several buttons selected, **Text of the video
+buttons** does it for all of them, in one undo step (**Inside the button** brings their labels back).
+
+* **The picture** then takes the whole content of the button, inside its padding, instead of its top 62 %.
+* **The plate** is a box with the fill and the border of the button in that state, its corners rounded by the
+  button's **Corner radius** (whatever its shape), but neither its picture nor its shape, and the label in the
+  color of the text of that state, centered, on as many lines as it needs. Letters that do not fit are drawn
+  smaller, down to 12 pixels (or the size of the letters of the button, if smaller), and cut beyond that. An
+  empty label draws no plate.
+* **What the button covers** is the picture and the plate: the three pictures of the button are of that size on the
+  disc, transparent between the two, and the checks of the frame and of overlaps look at all of it
+  ([checks](../reference/checks.md#menus-and-buttons)). The pictures of the buttons of a menu are limited by the
+  memory of a player, which only buttons laid over one another can reach.
+* **The places.** Under or above, the plate takes room from the button: two lines of the label if they take at
+  most 40 % of its height, one if it takes at most half, and else one line outside the box, which the picture
+  keeps. At a side, the plate takes 45 % of the width, or goes outside the box if that is narrower than four times
+  the height of its letters. The plate is 8 pixels from the picture and is kept inside the menu.
+* **Back again.** Unticking the box, or **Inside the button**, gives the button back the box that it had before
+  the placements, moved as far as the button was: BDStyler remembers it while the project is open. After saving
+  and reopening, on a copy, after a resize or once the label was moved on its own, it takes what the button
+  covers, or the box of the picture alone if the plate stands more than 24 pixels away from it.
+* **By hand.** The **Text area** group gives the X, Y, width and height of the plate. On the menu, a click
+  selects the button and a drag from the plate moves both; a second click on the plate of the selected button
+  selects the label alone, which the handles, a drag or the arrows move and resize, and **Esc** goes back to
+  the button. The label cannot be deleted on its own.
+* In the [project file](../reference/project-file.md#button), `label_rect`, from the corner of the button. A
+  change of the video format of the disc scales it; copying a style does not copy it; the command line has no
+  option for it. Android offers the same places ([Android](11-android.md)).
 
 ## The palette of the buttons
 
@@ -310,8 +366,8 @@ decide, for the whole menu. On a tie, the first button of the list wins. A side 
 empty: no wrap-around from the last button to the first, which you can add by hand.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
-chosen one is hidden). In a menu with music, the button chosen last stays selected when the music starts
-again ([How a disc is built](01-how-a-disc-is-built.md#commands)).
+chosen one is hidden). In a menu that moves (with music, or with a video behind it), the button chosen
+last stays selected when its clip starts again ([How a disc is built](01-how-a-disc-is-built.md#commands)).
 
 The checks warn about a button that no arrow can reach from the default button, an arrow that leads back
 to its own button and a hidden button, and stop on an arrow that leads to a button that no longer exists.
@@ -376,13 +432,21 @@ and says why ([Commands](../reference/commands.md)).
 * **The look** is copied from a menu of the project, the main one to start from: its background, the style of its
   buttons (their pictures included) and their font. They are copies, never objects that the pages share with
   that menu or with each other. **The music is never copied**: every page is a clip of its own, and the clip of a
-  menu with music lasts at least five minutes ([Music](#music)), about 300 MB of picture alone at the rate that
-  the disc counts, which would be written again for each page. The colors of a page are ordinary colors of the project: the **Color palette** lists
+  menu with music lasts at least five minutes unless you choose otherwise ([Music](#music)), about 300 MB of picture alone at the rate that
+  the disc counts, which would be written again for each page. **A video behind the menu is copied** with the
+  background: each page then has a clip of its own with that video, encoded for each page and counted in full
+  (the dialog says how long it lasts and what it may take; [A video behind a menu](#a-video-behind-a-menu)).
+  The colors of a page are ordinary colors of the project: the **Color palette** lists
   them with those of the other menus, replacing a color changes them too, and the variants of a template give
   them their colors as they do to the menu the pages were copied from (tried on the movie template).
 * **The pictures of the video on the buttons** are an experiment of the dialog, off to start from, which
   needs the video thumbnails of [the video thumbnail of a button](#the-video-thumbnail-of-a-button) and shares all their
-  limits, none of them tried on a player. The phone makes none.
+  limits, none of them tried on a player. The phone makes none. With them, **The text beside the picture**
+  (since 2.8.0) puts each picture at the left of its cell, 16:9 and at most 60 % of the cell wide, and the
+  name of the chapter at its right, on a plate of its own ([The text apart from the
+  picture](#the-text-apart-from-the-picture)), on as many lines as it holds; only what does not fit them is cut
+  and ends with “…”, and a narrow plate gets smaller letters. An update keeps the arrangement of each button,
+  and gives the new buttons that of the first chapter button.
 * **With a Back button, nothing leads to the first page** until you add it: a **Go to a menu** button toward it
   is still to be placed on the menu you want, and the dialog says so, then the status bar names the page to aim at.
   The pages go after the last menu of the project, never first, so that they cannot become the main menu by their
@@ -508,20 +572,78 @@ removing a title does not join the pages around it.
   2.1.0, a file that names other files (a playlist, a DASH or HLS manifest) is refused, as is a music in an
   unusual format, which is to be converted to FLAC or MP3.
 * **The clip**: the background picture held for the whole length, with the music played several times in
-  a row, so that the clip lasts **at least five minutes** (a 32-second music is played ten times). The
-  length of each music is measured before anything is encoded.
+  a row, so that the clip lasts **at least five minutes** (a 32-second music is played ten times), unless
+  you choose its length. The length of each music is measured before anything is encoded, since 2.8.0 from
+  its decoded sound: the header of a file, such as some AAC or MP3 files, can say another length. A music
+  behind a menu that has a video is explained [below](#a-video-behind-a-menu).
 * **When the clip ends**, the menu plays it again from its start. A player shows a moment of black when it
   starts a clip again: the longer the clip, the rarer that moment.
 * **The button chosen stays chosen** when the clip starts again (1.0.0;
   [How a disc is built](01-how-a-disc-is-built.md#commands)).
-* **Encoding**: the clip of such a menu is encoded while the disc folder is written, without its own
-  progress: about a quarter of its length (75 seconds for 5 minutes on the development machine).
+* **Encoding**: the clip of a menu that has a music and no video is encoded while the disc folder is
+  written, without its own progress: about a quarter of its length (75 seconds for 5 minutes on the
+  development machine).
 * **Room**: a menu with music takes its picture (about 8 Mbit/s are counted) and its sound for the whole
   length of its clip, which **Fitted to the disc** counts.
 
 What was seen on the LG BD350: the music played, with a moment of black and a selection that went back to
 the default button each time it started again (test H2 of [QUALIFICATION.md](../QUALIFICATION.md)). The
 clip of five minutes and the kept selection answer both; they wait to be played on that player.
+
+### The length of a menu clip and the fades of its music
+
+Since 2.8.0, a menu that moves, with a music or a video behind it, has a **Menu length** in the **Menu**
+section of its properties, and a music has a **Fade-in** and a **Fade-out** (experimental, never tried on
+a player). A still menu and a pop-up menu have neither.
+
+* **Menu length**: **Automatic (≥ 5 min)**, the lengths that this page describes, or from 5 to
+  3600 seconds (`--menu-length` of [the command line](07-command-line.md) also takes 1 to 4). The clip
+  lasts exactly that long: the music is repeated and cut there, and so is the video behind the menu. A
+  shorter clip makes the player start the menu again, with its moment of black, more often.
+* **Fades**: 0 to 60 seconds, 0 for none. They apply **once to the whole clip**, the fade-in at its start
+  and the fade-out at its end, not at each repeat of the music. With an automatic length, the fade-out ends
+  where the last play of the music ends.
+* In the [project file](../reference/project-file.md#menu), `clip_duration_ms` of the menu, and
+  `fade_in_ms` and `fade_out_ms` of its music. Replacing the music keeps its fades, removing it drops them.
+
+## A video behind a menu
+
+> [!WARNING]
+> **Experimental, never tried on a player** (since 2.8.0). BDStyler reads such clips back by software, no
+> set-top player has shown one. Try such a disc on yours, on a rewritable disc if you can, before you burn
+> several discs.
+
+The **Background** of a menu can be a **Looping video**: the video is chosen in the **Video** field, and fitted
+as the **Scaling** says (**Fill (crop)**, **Fit inside** or **Stretch**). The color of the background shows
+around a video that does not cover the menu, and through its transparent parts. A pop-up menu cannot have one:
+the movie is behind it.
+
+* **The file**: the dialog offers MKV, MP4, MOV, AVI, M2TS, MTS, TS, M4V and WMV; with **All files**, other
+  files that hold their pictures themselves are read too (MPEG and VOB, FLV, OGG, WebM, animated GIF). A
+  playlist or a manifest is refused, as for a music. Its **sound is never used**: the only sound of the menu
+  is its **Music**, and a menu without music is silent. The video is measured when it is chosen
+  (`video_duration_ms` of the project file).
+* **What the clip holds**: the video from its first picture, deinterlaced where it is interlaced, fitted into
+  the frame of the disc at its frame rate, over the background color; over it, the texts, images and shapes of
+  the menu, and the pictures of the videos in its buttons, as one transparent picture; the buttons, as in any
+  menu; and the music.
+* **How long**, with an automatic length: at least five minutes, and at least as long as the video, up to ten
+  minutes. A video alone is repeated a whole number of times (a video of 30 seconds, ten times, for five
+  minutes; one of four minutes, twice, for eight); one longer than ten minutes is cut at ten. With a music,
+  the music is played whole as many times as it takes, the video looping under it and cut where it ends. A
+  chosen **Menu length** cuts both there.
+* **Encoding**: BDStyler makes these clips with ffmpeg itself (`bdmvkit` would not lay the menu over a
+  video), for 1080 and 720p discs, at constant quality and at most 10 Mbit/s (8 Mbit/s on an AVCHD disc).
+  It takes a few minutes for each menu, shown in the progress of the compilation, which can be canceled. A
+  video shorter than the clip is first made into a clean copy of one play of it, which then loops exactly.
+* **Room**: it is counted at the peak rate: at most about 445 MB for a clip of five minutes with a music, 437 MB
+  without one (364 and 356 MB on an AVCHD disc), about 860 and 840 MB for ten. The **Background** section of the
+  properties says it (**Menu clip: …, at most about … on the disc.**), and **Fitted to the disc** counts it.
+* **Chapter menus** made from a menu with a video have it too: each page has its own clip of it
+  ([above](#chapter-menus-made-from-the-chapters-of-a-title)).
+* **In the editor** and in the simulation, the first picture of the video stands for it. A file that is gone
+  stops the compilation; no file chosen is a warning, and the background color is used
+  ([checks](../reference/checks.md#menus)).
 
 ## Pop-up menus
 
