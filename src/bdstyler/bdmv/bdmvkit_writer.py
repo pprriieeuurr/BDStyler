@@ -1823,14 +1823,6 @@ class BdmvkitWriter:
         forced = title.copy_unchecked
         peak = max_video_bps(title, plan.disc_type)
         later = rewrite or (lambda: (end, end))
-        reached = end  # where the bar is: a second copy moves it past the first one
-
-        def second_pass(encoded: bool) -> tuple[float, float]:
-            nonlocal reached
-            window = again(encoded)
-            reached = window[1]
-            return window
-
         if (early := self._refuse_before_conversion(clip, plan, job, scan, peak)) is not None:
             return early
         head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, scan, forced)
@@ -1875,15 +1867,7 @@ class BdmvkitWriter:
                 )
             )
             second, why_not = self._repeat_parameter_sets(
-                encode,
-                formats,
-                ffmpeg,
-                plan,
-                job,
-                clip,
-                context,
-                partial(second_pass, encoded),
-                first,
+                encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), first
             )
             if second is not None:
                 # the conversion of the second clip is the whole work that the first early look
@@ -1970,9 +1954,7 @@ class BdmvkitWriter:
         )
         if scan.field_pictures:  # a disc has both fields of a frame in one PES packet
             try:
-                join_field_pairs(
-                    clip, plan.rate_of(title), context=context.scaled(reached, reached)
-                )
+                join_field_pairs(clip, plan.rate_of(title), context=context.scaled(*later()))
             except VideoCopyError as exc:
                 clip.unlink(missing_ok=True)
                 return _Refused((str(exc),))

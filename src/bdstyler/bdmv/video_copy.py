@@ -767,6 +767,7 @@ class _Judge:
         self.sps_bytes: bytes | None = None
         self.sps_error: str | None = None
         self.sps_changes = 0
+        self.current_sps: Sps | None = None  # the SPS in force where the clip is being read
         self.first_pts: int | None = None
         self.last_pts: int | None = None
         self.start_pts: int | None = None
@@ -916,7 +917,7 @@ class _Judge:
         """The type of the slice that opens a picture; counts the pictures coded as fields."""
         try:
             opening: SliceStart = parse_slice_start(
-                data[start : min(end, start + _SLICE_HEAD)], self.sps
+                data[start : min(end, start + _SLICE_HEAD)], self.current_sps
             )
         except H264Error:
             self.unreadable += 1
@@ -927,9 +928,9 @@ class _Judge:
 
     def _field(self, data: bytearray, start: int, end: int) -> FieldSlice | None:
         """The field that the picture that starts with this slice is, if it is one."""
-        if self.sps is None:
+        if self.current_sps is None:
             return None
-        return parse_field(bytes(data[start : min(end, start + _SLICE_HEAD)]), self.sps)
+        return parse_field(bytes(data[start : min(end, start + _SLICE_HEAD)]), self.current_sps)
 
     def _parameter_set(self, kind: int, nal: bytes) -> None:
         if len(self.parameter_sets) < _MAX_PARAMETER_SETS:
@@ -938,14 +939,18 @@ class _Judge:
             self._sps(nal)
 
     def _sps(self, nal: bytes) -> None:
-        if self.sps_bytes is None:
-            self.sps_bytes = nal
-            try:
-                self.sps = parse_sps(nal)
-            except H264Error as error:
-                self.sps_error = str(error)
+        sps: Sps | None = None
+        error: str | None = None
+        try:
+            sps = parse_sps(nal)
+        except H264Error as exc:
+            error = str(exc)
+        if self.sps_bytes is None:  # the first one: what the checks of the copy are about
+            self.sps_bytes, self.sps, self.sps_error = nal, sps, error
         elif nal != self.sps_bytes:
             self.sps_changes += 1
+        if sps is not None:  # slices are read with the last one: a stream may change it
+            self.current_sps = sps
 
     def result(self) -> VideoScan:
         last_gop = 0

@@ -41,11 +41,13 @@ def picture(
     sps: bytes | None = None,
     aud: bool = True,
     recovery: bool = False,
+    bits: int = 9,
 ) -> bytes:
     """A picture with its delimiter (and the parameter sets if ``sps``): a field, or a whole frame
-    (``bottom`` None) of a stream whose SPS allows field pictures."""
+    (``bottom`` None) of a stream whose SPS allows field pictures and codes ``frame_num`` on
+    ``bits`` bits."""
     head = avc.BitWriter().ue(0).ue(_KINDS[kind] + 5).ue(0)
-    head.u(9, frame_num).flag(bottom is not None)
+    head.u(bits, frame_num).flag(bottom is not None)
     if bottom is not None:
         head.flag(bottom)
     head.ue(0)
@@ -64,7 +66,7 @@ def interlaced(avc: SimpleNamespace) -> bytes:
 
 
 def field_frames(
-    avc: SimpleNamespace, count: int, *, ticks: float = 3600, every: int = 24
+    avc: SimpleNamespace, count: int, *, ticks: float = 3600, every: int = 24, start: int = START
 ) -> list[tuple[bytes, int, bool]]:
     """``count`` frames as ffmpeg copies them: a PES packet for each field, half a frame apart;
     an IDR frame (its top field an IDR picture) every ``every`` frames."""
@@ -72,7 +74,7 @@ def field_frames(
     for number in range(count):
         key = number % every == 0
         frame_num = number % every
-        time = START + round(number * ticks)
+        time = start + round(number * ticks)
         top = picture(
             avc,
             "I" if key else "P",
@@ -299,6 +301,52 @@ class TestJoinFieldPairs:
         assert streams(after) == [units[0][0] + units[1][0]]
 
 
+class TestTheSpsInForce:
+    """A source may change its SPS as it goes (two recordings one after the other): each picture
+    is read with the SPS that holds there, not with the first one of the clip."""
+
+    def test_whole_frames_are_not_taken_for_fields(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The headers of two progressive frames read as the two fields of a frame under the SPS
+        of the field pictures before them."""
+        units = field_frames(avc, 4, every=4)
+        time = START + 4 * 3600
+        units += [
+            (picture(avc, "I", idr=True, sps=avc.Sps().nal()), time, True),
+            (picture(avc, frame_num=1), time + 3600, False),
+            (picture(avc, frame_num=1, bottom=True), time + 7200, False),
+        ]
+        clip = avc.clip(tmp_path / "clip.m2ts", units)
+        scan = scan_video(clip)
+        assert (scan.pictures, scan.field_pictures, scan.sps_changes) == (7, 8, 1)
+
+        assert join_field_pairs(clip, FPS_25) == 4
+
+        times = [stamp.pts for stamp in pes_stamps(clip, PID)]
+        assert times == [START + 3600 * number for number in range(7)]
+
+    def test_fields_behind_frames_of_another_sps_are_joined(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """MBAFF frames whose ``frame_num`` has 4 bits, then field pictures where it has 9."""
+        frames = avc.Sps(
+            frame_mbs_only=False, height_map_units=34, crop=(0, 0, 0, 2), log2_max_frame_num=4
+        ).nal()
+        units = [
+            (picture(avc, "I", bottom=None, idr=True, sps=frames, bits=4), START, True),
+            (picture(avc, bottom=None, frame_num=1, bits=4), START + 3600, False),
+        ]
+        units += field_frames(avc, 4, every=4, start=START + 2 * 3600)
+        clip = avc.clip(tmp_path / "clip.m2ts", units)
+        scan = scan_video(clip)
+        assert (scan.pictures, scan.field_pictures) == (6, 8)
+
+        assert join_field_pairs(clip, FPS_25) == 4
+
+        assert len(pes_stamps(clip, PID)) == 6
+
+
 def field_clip(avc: SimpleNamespace, folder: Path, *, seconds: int = 4) -> bytes:
     """What ffmpeg copies of a video of field pictures at the rate of the disc of the writer's
     tests: a PES packet for each field, an IDR frame each second."""
@@ -430,7 +478,10 @@ class TestTheWriter:
         )
         assert joined == [96]
         assert any("copiée une seconde fois" in warning for warning in result.warnings)
-        assert any(message.startswith("Réunion des trames") for message, _fraction in seen)
+        joining = [
+            fraction for message, fraction in seen if message.startswith("Réunion des trames")
+        ]
+        assert joining[-1] > joining[0]  # the bar moves while the fields are joined
         fractions = [fraction for _message, fraction in seen]
         assert fractions == sorted(fractions)
 
