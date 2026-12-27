@@ -13,9 +13,13 @@ from typing import Any
 import pytest
 
 from bdstyler.core.label_placement import placed_label
+from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.models import Button, ButtonState, Project, Rect, Title
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
+#: Too low for a plate under or above it, or too narrow for one beside it: a label apart makes
+#: the button cover more.
+SMALL = {"low": Rect(760, 495, 400, 90), "narrow": Rect(800, 450, 320, 180)}
 #: A video button of 640 × 360, and its label from its corner on each side of it.
 PICTURE = Rect(640, 360, 640, 360)
 SIDES = {
@@ -70,6 +74,10 @@ def stored(session: Any) -> Button:
     return button
 
 
+def boxes(session: Any) -> tuple[Rect, Rect | None]:
+    return stored(session).rect, stored(session).label_rect
+
+
 def set_rect(session: Any, rect: Rect, merge: str = "") -> None:
     change(session, "set_rect", merge, x=rect.x, y=rect.y, width=rect.width, height=rect.height)
 
@@ -101,6 +109,42 @@ def test_placing_the_label_as_the_desktop_does(editor: ModuleType, placement: st
     assert (stored(session).rect, stored(session).label_rect) == (PICTURE, None)
     session.undo()
     assert stored(session).label_rect == label
+
+
+@pytest.mark.parametrize("box", SMALL.values(), ids=SMALL)
+@pytest.mark.parametrize("side", SIDES)
+def test_inside_gives_the_box_back(editor: ModuleType, box: Rect, side: str) -> None:
+    session = session_of(editor, button_of(rect=box))
+    change(session, "place_label", placement=side)
+    change(session, "place_label", placement="inside")
+    assert boxes(session) == (box, None)
+    session.undo()
+    session.undo()
+    assert boxes(session) == (box, None)
+
+
+def test_a_run_of_places_starts_from_the_same_box(editor: ModuleType) -> None:
+    box = SMALL["narrow"]
+    session = session_of(editor, button_of(rect=box))
+    change(session, "place_label", placement="right")
+    right = boxes(session)
+    change(session, "place_label", placement="right")  # the same again changes nothing
+    assert boxes(session) == right
+    change(session, "place_label", placement="below")
+    session.undo()
+    assert boxes(session) == right
+    moved = Rect(100, box.y, box.width, box.height)
+    set_rect(session, moved)
+    change(session, "place_label", placement="inside")
+    assert boxes(session) == (moved, None)
+
+
+def test_a_project_opened_again_starts_from_what_the_button_covers(editor: ModuleType) -> None:
+    session = session_of(editor, button_of(rect=SMALL["low"]))
+    change(session, "place_label", placement="below")
+    opened = editor.Editor(project_from_dict(project_to_dict(session.project)))
+    change(opened, "place_label", placement="inside")
+    assert boxes(opened) == (Rect(760, 495, 400, 154), None)
 
 
 def test_what_is_not_placed(editor: ModuleType) -> None:

@@ -65,7 +65,7 @@ from bdstyler.core.disc_choices import (
 )
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.core.groups import fresh_group_ids
-from bdstyler.core.label_placement import PLACEMENTS, placed_label
+from bdstyler.core.label_placement import PLACEMENTS, PlacementMemory
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
@@ -324,6 +324,9 @@ class Editor:
         self._merge: str | None = None
         # The project as the run of changes being made found it (see apply), None outside one.
         self._run: Project | None = None
+        # Where the placements of the labels began (label_placement). Undo and redo keep it:
+        # they bring back states that it knows. Another project comes with another editor.
+        self._placement_memory = PlacementMemory()
         # A project made from a template by an earlier version records no colors: they are
         # found again once, as the desktop does when the palette is opened.
         self._template_colors = None if project.coloring is not None else infer_coloring(project)
@@ -979,8 +982,8 @@ class Editor:
     def op_place_label(self, menu_id: str, element_id: str, placement: str) -> None:
         """Writes the label of a video button apart from its picture, on one side of it, or back in
         the button (``inside``), as the inspector of the desktop does
-        (:func:`~bdstyler.core.label_placement.placed_label`); a button that is locked or shows no
-        video stays.
+        (:meth:`~bdstyler.core.label_placement.PlacementMemory.place`): from the box that the
+        button had before its placements. A button that is locked or shows no video stays.
         """
         button = self._button(menu_id, element_id)
         if placement not in PLACEMENTS:
@@ -988,7 +991,9 @@ class Editor:
         if button.locked or button.thumbnail_title_id is None:
             return
         bounds = self._menu(menu_id).bounds
-        button.rect, button.label_rect = placed_label(button, placement, bounds)
+        button.rect, button.label_rect = self._placement_memory.place(
+            menu_id, button, placement, bounds
+        )
 
     def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
         """Aligns an element on the menu, as the desktop does with one element selected."""
