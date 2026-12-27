@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QClipboard
+from PySide6.QtGui import QAccessible, QClipboard
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from bdstyler import i18n
 from bdstyler.core import media_import
@@ -62,6 +62,12 @@ def film_media(path: Path = Path("films/demo.mkv")) -> MediaInfo:
         subtitles=[SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre")],
         chapters=[SourceChapter(time_ms=0, title="Ouverture"), SourceChapter(time_ms=300_000)],
     )
+
+
+def accessible_name(widget: QWidget) -> str:
+    """What a screen reader calls ``widget``."""
+    found = QAccessible.queryAccessibleInterface(widget)
+    return str(found.text(QAccessible.Text.Name))
 
 
 @pytest.fixture
@@ -290,6 +296,12 @@ class TestChapterEditor:
     ) -> None:
         ops.delete_chapters(doc, film.id, [0])
         assert "00:00:00.000 sera ajouté" in panel.chapters.info_label.text()
+
+    def test_its_fields_have_names_for_a_screen_reader(self, panel: TitlePanel) -> None:
+        editor = panel.chapters
+        assert accessible_name(editor.interval_input) == "Toutes les"
+        assert accessible_name(editor.time_input) == "Instant"
+        assert accessible_name(editor.table) == "Chapitres"
 
 
 class TestTracksAndPlayback:

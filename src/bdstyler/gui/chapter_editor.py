@@ -65,7 +65,7 @@ from bdstyler.tasks import OperationCancelled, ToolError
 
 from . import operations as ops
 from .background import run_task
-from .design.widgets import set_tone
+from .design.widgets import icon_button, set_tone
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
@@ -111,6 +111,7 @@ class ChapterEditor(QWidget):
 
         self.table = QTableWidget(0, 2)
         self.table.setObjectName("chapterTable")
+        self.table.setAccessibleName(tr("Chapitres"))
         self.table.setHorizontalHeaderLabels([tr("Début"), tr("Nom")])
         header = self.table.horizontalHeader()
         # Fixed width computed from the format: a timecode is never truncated.
@@ -126,6 +127,7 @@ class ChapterEditor(QWidget):
         self.table.cellClicked.connect(self._on_cell_clicked)
 
         self.time_input = QLineEdit()
+        self.time_input.setAccessibleName(tr("Instant"))
         # Only the format: what an empty field does does not fit in the field of a narrow
         # panel, and a placeholder that is cut says nothing; the tooltip says it.
         self.time_input.setPlaceholderText("HH:MM:SS.mmm")
@@ -136,7 +138,8 @@ class ChapterEditor(QWidget):
         self.time_input.textChanged.connect(self._on_time_typed)
         self.add_button = QPushButton(tr("Ajouter"))
         self.add_button.clicked.connect(self._add)
-        self.remove_button = QPushButton(tr("Supprimer"))
+        # an icon: the word left the field of the instant no room to show its format whole
+        self.remove_button = icon_button("delete", tr("Supprimer"), variant="box")
         self.remove_button.clicked.connect(self._remove)
 
         self.interval_input = QDoubleSpinBox()
@@ -214,7 +217,9 @@ class ChapterEditor(QWidget):
         add_row.addWidget(self.add_button)
         add_row.addWidget(self.remove_button)
         auto_row = QHBoxLayout()
-        auto_row.addWidget(QLabel(tr("Toutes les")))
+        interval_label = QLabel(tr("Toutes les"))
+        interval_label.setBuddy(self.interval_input)  # its name, for a screen reader
+        auto_row.addWidget(interval_label)
         auto_row.addWidget(self.interval_input)
         auto_row.addWidget(self.auto_button, 1)
         detect_form = QFormLayout()
