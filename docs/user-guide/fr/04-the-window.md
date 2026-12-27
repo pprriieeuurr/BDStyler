@@ -22,7 +22,8 @@ Les projets, les modèles et les disques ont aussi une vue à eux, qui occupe to
 ## La barre de titre
 
 * Le nom du projet, avec en dessous **Enregistré**, **Modifications non enregistrées** ou **Pas encore
-  enregistré**.
+  enregistré**. Une fenêtre étroite n'a pas la place de cette ligne : une marque **Modifié** reste tant
+  que des changements ne sont pas enregistrés.
 * **Fichier** ouvre la [vue Fichier](#la-vue-fichier).
 * **Enregistrer** (l'icône de disquette, **Ctrl+S**), **Annuler** (**Ctrl+Z**) et **Rétablir** (**Ctrl+Y** ;
   **Ctrl+Maj+Z** sous Linux et sur un Mac).

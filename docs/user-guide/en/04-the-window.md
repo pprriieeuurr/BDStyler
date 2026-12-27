@@ -21,7 +21,8 @@ Projects, templates and discs also have a view of their own that takes the whole
 
 ## The title bar
 
-* The name of the project, with **Saved**, **Unsaved changes** or **Not saved yet** under it.
+* The name of the project, with **Saved**, **Unsaved changes** or **Not saved yet** under it. A
+  narrow window has no room for that line: a **Modified** mark stays while changes are not saved.
 * **File** opens the [File view](#the-file-view).
 * **Save** (the disk icon, **Ctrl+S**), **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**; **Ctrl+Shift+Z**
   on Linux and on a Mac).

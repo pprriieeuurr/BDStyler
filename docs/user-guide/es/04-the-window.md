@@ -21,7 +21,9 @@ Los proyectos, las plantillas y los discos tienen además una vista propia que o
 
 ## La barra de título
 
-* El nombre del proyecto y, debajo, **Guardado**, **Cambios sin guardar** o **Aún sin guardar**.
+* El nombre del proyecto y, debajo, **Guardado**, **Cambios sin guardar** o **Aún sin guardar**. En
+  una ventana estrecha no cabe esa línea: queda la marca **Modificado** mientras haya cambios sin
+  guardar.
 * **Archivo** abre la [vista Archivo](#la-vista-archivo).
 * **Guardar** (el icono del disquete, **Ctrl+S**), **Deshacer** (**Ctrl+Z**) y **Rehacer** (**Ctrl+Y**;
   **Ctrl+Mayús+Z** en Linux y en un Mac).

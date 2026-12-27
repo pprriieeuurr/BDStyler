@@ -22,7 +22,9 @@ Anche i progetti, i modelli e i dischi hanno una vista propria, che occupa tutta
 
 ## La barra del titolo
 
-* Il nome del progetto, con sotto **Salvato**, **Modifiche non salvate** o **Non ancora salvato**.
+* Il nome del progetto, con sotto **Salvato**, **Modifiche non salvate** o **Non ancora salvato**. In
+  una finestra stretta quella riga non ci sta: resta il segno **Modificato** finché ci sono modifiche
+  non salvate.
 * **File** apre la [vista File](#la-vista-file).
 * **Salva** (l'icona del dischetto, **Ctrl+S**), **Annulla** (**Ctrl+Z**) e **Ripeti** (**Ctrl+Y**;
   **Ctrl+Maiusc+Z** su Linux e su un Mac).

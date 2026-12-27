@@ -23,7 +23,8 @@ Projekte, Vorlagen und Discs haben außerdem eine eigene Ansicht, die das ganze 
 ## Die Titelleiste
 
 * Der Projektname, darunter **Gespeichert**, **Nicht gespeicherte Änderungen** oder **Noch nicht
-  gespeichert**.
+  gespeichert**. Ein schmales Fenster hat für diese Zeile keinen Platz: Solange Änderungen nicht
+  gespeichert sind, bleibt die Marke **Geändert**.
 * **Datei** öffnet die [Ansicht Datei](#die-ansicht-datei).
 * **Speichern** (das Diskettensymbol, **Strg+S**), **Rückgängig** (**Strg+Z**) und **Wiederherstellen**
   (**Strg+Y**; **Strg+Umschalt+Z** unter Linux und auf einem Mac).
