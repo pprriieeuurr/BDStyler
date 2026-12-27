@@ -183,6 +183,7 @@ class TestACheckThatGoesWell:
         dialog.burned.connect(burns.append)
         dialog.verify_button.click()
         assert dialog.is_running()
+        assert dialog.safety_label.isHidden()  # nothing is written: it is of the burns
         assert dialog.wait()
         lines = dialog.result_label.text().splitlines()
         assert lines[0] == IDENTICAL and lines[1].startswith("Durée : ")

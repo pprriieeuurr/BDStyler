@@ -398,8 +398,7 @@ class BurnDialog(ShellDialog):
             tr(
                 "BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui ne "
                 "s'écrit qu'une fois (BD-R, DVD±R) ne se reprend pas dès que l'écriture a "
-                "commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau. Pendant la gravure, "
-                "ne débranchez pas le graveur et laissez l'ordinateur allumé."
+                "commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau."
             )
         )
         self.note_label.setObjectName("burnNote")
@@ -434,8 +433,15 @@ class BurnDialog(ShellDialog):
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
         self.time_label.setObjectName("timeLabel")
+        # in the progress, which the screen always shows while it burns, unlike the settings
+        self.safety_label = QLabel(
+            tr("Pendant la gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé.")
+        )
+        self.safety_label.setObjectName("burnSafetyNote")
+        self.safety_label.setWordWrap(True)
+        self.safety_label.setVisible(False)
         self.log_view = LogView(84)
-        for widget in (self.progress_bar, self.time_label, self.log_view):
+        for widget in (self.progress_bar, self.time_label, self.safety_label, self.log_view):
             in_card.addWidget(widget)
         progress_layout.addWidget(progress_card, 1)
         self.progress_box.setVisible(False)
@@ -955,6 +961,7 @@ class BurnDialog(ShellDialog):
         self._started = time.monotonic()
         self._step = ""
         self.result_label.setVisible(False)
+        self.safety_label.setVisible(not verifying)  # before the room that they need is counted
         # Where the screen holds no more, the settings, locked now, give their room to the
         # messages. First: showing a part makes the window as high as its layout asks, at once.
         extra = 0
@@ -1131,6 +1138,7 @@ class BurnDialog(ShellDialog):
             self._worker.deleteLater()
             self._worker = None
         self._busy = self._verifying = False
+        self.safety_label.setVisible(False)
         left = [] if more else self._end_series()
         if left:
             text += "\n" + left_message(left)

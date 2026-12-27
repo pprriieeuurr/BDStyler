@@ -71,7 +71,7 @@ QLabel#resultLabel[tone="error"], QLabel#verdictLabel[tone="error"] {{
     background: {result_error}; border-color: {danger};
 }}
 
-QLabel#formatNote {{
+QLabel#formatNote, QLabel#burnSafetyNote {{
     background: {warning_soft}; color: {warning_text}; border-radius: 7px; padding: 6px 10px;
     font-size: 12px;
 }}
