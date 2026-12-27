@@ -248,7 +248,7 @@ internal fun MenuCanvas(
                     val point = offset / (size.width.toFloat() / current.width)
                     model.select(
                         current.elements.sortedBy { it.content is ElementContent.Push }
-                            .lastOrNull { it.visible && it.bounds().contains(point) }
+                            .lastOrNull { it.visible && it.holds(point) }
                             ?.id,
                     )
                 }
@@ -262,7 +262,7 @@ internal fun MenuCanvas(
                     val rect = element.bounds()
                     val start = down.position / scale
                     val resizing = (start - rect.bottomRight).getDistance() <= 28.dp.toPx() / scale
-                    if (!resizing && !rect.contains(start)) return@awaitEachGesture // the page scrolls
+                    if (!resizing && !element.holds(start)) return@awaitEachGesture // the page scrolls
                     val first = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                         ?: return@awaitEachGesture
                     var moved = movedRect(current, element, first.position / scale - start, resizing)
@@ -325,6 +325,14 @@ internal fun MenuCanvas(
             val target = place(selected)
             val effect = if (selected.visible) null else PathEffect.dashPathEffect(floatArrayOf(12f, 12f))
             drawRect(outline, target.topLeft, target.size, style = Stroke(2.dp.toPx(), pathEffect = effect))
+            // the label apart from the picture is part of the button: it moves with it
+            val label = selected.labelBounds()
+            if (label != null && (dragged == null || dragged.rect.size == IntSize(selected.width, selected.height))) {
+                val moved = target.topLeft / scale - selected.bounds().topLeft
+                val dashes = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                val stroke = Stroke(1.dp.toPx(), pathEffect = dashes)
+                drawRect(outline, (label.topLeft + moved) * scale, label.size * scale, style = stroke)
+            }
             if (!selected.locked) {
                 drawCircle(outline, 9.dp.toPx(), target.bottomRight)
                 drawCircle(Color.White, 4.dp.toPx(), target.bottomRight)
@@ -335,6 +343,24 @@ internal fun MenuCanvas(
 
 private fun ElementState.bounds(): Rect =
     Rect(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
+
+/** The box of the label of a video button apart from its picture, on the menu. */
+private fun ElementState.labelBounds(): Rect? = (content as? ElementContent.Push)?.labelBox?.toRect()
+
+/** Whether `point` is on the element: in its box, or on its label apart from it. */
+private fun ElementState.holds(point: Offset): Boolean =
+    bounds().contains(point) || labelBounds()?.contains(point) == true
+
+/** How far the label apart from the picture goes beyond each side of the box of a button. */
+private fun ElementState.labelBeyond(): IntRect {
+    val label = (content as? ElementContent.Push)?.labelBox ?: return IntRect(0, 0, 0, 0)
+    return IntRect(
+        max(0, x - label.left),
+        max(0, y - label.top),
+        max(0, label.right - x - width),
+        max(0, label.bottom - y - height),
+    )
+}
 
 /**
  * Where a picture goes on the screen when the box of its element is at `box`, a pixel of the menu
@@ -395,14 +421,21 @@ private fun snapped(value: Float): Int = (value / SNAP).roundToInt() * SNAP
 
 /** Where the element goes, dragged by `delta` (pixels of the menu): moved, or resized. */
 private fun movedRect(menu: MenuState, element: ElementState, delta: Offset, resizing: Boolean): IntRect {
+    // a label apart from the picture stays inside the menu too (it goes with the box)
+    val beyond = element.labelBeyond()
     if (resizing) {
         val width = snapped(element.width + delta.x).coerceIn(1, longest(menu.width, element.x, element.width))
         val height = snapped(element.height + delta.y).coerceIn(1, longest(menu.height, element.y, element.height))
-        return IntRect(element.x, element.y, element.x + width, element.y + height)
+        // one right of the box, or under it, follows the edge that moves
+        val wide = if (beyond.right > 0) min(width, max(1, menu.width - element.x - beyond.right)) else width
+        val high = if (beyond.bottom > 0) min(height, max(1, menu.height - element.y - beyond.bottom)) else height
+        return IntRect(element.x, element.y, element.x + wide, element.y + high)
     }
     val x = snapped(element.x + delta.x).coerceIn(0, max(0, menu.width - element.width))
     val y = snapped(element.y + delta.y).coerceIn(0, max(0, menu.height - element.height))
-    return IntRect(x, y, x + element.width, y + element.height)
+    val left = x.coerceIn(beyond.left, max(beyond.left, menu.width - element.width - beyond.right))
+    val top = y.coerceIn(beyond.top, max(beyond.top, menu.height - element.height - beyond.bottom))
+    return IntRect(left, top, left + element.width, top + element.height)
 }
 
 /** The longest that a drag makes a side of a box that starts at `start` along a menu `menu` long

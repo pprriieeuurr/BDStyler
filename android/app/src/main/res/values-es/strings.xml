@@ -181,6 +181,13 @@
     <string name="button_thumbnail_title">Título de origen</string>
     <string name="button_no_thumbnail">(ninguna: solo texto)</string>
     <string name="button_thumbnail_time">Momento de la imagen</string>
+    <string name="button_label_place">Etiqueta</string>
+    <string name="label_place_inside">Dentro del botón</string>
+    <string name="label_place_below">Debajo de la imagen</string>
+    <string name="label_place_right">A la derecha de la imagen</string>
+    <string name="label_place_left">A la izquierda de la imagen</string>
+    <string name="label_place_above">Encima de la imagen</string>
+    <string name="label_place_custom">Colocado a mano</string>
     <string name="titles_add_videos">Añadir vídeos</string>
     <string name="titles_none">Todavía no hay títulos: añade vídeos.</string>
     <string name="title_choose_video">Elegir el vídeo…</string>

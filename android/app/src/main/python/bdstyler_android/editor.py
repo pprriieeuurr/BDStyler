@@ -64,6 +64,7 @@ from bdstyler.core.disc_choices import (
 )
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.core.groups import fresh_group_ids
+from bdstyler.core.label_placement import PLACEMENTS, placed_label
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
@@ -160,6 +161,7 @@ from bdstyler.models import (
     Title,
     VideoFormat,
     VideoQuality,
+    label_after_resize,
     new_id,
     normalize_color,
     to_jsonable,
@@ -882,6 +884,9 @@ class Editor:
     ) -> None:
         """Moves or resizes an element, kept by the menu (below); a locked one stays. The box given
         is the one that the state gives: the box by which the element is placed (its ``extent``).
+        A label apart from the video picture of a button follows it
+        (:func:`~bdstyler.models.label_after_resize`), and what is kept inside the menu is then
+        both of them (the button's ``footprint``).
 
         The width and the height are each looked at on their own, as a field of the desktop
         changes one number of the box. A side given as long as the element has it keeps that
@@ -912,17 +917,18 @@ class Editor:
             return
         bounds = menu.bounds
         extent = element.extent
-        was = self._began(menu_id, element_id) or extent
+        # the element as the run of changes found it: its sides, and where its label was
+        began = self._began(menu_id, element_id) or copy.copy(element)
         across, down = int(width), int(height)
         if across != extent.width:
-            across = max(1, min(across, max(bounds.width, was.width)))
+            across = max(1, min(across, max(bounds.width, began.extent.width)))
         if down != extent.height:
-            down = max(1, min(down, max(bounds.height, was.height)))
+            down = max(1, min(down, max(bounds.height, began.extent.height)))
         if (across, down) == (extent.width, extent.height):
             rect = element.rect.moved(int(x) - extent.x, int(y) - extent.y)
         else:
             rect = element.rect_of(Rect(int(x), int(y), across, down))
-        box = element.extent_of(rect)
+        was, box = began.footprint(), began.footprint(rect)
         left, top = (
             _kept(start, length, was_start, was_length, low, high)
             for start, length, was_start, was_length, low, high in (
@@ -931,14 +937,30 @@ class Editor:
             )
         )
         element.rect = rect.moved(left - box.x, top - box.y)
+        if isinstance(began, Button) and began.label_rect is not None:
+            assert isinstance(element, Button)
+            element.label_rect = label_after_resize(began.rect, element.rect, began.label_rect)
 
-    def _began(self, menu_id: str, element_id: str) -> Rect | None:
-        """The box of an element as the run of changes being made found it (:meth:`apply`), or
-        ``None`` outside such a run.
+    def _began(self, menu_id: str, element_id: str) -> MenuElement | None:
+        """An element as the run of changes being made found it (:meth:`apply`), or ``None``
+        outside such a run.
         """
         menu = self._run.find_menu(menu_id) if self._run is not None else None
-        element = menu.get_element(element_id) if menu is not None else None
-        return element.extent if element is not None else None
+        return menu.get_element(element_id) if menu is not None else None
+
+    def op_place_label(self, menu_id: str, element_id: str, placement: str) -> None:
+        """Writes the label of a video button apart from its picture, on one side of it, or back in
+        the button (``inside``), as the inspector of the desktop does
+        (:func:`~bdstyler.core.label_placement.placed_label`); a button that is locked or shows no
+        video stays.
+        """
+        button = self._button(menu_id, element_id)
+        if placement not in PLACEMENTS:
+            raise EditError(f"unknown placement: {placement}")
+        if button.locked or button.thumbnail_title_id is None:
+            return
+        bounds = self._menu(menu_id).bounds
+        button.rect, button.label_rect = placed_label(button, placement, bounds)
 
     def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
         """Aligns an element on the menu, as the desktop does with one element selected."""
@@ -1525,10 +1547,11 @@ def _centered(size: tuple[int, int], bounds: Rect) -> Rect:
 
 def _free_place(element: MenuElement, menu: Menu) -> Rect:
     """The box of ``element``, shifted step by step while another element is exactly there: the
-    box by which the one is placed on that of the other, which is the box that the phone shows.
+    box by which the one is placed on that of the other, which is the box that the phone shows,
+    or on what a button with its label apart covers.
     """
     rect = element.rect
-    taken = {other.extent for other in menu.elements}
+    taken = {box for other in menu.elements for box in (other.extent, other.footprint())}
     while element.extent_of(rect) in taken:
         further = element.kept_inside(rect.moved(STEP, STEP), menu.bounds)
         if further == rect:
@@ -1811,8 +1834,34 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
             actions=[_action_state(action) for action in element.actions],
             thumbnail_title_id=element.thumbnail_title_id,
             thumbnail_time=format_timecode(element.thumbnail_time_ms),
+            label_box=_label_box(element),
+            label_place=_label_place(element),
         )
     return state
+
+
+def _label_box(button: Button) -> list[int] | None:
+    """The box of the label of a video button apart from its picture, on the menu: x, y, width
+    and height; ``None`` for a label that is in the button.
+    """
+    label = button.active_label()
+    return None if label is None else [label.x, label.y, label.width, label.height]
+
+
+def _label_place(button: Button) -> str:
+    """Where the label of a button is, for the choice of the phone: ``inside``, a side of the
+    picture, or empty for one placed by hand over it.
+    """
+    label, rect = button.active_label(), button.rect
+    if label is None:
+        return "inside"
+    if label.y >= rect.bottom:
+        return "below"
+    if label.bottom <= rect.y:
+        return "above"
+    if label.x >= rect.right:
+        return "right"
+    return "left" if label.right <= rect.x else ""
 
 
 def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]:

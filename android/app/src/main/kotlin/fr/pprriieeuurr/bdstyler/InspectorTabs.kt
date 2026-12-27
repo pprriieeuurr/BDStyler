@@ -378,7 +378,7 @@ private fun StyleTab(editor: EditorContext, menu: MenuState?, element: ElementSt
             val popup = editor.project.popupOwner(menu.id) != null
             if (!popup || content.thumbnailTitleId != null) {
                 FormSection(stringResource(R.string.button_thumbnail)) {
-                    ButtonThumbnailFields(editor, content, sync, set, popup)
+                    ButtonThumbnailFields(editor, menu, element, content, sync, set, popup)
                 }
             }
         }
