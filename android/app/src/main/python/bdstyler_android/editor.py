@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import math
 import os
 import uuid
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -166,6 +167,7 @@ from bdstyler.models import (
     valid_subtitle_offset,
     validate_project,
 )
+from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
 from bdstyler.models.validation import popup_name
 from bdstyler_android import button_pictures, chapter_menus, films_disc
 from bdstyler_android.rendering import installed_fonts
@@ -233,6 +235,7 @@ _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
 _MENU_FIELDS = {
     "name", "resolution", "default_button_id", "background.kind", "background.color",
     "background.fit", "background.image_path", "background.video_path",
+    "clip_duration", "music.fade_in", "music.fade_out",
 }  # fmt: skip
 
 
@@ -800,6 +803,19 @@ class Editor:
             if value and menu.get_button(value) is None:
                 raise KeyError(value)
             menu.default_button_id = value or None
+        elif field == "clip_duration":  # of the clip of a menu that moves (s); 0: automatic
+            menu = self._disc_menu(menu_id)
+            seconds = int(value)
+            if not 0 <= seconds <= CLIP_MS_MAX // 1000:
+                raise EditError(f"not a menu length: {value!r}")
+            # as on the desktop, no shorter than what is offered there
+            menu.clip_duration_ms = max(seconds, CLIP_OFFERED_S) * 1000 if seconds else None
+        elif field in ("music.fade_in", "music.fade_out"):  # s, once for the clip
+            menu = self._disc_menu(menu_id)
+            seconds = int(value)
+            if menu.music is None or not 0 <= seconds <= FADE_MS_MAX // 1000:
+                raise EditError(f"not a fade of the music of the menu: {value!r}")
+            setattr(menu.music, f"{field.partition('.')[2]}_ms", seconds * 1000)
         else:
             menu = self._disc_menu(menu_id)
             name = field.partition(".")[2]
@@ -808,7 +824,11 @@ class Editor:
     def op_set_music(self, menu_id: str, path: str = "") -> None:
         """The music of a menu, from a sound file (``""``: none)."""
         menu = self._disc_menu(menu_id)
-        menu.music = media_import.menu_music(Path(path)) if path else None
+        if not path:
+            menu.music = None
+            return
+        sound = media_import.menu_music(Path(path))
+        menu.music = media_import.keeping_fades(sound, menu.music)
 
     def op_auto_navigation(self, menu_id: str) -> None:
         menu = self._menu(menu_id)
@@ -1819,6 +1839,8 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
     width, height = menu.size
     background = menu.background
     default = menu.default_button()
+    music, length = menu.music, menu.clip_duration_ms
+    fades = (0, 0) if music is None else (music.fade_in_ms, music.fade_out_ms)
     return {
         "id": menu.id,
         "name": menu.name,
@@ -1832,7 +1854,12 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
             "video": _text(background.video_path),
             "fit": background.fit.value,
         },
-        "music": _text(menu.music.path) if menu.music is not None else None,
+        "music": _text(music.path) if music is not None else None,
+        "moves": menu.moves,
+        "clip_duration": 0 if length is None else (length + 500) // 1000,  # s; 0: automatic
+        # whole seconds, up: a fade is never shown as none
+        "fade_in": math.ceil(fades[0] / 1000),
+        "fade_out": math.ceil(fades[1] / 1000),
         "default_button_id": menu.default_button_id,
         "shown_default_id": default.id if default is not None else None,
         "elements": [_element_state(element, lost) for element in menu.elements],

@@ -171,8 +171,11 @@ internal fun MenuBackgroundFields(editor: EditorContext, menu: MenuState) {
     }
 }
 
+/** The music of the menu and its fades; and how long the clip of a menu that moves lasts. */
 @Composable
 internal fun MenuMusicField(editor: EditorContext, menu: MenuState) {
+    val set = menuSetter(editor.model, menu)
+    val sync = editor.generation to menu.id
     FileProperty(
         stringResource(R.string.menu_music),
         menu.music,
@@ -181,6 +184,20 @@ internal fun MenuMusicField(editor: EditorContext, menu: MenuState) {
             { editor.model.edit("set_music", "menu_id" to menu.id) }
         },
     )
+    if (menu.music != null) { // the fades of that music
+        NumberField(stringResource(R.string.menu_fade_in), menu.fadeIn, 0..60, sync, {
+            set("music.fade_in", it, "menu-fade-in-${menu.id}")
+        })
+        NumberField(stringResource(R.string.menu_fade_out), menu.fadeOut, 0..60, sync, {
+            set("music.fade_out", it, "menu-fade-out-${menu.id}")
+        })
+    }
+    if (menu.moves) { // a still menu holds one picture: it has no length to choose
+        NumberField(stringResource(R.string.menu_clip_duration), menu.clipDuration, 0..3600, sync, {
+            set("clip_duration", it, "menu-clip-${menu.id}")
+        }, step = 5)
+        Text(stringResource(R.string.menu_clip_hint), style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable

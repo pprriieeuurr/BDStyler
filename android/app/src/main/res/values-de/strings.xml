@@ -112,6 +112,10 @@
     <string name="menu_background">Hintergrund</string>
     <string name="menu_video">Video</string>
     <string name="menu_music">Musik</string>
+    <string name="menu_fade_in">Einblenden (s)</string>
+    <string name="menu_fade_out">Ausblenden (s)</string>
+    <string name="menu_clip_duration">Menüdauer (s, 0 = automatisch)</string>
+    <string name="menu_clip_hint">Am Ende startet der Player das Menü neu, nach einem kurzen schwarzen Moment: Je kürzer die Dauer, desto öfter. Automatisch: mindestens 5 Minuten, die Musik ganz gespielt.</string>
     <string name="menu_default_button">Standardschaltfläche</string>
     <string name="menu_first_button">(erste Schaltfläche)</string>
     <string name="menu_elements">Elemente</string>
