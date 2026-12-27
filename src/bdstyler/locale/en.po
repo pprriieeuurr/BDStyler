@@ -284,6 +284,11 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr "video rotated by {degrees}°, which a copy cannot turn upright"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "« {title} » : le flux {stream} n'est pas une piste audio de {file}"
 msgstr "“{title}”: stream {stream} is not an audio track of {file}"
 
@@ -775,11 +780,6 @@ msgstr "Inconsistent numbering: title {planned} → {written}"
 #, python-brace-format
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr "Cannot correct the ATS of {name}: {error}"
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
-msgstr "video rotated by {degrees}°, which a copy cannot turn upright"
 
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"

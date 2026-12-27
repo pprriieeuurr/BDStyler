@@ -17,7 +17,8 @@ Four stages, testable separately:
 What is collected: container, duration, size; the first video stream that is not a cover
 image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
 language); each subtitle stream; the file's chapters. The rotation that a phone writes in a video
-is not collected: :func:`probe_rotation` asks for it, for the one copy that cannot turn pictures.
+is not collected: :func:`probe_rotation` asks for it, for a video that is to be copied (a copy
+cannot turn pictures).
 """
 
 from __future__ import annotations
