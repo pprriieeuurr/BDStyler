@@ -1139,7 +1139,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _update_header(self) -> None:
         if self._alive() and self._doc is not None:
-            self._header.set_document(self._doc.display_name(), saved_state(self._doc))
+            self._header.set_document(
+                self._doc.display_name(), saved_state(self._doc), modified=self._doc.is_modified
+            )
             if self._backstage_open():  # a save made from the File view: its page says so
                 self.file_view.set_info(self._doc)
 

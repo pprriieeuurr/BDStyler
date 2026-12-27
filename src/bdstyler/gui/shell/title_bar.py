@@ -29,14 +29,11 @@ from bdstyler.i18n import tr
 from ..design import icons
 from ..design.dialog import app_badge, window_button
 from ..design.tokens import Metrics, current
-from ..design.widgets import ElidedLabel, SegmentedControl, separator
+from ..design.widgets import ElidedLabel, Pill, SegmentedControl, separator
 from ..document import ProjectDocument
-from .commands import CommandSearch, plain_text, tool_tip
+from .commands import FIELD_MARGINS, CommandSearch, plain_text, tool_tip
 
 __all__ = ["ActionButton", "TitleBar", "WindowButtons", "saved_state"]
-
-#: The room of a search field beside its text: the magnifier, the padding and the border.
-_FIELD_MARGINS = 56
 
 
 def saved_state(doc: ProjectDocument) -> str:
@@ -81,11 +78,11 @@ _SEARCH_LEAST = 150
 _SEARCH_STRETCH = 100
 
 
-def _width_of(field: QLineEdit, width: int) -> int:
-    """``width``, or more where the placeholder of ``field``, beside its icons, would not fit."""
+def _width_of(field: QLineEdit, prompt: str, width: int) -> int:
+    """``width``, or more where ``prompt``, beside the icons of ``field``, would not fit."""
     field.ensurePolished()
-    text = field.fontMetrics().horizontalAdvance(field.placeholderText())
-    return max(width, min(text + _FIELD_MARGINS, width + 50))
+    text = field.fontMetrics().horizontalAdvance(prompt)
+    return max(width, min(text + FIELD_MARGINS, width + 50))
 
 
 class WindowButtons(QWidget):
@@ -187,9 +184,17 @@ class TitleBar(QWidget):
         # for none, and the box of the names then has none.
         for text in (self.name_label, self.state_label):
             text.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        #: In place of the state where the bar is too narrow for it: changes are not saved.
+        self.modified_pill = Pill(tr("Modifié"), "warning")
+        self.modified_pill.setObjectName("modifiedPill")
+        unsaved = tr("Modifications non enregistrées")
+        self.modified_pill.setToolTip(unsaved)
+        self.modified_pill.setAccessibleName(unsaved)
+        self.modified_pill.hide()
         names.addStretch(1)
         names.addWidget(self.name_label)
         names.addWidget(self.state_label)
+        names.addWidget(self.modified_pill, 0, Qt.AlignmentFlag.AlignLeft)
         names.addStretch(1)
         self.names_box = QWidget()
         self.names_box.setProperty("chromeDrag", True)
@@ -257,6 +262,7 @@ class TitleBar(QWidget):
 
         self._left, self._right = left, right
         self._custom_chrome = True  # the bar is the title bar: see set_custom_chrome
+        self._modified = False
         self._backstage = False
         self._templates_search = False
         # Escape leaves the File view from the bar as it does from the pages (the shortcut of the
@@ -269,10 +275,11 @@ class TitleBar(QWidget):
         self.set_backstage(False)
 
     # ------------------------------------------------------------------ state
-    def set_document(self, name: str, state: str) -> None:
-        """The project shown and whether its changes are saved."""
-        self._name, self._state = name, state
+    def set_document(self, name: str, state: str, *, modified: bool) -> None:
+        """The project shown, and whether its changes are saved (``state`` in words)."""
+        self._name, self._state, self._modified = name, state, modified
         self._show_names()
+        self._show_state()
 
     def set_backstage(self, shown: bool, *, templates: bool = False) -> None:
         """Over the File view (``shown``): a back button, and the search of the templates on the
@@ -314,10 +321,13 @@ class TitleBar(QWidget):
         self.setFixedHeight(metrics.title_height)
         self.window_buttons.set_height(metrics.title_height)
         width = 230 if metrics.compact else 290
-        for field in (self.search, self.template_search):
+        for field, prompt in (
+            (self.search, self.search.prompt),
+            (self.template_search, self.template_search.placeholderText()),
+        ):
             # As wide as its placeholder wants while the window is wide, narrower when it is not:
             # a field of a fixed width made the window as wide as the longest placeholder asks.
-            wanted = _width_of(field, width)
+            wanted = _width_of(field, prompt, width)
             field.setMaximumWidth(wanted)
             field.setMinimumWidth(min(wanted, _SEARCH_LEAST))
         self.names_box.setMaximumWidth(260 if metrics.compact else 380)
@@ -325,6 +335,7 @@ class TitleBar(QWidget):
     def _show_names(self) -> None:
         name, state = getattr(self, "_name", ""), getattr(self, "_state", "")
         self.name_label.setText(tr("BDStyler — {name}").format(name=name) if name else "BDStyler")
+        self.name_label.set_short(name)  # the name of the project before that of BDStyler
         self.state_label.setText(tr("Espace Fichier & modèles") if self._backstage else state)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
@@ -334,9 +345,10 @@ class TitleBar(QWidget):
     def _show_state(self) -> None:
         # Narrow windows give up the state of the project before the commands, but for one under
         # the title bar of the system, where the state is all that this bar says of the project.
-        self.state_label.setVisible(
-            self.width() > 1000 or self._backstage or not self._custom_chrome
-        )
+        # A mark stays where changes are not saved.
+        whole = self.width() > 1000 or self._backstage or not self._custom_chrome
+        self.state_label.setVisible(whole)
+        self.modified_pill.setVisible(not whole and self._modified)
 
     def restyle(self) -> None:
         """The colors changed: the icons of the bar are drawn again."""

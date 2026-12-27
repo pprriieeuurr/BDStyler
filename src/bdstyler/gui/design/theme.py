@@ -521,6 +521,7 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #titleBar {{ background: {header}; border-bottom: 1px solid {border}; }}
 #titleName {{ font-weight: 700; font-size: 13px; }}
 #titleState {{ color: {subtle}; font-size: 11px; }}
+#titleBar QLabel#modifiedPill {{ font-size: 10px; padding: 0 6px; border-radius: 7px; }}
 #titleBar #backButton {{
     background: {control}; border: 1px solid {field_border}; border-radius: 15px;
 }}

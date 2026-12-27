@@ -8,7 +8,7 @@ import unicodedata
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QAction, QKeySequence, QResizeEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QCompleter, QLineEdit, QWidget
 
 from bdstyler.i18n import tr
@@ -16,10 +16,12 @@ from bdstyler.i18n import tr
 from ..design import icons
 from ..design.tokens import current
 
-__all__ = ["CommandSearch", "fold", "plain_text", "short_name", "tool_tip"]
+__all__ = ["FIELD_MARGINS", "CommandSearch", "fold", "plain_text", "short_name", "tool_tip"]
 
 #: Matches shown by the search.
 _MATCHES = 12
+#: The room of a search field beside its text: the magnifier, the padding and the border.
+FIELD_MARGINS = 56
 
 
 def plain_text(text: str) -> str:
@@ -59,7 +61,10 @@ class CommandSearch(QLineEdit):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("commandSearch")
-        self.setPlaceholderText(tr("Rechercher une commande (Alt+Q)"))
+        #: What the empty field says: the whole prompt, or a short one where it would be cut.
+        self.prompt = tr("Rechercher une commande (Alt+Q)")
+        self._short_prompt = tr("Rechercher (Alt+Q)")
+        self.setPlaceholderText(self.prompt)
         self.setClearButtonEnabled(True)
         self._search_icon = self.addAction(
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition
@@ -75,6 +80,12 @@ class CommandSearch(QLineEdit):
         self.setCompleter(completer)
         self.textEdited.connect(self.search)
         self.returnPressed.connect(self._run_first)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        room = self.width() - FIELD_MARGINS
+        fits = self.fontMetrics().horizontalAdvance(self.prompt) <= room
+        self.setPlaceholderText(self.prompt if fits else self._short_prompt)
 
     def restyle(self) -> None:
         """The colors changed: the icon of the search is drawn again."""

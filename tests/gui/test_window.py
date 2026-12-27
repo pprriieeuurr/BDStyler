@@ -887,8 +887,9 @@ class TestPanels:
     def test_the_number_of_the_menu_is_told_where_there_are_several(
         self, window: MainWindow
     ) -> None:
-        """"Menu 1 sur 1" said nothing. A pop-up menu counts: it is one more menu to tell the
-        menu of the disc from, also once an undo brought its title back."""
+        """The number of a single menu said nothing. A pop-up menu counts: it is one more menu to
+        tell the menu of the disc from, also once an undo brought its title back.
+        """
         doc, status = window.document, window.statusBar()
         label = window._menu_label
         film, chapters = doc.project.titles[0], doc.project.menus[1]
@@ -1421,6 +1422,32 @@ class TestStatusAndTitleBar:
         assert header.state_label.isVisible()  # "File view & templates"
         window.close_backstage()
         assert header.state_label.isHidden()
+
+    def test_a_narrow_title_bar_keeps_the_name_and_says_that_it_changed(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        """Where the state gives way, a mark still tells that changes are not saved; where the
+        name would be cut, the name of the project comes before that of BDStyler, and the search
+        takes a shorter prompt rather than a cut one.
+        """
+        header = window._header
+        header.set_custom_chrome(True)
+        window.document.apply_project_field("name", "Les vacances d'été à la montagne")
+        window.new_menu()  # a change that is not saved
+        name = f"BDStyler — {window.document.display_name()}"
+        window.resize(1400, 850)
+        QApplication.processEvents()
+        assert header.modified_pill.isHidden() and header.state_label.isVisible()
+        assert header.search.placeholderText() == "Rechercher une commande (Alt+Q)"
+        window.resize(960, 700)
+        QApplication.processEvents()
+        assert header.state_label.isHidden() and header.modified_pill.isVisible()
+        assert header.modified_pill.accessibleName() == "Modifications non enregistrées"
+        assert header.name_label.text() == name  # the whole of it, painted short
+        assert QLabel.text(header.name_label).startswith("Les vac")
+        assert header.search.placeholderText() == "Rechercher (Alt+Q)"
+        assert window.save_to(tmp_path / "vacances.bdstyler")
+        assert header.modified_pill.isHidden()
 
     def test_the_box_of_undo_and_redo_is_as_high_as_its_buttons(self, window: MainWindow) -> None:
         """A layout stretched it to the height of the bar: a frame of 64 px around two icons."""

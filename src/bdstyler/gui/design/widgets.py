@@ -213,6 +213,7 @@ class ElidedLabel(QLabel):
         super().__init__(parent)
         self.setTextFormat(Qt.TextFormat.PlainText)
         self._full = ""
+        self._short = ""
         self._mode = mode
         if role:
             self.setProperty("role", role)
@@ -226,6 +227,13 @@ class ElidedLabel(QLabel):
 
     def text(self) -> str:
         return self._full
+
+    def set_short(self, text: str) -> None:
+        """What is shown in place of the text where that one would be cut, itself cut if need be;
+        :meth:`text` and the tool tip still give the whole text.
+        """
+        self._short = text
+        self._elide()
 
     def sizeHint(self) -> QSize:
         metrics = QFontMetrics(self.font())
@@ -246,7 +254,10 @@ class ElidedLabel(QLabel):
     def _elide(self) -> None:
         metrics = QFontMetrics(self.font())
         width = max(0, self.contentsRect().width())
-        shown = metrics.elidedText(self._full, self._mode, width) if width else self._full
+        text = self._full
+        if width and self._short and metrics.horizontalAdvance(text) > width:
+            text = self._short
+        shown = metrics.elidedText(text, self._mode, width) if width else text
         super().setText(shown)
         self.setToolTip(literal_tooltip(self._full) if shown != self._full else "")
 
