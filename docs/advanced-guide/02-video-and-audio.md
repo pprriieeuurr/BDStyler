@@ -569,6 +569,17 @@ says what refused it and, when the box would have lifted every reason, to tick i
 a refusal of the plan, a note of the writer for the examination). No forced copy was tried on a player, and a
 player may refuse it.
 
+### A video coded as field pictures
+
+Some 1080i recordings code each field as a picture of its own (PAFF). A copy that is not forced is refused for
+them; a **forced** one takes them. The copy that ffmpeg makes of such a video has, from most sources, one packet
+for each field, while a disc has both fields of a frame in one packet: left so, such a video was reported to play
+at twice its speed, its sound at the right one, on an Xbox One. Since 2.0.10, BDStyler puts the two fields of
+each frame back in one packet; neither the pictures nor the sound change. The compilation stops, and says around
+where, if the times of the pictures then do not go from one frame to the next, as those of some Matroska files
+made from such a recording do, or as where a damaged recording lost a field: untick the box, and the video is
+encoded.
+
 ### A film cut in an open GOP
 
 x264 with `open-gop` ends its groups of pictures on an I picture that is not an IDR picture, and a film cut

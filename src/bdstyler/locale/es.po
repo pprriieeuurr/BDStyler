@@ -1101,6 +1101,28 @@ msgstr "cadencia media de la fuente desconocida (analiza el archivo de nuevo)"
 msgid "cadence de la source inconnue, le disque est à {disc} i/s"
 msgstr "velocidad de imagen de la fuente desconocida, el disco va a {disc} fps"
 
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid "Réunion des trames de chaque image : {name}"
+msgstr "Reunión de los campos de cada imagen: {name}"
+
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid ""
+"les deux trames de chaque image ne peuvent pas être réunies : les "
+"horodatages ne vont pas d'une image à la suivante (vers {time})"
+msgstr ""
+"los dos campos de cada imagen no se pueden reunir: las marcas de tiempo no "
+"avanzan de una imagen a la siguiente (hacia {time})"
+
+#: bdstyler/bdmv/field_pairs.py
+msgid ""
+"les deux trames de ses images ne peuvent pas être réunies dans un même "
+"paquet : l'en-tête d'un paquet occupe à lui seul un paquet de transport"
+msgstr ""
+"los dos campos de sus imágenes no se pueden reunir en un mismo paquete: la "
+"cabecera de un paquete ocupa ella sola un paquete de transporte"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "no es un conjunto de parámetros de secuencia (SPS)"

@@ -390,8 +390,17 @@ specification**):
 * **Interlaced rows**: the pictures must be frames — MBAFF, or whole pictures flagged interlaced, as x264 writes real
   interlaced video and as `bdmvkit` writes 25 and 29.97 — with `frame_mbs_only_flag` 0 and a `pic_struct` in the
   stream; the field order is not judged. **Field pictures (PAFF)** are refused, with a reason that says "field
-  pictures" and counts them: libx264, the encoder that BDStyler uses, writes none and no other was at hand, so what
-  they do to the slices, the packets and the key pictures could not be measured. The analysis (ffprobe) tells
+  pictures" and counts them: libx264, the encoder that BDStyler uses, writes none, so what they do to the other
+  checks could not be measured. A **forced** copy takes them and puts the two fields of each frame in one PES
+  packet (`bdmv/field_pairs.py`, since 2.0.10): ffmpeg splits the field pair of a transport stream into two
+  packets, even when one packet carried both (a Matroska or MP4 file that holds a pair in one block is copied as
+  one packet), while a disc has one PES packet a frame (what tsMuxeR writes), and a copy of one field a packet
+  was reported to play twice too fast on an Xbox One. No transport packet is added or moved (the header
+  of the second field's packet becomes stuffing of the adaptation field). Two fields are a frame when they have
+  the same `frame_num` and opposite parities, and the second is not an IDR picture (§ 7.4.1.2.4); if the DTS of
+  the pictures do not then go a whole number of frames at a time, the copy is refused. Tried on streams written
+  bit by bit and on field-coded files made for the purpose (ffmpeg 9.0.2), the decoded pictures the same as the
+  source's; on no player. The analysis (ffprobe) tells
   interlaced video from progressive by the scan type it reads: a stream whose pictures are progressive but flagged
   interlaced (what BDStyler itself writes at 25 and 29.97) is read as progressive and stays refused, as "25
   progressive".
