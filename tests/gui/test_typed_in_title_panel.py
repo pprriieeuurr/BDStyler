@@ -343,6 +343,8 @@ def test_an_undo_that_removes_the_track_of_a_language_typed_holds_the_keys(
     press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
     assert element_ids(window) == elements
     assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)  # a function key still reaches the window
+    assert window.act_simulation.isChecked()
     assert raised == []
 
 
