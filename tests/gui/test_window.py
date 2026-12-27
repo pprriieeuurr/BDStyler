@@ -36,6 +36,7 @@ from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
     QDragLeaveEvent,
+    QDragMoveEvent,
     QDropEvent,
     QFont,
     QIcon,
@@ -53,6 +54,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QMenu,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QSlider,
     QStyle,
@@ -2562,6 +2564,72 @@ class TestDrop:
         window.dropEvent(drop)
         QApplication.processEvents()
         assert not overlay.isVisible() and added == [[tmp_path / "film.mkv"]]
+
+    @pytest.mark.parametrize("field", ["name of a title", "content of a text"])
+    def test_over_a_field_a_drop_does_what_the_offer_says(
+        self, window: MainWindow, tmp_path: Path, field: str
+    ) -> None:
+        """Held over the window, then over a text field, files were typed into it as their
+        address when released, while the offer said that they were added.
+        """
+        film = tmp_path / "film.mkv"
+        added: list[list[Path]] = []
+        window.add_title_paths = added.append  # type: ignore[method-assign]
+        window.activateWindow()
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(film))])
+        if field == "name of a title":
+            mime.setText(QUrl.fromLocalFile(str(film)).toString())  # as some file managers do
+            window.show_title(window.document.project.titles[0].id)
+            panel, kind, read = window._title_panel, QLineEdit, "text"
+            said = "Film"
+        else:
+            scene = window.current_scene()
+            assert scene is not None
+            scene.select_ids([e.id for e in scene.menu().elements if e.name == "titre"])
+            panel, kind, read = window._props, QPlainTextEdit, "toPlainText"
+            said = "Mon disque Blu-ray"
+        QApplication.processEvents()
+        (entry,) = [
+            each
+            for each in panel.findChildren(kind)
+            if each.isVisible() and getattr(each, read)() == said
+        ]
+        view = window.current_view()
+        assert view is not None
+        canvas, over = (
+            widget.mapTo(window, widget.rect().center()) for widget in (view.viewport(), entry)
+        )
+
+        handle = window.windowHandle()
+        assert handle is not None
+        held = (Qt.DropAction.CopyAction, mime, Qt.MouseButton.LeftButton)
+        keys = Qt.KeyboardModifier.NoModifier
+        QApplication.sendEvent(handle, QDragEnterEvent(canvas, *held, keys))
+        for position in (canvas, over):
+            QApplication.sendEvent(handle, QDragMoveEvent(position, *held, keys))
+        overlay = window.findChild(DropOverlay)
+        assert overlay is not None and overlay.isVisible()
+        QApplication.sendEvent(handle, QDropEvent(QPointF(over), *held, keys))
+        QApplication.processEvents()
+
+        assert added == [[film]] and getattr(entry, read)() == said
+        assert not overlay.isVisible()
+
+    def test_a_mouse_over_the_offer_ends_it(self, window: MainWindow, tmp_path: Path) -> None:
+        """Files can be gone without the system saying so: the window must not stay covered.
+        No mouse reaches it while files are held over it.
+        """
+        overlay = window.findChild(DropOverlay)
+        assert overlay is not None
+        handle = window.windowHandle()
+        assert handle is not None
+        self.held(window, tmp_path / "film.mkv")
+        QTest.mouseMove(handle, QPoint(300, 300))
+        assert not overlay.isVisible()
+        self.held(window, tmp_path / "film.mkv")
+        QTest.mouseClick(handle, Qt.MouseButton.LeftButton, pos=QPoint(300, 300))
+        assert not overlay.isVisible()
 
     def test_images_are_left_to_the_canvas(self, window: MainWindow, tmp_path: Path) -> None:
         overlay = window.findChild(DropOverlay)
