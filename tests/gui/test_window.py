@@ -81,7 +81,7 @@ from bdstyler.gui.layer_rows import kind_name
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.shell import commands as commands_module
-from bdstyler.gui.shell.commands import CommandSearch
+from bdstyler.gui.shell.commands import FIELD_MARGINS, CommandSearch
 from bdstyler.gui.shell.drop_overlay import DropOverlay
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
@@ -1529,6 +1529,20 @@ class TestStatusAndTitleBar:
         for _ in range(3):
             QApplication.processEvents()
         assert header.search.minimumWidth() <= header.search.width() < header.search.maximumWidth()
+
+    def test_the_prompt_of_the_search_is_never_cut(self, window: MainWindow) -> None:
+        """In the narrowest window, the field holds neither prompt: it says its keys alone."""
+        window._header.set_custom_chrome(True)
+        search = window._header.search
+        said = []
+        for width in (1400, 960, 300):
+            window.resize(width, 700)
+            for _ in range(3):
+                QApplication.processEvents()
+            said.append(search.placeholderText())
+            room = search.width() - FIELD_MARGINS
+            assert search.fontMetrics().horizontalAdvance(search.placeholderText()) <= room
+        assert said == [search.prompt, alt_q("Rechercher (Alt+Q)"), alt_q("Alt+Q")]
 
     def test_over_the_file_view_it_offers_the_way_back(self, window: MainWindow) -> None:
         header = window._header

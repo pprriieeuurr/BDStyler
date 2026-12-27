@@ -146,9 +146,10 @@ class CommandSearch(QLineEdit):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("commandSearch")
-        #: What the empty field says: the whole prompt, or a short one where it would be cut.
+        #: What the empty field says: the whole prompt, or the first of the shorter ones that
+        #: would not be cut — the keys alone in the narrowest window.
         self.prompt = _with_keys(tr("Rechercher une commande (Alt+Q)"))
-        self._short_prompt = _with_keys(tr("Rechercher (Alt+Q)"))
+        self._shorter_prompts = (_with_keys(tr("Rechercher (Alt+Q)")), _with_keys("Alt+Q"))
         self.setPlaceholderText(self.prompt)
         self.setAccessibleName(self.prompt)  # the placeholder alone is only a description
         self.setClearButtonEnabled(True)
@@ -175,8 +176,9 @@ class CommandSearch(QLineEdit):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         room = self.width() - FIELD_MARGINS
-        fits = self.fontMetrics().horizontalAdvance(self.prompt) <= room
-        self.setPlaceholderText(self.prompt if fits else self._short_prompt)
+        prompts = (self.prompt, *self._shorter_prompts)
+        fits = (p for p in prompts if self.fontMetrics().horizontalAdvance(p) <= room)
+        self.setPlaceholderText(next(fits, prompts[-1]))
 
     def restyle(self) -> None:
         """The colors changed: the icon of the search is drawn again."""
