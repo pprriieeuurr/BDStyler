@@ -5,12 +5,13 @@ plan of the disc, another size of menu, the four places, and what a project and 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from bdstyler.bdmv import compile_project, popup_stream
-from bdstyler.core.label_placement import PLACEMENTS, Placement, placed_label
+from bdstyler.core.label_placement import PLACEMENTS, Placement, PlacementMemory, placed_label
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.thumbnail_area import (
@@ -39,6 +40,7 @@ from bdstyler.models import (
     ShapeElement,
     StateStyle,
     Title,
+    label_after_resize,
     validate_project,
     validation,
 )
@@ -320,6 +322,105 @@ class TestThePlaces:
         button = video(Rect(600, 300, 320, 180), Rect(0, 500, 320, 60))
         rect, label = placed_label(button, "right", FRAME)
         assert rect == button.rect and label is not None
+
+
+def put(
+    memory: PlacementMemory, button: Button, placement: Placement, menu_id: str = "menu"
+) -> None:
+    """Places the label of ``button`` as a front end does: with what the memory gives."""
+    button.rect, button.label_rect = memory.place(menu_id, button, placement, FRAME)
+
+
+class TestARunOfPlacements:
+    """Placements one after another start from the box that the button had before the first of
+    them, whatever their plates add to what it covers meanwhile.
+    """
+
+    #: Too low for a plate under or above it, or too narrow for one beside it.
+    SMALL = {"low": Rect(760, 495, 400, 90), "narrow": Rect(800, 450, 320, 180)}
+    APART: tuple[Placement, ...] = ("below", "right", "left", "above")
+
+    @pytest.mark.parametrize("box", SMALL.values(), ids=SMALL)
+    @pytest.mark.parametrize("side", APART)
+    def test_inside_gives_the_box_back(self, box: Rect, side: Placement) -> None:
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, side)
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box, None)
+
+    @pytest.mark.parametrize("box", SMALL.values(), ids=SMALL)
+    def test_every_side_in_turn_splits_the_box_of_before_the_first(self, box: Rect) -> None:
+        button, memory = video(box), PlacementMemory()
+        for side in (*self.APART, "below", "below", "right", "right"):
+            put(memory, button, side)
+            assert (button.rect, button.label_rect) == placed_label(video(box), side, FRAME)
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box, None)
+
+    @pytest.mark.parametrize("box", SMALL.values(), ids=SMALL)
+    @pytest.mark.parametrize("side", APART)
+    def test_the_box_moves_with_the_button(self, box: Rect, side: Placement) -> None:
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, side)
+        button.rect = button.rect.moved(-300, 120)
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box.moved(-300, 120), None)
+
+    def test_a_label_moved_alone_starts_from_what_the_button_covers(self) -> None:
+        button, memory = video(self.SMALL["low"]), PlacementMemory()
+        put(memory, button, "below")
+        assert button.label_rect is not None
+        button.label_rect = button.label_rect.moved(0, 4)
+        covered = button.footprint()
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (covered, None)
+
+    def test_a_button_resized_starts_from_what_it_covers(self) -> None:
+        button, memory = video(self.SMALL["narrow"]), PlacementMemory()
+        put(memory, button, "right")
+        assert button.label_rect is not None
+        wider = replace(button.rect, width=340)
+        button.label_rect = label_after_resize(button.rect, wider, button.label_rect)
+        button.rect = wider
+        covered = button.footprint()
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (covered, None)
+
+    def test_a_state_come_back_to_starts_from_the_box_of_its_own_run(self) -> None:
+        box = self.SMALL["narrow"]
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, "right")
+        at_the_right = (button.rect, button.label_rect)
+        put(memory, button, "below")
+        button.rect, button.label_rect = Rect(100, 100, 640, 360), None
+        put(memory, button, "below")  # another run, from another box
+        button.rect, button.label_rect = at_the_right  # undone back to
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box, None)
+
+    def test_a_box_with_its_label_inside_is_its_own_start(self) -> None:
+        button, memory = video(Rect(1800, 450, 320, 180)), PlacementMemory()  # typed too far
+        put(memory, button, "inside")
+        assert button.rect == Rect(1600, 450, 320, 180)
+        button.rect = Rect(400, 450, 320, 180)
+        put(memory, button, "inside")
+        assert button.rect == Rect(400, 450, 320, 180)
+
+    def test_a_start_typed_past_the_edge_is_kept_inside_the_menu(self) -> None:
+        button, memory = video(Rect(1800, 495, 400, 90)), PlacementMemory()
+        put(memory, button, "below")
+        assert button.rect.x == 1520
+        button.rect = button.rect.moved(-1000, 0)
+        put(memory, button, "inside")
+        assert button.rect == Rect(520, 495, 400, 90)
+
+    def test_a_start_is_of_one_button_of_one_menu(self) -> None:
+        button, memory = video(self.SMALL["low"]), PlacementMemory()
+        put(memory, button, "below", menu_id="a")
+        own = (button.rect, button.label_rect)
+        assert memory.start("b", button) == own
+        assert memory.start("a", replace(button, id="a copy")) == own
+        assert memory.start("a", button) != own
 
 
 class TestWhatIsKept:

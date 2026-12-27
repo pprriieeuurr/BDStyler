@@ -1,23 +1,35 @@
 """Where the label of a button that shows a video goes (issue #47): under its picture, at its
 right or left or above it, on a plate apart from the picture (``Button.label_rect``), or back
-inside the button. Pure geometry, for the inspector of the desktop application and for the
-Android editor.
+inside the button. Pure geometry, and where each run of placements began, for the inspector of
+the desktop application and for the Android editor.
 
 The box of a button whose label is apart is its picture, ``Button.rect``; what it covers, picture
-and label (``Button.footprint``), is what a placement splits, so that placing the label and
-putting it back keep the button where it was. A label moved far from its picture is no part of
-that box: the picture stays, and the label alone is placed against it, or dropped.
+and label (``Button.footprint``), is what a placement splits. A label moved far from its picture
+is no part of that box: the picture stays, and the label alone is placed against it, or dropped.
+
+A split keeps what the button covers, unless the plate does not fit inside its box: with letters
+of 40 px, under or above a button lower than about 112 px, or beside one narrower than about
+355 px. The plate then goes outside, and splitting what the button covers by then would not give
+back its box. So a :class:`PlacementMemory` keeps, for each state with the label apart that a
+placement led to (the button, the size of its picture, the box of its label), the boxes that the
+placement was computed from, and the next one is computed from them: placing the label on one
+side after another, then inside, gives back the box that the button had before the first of them,
+moved with the button if it was moved meanwhile. Undo and redo bring back states that it knows.
+A button that a resize, or a move of its label alone, has left in an unknown state starts from
+what it covers, as does one of a project saved and opened again, or a copy of a button. Two boxes
+can lead to the very same state (400 × 90 and 400 × 154 px do): the latest is the one kept.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Literal
 
 from ..models.button import Button
-from ..models.geometry import Rect
+from ..models.geometry import Rect, clamped_rect
 from .thumbnail_area import plate_height
 
-__all__ = ["ADJACENT", "GAP", "PLACEMENTS", "Placement", "placed_label"]
+__all__ = ["ADJACENT", "GAP", "PLACEMENTS", "Placement", "PlacementMemory", "placed_label"]
 
 Placement = Literal["below", "right", "left", "above", "inside"]
 #: The four places apart from the picture, then back inside the button.
@@ -57,6 +69,55 @@ def placed_label(button: Button, placement: Placement, bounds: Rect) -> tuple[Re
     shift = (inside.x - covered.x, inside.y - covered.y)
     picture, label = picture.moved(*shift), label.moved(*shift)
     return picture, label.moved(-picture.x, -picture.y)
+
+
+class PlacementMemory:
+    """Where the runs of placements of the labels of one open project began (module docstring)."""
+
+    def __init__(self) -> None:
+        # By the state that a placement led to (menu, button, size of the picture, label box),
+        # the boxes that it was computed from: that of the picture as (dx, dy, width, height)
+        # from the corner of the new one, then that of the label.
+        self._starts: dict[
+            tuple[str, str, int, int, Rect | None], tuple[int, int, int, int, Rect | None]
+        ] = {}
+
+    def start(self, menu_id: str, button: Button) -> tuple[Rect, Rect | None]:
+        """The picture box and the label box that a placement of the label of ``button``, of the
+        menu ``menu_id``, is computed from: those from before the placements that led to its
+        state, moved with it, or else its own.
+        """
+        rect = button.rect
+        key = (menu_id, button.id, rect.width, rect.height, button.label_rect)
+        found = self._starts.get(key)
+        if found is None:
+            return rect, button.label_rect
+        dx, dy, width, height, label = found
+        return clamped_rect(rect.x + dx, rect.y + dy, width, height), label
+
+    def place(
+        self, menu_id: str, button: Button, placement: Placement, bounds: Rect
+    ) -> tuple[Rect, Rect | None]:
+        """:func:`placed_label` computed from the boxes that :meth:`start` gives, which are
+        remembered for the state that it leads to. ``button`` is left as it is.
+        """
+        rect, label = self.start(menu_id, button)
+        began = replace(button, rect=rect, label_rect=label)
+        picture, placed = placed_label(began, placement, bounds)
+        # A box with its label inside is its own start, and a button left as it was keeps its own.
+        if placed is not None and (picture, placed) != (button.rect, button.label_rect):
+            # Kept inside the menu, as "inside" would put it: a button typed partly out of it
+            # must not come out that way again after a move.
+            area = _area(began)
+            kept = area.clamped_into(bounds)
+            self._starts[menu_id, button.id, picture.width, picture.height, placed] = (
+                rect.x + kept.x - area.x - picture.x,
+                rect.y + kept.y - area.y - picture.y,
+                rect.width,
+                rect.height,
+                label,
+            )
+        return picture, placed
 
 
 def _area(button: Button) -> Rect:
