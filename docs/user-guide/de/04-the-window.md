@@ -203,8 +203,9 @@ es deren Seite **Start**. Die Liste links enthält:
 * unter **Projekt & Disc**: **Informationen** (das geöffnete Projekt und die Disc, die daraus entsteht:
   Speicherort, Status, Disc-Typ, Volumename, was die Disc zuerst abspielt (**Beim Start der Disc**: das
   Hauptmenü oder ein Titel), Menüs, Titel … und **Projektordner öffnen**), **Speichern**, **Speichern
-  unter**, **Als Vorlage speichern**, **Disc kompilieren**, **ISO-Abbild brennen**, **Disc-Ordner
-  brennen** und **Disc diagnostizieren**.
+  unter** und **Als Vorlage speichern**;
+* unter **Disc**: **Disc kompilieren**, **ISO-Abbild brennen**, **Disc-Ordner brennen** und
+  **Disc diagnostizieren**.
 * unten: **Einstellungen**, **Hilfe** (die Version von BDStyler und die Hilfe-Links: siehe [Hilfe
   bekommen](11-troubleshooting.md#hilfe-bekommen)) und **Beenden**.
 

@@ -591,7 +591,7 @@ class FileView(QWidget):
         self._build_open(clear_recent)
         self._build_info(compile_action, save_action)
         self._build_help(about, help_actions)
-        self._rail = self._build_rail(commands, preferences, quit_action)
+        self._rail = self._build_rail(commands, compile_action, preferences, quit_action)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -609,7 +609,11 @@ class FileView(QWidget):
 
     # ------------------------------------------------------------------ the rail
     def _build_rail(
-        self, commands: Sequence[QAction], preferences: QAction, quit_action: QAction
+        self,
+        commands: Sequence[QAction],
+        compile_action: QAction,
+        preferences: QAction,
+        quit_action: QAction,
     ) -> QWidget:
         contents = QWidget()
         layout = QVBoxLayout(contents)
@@ -646,6 +650,10 @@ class FileView(QWidget):
         layout.addWidget(caption)
         layout.addWidget(page_button(INFO, tr("Informations"), "info"))
         for action in commands:
+            if action is compile_action:  # from here on, the commands that make the disc
+                disc = caption_label(tr("Disque"))
+                disc.setContentsMargins(8, 10, 0, 4)
+                layout.addWidget(disc)
             layout.addWidget(command_button(action))
         layout.addStretch(1)
         line()

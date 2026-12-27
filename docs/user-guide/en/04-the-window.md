@@ -179,8 +179,9 @@ open. The list on the left holds:
 * **Open**: **Open a project…** and your recent projects (ten at most).
 * under **Project & disc**: **Info** (the open project and the disc it will make: location, status, disc
   type, volume name, what the disc plays first (**When the disc starts**: the main menu, or a title),
-  menus, titles…, and **Open the project folder**), **Save**, **Save as**, **Save as
-  template**, **Compile disc**, **Burn an ISO image**, **Burn a disc folder** and **Diagnose a disc**.
+  menus, titles…, and **Open the project folder**), **Save**, **Save as** and **Save as
+  template**;
+* under **Disc**: **Compile disc**, **Burn an ISO image**, **Burn a disc folder** and **Diagnose a disc**.
 * at the bottom: **Preferences**, **Help** (the version of BDStyler and the help links: see
   [Getting help](11-troubleshooting.md#getting-help)) and **Quit**.
 

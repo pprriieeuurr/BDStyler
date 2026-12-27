@@ -195,8 +195,9 @@ sans projet à ouvrir. La liste de gauche contient :
 * sous **Projet & disque** : **Informations** (le projet ouvert et le disque qu'il donnera : emplacement,
   état, type de disque, nom du volume, ce que le disque joue d'abord (**Au démarrage du disque** : le menu
   principal, ou un titre), menus, titres…, et **Ouvrir le dossier du projet**), **Enregistrer**,
-  **Enregistrer sous**, **Enregistrer comme modèle**, **Compiler le disque**, **Graver une image ISO**,
-  **Graver un dossier de disque** et **Diagnostiquer un disque**.
+  **Enregistrer sous** et **Enregistrer comme modèle** ;
+* sous **Disque** : **Compiler le disque**, **Graver une image ISO**, **Graver un dossier de disque** et
+  **Diagnostiquer un disque**.
 * en bas : **Préférences**, **Aide** (la version de BDStyler et les liens d'aide : voir
   [Obtenir de l'aide](11-troubleshooting.md#obtenir-de-laide)) et **Quitter**.
 

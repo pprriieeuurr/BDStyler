@@ -193,8 +193,9 @@ arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
 * bajo **Proyecto y disco**: **Información** (el proyecto abierto y el disco que generará: ubicación,
   estado, tipo de disco, nombre del volumen, lo que el disco reproduce primero (**Al iniciar el disco**: el
   menú principal o un título), menús, títulos…, y **Abrir la carpeta del proyecto**), **Guardar**,
-  **Guardar como**, **Guardar como plantilla**, **Compilar el disco**, **Grabar una imagen ISO**, **Grabar
-  una carpeta de disco** y **Diagnosticar un disco**.
+  **Guardar como** y **Guardar como plantilla**;
+* bajo **Disco**: **Compilar el disco**, **Grabar una imagen ISO**, **Grabar una carpeta de disco** y
+  **Diagnosticar un disco**.
 * abajo: **Preferencias**, **Ayuda** (la versión de BDStyler y los enlaces de ayuda: consulta
   [Obtener ayuda](11-troubleshooting.md#obtener-ayuda)) y **Salir**.
 

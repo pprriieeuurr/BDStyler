@@ -12,7 +12,13 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QListWidgetItem, QScrollArea
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QListWidgetItem,
+    QPushButton,
+    QScrollArea,
+)
 
 from bdstyler import i18n
 from bdstyler.core.templates import BLANK, build_template, templates
@@ -351,6 +357,16 @@ class TestProjects:
 
 
 class TestCommands:
+    def test_what_makes_the_disc_has_a_caption_of_its_own(self, built: Built) -> None:
+        view = built.view
+        scroll = view._rail.findChild(QScrollArea)
+        assert scroll is not None
+        layout = scroll.widget().layout()
+        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
+        texts = [w.text() for w in widgets if isinstance(w, (QLabel, QPushButton))]
+        assert texts[texts.index("Compiler le disque") - 1] == "Disque"
+        assert texts.index("Projet & disque") < texts.index("Enregistrer") < texts.index("Disque")
+
     def test_a_command_of_the_rail_goes_back_first(self, built: Built) -> None:
         view, actions, heard = built
         order: list[str] = []

@@ -195,8 +195,9 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
 * sotto **Progetto & disco**: **Informazioni** (il progetto aperto e il disco che produrrà: percorso,
   stato, tipo di disco, nome del volume, ciò che il disco riproduce per primo (**All'avvio del disco**: il
   menu principale, o un titolo), menu, titoli…, e **Apri la cartella del progetto**), **Salva**,
-  **Salva con nome**, **Salva come modello**, **Compila il disco**, **Masterizza un'immagine ISO**,
-  **Masterizza una cartella del disco** e **Diagnostica un disco**.
+  **Salva con nome** e **Salva come modello**;
+* sotto **Disco**: **Compila il disco**, **Masterizza un'immagine ISO**, **Masterizza una cartella del
+  disco** e **Diagnostica un disco**.
 * in basso: **Preferenze**, **Aiuto** (la versione di BDStyler e i collegamenti di aiuto: vedi
   [Ottenere aiuto](11-troubleshooting.md#ottenere-aiuto)) ed **Esci**.
 
