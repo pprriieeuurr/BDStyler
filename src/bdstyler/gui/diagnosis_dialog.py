@@ -209,6 +209,27 @@ class DiagnosisDialog(ShellDialog):
             "error" if problems else "success",
         )
         self.report_view.setHtml(_html(diagnosis.report(found)))
+        self._show_first_problem()
+
+    def _show_first_problem(self) -> None:
+        """Brings the first line that reports a problem into view, under the title of its part
+        where both fit: the report starts with what the disc holds, which can fill the view.
+        """
+        view = self.report_view
+        document = view.document()
+        block = title = document.begin()
+        while block.isValid() and not block.text().startswith(_MARKS[False][0]):
+            if block.blockFormat().headingLevel():
+                title = block
+            block = block.next()
+        if not block.isValid():
+            return
+        self.outer_layout.activate()  # the verdict has just appeared above the report
+        layout = document.documentLayout()
+        top = layout.blockBoundingRect(title).top()
+        if layout.blockBoundingRect(block).bottom() - top > view.viewport().height():
+            top = layout.blockBoundingRect(block).top()
+        view.verticalScrollBar().setValue(int(top))
 
     def _fail(self, message: str) -> None:
         self._clear("✗", message, "error")

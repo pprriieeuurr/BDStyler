@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.core import diagnosis
@@ -209,6 +210,35 @@ class TestDiagnosis:
         ]
         html = dialog.report_view.toHtml()
         assert tone("success") in html and tone("error") in html  # the marks in their colors
+
+    def test_the_first_problem_of_a_long_report_is_in_view(
+        self,
+        make_dialog: Callable[..., DiagnosisDialog],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        # the contents alone fill the view, before what the judges say of the disc
+        playlist = {"items": [{"duration_s": 60, "streams": []}], "marks": []}
+        disc = {
+            "index": {"titles": []},
+            "playlists": {f"{number:05d}": playlist for number in range(80)},
+            "streams": {},
+        }
+        check = Check(ok=False, text="BACKUP/index.bdmv identical to index.bdmv")
+        found = Diagnosis(tmp_path, "folder", disc=disc, checks=(check,))
+        monkeypatch.setattr(diagnosis, "diagnose", lambda path, **kwargs: found)
+        dialog = make_dialog(path=tmp_path)
+        dialog.start()
+        QApplication.processEvents()
+        view = dialog.report_view
+        document = view.document()
+        shown = [document.findBlockByNumber(n) for n in range(document.blockCount())]
+        first = next(block for block in shown if block.text().startswith("✗"))
+        title = next(block for block in shown if block.text() == "Juges indépendants")
+        for block in (title, first):
+            place = view.cursorRect(QTextCursor(block))
+            assert 0 <= place.top() and place.bottom() <= view.viewport().height()
+        assert not view.textCursor().hasSelection()
 
     def test_compared_with_the_open_project(
         self,
