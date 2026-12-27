@@ -21,7 +21,14 @@ from pathlib import Path
 
 from bdstyler.i18n import tr
 
-__all__ = ["PesCheckError", "PesStamp", "UnboundedPes", "pes_stamps", "unbounded_pes"]
+__all__ = [
+    "PesCheckError",
+    "PesStamp",
+    "UnboundedPes",
+    "pes_stamps",
+    "read_timestamp",
+    "unbounded_pes",
+]
 
 _PACKET = 192  # source packet: 4 bytes of ATS, then 188 bytes of transport
 _SYNC = 0x47
@@ -134,14 +141,14 @@ def pes_stamps(path: Path, pid: int) -> list[PesStamp]:
         if pes[:3] != _START_CODE or len(pes) < 9 or (pes[6] & 0xC0) != 0x80:
             continue
         indicators, length = pes[7], pes[8]
-        pts = _timestamp(pes[9:14]) if indicators & 0x80 and len(pes) >= 14 else None
-        dts = _timestamp(pes[14:19]) if (indicators & 0xC0) == 0xC0 and len(pes) >= 19 else None
+        pts = read_timestamp(pes[9:14]) if indicators & 0x80 and len(pes) >= 14 else None
+        dts = read_timestamp(pes[14:19]) if (indicators & 0xC0) == 0xC0 and len(pes) >= 19 else None
         first = pes[9 + length] if len(pes) > 9 + length else None
         found.append(PesStamp(number, pts, dts, first))
     return found
 
 
-def _timestamp(field: bytes) -> int:
+def read_timestamp(field: bytes) -> int:
     """PTS or DTS: 33 bits spread over 5 bytes, between marker bits."""
     high, middle, low = (
         field[0] >> 1 & 7,
