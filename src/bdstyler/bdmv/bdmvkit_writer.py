@@ -1839,6 +1839,7 @@ class BdmvkitWriter:
             # chosen, and plays it again; with a video, the clip is made by video_menu
             sound: dict[str, Any] = {}
             background = assets_dir / menu.background
+            looped = None
             if menu.music is not None:
                 looped = self._looped_music(ffmpeg, menu, menu.music, work_dir, context)
                 sound["music"] = str(looped)
@@ -1846,7 +1847,12 @@ class BdmvkitWriter:
                     sound["seconds"] = menu.length_s
             if menu.video is not None:  # given to bdmvkit, so that the menu plays again
                 background = menu.video
-                sound["seconds"] = _clip_length(menu)
+                if looped is not None and looped != menu.music and menu.length_s is None:
+                    # the plays as written: a loop can lengthen each one (Opus brings its
+                    # pre-skip again), which as many times the length of one would miss
+                    sound["seconds"] = self._probe_sound(looped).duration_ms / 1000
+                else:
+                    sound["seconds"] = _clip_length(menu)
             try:
                 disc.add_menu(
                     menu.slug,

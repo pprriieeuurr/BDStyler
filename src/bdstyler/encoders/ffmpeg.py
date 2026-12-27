@@ -102,6 +102,8 @@ _COUNTED_RATE: Final = 48_000
 #: the filter in brackets (which changes with the version of ffmpeg). A line of the metadata of
 #: the file, indented, is not one.
 _SAMPLE_COUNT = re.compile(r"^\[[^\]]*\] Number of samples: (\d+)\s*$")
+#: The colors that ``AV_LOG_FORCE_COLOR`` puts in the lines of ffmpeg.
+_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class FfmpegError(ToolError):
@@ -261,7 +263,7 @@ def sound_length(
     counts: list[int] = []  # one for each part of a sound whose format changes in the middle
 
     def count(line: str) -> bool:
-        found = _SAMPLE_COUNT.match(line)
+        found = _SAMPLE_COUNT.match(_COLOR.sub("", line))
         if found is None:
             return False
         counts.append(int(found[1]))

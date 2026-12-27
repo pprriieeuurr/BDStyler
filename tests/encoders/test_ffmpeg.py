@@ -208,6 +208,10 @@ class TestSoundLength:
             # a sound whose format changes in the middle: one count for each part
             (["[Parsed_astats_1 @ 0x55] Number of samples: 48000"] * 3, 3.0),
             (["    title           : Number of samples: 96000"], 0.0),  # the file's words
+            (  # AV_LOG_FORCE_COLOR
+                ["\x1b[48;5;0m[Parsed_astats_1 @ 0x55] \x1b[0mNumber of samples: 96000"],
+                2.0,
+            ),
             ([], 0.0),
         ],
     )

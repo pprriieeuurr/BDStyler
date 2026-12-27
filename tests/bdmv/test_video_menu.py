@@ -43,7 +43,7 @@ from bdstyler.models import (
 from bdstyler.tasks import BackendError, OperationCancelled
 
 from . import disc_720_support
-from .writer_support import FakeDisc, Prepared, disc_720_of, option
+from .writer_support import FakeDisc, Prepared, disc_720_of, media, option
 
 
 def formats(**changes: Any) -> SimpleNamespace:
@@ -415,6 +415,26 @@ def test_a_video_longer_than_the_clip_needs_no_period(
     (clip,) = video.commands
     assert "-stream_loop" not in clip["command"] and str(video.path) in clip["command"]
     assert FakeDisc.instances[0].menus[0].seconds == 2.0
+
+
+def test_an_automatic_length_is_that_of_the_plays_as_written(
+    fake_kit: SimpleNamespace,
+    video: SimpleNamespace,
+    video_disc: list[str],
+    prepared: Prepared,
+    tmp_path: Path,
+) -> None:
+    """Looped, an Opus file brings its pre-skip again at each play: the clip is as long as the
+    sound file written, not as many times the length of one play, which cut the last one."""
+    music = tmp_path / "jingle.opus"
+    music.write_bytes(b"opus")
+    fake_kit.media[music.name] = media(music, seconds=3.0, audio=(0,), video=None)
+    work = prepared.out.parent / "work"
+    looped = work / "menu01-music.flac"
+    fake_kit.media[looped.name] = media(looped, seconds=300.65, audio=(0,), video=None)
+    plan = with_video(prepared.plan, video.path, music=music, music_s=3.0)
+    write(plan, prepared, work_dir=work)
+    assert FakeDisc.instances[0].menus[0].seconds == pytest.approx(300.65)
 
 
 def test_each_video_is_measured_once(
