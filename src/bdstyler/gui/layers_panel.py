@@ -727,7 +727,14 @@ class LayersPanel(QTreeWidget):
         if not text:
             return
         painter = QPainter(self.viewport())
-        painter.setPen(self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text))
+        # The faint color of the glyphs: the palette's disabled text is overridden by the style
+        # sheet, which gives every widget the color of the text.
+        colors = self.colors
+        painter.setPen(
+            colors.glyph
+            if colors is not None and colors.glyph is not None
+            else self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+        )
         painter.drawText(
             self.viewport().rect().adjusted(8, 8, -8, -8),
             int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)

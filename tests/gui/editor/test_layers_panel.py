@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidget
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.layer_delegate import LayerColors
 from bdstyler.gui.layer_ops import reorder_layers
 from bdstyler.gui.layers_panel import LayersPanel
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -82,6 +84,32 @@ class TestRows:
             for y in range(image.height() // 3)
         )
         assert inked > 100  # a line of text, and nothing else is drawn in an empty panel
+
+    def test_the_sentence_is_fainter_than_the_names_of_the_rows(
+        self, layers: LayersPanel, doc: ProjectDocument, menu: Menu
+    ) -> None:
+        """The color of the disabled text was overridden by the style sheet: the sentence was
+        drawn in the full color of the text, as a row would be.
+        """
+        layers.set_colors(
+            LayerColors(
+                text=QColor("#102030"),
+                selected=QColor("#c01060"),
+                selected_text=QColor("#f0f0a0"),
+                glyph=QColor("#ff00ff"),
+            )
+        )
+        ops.delete_elements(doc, menu.id, [element.id for element in menu.elements])
+        layers.flush()
+        QApplication.processEvents()
+
+        image = layers.viewport().grab().toImage()
+        magenta = sum(
+            image.pixelColor(x, y).name() == "#ff00ff"
+            for x in range(image.width())
+            for y in range(image.height() // 3)
+        )
+        assert magenta > 20
 
     def test_follows_another_menu(self, layers: LayersPanel, doc: ProjectDocument) -> None:
         other = MenuScene(doc, doc.project.menus[1].id)
