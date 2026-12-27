@@ -255,12 +255,12 @@ def cut_short(bar: QWidget) -> list[str]:
 
 def short_title_fits(gauge: DiscGauge) -> bool:
     """The disc and the format of the video are painted whole beside the sizes: in 11 px, 8 px
-    from the sides of the gauge and from each other.
+    from the sides of the gauge and from each other, the chevron at the right taking 16 more.
     """
     font = QFont(gauge.font())
     font.setPixelSize(11)
     metrics = QFontMetricsF(font)
-    room = gauge.width() - 16 - metrics.horizontalAdvance(gauge.amounts()) - 8
+    room = gauge.width() - 16 - metrics.horizontalAdvance(gauge.amounts()) - 8 - 16
     return metrics.horizontalAdvance(gauge.short_title()) <= room
 
 

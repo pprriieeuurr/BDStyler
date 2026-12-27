@@ -2153,6 +2153,20 @@ class TestLayout:
         assert not corner_is_plain(buttons[window.act_add_shape])
         assert window._header.file_button.icon().isNull()
 
+    def test_the_disc_gauge_shows_that_it_opens_a_menu(self, window: MainWindow) -> None:
+        gauge = window._toolbar.gauge
+        assert gauge.cursor().shape() == Qt.CursorShape.PointingHandCursor
+        image = gauge.grab().toImage()
+        ratio = image.devicePixelRatio()
+        # the chevron: at the right end, between the line of the disc and the bar
+        columns = range(int((gauge.width() - 18) * ratio), int((gauge.width() - 8) * ratio))
+        rows = range(int((gauge.height() / 2 - 4) * ratio), int((gauge.height() / 2 + 2) * ratio))
+        assert len({image.pixelColor(x, y).rgb() for x in columns for y in rows}) > 1
+        gauge.set_locked("Compilation en cours.")
+        assert not gauge.testAttribute(Qt.WidgetAttribute.WA_SetCursor)  # nothing to click
+        gauge.set_locked("")
+        assert gauge.cursor().shape() == Qt.CursorShape.PointingHandCursor
+
     def test_the_toolbar_gives_up_the_labels_of_the_arrangement_first(
         self, window: MainWindow
     ) -> None:
