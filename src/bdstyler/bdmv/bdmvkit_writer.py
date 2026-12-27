@@ -1968,50 +1968,54 @@ class BdmvkitWriter:
         to (:data:`_HEADER_OFF_S`), which bdmvkit would give the clip.
 
         With a length chosen (:attr:`MenuPlan.length_s`, since 2.8.0): the music repeated and cut
-        there, its fades at the two ends. With fades only: those whole plays first, then the
-        fades, so that the fade-out ends where the last play does, whatever the length that the
-        analysis gave the file.
+        there, its fades at the two ends. With fades only: those whole plays, the fade-out ending
+        with the last one.
+
+        What is repeated or faded is one play of the music, decoded into PCM first, never the file
+        of the user: a file made of several put end to end (a chained Ogg, concatenated files)
+        repeats its first part only, and the filters start again where the format of a sound
+        changes, the fades with them.
         """
         length = menu.music_s  # measured by _measured_music
         gain = menu.music_gain_db
         level = [] if gain is None else [volume_filter(gain)]
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
-        if menu.length_s is not None and length is not None:
-            # Plays to spare, so that -t is always reached, written first with the gain: a sound
-            # whose format changes in the middle starts the filters again, and would start the
-            # fades again with them. Then, from one format, the cut and the fades.
-            loops = math.ceil(1.1 * menu.length_s / length) + 1
-            plays_file = work_dir / f"menu{menu.number:02d}-plays.flac"
-            self._write_music(
-                ffmpeg, menu, music, plays_file, context,
-                loops=loops, filters=level, duration_s=length * (loops + 1),
-            )  # fmt: skip
-            self._write_music(
-                ffmpeg, menu, plays_file, looped, context,
-                filters=_fades(menu, menu.length_s), cut_s=menu.length_s,
-                duration_s=menu.length_s,
-            )  # fmt: skip
-            plays_file.unlink(missing_ok=True)
-            return looped
+        chosen = None if length is None else menu.length_s
         fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
-        total = _clip_length(menu)  # whole plays of the music
-        plays = 1 if total is None or not length else round(total / length)
-        header = menu.music_header_s
-        misstated = header is not None and abs(header - (length or 0.0)) > _HEADER_OFF_S
-        if gain is None and plays == 1 and not fades and not misstated:
-            return music
-        whole = work_dir / f"menu{menu.number:02d}-plays.flac" if fades else looped
+        plays = 1
+        if chosen is None:
+            total = _clip_length(menu)  # whole plays of the music
+            plays = 1 if total is None or not length else round(total / length)
+            header = menu.music_header_s
+            misstated = header is not None and abs(header - (length or 0.0)) > _HEADER_OFF_S
+            if plays == 1 and not fades:
+                if gain is None and not misstated:
+                    return music
+                self._write_music(
+                    ffmpeg, menu, music, looped, context,
+                    loops=0, filters=level, duration_s=length or 0.0,
+                )  # fmt: skip
+                return looped
+        play = work_dir / f"menu{menu.number:02d}-play.wav"
+        most = None if chosen is None else chosen + 1  # no more of it than the clip takes
         self._write_music(
-            ffmpeg, menu, music, whole, context,
-            loops=plays - 1, filters=level, duration_s=(length or 0.0) * plays,
+            ffmpeg, menu, music, play, context, filters=level, cut_s=most,
+            duration_s=min(length or 0.0, most) if most is not None else length or 0.0,
         )  # fmt: skip
-        if fades:
-            total = self._probe_sound(whole).duration_ms / 1000  # to the sample
-            self._write_music(
-                ffmpeg, menu, whole, looped, context,
-                filters=_fades(menu, total), duration_s=total,
-            )  # fmt: skip
-            whole.unlink(missing_ok=True)
+        if chosen is not None:
+            assert length is not None
+            loops = math.ceil(chosen / length) + 1  # plays to spare: -t is always reached
+            total = chosen
+        else:
+            loops = plays - 1
+            total = (length or 0.0) * plays
+            if fades:  # to the sample, for the fade-out to end with the last play
+                total = self._probe_sound(play).duration_ms / 1000 * plays
+        self._write_music(
+            ffmpeg, menu, play, looped, context, loops=loops,
+            filters=_fades(menu, total), cut_s=chosen, duration_s=total,
+        )  # fmt: skip
+        play.unlink(missing_ok=True)
         return looped
 
     def _write_music(
@@ -2027,19 +2031,20 @@ class BdmvkitWriter:
         loops: int | None = None,
         cut_s: float | None = None,
     ) -> None:
-        """Writes into ``target`` the first audio track of ``source``, in FLAC, through
+        """Writes into ``target``, a FLAC or WAV file, the first audio track of ``source`` through
         ``filters``, played ``loops`` more times after the first and cut at ``cut_s``;
         ``duration_s``: what it lasts, for the progress.
         """
         repeat = [] if loops is None else ["-stream_loop", str(loops)]
         chain = ["-af", ",".join(filters)] if filters else []
         cut = [] if cut_s is None else ["-t", f"{cut_s:.3f}"]
+        codec = ["flac"] if target.suffix == ".flac" else ["pcm_s24le", "-rf64", "auto"]
         try:
             run_ffmpeg(
                 [
                     ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
                     *repeat, *SOUND_INPUT, "-i", str(source),
-                    "-map", "0:a:0", *chain, *cut, "-c:a", "flac", str(target),
+                    "-map", "0:a:0", *chain, *cut, "-c:a", *codec, str(target),
                 ],
                 duration_s=duration_s,
                 cancel=context.cancel,

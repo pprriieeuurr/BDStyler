@@ -122,28 +122,28 @@ def filters(command: list[str]) -> list[str]:
 
 
 class TestTheSoundFile:
-    @pytest.mark.parametrize(("length", "loops"), [(30.0, "2"), (200.0, "4"), (95.0, "3")])
-    def test_a_chosen_length_loops_the_music_and_cuts_it_there(
+    @pytest.mark.parametrize(("length", "loops"), [(30.0, "2"), (200.0, "4"), (95.0, "2")])
+    def test_a_chosen_length_loops_one_decoded_play_and_cuts_it_there(
         self, fake_kit: SimpleNamespace, work: Path, length: float, loops: str
     ) -> None:
-        """One repetition more than the length needs, all written first: the gaps that a file
-        that loops can leave between its times (WMA: 92 ms at each repetition) are then gone,
-        and the cut is made on the samples."""
+        """One play decoded first, no more of it than the clip takes, then repeated once more
+        than the length needs: the cut is made on the samples. The file of the user is never
+        looped: one put end to end from several would repeat its first part only."""
         file = sound_file(menu_plan(length_s=length), work)
         assert file == work / "menu01-music.flac"
-        plays = work / "menu01-plays.flac"
+        play = work / "menu01-play.wav"
         first, second = fake_kit.encodes
         assert first["command"] == [
-            "ffmpeg", *COMMAND, "-stream_loop", loops, *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-c:a", "flac", str(plays),
+            "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
+            "-t", f"{length + 1:.3f}", "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
         ]  # fmt: skip
-        assert first["duration_s"] == pytest.approx(95.0 * (int(loops) + 1))
+        assert first["duration_s"] == pytest.approx(min(95.0, length + 1))
         assert second["command"] == [
-            "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", str(plays), "-map", "0:a:0",
-            "-t", f"{length:.3f}", "-c:a", "flac", str(file),
+            "ffmpeg", *COMMAND, "-stream_loop", loops, *SOUND_INPUT, "-i", str(play),
+            "-map", "0:a:0", "-t", f"{length:.3f}", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert second["duration_s"] == length
-        assert not plays.exists() and file.is_file()
+        assert not play.exists() and file.is_file()
 
     def test_the_fades_come_after_the_gain_once_for_the_clip(
         self, fake_kit: SimpleNamespace, work: Path
@@ -186,34 +186,35 @@ class TestTheSoundFile:
     def test_with_the_automatic_length_the_fades_are_made_on_the_whole_plays(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
-        """The plays as always first, then the fades on that file, whose length is measured: the
-        fade-out ends with it, whatever the length that the file of the music announced."""
-        plays = work / "menu01-plays.flac"
-        fake_kit.media[plays.name] = media(plays, seconds=380.02, audio=(0,), video=None)
+        """One decoded play, whose length is measured, then the plays and their fades: the
+        fade-out ends with the last one, whatever the length that the file announced."""
+        play = work / "menu01-play.wav"
+        fake_kit.media[play.name] = media(play, seconds=95.005, audio=(0,), video=None)
         file = sound_file(menu_plan(fade_in_s=1.5, fade_out_s=3.0), work)
         assert file == work / "menu01-music.flac"
         first, second = fake_kit.encodes
         assert first["command"] == [
-            "ffmpeg", *COMMAND, "-stream_loop", "3", *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-c:a", "flac", str(plays),
+            "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
+            "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
         ]  # fmt: skip
-        assert first["duration_s"] == pytest.approx(380.0)
+        assert first["duration_s"] == pytest.approx(95.0)
         assert second["command"] == [
-            "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", str(plays), "-map", "0:a:0", "-af",
+            "ffmpeg", *COMMAND, "-stream_loop", "3", *SOUND_INPUT, "-i", str(play),
+            "-map", "0:a:0", "-af",
             "afade=t=in:st=0:d=1.500,afade=t=out:st=377.020:d=3.000", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert second["duration_s"] == pytest.approx(380.02)
-        assert not plays.exists() and file.is_file()
+        assert not play.exists() and file.is_file()
 
     def test_a_music_played_once_without_a_gain_is_written_to_fade(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
-        plays = work / "menu01-plays.flac"
-        fake_kit.media[plays.name] = media(plays, seconds=400.0, audio=(0,), video=None)
+        play = work / "menu01-play.wav"
+        fake_kit.media[play.name] = media(play, seconds=400.0, audio=(0,), video=None)
         file = sound_file(menu_plan(music_s=400.0, fade_out_s=2.0), work)
         assert file == work / "menu01-music.flac"
         first, second = fake_kit.encodes
-        assert first["command"][-2:] == ["flac", str(plays)] and "-af" not in first["command"]
+        assert first["command"][-1] == str(play) and "-af" not in first["command"]
         assert filters(second["command"]) == ["afade=t=out:st=398.000:d=2.000"]
 
 
