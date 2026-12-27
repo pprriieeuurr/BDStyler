@@ -2008,22 +2008,30 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
 
 def _video_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
     """What the videos behind the menus put at risk, and the room that their clips may take (each
-    menu has its own); nothing on a disc without one.
+    menu has its own; no size while the length of a music is not known); nothing on a disc without
+    one.
     """
     with_video = [menu for menu in menus if menu.video is not None]
     if not with_video:
         return []
-    # imported here: the writer, which counts the room of the clips, imports this module
-    from bdstyler.bdmv.bdmvkit_writer import menu_room
+    if any(m.music is not None and m.music_s is None and m.length_s is None for m in with_video):
+        message = trn(
+            "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine.",
+            "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine.",
+            len(with_video),
+        ).format(count=len(with_video))
+    else:
+        # imported here: the writer, which counts the room of the clips, imports this module
+        from bdstyler.bdmv.bdmvkit_writer import menu_room
 
-    size = format_size(sum(menu_room(menu) for menu in with_video), 1)
-    message = trn(
-        "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine. Son clip "
-        "peut prendre au plus environ {size}.",
-        "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine. "
-        "Chacun a son clip : ensemble, ils peuvent prendre au plus environ {size}.",
-        len(with_video),
-    ).format(size=size, count=len(with_video))
+        size = format_size(sum(menu_room(menu) for menu in with_video), 1)
+        message = trn(
+            "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine. Son clip "
+            "peut prendre au plus environ {size}.",
+            "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine. "
+            "Chacun a son clip : ensemble, ils peuvent prendre au plus environ {size}.",
+            len(with_video),
+        ).format(size=size, count=len(with_video))
     return [Issue(Severity.WARNING, "menu.video_experimental", message, with_video[0].source_id)]
 
 

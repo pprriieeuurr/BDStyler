@@ -139,6 +139,28 @@ def test_the_video_menus_are_announced_once_with_their_room(
     (note,) = [w for w in plan.warnings if w.code == "menu.video_experimental"]
     assert "jamais essayée" in note.message
     assert (str(count) in note.message) == (count > 1)
+    assert "environ" in note.message
+
+
+def test_no_room_is_announced_while_the_length_of_a_music_is_not_known(
+    sample_project: Project, tmp_path: Path
+) -> None:
+    video, music = tmp_path / "loop.ts", tmp_path / "music.wav"
+    video.write_bytes(b"x")
+    music.write_bytes(b"x")
+    menu = sample_project.menus[0]
+    menu.background = video_background(video, video_duration_ms=3000)
+    menu.music = MenuMusic(path=music)  # chosen without ffprobe: its length is not known
+    (note,) = [
+        w for w in compile_project(sample_project).warnings if w.code == "menu.video_experimental"
+    ]
+    assert "jamais essayée" in note.message
+    assert "environ" not in note.message
+    menu.clip_duration_ms = 60_000  # the length of the clip is chosen: its room is known
+    (note,) = [
+        w for w in compile_project(sample_project).warnings if w.code == "menu.video_experimental"
+    ]
+    assert "environ" in note.message
 
 
 # --------------------------------------------------------------------------- #
