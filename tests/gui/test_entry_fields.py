@@ -253,6 +253,15 @@ def font_list(window: MainWindow) -> QFontComboBox:
     return found
 
 
+def family_to_type(window: MainWindow) -> str:
+    """A family of the list other than the one that it shows for the project's: where Arial is
+    not installed (Linux), the list shows "Liberation Sans" for it, and a name typed that is
+    already shown changes nothing.
+    """
+    shown = font_list(window).lineEdit().text()
+    return next(n for n in [ADDED, *QFontDatabase.families()] if n != shown and n.isascii())
+
+
 def family_of(window: MainWindow, element_id: str) -> str:
     element = window.document.project.menus[0].get_button(element_id)
     assert element is not None
@@ -272,12 +281,13 @@ def test_a_family_typed_goes_to_the_element_it_was_typed_for(
 ) -> None:
     open_form(window, 0, "btn-play")
     before = family_of(window, "btn-play")
-    assert before != added_family
-    type_in(font_list(window).lineEdit(), added_family.lower(), enter=False)
+    typed = family_to_type(window)
+    assert before != typed
+    type_in(font_list(window).lineEdit(), typed.lower(), enter=False)
     assert family_of(window, "btn-play") == before
 
     select(window, "btn-scenes")
-    assert family_of(window, "btn-play") == added_family
+    assert family_of(window, "btn-play") == typed
     assert family_of(window, "btn-scenes") == before
     assert window.document.undo_stack.count() == 1
     assert raised == []
@@ -288,8 +298,9 @@ def test_a_family_typed_and_entered_is_one_step(
 ) -> None:
     open_form(window, 0, "btn-play")
     fonts = font_list(window)
-    type_in(fonts.lineEdit(), added_family, enter=True)
-    assert family_of(window, "btn-play") == added_family
+    typed = family_to_type(window)
+    type_in(fonts.lineEdit(), typed, enter=True)
+    assert family_of(window, "btn-play") == typed
     leave(window)
     select(window, "btn-scenes")
     assert window.document.undo_stack.count() == 1
@@ -328,13 +339,14 @@ def test_a_family_typed_stays_while_another_step_is_undone(
         SetFieldCommand.for_element(window.document, menu.id, "btn-play", "name", "Play", "Nom")
     )
     fonts = font_list(window)
-    type_in(fonts.lineEdit(), added_family, enter=False)
+    typed = family_to_type(window)
+    type_in(fonts.lineEdit(), typed, enter=False)
 
     stack.undo()
     QApplication.processEvents()
-    assert fonts.lineEdit().text() == added_family
+    assert fonts.lineEdit().text() == typed
     leave(window)
-    assert family_of(window, "btn-play") == added_family
+    assert family_of(window, "btn-play") == typed
     assert raised == []
 
 
@@ -345,7 +357,7 @@ def test_an_undone_family_is_not_written_back(
     stack = window.document.undo_stack
     before = family_of(window, "btn-play")
     fonts = font_list(window)
-    type_in(fonts.lineEdit(), added_family, enter=True)
+    type_in(fonts.lineEdit(), family_to_type(window), enter=True)
     type_in(fonts.lineEdit(), before, enter=False)
 
     stack.undo()
@@ -364,7 +376,8 @@ def test_saving_the_project_enters_what_is_typed(
 ) -> None:
     if name == "family":
         open_form(window, 0, "btn-play")
-        type_in(font_list(window).lineEdit(), added_family, enter=False)
+        typed_family = family_to_type(window)
+        type_in(font_list(window).lineEdit(), typed_family, enter=False)
     else:
         menu, ids, shows, typed, value, _before, after = FIELDS[name]
         open_form(window, menu, *ids)
@@ -373,7 +386,7 @@ def test_saving_the_project_enters_what_is_typed(
     assert window.save_to(tmp_path / "film.bdstyler")  # Ctrl+S takes no focus
     QApplication.processEvents()
     if name == "family":
-        assert family_of(window, "btn-play") == added_family
+        assert family_of(window, "btn-play") == typed_family
     else:
         assert value(window) == after
     assert not window.document.is_modified
@@ -408,7 +421,7 @@ def test_a_window_destroyed_in_the_font_list_raises_nothing(
     win.activateWindow()
     QApplication.processEvents()
     open_form(win, 0, "btn-play")
-    type_in(font_list(win).lineEdit(), added_family, enter=False)
+    type_in(font_list(win).lineEdit(), family_to_type(win), enter=False)
     win.document.undo_stack.setClean()
 
     shiboken6.delete(win)
@@ -493,6 +506,7 @@ def test_saving_in_the_font_list_keeps_a_name_half_typed(
 ) -> None:
     open_form(window, 0, "btn-play")
     edit = font_list(window).lineEdit()
+    typed = family_to_type(window)
     edit.setFocus()
     edit.selectAll()
     QTest.keyClick(edit, Qt.Key.Key_Delete)
@@ -500,9 +514,9 @@ def test_saving_in_the_font_list_keeps_a_name_half_typed(
     assert window.save_to(tmp_path / "film.bdstyler")
     QApplication.processEvents()
     assert edit.text() == ""
-    QTest.keyClicks(edit, added_family)
+    QTest.keyClicks(edit, typed)
     leave(window)
-    assert family_of(window, "btn-play") == added_family
+    assert family_of(window, "btn-play") == typed
     assert raised == []
 
 
@@ -512,11 +526,12 @@ def test_an_undo_after_saving_a_family_is_not_written_over(
     open_form(window, 0, "btn-play")
     before = family_of(window, "btn-play")
     edit = font_list(window).lineEdit()
-    type_in(edit, added_family.lower(), enter=False)
+    typed = family_to_type(window)
+    type_in(edit, typed.lower(), enter=False)
     assert window.save_to(tmp_path / "film.bdstyler")
     QApplication.processEvents()
-    assert family_of(window, "btn-play") == added_family
-    assert edit.text().lower() == added_family.lower() and window.document.undo_stack.count() == 1
+    assert family_of(window, "btn-play") == typed
+    assert edit.text().lower() == typed.lower() and window.document.undo_stack.count() == 1
 
     window.document.undo_stack.undo()
     QApplication.processEvents()
