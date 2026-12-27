@@ -502,6 +502,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         # Qt hides the widgets on the left of the bar while a message is shown, then shows them
         # again unless hidden on purpose: the label is taken out again when it says nothing.
         status.messageChanged.connect(self._fit_menu_label)
+        # A message longer than its room is cut without a sign of it: the pointer reads it whole.
+        status.messageChanged.connect(lambda text: status.setToolTip(literal_tooltip(text)))
         self._selection_label = QLabel()
         self._cursor_label = QLabel()
         self._cursor_label.setMinimumWidth(70)

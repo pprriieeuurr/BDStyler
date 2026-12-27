@@ -1378,6 +1378,15 @@ class TestPanels:
 
 
 class TestStatusAndTitleBar:
+    def test_a_message_is_read_whole_under_the_pointer(self, window: MainWindow) -> None:
+        status = window.statusBar()
+        message = "<b>Film</b> : une longue phrase, que la barre coupe là où la place manque."
+        status.showMessage(message)
+        assert status.currentMessage() == message  # never cut for the tooltip
+        assert status.toolTip().startswith("<qt>") and "&lt;b&gt;Film" in status.toolTip()
+        status.clearMessage()
+        assert status.toolTip() == ""
+
     def test_the_zoom_of_the_status_bar(self, window: MainWindow) -> None:
         window._zoom_controls.slider.setValue(slider_position(0.5))
         view = window.current_view()
