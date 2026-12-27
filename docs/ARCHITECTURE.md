@@ -2415,6 +2415,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    buttons left on a chapter page, was not reproduced. It also counts a forced copy above 40 Mbit/s at its
    own rate in the room that a disc takes (`bdmv/bdmvkit_writer.py`). A disc must be compiled again to get
    the three complements.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).
 23. ✅ **The pop-up menu of a title** (release 2.4.0, 2026-12-26; first in the release candidate 2.2.0rc1
    of 2026-12-23, [issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13), **experimental**): a title can
    have a menu that the Pop-up key of the remote shows over its movie, to change the sound or the subtitles, to

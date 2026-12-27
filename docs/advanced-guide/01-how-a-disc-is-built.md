@@ -198,7 +198,7 @@ disc was read back by BDStyler's own judges, played in VLC and **tried on one pl
 * **Capacity**: a BD-25 holds 12,219,392 sectors of 2,048 bytes (25.025 GB, or 23.3 GiB), a BD-50
   24,438,784 sectors (50.05 GB).
 * When the **Compile disc** dialog opens, BDStyler bounds the size of the disc: every movie at the peak
-  rate of the video. It says whether the disc chosen holds that for sure, and warns when the output
+  rate of the video, a forced copy above it at its own. It says whether the disc chosen holds that for sure, and warns when the output
   folders may lack room (a disc folder and its image add up on the same drive). Once the folder is
   written, its real size is compared with the disc chosen, and with a BD-50. The size gauge of the
   toolbar shows the same bound as you edit
