@@ -14,10 +14,14 @@ back its box. So a :class:`PlacementMemory` keeps, for each state with the label
 placement led to (the button, the size of its picture, the box of its label), the boxes that the
 placement was computed from, and the next one is computed from them: placing the label on one
 side after another, then inside, gives back the box that the button had before the first of them,
-moved with the button if it was moved meanwhile. Undo and redo bring back states that it knows.
-A button that a resize, or a move of its label alone, has left in an unknown state starts from
-what it covers, as does one of a project saved and opened again, or a copy of a button. Two boxes
-can lead to the very same state (400 × 90 and 400 × 154 px do): the latest is the one kept.
+moved as far as the button if it was moved meanwhile. Undo and redo bring back states that it
+knows. A button that a resize, or a move of its label alone, has left in an unknown state starts
+from what it covers, as does one of a project saved and opened again, or a copy of a button.
+
+A state does not say all that led to it, and the memory keeps only the latest of the boxes that
+gave it: a 400 × 90 px box and a 400 × 154 px one give the same state, as do a box that a plate
+pushed back from the edge of the menu and one that needed no push. An undo back to an earlier
+state may then get the other box, or the other place.
 """
 
 from __future__ import annotations

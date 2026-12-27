@@ -366,6 +366,24 @@ class TestARunOfPlacements:
         put(memory, button, "inside")
         assert (button.rect, button.label_rect) == (box.moved(-300, 120), None)
 
+    @pytest.mark.parametrize(
+        ("side", "box"),
+        [
+            ("below", Rect(760, 990, 400, 90)),
+            ("above", Rect(760, 0, 400, 90)),
+            ("right", Rect(1600, 450, 320, 180)),
+            ("left", Rect(0, 450, 320, 180)),
+        ],
+    )
+    def test_a_box_pushed_from_the_edge_by_its_plate_comes_back(
+        self, side: Placement, box: Rect
+    ) -> None:
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, side)
+        assert button.rect != box  # the plate needed the room
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box, None)
+
     def test_a_label_moved_alone_starts_from_what_the_button_covers(self) -> None:
         button, memory = video(self.SMALL["low"]), PlacementMemory()
         put(memory, button, "below")
