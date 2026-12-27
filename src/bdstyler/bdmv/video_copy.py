@@ -65,13 +65,16 @@ from bdstyler.bdmv.copy_rules import (
 )
 from bdstyler.bdmv.h264 import (
     AccessUnitHead,
+    FieldSlice,
     H264Error,
     NalType,
     SliceStart,
     SliceType,
     Sps,
     access_unit_head,
+    complementary_fields,
     nal_units,
+    parse_field,
     parse_slice_start,
     parse_sps,
 )
@@ -790,9 +793,14 @@ class _Judge:
         self.unreadable = 0
 
     def unit(self, data: bytearray, pts: int | None, entry: bool) -> None:
-        """One PES packet: a picture, its delimiter first, maybe the parameter sets."""
+        """One PES packet: a picture, its delimiter first, maybe the parameter sets; the two
+        fields of a frame, which a source may carry in one packet, are one picture.
+        """
         kinds: list[SliceType | None] = []  # type of the first slice of each picture
         counts: list[int] = []  # slices of each picture
+        fields: list[FieldSlice | None] = []  # the field that each picture is, if it is one
+        delimited = False  # a delimiter since the last picture opened
+        bare = 0  # pictures that follow another in the packet, with no delimiter ahead of them
         idr = False
         self.video_bytes += len(data)
         for start, end in nal_units(data):
@@ -802,7 +810,10 @@ class _Judge:
                 if end - start < 2:
                     self.unreadable += 1
                 elif data[start + 1] & 0x80:  # first_mb_in_slice = 0: it opens a picture
+                    bare += bool(kinds) and not delimited
+                    delimited = False
                     kinds.append(self._opening_slice(data, start, end))
+                    fields.append(self._field(data, start, end))
                     counts.append(1)
                 elif counts:
                     counts[-1] += 1
@@ -810,8 +821,13 @@ class _Judge:
                     self.unreadable += 1
             elif kind in (NalType.SPS, NalType.PPS):
                 self._parameter_set(kind, bytes(data[start:end]))
+            elif kind == NalType.AUD:
+                delimited = True
             elif kind in _LAYER_TYPES:
                 self.other_layers += 1
+        if len(fields) == 2 and complementary_fields(fields[0], fields[1]):
+            counts = [min(counts)]  # one frame, of the slices that each of its fields has
+            self.missing_delimiters += bare  # each field is an access unit, its delimiter first
         self.pictures += len(counts)
         self.slices.update(counts)
         if len(counts) != 1:
@@ -879,6 +895,12 @@ class _Judge:
         if opening.field_pic:
             self.field_pictures += 1
         return opening.slice_type
+
+    def _field(self, data: bytearray, start: int, end: int) -> FieldSlice | None:
+        """The field that the picture that starts with this slice is, if it is one."""
+        if self.sps is None:
+            return None
+        return parse_field(bytes(data[start : min(end, start + _SLICE_HEAD)]), self.sps)
 
     def _parameter_set(self, kind: int, nal: bytes) -> None:
         if len(self.parameter_sets) < _MAX_PARAMETER_SETS:
