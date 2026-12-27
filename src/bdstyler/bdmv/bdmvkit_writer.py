@@ -1843,7 +1843,8 @@ class BdmvkitWriter:
             )  # fmt: skip
             return looped
         fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
-        plays = 1 if length is None else music_plays(length)
+        total = _clip_length(menu)  # whole plays of the music
+        plays = 1 if total is None or not length else round(total / length)
         if gain is None and plays == 1 and not fades:
             return music
         whole = work_dir / f"menu{menu.number:02d}-plays.flac" if fades else looped
