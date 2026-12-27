@@ -53,6 +53,38 @@ def test_the_window_provides_what_project_files_uses(window: MainWindow) -> None
     assert [name for name in names if not hasattr(window, name)] == []
 
 
+@pytest.mark.parametrize(
+    "answered",
+    [QMessageBox.StandardButton.Save, QMessageBox.StandardButton.Discard],
+)
+def test_the_question_of_the_unsaved_changes_says_what_is_given_up(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch, answered: QMessageBox.StandardButton
+) -> None:
+    def answer(box: QMessageBox) -> int:
+        discard = box.button(QMessageBox.StandardButton.Discard)
+        assert discard.text() == "Ne pas enregistrer"
+        assert box.defaultButton() is box.button(QMessageBox.StandardButton.Save)
+        assert box.button(QMessageBox.StandardButton.Cancel) is not None
+        return answered.value
+
+    monkeypatch.setattr(QMessageBox, "exec", answer)
+    assert window._ask_save_changes_box() == answered
+
+
+def test_enter_looks_for_the_missing_files(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    defaults: list[str] = []
+
+    def answer(box: QMessageBox) -> int:
+        defaults.append(box.defaultButton().text())
+        return 0  # nothing clicked: opened without them
+
+    monkeypatch.setattr(QMessageBox, "exec", answer)
+    assert window._ask_missing_folder_box([tmp_path / "film.mkv"], "") is None
+    assert defaults == ["Chercher dans un dossier…"]
+
+
 def test_project_filter_names_the_extension(qapp: QApplication) -> None:
     assert project_files.project_filter() == (
         "Projets BDStyler (*.bdstyler);;Tous les fichiers (*)"

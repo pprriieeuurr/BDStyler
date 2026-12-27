@@ -250,6 +250,7 @@ class ProjectFiles(WindowActions):
         box = QMessageBox(QMessageBox.Icon.Warning, tr("Fichiers introuvables"), text, parent=self)
         search = box.addButton(tr("Chercher dans un dossier…"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(tr("Ouvrir sans eux"), QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(search)
         box.exec()
         if box.clickedButton() is not search:
             return None
@@ -353,17 +354,20 @@ class ProjectFiles(WindowActions):
         return choice == QMessageBox.StandardButton.Discard
 
     def _ask_save_changes_box(self) -> QMessageBox.StandardButton:
-        buttons = (
-            QMessageBox.StandardButton.Save
-            | QMessageBox.StandardButton.Discard
-            | QMessageBox.StandardButton.Cancel
-        )
-        return QMessageBox.question(
-            self,
+        box = QMessageBox(
+            QMessageBox.Icon.Question,
             "BDStyler",
             tr("Enregistrer les modifications de « {display_name} » ?").format(
                 display_name=self.document.display_name()
             ),
-            buttons,
-            QMessageBox.StandardButton.Save,
+            QMessageBox.StandardButton.Save
+            | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+            self,
         )
+        box.setDefaultButton(QMessageBox.StandardButton.Save)
+        # the words of the system for it ("Ignorer"...) do not say what is given up
+        box.button(QMessageBox.StandardButton.Discard).setText(tr("Ne pas enregistrer"))
+        choice = box.exec()
+        box.deleteLater()
+        return QMessageBox.StandardButton(choice)
