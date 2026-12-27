@@ -410,14 +410,14 @@
   been played yet. The audio track chosen by a button, which a player may check against the one sound
   track of such a menu, is kept by the disc since 0.17.1 and set again when the movie starts.
 * **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with
-  Kodi 21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip
+  Kodi 21.3 on Windows only, on discs of the development version of 2.5.0, not of this line. The IG stream of a menu is declared as data in the PMT of its clip
   (`bdmv/psi.py`): FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound
   that starts just before the first picture (the 256 samples that an AC-3 encoder puts first) is delayed to
   start with it (`bdmv/early_sound.py`), in the pass of the ATS: libbluray renames the packets that start
   before the PlayItem, and FFmpeg read far ahead to know them, so that a button of a menu with music acted
   a minute or more late. The pictures of the buttons are cut into segments that fit a PES packet of announced
   length (`bdmv/bounded_graphics.py`, `bdmvkit` completed while a disc is written): libbluray drops the
-  others, and a large button with much text was missing.
+  others (on this line, such a picture comes from a large button full of text).
 
 * **"Title" panel** (the "Title" tab of the inspector; opened by selecting a title in the side panel):
   name, file and analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
@@ -2173,3 +2173,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    buttons are cut into segments that fit packets of announced length (`bdmv/bounded_graphics.py`); a forced
    copy above 40 Mbit/s also counts at its own rate in the room that a disc takes. Kodi 21.3 was tried on the
    development version only, on Windows; nothing was tried on a set-top player, nor with Kodi on Android.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).
