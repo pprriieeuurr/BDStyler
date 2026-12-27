@@ -104,7 +104,9 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     **Convertie en AC-3 si besoin** et **Son d'origine (expérimental)**, et dit ce que la piste devient sur
     le disque (voir
     [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)).
-  * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque, la qualité
+  * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque (depuis la
+    2.6.0, DVD-5 et DVD-9 aussi : [les disques AVCHD sur
+    DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), expérimental), la qualité
     vidéo, le **Format vidéo** (1080, ou 720p, expérimental : lu en partie sur un seul lecteur, à 50 images par seconde seulement ; le
     choisir convertit les menus et déplace la cadence, comme sur l'ordinateur), la cadence (la liste est
     celle du format), la taille, la couleur, le contour et la marge des sous-titres, et le fond derrière
@@ -159,7 +161,7 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 > [!WARNING]
 > Rien de tout cela n'a encore été essayé sur un téléphone ni sur une tablette, et un seul lecteur a montré un
 > menu pop-up, fait sur un ordinateur. Et un projet enregistré par cette version de BDStyler, avec ou sans
-> menu pop-up, ne peut plus être ouvert par la version 2.3 ni par les précédentes, sur un téléphone comme sur
+> menu pop-up, ne peut plus être ouvert par la version 2.5 ni par les précédentes, sur un téléphone comme sur
 > un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette

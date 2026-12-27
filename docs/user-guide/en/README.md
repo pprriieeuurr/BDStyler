@@ -2,8 +2,10 @@
 
 This guide is for everyone, and assumes nothing: you have videos (a film, a wedding, holidays, a
 concert…) and you would like a **Blu-ray disc** that a living-room player reads, with a menu that you
-designed. You do not need to know how a Blu-ray works inside: the guide explains each word the first
-time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers them all.
+designed (since 2.6.0, such a disc can also be made on a DVD, as an experiment:
+[AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental)). You do not need to know how a
+Blu-ray works inside: the guide explains each word the first time it comes up, and the
+[glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
 The guide follows **BDStyler 2.4**, whose window, new in 2.0, is the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.1 makes the same discs as version 1.6, but

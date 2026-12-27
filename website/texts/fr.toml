@@ -34,7 +34,7 @@ skip = "Aller au contenu"
 [footer]
 credits = [
     [["un logiciel libre", "BDStyler"], ["un film de", "Vous"], ["avec", "Vos vidéos"], ["menus dessinés", "À la souris"], ["musique des menus", "Votre choix"]],
-    [["image", "Full HD"], ["conversion", "ffmpeg"], ["gravé sur", "BD-R ou BD-RE"], ["interface", "En cinq langues"]],
+    [["image", "Full HD"], ["conversion", "ffmpeg"], ["gravé sur", "BD-R ou BD-RE, DVD à partir de la 2.6.0 (expérimental)"], ["interface", "En cinq langues"]],
     [["licence", "GPL version 3 ou ultérieure"], ["version", "{version}"]],
 ]
 mention = "BDStyler est un logiciel libre, sous licence GNU GPL version 3 ou ultérieure. © 2026 les auteurs de BDStyler. Ce site ne dépose aucun cookie et ne compte pas les visites. Il est hébergé par GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis ; GitHub enregistre l'adresse IP des visiteurs pour des raisons de sécurité."
@@ -250,7 +250,7 @@ text = "BDStyler écrit le dossier du disque et son image ISO, puis relit l'imag
 
 [[home.steps.list]]
 title = "Gravez-le"
-text = "Avec un graveur Blu-ray (un graveur de DVD ne suffit pas), sur un BD-R ou un BD-RE. Le disque est relu en entier et comparé à l'image, octet par octet."
+text = "Sur un BD-R ou un BD-RE, avec un graveur Blu-ray. À partir de la 2.6.0, un disque AVCHD va sur un DVD, et un graveur de DVD suffit (expérimental, essayé sur un graveur simulé seulement). Le disque est relu en entier et comparé à l'image, octet par octet."
 
 [home.shelf]
 title = "Sur l'étagère"
@@ -297,7 +297,7 @@ points = [
 title = "À lire avant de graver"
 not_title = "Ce que BDStyler ne fait pas"
 not = [
-    "**Des DVD** : seulement des Blu-ray.",
+    "**Des DVD vidéo** : aucun disque pour un lecteur de DVD. À partir de la 2.6.0, BDStyler peut faire un disque AVCHD sur un DVD (expérimental, jamais essayé sur un lecteur), pour un lecteur Blu-ray qui lit l'AVCHD.",
     "**De la 4K, du HDR ou de la 3D** : les disques sont en Full HD, et une vidéo 4K y est ramenée.",
     "**Copier un disque du commerce.**",
     "**Monter ou couper une vidéo** : préparez-la avant, dans un logiciel de montage.",
@@ -397,8 +397,8 @@ check = ["Vérifier un fichier", "Chaque version est accompagnée d'un fichier [
 [download.needs]
 title = "Pour graver,\nil faut"
 list = [
-    ["Un graveur Blu-ray", "Interne ou USB. Un graveur de DVD ne suffit pas. La gravure par BDStyler n'a été essayée que sous Windows."],
-    ["Des disques vierges", "Des BD-R (gravés une fois) ou des BD-RE (réinscriptibles, parfaits pour les essais). [Quel disque acheter](guide:10-burning#which-disc-to-buy)"],
+    ["Un graveur Blu-ray", "Interne ou USB. Un graveur de DVD ne grave ni BD-R ni BD-RE ; à partir de la 2.6.0, il peut graver un disque AVCHD sur un DVD (expérimental, essayé sur un graveur simulé seulement). La gravure de Blu-ray par BDStyler n'a été essayée que sous Windows."],
+    ["Des disques vierges", "Des BD-R (gravés une fois) ou des BD-RE (réinscriptibles, parfaits pour les essais). Pour un disque AVCHD (à partir de la 2.6.0), un DVD : un DVD+RW ou un DVD-RW pour un premier essai, un DVD+R DL pour deux couches. [Quel disque acheter](guide:10-burning#which-disc-to-buy)"],
     ["ffmpeg", "Le logiciel libre qui lit et convertit les vidéos. Sous Windows et macOS, il s'installe à part, en quelques minutes ; sous Debian et Ubuntu, il s'installe avec BDStyler, et l'application Android le contient."],
     ["De la place", "Pour un disque de 25 Go : jusqu'à 25 Go pour son dossier, autant pour son image ISO, et un peu plus pendant que BDStyler travaille."],
 ]
@@ -600,7 +600,7 @@ picture = "Ouvrir l'image en grand"
 title = "Questions sur BDStyler, le logiciel libre pour faire des Blu-ray"
 description = "BDStyler est-il gratuit ? Fait-il des DVD ? Quels lecteurs lisent ses disques ? Combien d'heures de vidéo tiennent sur un Blu-ray ? Les réponses, par sujet."
 heading = "Questions fréquentes"
-short = [["Gratuit ?", "Oui."], ["Sans graveur ?", "Oui."], ["En DVD ?", "Non."]]
+short = [["Gratuit ?", "Oui."], ["Sans graveur ?", "Oui."], ["DVD ?", "En 2.6.0."]]
 text = "Les réponses longues sont en dessous, par sujet."
 help_title = "Pas trouvé ?"
 help_text = "Décrivez votre problème sur GitHub (le projet y est en anglais), avec le journal de BDStyler si vous l'avez. Il faut un compte GitHub, qui est gratuit."
@@ -673,12 +673,13 @@ answer = "Oui : chaque film est un titre du disque. Faites un menu avec un bouto
 [[faq.groups.list]]
 id = "dvd"
 question = "BDStyler peut-il faire un DVD ?"
-answer = "Non : seulement des Blu-ray. Un lecteur DVD ne peut pas lire un Blu-ray."
+answer = "Pas de DVD vidéo : un lecteur de DVD ne lit pas ses disques. À partir de la version 2.6.0, il peut faire un disque AVCHD sur un DVD (expérimental, jamais essayé sur un lecteur) : en haute définition, avec des menus, pour un lecteur Blu-ray qui lit l'AVCHD. Il peut aussi graver ce DVD, ce qui n'a été essayé que sur un graveur simulé."
+more = "guide:09-making-the-disc#avchd-discs-on-dvd-experimental"
 
 [[faq.groups.list]]
 id = "original-sound"
 question = "Le disque garde-t-il mon son DTS ou TrueHD ?"
-answer = "Par défaut, BDStyler le convertit en Dolby Digital, que tous les lecteurs Blu-ray lisent. Vous pouvez lui demander de garder le son d'origine : quand le format Blu-ray le permet, le DTS est alors copié, et le TrueHD écrit en LPCM, sans perte. C'est expérimental : un seul lecteur a lu un tel disque."
+answer = "Par défaut, BDStyler le convertit en Dolby Digital, que tous les lecteurs Blu-ray lisent. Vous pouvez lui demander de garder le son d'origine : quand le format Blu-ray le permet, le DTS est alors copié, et le TrueHD écrit en LPCM, sans perte. C'est expérimental : un seul lecteur a lu un tel disque. Un disque AVCHD sur DVD (à partir de la 2.6.0) ne porte pas de DTS, et son LPCM est à 48 kHz au plus."
 more = "guide:13-glossary-and-faq#why-is-my-dts-or-truehd-or-flac-sound-converted-to-dolby-digital"
 
 [[faq.groups]]

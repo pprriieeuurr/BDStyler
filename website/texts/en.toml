@@ -47,7 +47,7 @@ skip = "Skip to the content"
 [footer]
 credits = [
     [["a free program called", "BDStyler"], ["a film by", "You"], ["starring", "Your videos"], ["menus drawn", "With the mouse"], ["menu music", "Your choice"]],
-    [["picture", "Full HD"], ["conversion", "ffmpeg"], ["burned on", "BD-R or BD-RE"], ["interface", "In five languages"]],
+    [["picture", "Full HD"], ["conversion", "ffmpeg"], ["burned on", "BD-R or BD-RE, DVD from 2.6.0 (experimental)"], ["interface", "In five languages"]],
     [["license", "GPL version 3 or later"], ["version", "{version}"]],
 ]
 mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler. This site sets no cookies and counts no visits. It is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States; GitHub logs the IP addresses of visitors for security."
@@ -263,7 +263,7 @@ text = "BDStyler writes the disc folder and its ISO image, then reads the image 
 
 [[home.steps.list]]
 title = "Burn it"
-text = "With a Blu-ray burner (a DVD burner cannot do it), on a BD-R or a BD-RE. The disc is read back in full and compared with the image, byte by byte."
+text = "On a BD-R or a BD-RE, with a Blu-ray burner. From 2.6.0, an AVCHD disc goes on a DVD, and a DVD burner is enough (experimental, tried on a simulated drive only). The disc is read back in full and compared with the image, byte by byte."
 
 [home.shelf]
 title = "On the shelf"
@@ -310,7 +310,7 @@ points = [
 title = "Read before you burn"
 not_title = "What BDStyler does not do"
 not = [
-    "**DVDs**: only Blu-ray discs.",
+    "**DVD-Video**: no disc for a DVD player. From 2.6.0, BDStyler can put an AVCHD disc on a DVD (experimental, never tried on a player), for a Blu-ray player that reads AVCHD.",
     "**4K, HDR or 3D**: the discs are in Full HD, and a 4K video is scaled down to it.",
     "**Copying a commercial disc.**",
     "**Editing or cutting a video**: prepare it first, in a video editor.",
@@ -410,8 +410,8 @@ check = ["Check a file", "Every version comes with a [SHA256SUMS.txt]({sums}) fi
 [download.needs]
 title = "To burn,\nyou need"
 list = [
-    ["A Blu-ray burner", "Internal or USB. A DVD burner cannot do it. Burning with BDStyler has been tried on Windows only."],
-    ["Blank discs", "BD-R (burned once) or BD-RE (rewritable, ideal for testing). [Which disc to buy](guide:10-burning#which-disc-to-buy)"],
+    ["A Blu-ray burner", "Internal or USB. A DVD burner cannot burn a BD-R or a BD-RE; from 2.6.0, it can burn an AVCHD disc on a DVD (experimental, tried on a simulated drive only). Blu-ray burning with BDStyler has been tried on Windows only."],
+    ["Blank discs", "BD-R (burned once) or BD-RE (rewritable, ideal for testing). For an AVCHD disc (from 2.6.0), a DVD: a DVD+RW or a DVD-RW for a first try, a DVD+R DL for two layers. [Which disc to buy](guide:10-burning#which-disc-to-buy)"],
     ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; on Debian and Ubuntu, it is installed with BDStyler, and the Android app includes it."],
     ["Disk space", "For a 25 GB disc: up to 25 GB for its folder, as much for its ISO image, and some more while BDStyler works."],
 ]
@@ -614,7 +614,7 @@ picture = "Open the full-size picture"
 title = "Questions about BDStyler, the free Blu-ray maker"
 description = "Is BDStyler free? Does it make DVDs? Which players read its discs? How much video fits on a Blu-ray? The answers, by subject."
 heading = "Frequently asked questions"
-short = [["Free?", "Yes."], ["No burner?", "Fine."], ["DVDs?", "No."]]
+short = [["Free?", "Yes."], ["No burner?", "Fine."], ["DVDs?", "In 2.6.0."]]
 text = "The long answers are below, by subject."
 help_title = "No luck?"
 help_text = "Describe your problem on GitHub, with the BDStyler log if you have it. It takes a GitHub account, which is free."
@@ -687,12 +687,13 @@ answer = "Yes: each film is a title of the disc. Make a menu with a button for e
 [[faq.groups.list]]
 id = "dvd"
 question = "Can BDStyler make a DVD?"
-answer = "No: Blu-ray discs only. A DVD player cannot read a Blu-ray disc."
+answer = "Not a DVD-Video: a DVD player cannot play its discs. From version 2.6.0, it can put an AVCHD disc on a DVD (experimental, never tried on a player): high definition, with menus, for a Blu-ray player that reads AVCHD. It can burn that DVD too; DVD burning has only been tried on a simulated drive."
+more = "guide:09-making-the-disc#avchd-discs-on-dvd-experimental"
 
 [[faq.groups.list]]
 id = "original-sound"
 question = "Does the disc keep my DTS or TrueHD sound?"
-answer = "By default, BDStyler converts it to Dolby Digital, which every Blu-ray player reads. You can ask it to keep the original sound: where the Blu-ray format allows it, DTS is then copied, and TrueHD written as LPCM, without loss. This is experimental: only one player has read such a disc."
+answer = "By default, BDStyler converts it to Dolby Digital, which every Blu-ray player reads. You can ask it to keep the original sound: where the Blu-ray format allows it, DTS is then copied, and TrueHD written as LPCM, without loss. This is experimental: only one player has read such a disc. An AVCHD disc on a DVD (from 2.6.0) carries no DTS, and its LPCM is at 48 kHz at most."
 more = "guide:13-glossary-and-faq#why-is-my-dts-or-truehd-or-flac-sound-converted-to-dolby-digital"
 
 [[faq.groups]]

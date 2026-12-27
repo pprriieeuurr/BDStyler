@@ -93,7 +93,8 @@ frequenti sono elencate in [Creare il disco](09-making-the-disc.md#le-verifiche)
 Le verifiche, o la fine della compilazione, dicono che il disco occupa più di quanto stia nel disco
 scelto.
 
-* Scegli **BD-50** in **Disco**, se hai dischi da 50 GB.
+* Scegli **BD-50** in **Disco**, se hai dischi da 50 GB (per un disco su DVD, **DVD-9 AVCHD**, se hai dischi
+  DVD+R DL).
 * Oppure scegli **Video: Adattato al disco**: la qualità si adatta per riempire il disco, senza superarlo.
 * Oppure togli un titolo, o dividi i titoli su due dischi (due progetti).
 
@@ -119,17 +120,34 @@ un file danneggiato. Correggi la causa e compila di nuovo. Altrimenti, conserva 
 * Chiudi gli altri programmi che potrebbero usarlo (un lettore, un altro programma di masterizzazione).
 * Su Windows, verifica che il masterizzatore compaia in Esplora file.
 
-### «Serve un BD-R vergine o un BD-RE»
+### Il masterizzatore rifiuta il disco
 
-Il disco nel masterizzatore è già masterizzato, oppure è un DVD o un CD. Inserisci un BD-R vergine, oppure
-un BD-RE (che BDStyler cancella dopo avertelo chiesto).
+La riga **Disco** della finestra **Masterizza il disco** ne dice il motivo:
+
+* **Il disco nel masterizzatore è già masterizzato: serve un disco vergine o riscrivibile.**, oppure
+  **Il BD-R nel masterizzatore è già stato masterizzato: serve un disco vergine o riscrivibile.** (il tipo di
+  disco può essere un altro): inserisci un disco vergine, o uno riscrivibile (BD-RE, DVD±RW), che BDStyler
+  cancella dopo avertelo chiesto.
+* **Il disco nel masterizzatore è un DVD-R DL, che BDStyler non masterizza: usa un DVD+R DL.**
+* **Il disco nel masterizzatore è un CD-R: BDStyler masterizza BD-R, BD-RE, DVD±R e DVD±RW.** (o un altro
+  tipo di disco): inserisci uno di quelli.
+* **Il disco nel masterizzatore non è né un BD né un DVD registrabile.**
+* **Questo masterizzatore non masterizza i dischi Blu-ray: gli serve un DVD vergine o riscrivibile.**: un
+  masterizzatore DVD masterizza solo un [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale).
+  Per un Blu-ray usa un masterizzatore Blu-ray.
+* **Questa unità non masterizza né i dischi Blu-ray né i DVD.**: usa un'altra unità.
+* **L'immagine (…) non entra nel disco (…).**: inserisci un disco più grande (l'immagine di un DVD-9 richiede
+  un DVD+R DL), oppure crea un disco più piccolo.
 
 ### La masterizzazione non è riuscita
 
 * Prova un altro disco, meglio di un'altra marca. Annota il messaggio del registro.
-* Lascia la velocità su **Automatica** (2× al massimo).
+* Lascia la velocità su **Automatica** (2× al massimo su un Blu-ray, 4× su un DVD).
 * Collega il masterizzatore direttamente al computer, con il suo alimentatore.
-* Un BD-R la cui scrittura era iniziata è perso; un BD-RE si può rimasterizzare.
+* Un disco scrivibile una sola volta (BD-R, DVD±R) la cui scrittura era iniziata è perso; uno riscrivibile
+  (BD-RE, DVD±RW) si può rimasterizzare. Il messaggio dice che ne è del disco: **Il disco può essere
+  masterizzato di nuovo.**, **Il disco è inutilizzabile.** o **Il disco non è stato toccato.**; su un DVD-R è
+  possibile anche **La traccia era riservata: il disco potrebbe essere inutilizzabile.**
 * Prova **Strumento del sistema…**, o un altro programma di masterizzazione, con la stessa immagine ISO:
   se non riesce nemmeno così, la causa è il disco o il masterizzatore.
 
@@ -153,6 +171,10 @@ Apri il cassetto, estrai il disco masterizzato, inserisci il successivo e chiudi
   **Cartella…**.
 * Prova il disco su un altro lettore, o su un computer.
 * Alcuni lettori non leggono i BD-R «LTH», o i BD-RE: prova un BD-R normale.
+* Un [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale) richiede un lettore Blu-ray che
+  legga i dischi AVCHD; un lettore DVD non può riprodurlo, e nessun lettore è ancora stato provato con un
+  disco simile. L'immagine di un disco Blu-ray masterizzata su un DVD non è un disco AVCHD: compila un
+  progetto il cui disco è un DVD-5 o un DVD-9.
 * Pulisci il disco e verifica che il lettore sia aggiornato (il suo produttore offre aggiornamenti).
 
 ### Il menu compare senza pulsanti

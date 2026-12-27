@@ -127,7 +127,9 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     télévision peut ne pas suivre toutes les règles de la copie : les vérifications d'un titre disent
     laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
     par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
-    essayez un tel disque sur le vôtre.
+    essayez un tel disque sur le vôtre. Pour un
+    [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), une vidéo dont le débit
+    moyen, ou le débit de crête qu'elle annonce, dépasse 16 Mbit/s ne convient pas non plus.
 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
@@ -149,7 +151,7 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     **1080p à 50 ou 59,94 images par seconde (expérimental, hors de la norme Blu-ray).** Beaucoup de caméras
     enregistrent du H.264 1920 × 1080 progressif à 50 ou 59,94 images par seconde (souvent en fichiers
     `.MTS`). Le Blu-ray n'a pas de 1080p à ces cadences : une telle vidéo est donc normalement convertie.
-    Avec **Forcer la copie**, elle va telle quelle sur un disque **1080**, quelle que soit la cadence du
+    Avec **Forcer la copie**, elle va telle quelle sur un Blu-ray **1080** (pas sur un DVD), quelle que soit la cadence du
     disque. La vidéo doit être en H.264 (profil Main ou High, 4:2:0 sur 8 bits, niveau 4.2 au plus), en
     1920 × 1080, progressive, à une cadence constante de 50 ou 59,94 images par seconde (le 60 exact n'est
     pas possible). Elle ne doit pas non plus dépasser 40 Mbit/s de vidéo en moyenne (les fichiers de
@@ -472,7 +474,9 @@ La liste **Son de la piste sélectionnée** a deux entrées :
 
   Un son que le format Blu-ray ne peut pas porter tel quel (mono, 44,1 kHz, E-AC-3, AAC, une piste LPCM 7.1
   en 24 bits, une piste DTS Express ou DTS 96/24…) est converti en AC-3 malgré tout. La raison est écrite
-  en orange sous la liste, et dans l'infobulle de la cellule **Sur le disque** de la piste.
+  en orange sous la liste, et dans l'infobulle de la cellule **Sur le disque** de la piste. Sur un
+  [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental) (AVCHD, depuis la 2.6.0), une
+  piste DTS est elle aussi convertie en AC-3, et une piste sans perte est écrite en LPCM à 48 kHz au plus.
 
 **Ce choix est expérimental.** Un seul lecteur Blu-ray a lu un disque fait avec lui (un Panasonic
 DP-UB150, avec une piste DTS 5.1 et une piste LPCM 5.1, le son envoyé à un téléviseur), et le DTS-HD
@@ -636,7 +640,7 @@ infobulle dit pourquoi.
 * **Cadence** : un disque BDStyler a une seule cadence pour tous ses titres, 23,976 images par seconde (la
   cadence du cinéma), sauf si vous choisissez 25 ou 29,97 avec **Cadence** dans la boîte **Compiler le
   disque** ([Fabriquer le disque](09-making-the-disc.md#encodage)), qui propose aussi la cadence qui
-  convient à vos vidéos. Une exception : une vidéo 1080p à 50 ou 59,94 dont la copie est forcée, hors de la
+  convient à vos vidéos. Une exception : une vidéo 1080p à 50 ou 59,94 dont la copie est forcée sur un Blu-ray, hors de la
   norme, garde sa propre cadence (voir [Lecture](#lecture)). Sur un disque **720p**, les cadences sont
   23,976, 50 et 59,94 à la place (voir
   plus bas). Les vidéos filmées à une autre cadence (la plupart des téléphones et des caméras filment à 25,

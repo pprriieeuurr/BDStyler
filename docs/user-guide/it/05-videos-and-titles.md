@@ -124,7 +124,8 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     televisione può non rispettare ogni regola della copia: le verifiche di un titolo dicono quale gli
     manca. **Ogni formato è sperimentale**: un video 1080p a 23,976 copiato è stato riprodotto da due
     lettori da salotto, e **nessun altro formato copiato è stato ancora provato su alcun lettore**: prova un disco
-    così sul tuo.
+    così sul tuo. Per un [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale), non va bene
+    nemmeno un video il cui bitrate medio, o il bitrate di picco che annuncia, supera i 16 Mbit/s.
 
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
@@ -147,7 +148,7 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     **1080p a 50 o 59,94 fotogrammi al secondo (sperimentale, fuori dallo standard Blu-ray).** Molte
     videocamere registrano H.264 progressivo 1920 × 1080 a 50 o 59,94 fotogrammi al secondo (spesso come file
     `.MTS`). Il Blu-ray non prevede il 1080p a queste frequenze, perciò un video del genere viene normalmente
-    convertito. Con **Forza la copia** va così com'è su un disco **1080**, qualunque sia la frequenza del
+    convertito. Con **Forza la copia** va così com'è su un Blu-ray **1080** (non su un DVD), qualunque sia la frequenza del
     disco. Il video deve essere H.264 (profilo Main o High, 4:2:0 a 8 bit, livello 4.2 al massimo),
     1920 × 1080, progressivo, a una frequenza costante di 50 o 59,94 fotogrammi al secondo (i 60 esatti non
     sono possibili). Inoltre non deve superare in media i 40 Mbit/s di video (i file di alcune fotocamere ne
@@ -469,7 +470,10 @@ L'elenco **Audio della traccia selezionata** ha due voci:
 
   Un audio che il formato Blu-ray non può portare così com'è (mono, 44,1 kHz, E-AC-3, AAC, una traccia
   LPCM 7.1 a 24 bit, una traccia DTS Express o DTS 96/24…) viene comunque convertito in AC-3. Il motivo è
-  scritto in arancione sotto l'elenco, e nel suggerimento della cella **Sul disco** della traccia.
+  scritto in arancione sotto l'elenco, e nel suggerimento della cella **Sul disco** della traccia. Per un
+  [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale) (AVCHD, dalla 2.6.0), anche una
+  traccia DTS viene convertita in AC-3, e una traccia senza perdita viene scritta come LPCM a 48 kHz al
+  massimo.
 
 **Questa scelta è sperimentale.** Un solo lettore Blu-ray ha riprodotto un disco fatto con essa (un
 Panasonic DP-UB150, con una traccia DTS 5.1 e una LPCM 5.1, con l'audio inviato a un televisore), e
@@ -637,7 +641,7 @@ perché.
   fotogrammi al secondo (la cadenza del cinema), a meno che tu non scelga 25 o 29,97 con **Fotogrammi**
   nella finestra **Compila il disco** ([Creare il disco](09-making-the-disc.md#codifica)), che propone
   anche la frequenza che si adatta ai tuoi video. Un'eccezione: un video 1080p a 50 o 59,94 la cui copia è
-  forzata, fuori dallo standard, conserva la sua frequenza (vedi [Riproduzione](#riproduzione)). Su un
+  forzata su un Blu-ray, fuori dallo standard, conserva la sua frequenza (vedi [Riproduzione](#riproduzione)). Su un
   disco **720p** le frequenze sono invece 23,976, 50
   e 59,94 (vedi sotto). I video registrati a un'altra frequenza (la maggior parte dei telefoni e delle
   videocamere gira a 25, 30, 50 o 60 fotogrammi al secondo) vengono convertiti: alcuni fotogrammi vengono

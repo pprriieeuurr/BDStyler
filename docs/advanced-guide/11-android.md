@@ -80,6 +80,10 @@ alone, one operation each, and undone by going back to a copy made before.
   on the computer, and the entry of the list says that the format is experimental. Nothing of 720p has been
   tried on a phone; a 720p disc at 50 fps, made on a computer, was played in part on one player (the checklist
   has not been run).
+* **DVD discs (AVCHD, since 2.6.0, experimental)**: the disc types of the **Disc** tab include **DVD-5 AVCHD**
+  and **DVD-9 AVCHD**, and the plan and the writer are those of the computer
+  ([AVCHD discs on DVD](02-video-and-audio.md#avchd-discs-on-dvd-experimental)). The phone burns nothing: a
+  computer burns the image. No phone has compiled such a disc, and no player has played one.
 * **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
   experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
   the application, and the interlacer that builds the fields of a progressive video at twice the rate of the
@@ -159,8 +163,9 @@ alone, one operation each, and undone by going back to a copy made before.
     computer does, with the same project. The plan, the writer and the judges are those of the computer, and
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that this version saves says schema 11, with a pop-up menu or without one, and
-    the applications up to 2.3 refuse it, as BDStyler does on a computer
+  * **The file**: every project that 2.4.0 or 2.5.0 saves says schema 11 (2.6.0: schema 12), with a pop-up menu
+    or without one; the applications up to 2.3 refuse a schema 11 file, and those up to 2.5 a schema 12 one, as
+    BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 

@@ -2,9 +2,10 @@
 
 Ce guide s'adresse à tout le monde et ne suppose rien : vous avez des vidéos (un film, un mariage, des
 vacances, un concert…) et vous voudriez un **disque Blu-ray** qu'un lecteur de salon lit, avec un menu
-que vous avez dessiné. Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide
-explique chaque mot la première fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire)
-les rassemble tous.
+que vous avez dessiné (depuis la 2.6.0, un tel disque peut aussi être fait sur un DVD, à titre
+d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental)).
+Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
+fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
 Le guide suit **BDStyler 2.4**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que

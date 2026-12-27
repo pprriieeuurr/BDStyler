@@ -13,11 +13,16 @@
   sottotitoli, capitoli. È indicata con un pallino colorato nel riquadro di sinistra, e con ✓, ↻, ⚠, ✗, ?
   o ○ nella scheda **Titolo**.
 * **Attivato**: l'aspetto di un pulsante nel momento in cui si preme **OK**.
+* **AVCHD**: un formato di dischi in alta definizione che sta su un DVD, con le immagini e i menu di un
+  Blu-ray. BDStyler lo crea quando il disco è un DVD-5 o un DVD-9 (dalla 2.6.0, sperimentale). Richiede un
+  lettore Blu-ray che legga i dischi AVCHD; un lettore DVD non può riprodurlo. Vedi
+  [Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale).
 * **Azione**: ciò che fa un pulsante quando lo spettatore lo conferma: riprodurre un titolo, mostrare un
   menu, scegliere una traccia audio…
 * **BD-25**, **BD-50**: Blu-ray vergini da 25 GB (uno strato) e da 50 GB (due strati).
 * **BD-R**: un Blu-ray che si scrive una volta. **BD-RE**: uno che si può cancellare e riscrivere.
-* **BDMV**: la cartella che contiene un disco Blu-ray: i suoi video, i suoi menu e le sue playlist.
+* **BDMV**: la cartella che contiene un disco Blu-ray (o un disco AVCHD): i suoi video, i suoi menu e le sue
+  playlist.
 * **Bitrate AC-3**: quanto spazio occupa sul disco una traccia audio convertita, in kilobit al secondo
   (kb/s). **Automatico** è 192 kb/s in stereo e 448 kb/s in 5.1; nella finestra **Compila il disco** puoi
   scegliere da 192 a 640 kb/s. Vedi [Creare il disco](09-making-the-disc.md#codifica).
@@ -36,13 +41,16 @@
   BDStyler lo converte in AC-3 a meno che tu non gli chieda di copiarlo ([Video e
   titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale), sperimentale).
   **DTS-HD High Resolution** e **DTS-HD Master Audio** ne sono forme più ricche, la seconda senza perdita.
+* **DVD-5**, **DVD-9**: le due dimensioni di DVD per cui BDStyler crea dischi AVCHD, 4,7 GB (uno strato) e
+  8,5 GB (due strati). I DVD registrabili si scrivono una volta (**DVD+R**, **DVD-R**, **DVD+R DL**) oppure
+  si possono cancellare e riscrivere (**DVD+RW**, **DVD-RW**).
 * **ffmpeg**, **ffprobe**: i programmi liberi che BDStyler usa per leggere e convertire i video.
 * **Formato video**: la dimensione delle immagini del disco, dei suoi film e dei suoi menu: 1080 (Full HD,
   il valore predefinito) o 720p (sperimentale). Si sceglie nella finestra **Compila il disco**, e viene
   conservato nel progetto.
 * **Fotogrammi al secondo**: il numero di immagini al secondo di un video. Un disco di BDStyler ha una sola
   frequenza, 23,976 a meno che tu non scelga 25 o 29,97 nella finestra **Compila il disco**; un video a
-  un'altra frequenza viene convertito, salvo la copia forzata di un 1080p a 50 o 59,94, fuori dallo standard
+  un'altra frequenza viene convertito, salvo la copia forzata di un 1080p a 50 o 59,94 su un Blu-ray, fuori dallo standard
   ([Video e titoli](05-videos-and-titles.md#riproduzione)). Vedi [Creare il disco](09-making-the-disc.md#codifica).
 * **Full HD**: un'immagine di 1920 × 1080 pixel.
 * **Guida**: una linea attraverso un menu che trascini fuori da un righello, per allineare gli elementi: si
@@ -117,7 +125,7 @@
 * **Top Menu**: il tasto del telecomando che mostra di nuovo il menu principale.
 * **Traccia audio**: una delle tracce audio di un titolo (una lingua, un commento).
 * **Traccia di sottotitoli**: uno degli insiemi di sottotitoli di un titolo.
-* **UDF**: il file system dei dischi Blu-ray (versione 2.50), quello che contiene l'immagine ISO.
+* **UDF**: il file system dei dischi Blu-ray e AVCHD (versione 2.50), quello che contiene l'immagine ISO.
 * **Verificare un disco**: rileggere un disco masterizzato in precedenza e confrontarlo con la sua
   immagine, senza scrivere nulla (vedi [Verificare un disco](10-burning.md#verificare-un-disco)).
 * **Zone di sicurezza**: le parti dell'immagine che qualsiasi televisore mostra; i bordi possono essere
@@ -127,7 +135,11 @@
 
 ### BDStyler può creare un DVD?
 
-No: solo Blu-ray. Un lettore DVD non può leggere un Blu-ray.
+Non un DVD leggibile da un lettore DVD: BDStyler non crea il formato DVD-Video. Dalla 2.6.0 può mettere un
+disco in alta definizione su un DVD, nel formato **AVCHD** (sperimentale): scegli **DVD-5 AVCHD** o **DVD-9
+AVCHD** in **Disco**, poi masterizza l'immagine su un DVD. Un disco così richiede un lettore Blu-ray che
+legga i dischi AVCHD, e nessun lettore è ancora stato provato. Vedi
+[Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale).
 
 ### BDStyler è gratuito?
 
@@ -138,27 +150,29 @@ condividerlo e modificarlo. Non mostra mai pubblicità e non invia mai niente in
 
 È l'obiettivo, ma non si può ancora promettere: finora solo due lettori (un LG BD350 e un Panasonic
 DP-UB150) hanno letto i dischi di BDStyler. I dischi seguono le regole del Blu-ray e vengono verificati da programmi indipendenti. Prova un
-disco sul tuo lettore prima di masterizzarne molti, e racconta che cosa vedi.
+disco sul tuo lettore prima di masterizzarne molti, e racconta che cosa vedi. Un disco AVCHD su DVD non è
+stato provato su nessun lettore.
 
 ### Quanto video sta su un disco?
 
 Dipende dai video. Con **Qualità standard**, BDStyler stima la dimensione prima di compilare e la misura
 alla fine; l'**indicatore delle dimensioni** mostra la stima mentre lavori. Con **Adattato al disco**, la
 qualità si adatta perché tutto stia sul disco, e le verifiche ti avvisano quando l'immagine ne
-risentirebbe.
+risentirebbe. Un DVD contiene molto meno: al bitrate massimo di un disco AVCHD, su un DVD-5 stanno circa 35
+minuti di video.
 
 ### Perché l'indicatore delle dimensioni è tratteggiato, ambra o senza una dimensione?
 
 * **Tratteggiato** (e «≤»): la dimensione è il massimo che il disco può occupare, perché BDStyler non può
   sapere prima della conversione quanto spazio occupa un video a qualità costante. Conta ogni film alla
-  velocità più alta che il Blu-ray consente, quindi il disco reale di solito è molto più piccolo. Con
-  **Adattato al disco**, la barra è piena: i video vengono convertiti alla velocità calcolata per
-  riempire il disco.
+  velocità più alta che il Blu-ray consente (16 Mbit/s su un DVD), quindi il disco reale di solito è molto
+  più piccolo. Con **Adattato al disco**, la barra è piena: i video vengono convertiti alla velocità
+  calcolata per riempire il disco.
 * **Ambra**: la dimensione supera il 90 % del disco scelto, oppure è più di quanto contiene il disco
-  scelto ma meno di quanto conterrebbe un BD-50. Non è ancora stato masterizzato nessun disco riempito
-  quasi al limite della capacità, quindi tieni un po' di margine. Un video adattato a un disco che
-  riempie occupa circa il 97 % del disco, quindi appare ambra: è previsto.
-* **Rosso**: nemmeno un BD-50 potrebbe contenerlo.
+  scelto ma meno di quanto conterrebbe un disco a due strati dello stesso tipo (BD-50, DVD-9). Non è ancora
+  stato masterizzato nessun disco riempito quasi al limite della capacità, quindi tieni un po' di margine. Un
+  video adattato a un disco che riempie occupa circa il 97 % del disco, quindi appare ambra: è previsto.
+* **Rosso**: nemmeno un disco a due strati potrebbe contenerlo.
 * **— al posto della dimensione**: un video non è stato analizzato, la musica di un menu non ha una durata
   nota, oppure il progetto non si può ancora compilare. Passa il mouse sull'indicatore: il suggerimento
   dice quale.
@@ -169,8 +183,8 @@ risentirebbe.
 
 Sì: imposta **Copie** nella finestra **Masterizza il disco**. BDStyler masterizza un disco, lo espelle,
 aspetta che tu inserisca il successivo vergine e lo masterizza da solo, fino al numero richiesto. Non
-masterizza per sbaglio una seconda volta il disco che ha appena masterizzato (un BD-RE che estrai e rimetti
-conta come un altro disco: non rimettere lo stesso). Vedi [Masterizzare più
+masterizza per sbaglio una seconda volta il disco che ha appena masterizzato (un disco riscrivibile, come un
+BD-RE, che estrai e rimetti conta come un altro disco: non rimettere lo stesso). Vedi [Masterizzare più
 copie](10-burning.md#masterizzare-più-copie).
 
 ### Come verifico un disco masterizzato tempo fa?
@@ -266,7 +280,9 @@ televisore), e il DTS-HD Master Audio non si è potuto nemmeno provare dove vien
 audio occupano molto spazio, che all'immagine allora manca, e l'indicatore delle dimensioni può dire **non
 entra** perché lo spazio di una traccia DTS-HD Master Audio è stimato per eccesso. Se il formato Blu-ray
 non può portare un audio così com'è (mono, 44,1 kHz, E-AC-3…), viene comunque convertito e la traccia dice
-perché. Vedi [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale).
+perché. Per un disco su DVD (AVCHD), una traccia DTS viene sempre convertita in AC-3, e una senza perdita
+viene scritta come LPCM a 48 kHz al massimo. Vedi
+[Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale).
 
 ### Perché il mio audio Dolby Digital viene codificato di nuovo quando normalizzo il volume?
 

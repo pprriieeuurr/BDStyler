@@ -11,7 +11,9 @@ tutorials and the documentation.
 
 **Make Blu-ray discs with real interactive menus**, the way DVDStyler does for DVDs: import your videos,
 draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
-an ISO image, and burn it on a BD-R or a BD-RE.
+an ISO image, and burn it on a BD-R or a BD-RE. Since 2.6.0 the disc can also be an **AVCHD disc on a DVD**,
+and BDStyler burns DVDs too: both are **experimental**, no player has played such a disc and no DVD was ever
+burned with it.
 
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
@@ -180,7 +182,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   DTS-HD track is copied, a lossless one (TrueHD, FLAC, ALAC, PCM) is written as multichannel LPCM, and
   what the format cannot carry (mono, 44.1 kHz, 7.1 at 24 bits, E-AC-3…) is converted, with the reason
   (the [qualification disc](docs/QUALIFICATION.md) has a variant with a DTS and an LPCM track,
-  `--keep-audio`). An audio track chosen with a menu button plays in every title started
+  `--keep-audio`). On a DVD (AVCHD), a DTS is converted too, and LPCM is written at 48 kHz at most.
+  An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.
 * **Subtitles**: the video's own tracks (text, PGS, or the pictures of a DVD or a TV recording) and subtitle
@@ -205,7 +208,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   language), also on a set-top player that shows the first track listed whatever number is asked for.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
-  left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**
+  left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50, or, since 2.6.0, a DVD-5 or
+  DVD-9 **AVCHD** disc, **experimental**: [AVCHD discs on
+  DVD](docs/advanced-guide/02-video-and-audio.md#avchd-discs-on-dvd-experimental)), the **frame rate of the disc**
   (23.976, 25 or 29.97, with the rate that suits the videos suggested; 25 and 29.97 are written as
   1080i, played in part on one player, and the [qualification disc](docs/QUALIFICATION.md) has a variant
   at each rate to try them; also `--frame-rate` on `validate` and `compile`), the **video format** of the
@@ -230,7 +235,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   A draft mode encodes quickly for trials (the disc is **not compliant**), whatever the encoding chosen.
   A compliant H.264 video can instead be **copied without re-encoding**, title by title, if it is in a
   format of the disc (1080p at 23.976, also in 1440×1080 with 4:3 pixels; 1080i at 25 or 29.97 on a disc at
-  that rate; 720p on a 720p disc at its rate): an **experimental** option — the copy is examined picture by
+  that rate; 720p on a 720p disc at its rate; on a DVD, at 16 Mbit/s at most, unless the copy is
+  forced): an **experimental** option — the copy is examined picture by
   picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
   played it without fault, its chapters and fast playback included; the other formats are **not tried on a
   player yet**, and the [qualification disc](docs/QUALIFICATION.md) has a variant for each (`--copy FORMAT`).
@@ -240,25 +246,28 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
   picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
   player. A forced copy also takes a 1920×1080 progressive video at 50 or 59.94 pictures a second (level 4.2 and
-  40 Mbit/s of video at most) onto a 1080 disc: this is **outside the Blu-ray standard**, was tried on no player
+  40 Mbit/s of video at most) onto a 1080 Blu-ray disc (never a DVD): this is **outside the Blu-ray standard**, was tried on no player
   either, and a player may refuse to play it.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
-* **Burn the disc**: BDStyler burns the ISO image of a compiled disc itself, on a blank **BD-R** or on a
-  rewritable **BD-RE**. The **Burn the disc…** button of a successful compilation — or, for any image,
+* **Burn the disc**: BDStyler burns the ISO image of a compiled disc itself, on a blank **BD-R**, on a
+  rewritable **BD-RE** or, since 2.6.0, on a recordable **DVD** (DVD+R, DVD+R DL, DVD+RW, DVD-R, DVD-RW;
+  **experimental**). The **Burn the disc…** button of a successful compilation — or, for any image,
   **File → Burn an ISO image**, also in the menu of the toolbar's **Burn** button — opens a dialog that
   names the burners of the machine, says what the chosen one holds (a disc to burn and its size, what a
-  BD-RE already holds, or why that disc cannot be burned) and offers the speeds of the drive for it;
-  **Automatic** goes up to 2× and no faster, the careful choice. A new BD-RE is formatted first, once, with
-  spare areas for defective blocks; one that holds something is erased only once you agreed. The image is
-  written, a BD-R is closed, then the disc is **read again in full and compared with the image, byte for
+  rewritable disc already holds, or why that disc cannot be burned) and offers the speeds of the drive for
+  it; **Automatic** goes up to 2× on a Blu-ray disc and 4× on a DVD (2× on macOS) and no faster, the careful
+  choice. A new BD-RE is formatted first, once, with spare areas for defective blocks, and a new DVD+RW is
+  formatted too; a rewritable disc that holds something is erased only once you agreed. The image is written,
+  a BD-R or DVD±R is closed, then the disc is **read again in full and compared with the image, byte for
   byte**, and ejected. The dialog shows the progress, the speed and a log; **Stop the burn** stops it: a
-  BD-R whose writing has begun is then lost, a BD-RE can be burned again. With “Burn the disc at the end of
-  the compilation” ticked before, the burn starts by itself as soon as the disc is compiled, if a disc to
-  burn is in the drive (after your agreement if it would be erased). A draft is not offered for burning.
+  BD-R or DVD±R whose writing has begun is then lost, a rewritable disc can be burned again. With “Burn the
+  disc at the end of the compilation” ticked before, the burn starts by itself as soon as the disc is
+  compiled, if a disc to burn is in the drive (after your agreement if it would be erased). A draft is not
+  offered for burning.
   **File → Burn a disc folder…** (and the **Burn the disc…** button of a compilation that made no ISO image)
   burns a disc folder, the one that holds `BDMV`: BDStyler first writes the ISO image of the folder, as a
   temporary file as big as what the disc holds (the disk needs that room, and the pass takes a while before
@@ -270,7 +279,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   image, writing nothing — both tried on the simulated drive only, like `bdstyler-cli burn --copies` and
   `--verify-only`. On Windows and Linux, BDStyler commands the drive itself
   (SCSI commands: nothing else to install; on Linux, a disc that the desktop mounted is unmounted first);
-  on macOS it starts `hdiutil` and follows it, which erases a BD-RE only with
+  on macOS it starts `hdiutil` and follows it, which erases a rewritable disc only with
   `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
   HL-DT-ST BU40N on USB) and CMC Magnetics discs of 25 GB, four BD-R were burned and verified with images of
   313 MB, three of them then read back file by file through the system and opened by libbluray; and BD-RE
@@ -278,8 +287,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   BD-R of the same make were lost at 4×: the drive refused their first sector, and the discs written again
   at once did not serve. A BD-R whose first sector is refused is therefore not written again — take a new
   one — and the automatic speed stopped at 2× ([QUALIFICATION §2](docs/QUALIFICATION.md)). A disc filled to its capacity has not
-  been burned yet. **On Linux and on macOS, no disc has been burned yet.** Only BD-R and
-  BD-RE are burned — no DVD or CD. For those, or if the burn fails on your drive,
+  been burned yet. **On Linux and on macOS, no disc has been burned yet.** **No DVD was ever burned**: the
+  DVD commands were only checked against a simulated drive, so take a rewritable disc for a first try. No CD,
+  DVD-R DL, DVD-RAM or DVD+RW DL is burned. For those, or if the burn fails on your drive,
   **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
   Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
   window.
@@ -457,12 +467,12 @@ where the same commands use `.venv/bin/python`.
 
    ![The diagnosis of that disc: what it holds, the checks of the independent judges, and what libbluray makes of it](docs/images/diagnosis.png)
 
-5. **Burn the disc…**, in the same dialog: put a blank BD-R or a BD-RE in the burner — the dialog sees it
-   by itself —, keep the automatic speed and the verification, and click **Burn** (before it erases a
-   BD-RE that holds something, BDStyler asks). The disc is written, a BD-R is closed, then it is read
-   again and compared with the image, and ejected; the first megabyte can take half a minute, while the
-   drive adjusts its laser. **System tool…** opens the burning tool of your system on the image instead,
-   and any other burning software does as well.
+5. **Burn the disc…**, in the same dialog: put a blank BD-R or a BD-RE in the burner (a recordable DVD for
+   a DVD-5 or DVD-9 disc) — the dialog sees it by itself —, keep the automatic speed and the verification,
+   and click **Burn** (before it erases a rewritable disc that holds something, BDStyler asks). The disc is
+   written, a BD-R or DVD±R is closed, then it is read again and compared with the image, and ejected; the
+   first megabyte can take half a minute, while the drive adjusts its laser. **System tool…** opens the
+   burning tool of your system on the image instead, and any other burning software does as well.
 
    ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](docs/images/burn-dialog.png)
 
@@ -503,7 +513,7 @@ bdstyler-cli validate movie.bdstyler                  # can it be compiled? what
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
 bdstyler-cli burn --list-drives                       # the burners of the machine, and their disc
-bdstyler-cli burn movie.iso                           # burn the image on the BD-R or BD-RE, verify it
+bdstyler-cli burn movie.iso                           # burn the image on the disc in the burner, verify it
 bdstyler-cli burn movie.iso --verify-only             # read a disc burned before and compare it with its image
 bdstyler-cli burn movie.iso --copies 3                # three discs in a row, changing the disc between two
 bdstyler-cli burn DISC                                # burn the disc folder (the one that holds BDMV) through a temporary image
@@ -531,25 +541,30 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
   stops the reading.
 * `burn IMAGE [--drive DRIVE] [--speed SPEED] [--overwrite] [--no-verify] [--no-eject] [--saved-settings]`
   burns an ISO image
-  on a blank BD-R or on a BD-RE, as **Burn the disc** does: the image is written (a new BD-RE is formatted
-  first), a BD-R is closed, the disc is read again and compared with the image, then ejected; the progress
-  goes to the error output. A BD-RE that holds something is erased only with `--overwrite`. The burner is
-  the one that holds a disc to burn (one that erases nothing, if there is one), or the one that `--drive`
-  names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed goes up to 2× and no faster unless
-  `--speed` asks (`4`, `6`…, `max`). `--saved-settings` takes the burner, the speed and the ejection of
-  the last burn of the window instead, where the options do not say.
-  **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
-  BD-RE can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
+  on a blank BD-R, on a BD-RE or, since 2.6.0, on a recordable DVD (experimental), as **Burn the disc** does:
+  the image is written (a new BD-RE or DVD+RW is formatted first), a BD-R or DVD±R is closed, the disc is read
+  again and compared with the image, then ejected; the progress goes to the error output. A rewritable disc
+  that holds something is erased only with `--overwrite`. `--drive` names the burner (`D:`, `/dev/sr0`), as
+  `burn --list-drives` lists them; without it, the burner is the one whose disc the image fits on, then one of
+  the image's family (a Blu-ray image on a Blu-ray disc, an AVCHD one on a DVD), then one that erases nothing;
+  when no disc seen suits, the burners still looking at theirs are waited for. The speed goes up to 2× on a
+  Blu-ray disc and 4× on a DVD (2× on macOS) and no faster unless `--speed` asks (`4`, `6`…, `max`).
+  `--saved-settings` takes the burner, the speed and the ejection of the last burn of the window instead,
+  where the options do not say.
+  **Ctrl+C** stops the burn: a BD-R or DVD±R whose writing has begun is lost, a
+  rewritable disc can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
   instead, and returns at once: the burn is started and followed in the window of that tool (on macOS,
   `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
-  `burn IMAGE --verify-only` burns nothing: it reads back the disc that was burned before (the first burner
-  that holds a written disc, or `--drive`) and compares it with the image, sending only read commands; the
-  disc is ejected unless `--no-eject` is given. macOS refuses it (`hdiutil` only verifies while it burns).
+  `burn IMAGE --verify-only` burns nothing: it reads back the disc that was burned before (without
+  `--drive`, that of the first burner with a written disc of the image's family, large enough when the
+  burner tells its size; a pressed DVD comes last) and compares it with the image, sending only read commands; the disc is ejected unless
+  `--no-eject` is given. macOS refuses it (`hdiutil` only verifies while it burns).
   `burn IMAGE --copies N` burns N discs in a row: each disc is ejected, then the command waits for another
-  one, and does not take for it the disc it has just burned, put back at once (a closed BD-R is refused, a
-  BD-RE is not written over; a BD-RE that was seen out of the drive counts as another disc, and is burned
-  again with `--overwrite`: do not put the same one back); a failed copy, a disc that cannot be closed or
-  Ctrl+C ends the series and says how many discs were burned. macOS, where the disc cannot be looked at, burns one copy at a time.
+  one, and does not take for it the disc it has just burned, put back at once (a closed BD-R or DVD±R is
+  refused, a rewritable disc is not written over; one that was seen out of the drive counts as another disc,
+  and is burned again with `--overwrite`: do not put the same one back); a failed copy, a disc that cannot be
+  closed or Ctrl+C ends the series and says how many discs were burned. macOS, where the disc cannot be looked
+  at, burns one copy at a time.
   `burn FOLDER` burns a disc folder (the one that holds `BDMV`) like an image: BDStyler writes its ISO image
   first — one for all the copies, as a temporary file as big as what the disc holds, beside the folder if the
   volume has the room, else in the temporary folder of the system —, burns it, and erases it whatever the

@@ -18,7 +18,8 @@ BDStyler crea discos así a partir de tus propios vídeos. Tú:
 4. **pruebas el disco en la pantalla**, con el teclado como mando a distancia;
 5. dejas que BDStyler **cree el disco**: convierte los vídeos al formato Blu-ray, dibuja los menús,
    escribe los archivos del disco y los comprueba;
-6. **lo grabas** en un Blu-ray virgen y lo ves en tu reproductor.
+6. **lo grabas** en un Blu-ray virgen (o, desde la 2.6.0, en un DVD, como experimento) y lo ves en tu
+   reproductor.
 
 BDStyler hace todo esto en tu ordenador. Nunca envía nada por la red: tus vídeos y tus proyectos se
 quedan contigo.
@@ -31,16 +32,18 @@ quedan contigo.
 | **ffmpeg** | el programa libre que BDStyler usa para leer y convertir vídeos | No viene con BDStyler: [instalarlo](02-installing.md#instalar-ffmpeg) lleva unos minutos. |
 | Espacio en el disco duro | el disco se escribe en tu disco duro antes de grabarlo | La carpeta del disco y su imagen ISO ocupan cada una el tamaño del disco (hasta 25 GB para un BD-25), más algo de espacio durante el trabajo. La ventana **Compilar el disco** compara lo que puede necesitar el disco con el espacio libre. |
 | Tus vídeos | el contenido del disco | Casi cualquier archivo de vídeo: MP4, MKV, MOV, AVI, M2TS, TS, WMV… Consulta [Vídeos y títulos](05-videos-and-titles.md). |
-| Una **grabadora de Blu-ray** | para escribir el disco | Una unidad que graba Blu-ray; una grabadora de DVD no puede. Sirve una grabadora externa USB. |
-| **Blu-ray vírgenes** | los discos que grabas | **BD-R** (se graba una vez) o **BD-RE** (regrabable). Consulta [qué disco comprar](10-burning.md#qué-disco-comprar). |
-| Un reproductor Blu-ray | para ver el resultado | Un reproductor de salón o una videoconsola que lea Blu-ray. |
+| Una **grabadora de Blu-ray** | para escribir el disco | Una unidad que graba Blu-ray; una grabadora de DVD no puede, aunque sí puede grabar un [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental). Sirve una grabadora externa USB. |
+| **Discos vírgenes** | los discos que grabas | **BD-R** (se graba una vez) o **BD-RE** (regrabable), o un DVD virgen para un disco en DVD. Consulta [qué disco comprar](10-burning.md#qué-disco-comprar). |
+| Un reproductor Blu-ray | para ver el resultado | Un reproductor de salón o una videoconsola que lea Blu-ray. Un disco en DVD necesita además un reproductor que lea discos AVCHD; un reproductor de DVD no puede reproducirlo. |
 
 Sin grabadora puedes igualmente diseñar el disco y crear su **imagen ISO** (un solo archivo que contiene
 todo el disco): grábala más tarde, en otro ordenador o con otro programa.
 
 ## Lo que BDStyler no hace
 
-* **DVD**: BDStyler solo crea Blu-ray, y no graba ni DVD ni CD.
+* **DVD-Video y CD**: BDStyler no crea los DVD que leen los reproductores de DVD, y no graba CD. En un DVD
+  solo puede poner un disco en alta definición, para un reproductor Blu-ray (AVCHD, experimental, desde la
+  2.6.0: consulta [Discos AVCHD en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental)).
 * **4K, HDR o 3D**: los discos son Full HD (1920 × 1080 píxeles), el formato Blu-ray más común, que
   cualquier reproductor Blu-ray lee. Un vídeo 4K se reduce a Full HD. Como **experimento**, un disco puede ser 720p
   (1280 × 720 píxeles), un formato que BDStyler escribe pero que **se ha probado solo en parte en un único reproductor**, a 50 imágenes
@@ -77,7 +80,7 @@ las reúne todas.
   mismo reunido en un solo archivo, listo para grabar.
 * **Grabar**: escribir la imagen ISO, o la carpeta del disco, en uno o varios discos vírgenes con una
   grabadora, y comprobar cada uno.
-* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: los tipos de discos vírgenes: un BD-R se escribe una vez, un
+* **BD-R**, **BD-RE**, **BD-25**, **BD-50**: los tipos de Blu-ray vírgenes: un BD-R se escribe una vez, un
   BD-RE se puede borrar y volver a escribir; un BD-25 contiene 25 GB (una capa), un BD-50 contiene 50 GB
   (dos capas).
 

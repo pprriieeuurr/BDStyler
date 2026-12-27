@@ -106,6 +106,24 @@ BDStyler's own checks read these places back with a reader that shares no code w
 each place that says another format ([the checks](../reference/checks.md)); a 1080 disc has
 never had its format judged, only the plane of its menus.
 
+### An AVCHD disc on a DVD (experimental)
+
+When the disc of the project is a DVD-5 or a DVD-9 (since 2.6.0), the folder is written as above, with its
+movies and menus held to the limits of AVCHD ([Video and audio](02-video-and-audio.md#avchd-discs-on-dvd-experimental)),
+then, once every file is there, `bdmv/avchd.py` makes it an AVCHD disc:
+
+* `index.bdmv`, `MovieObject.bdmv`, the PlayLists and the clip information files, and their copies in
+  `BACKUP/`, say version `0100` (a Blu-ray says `0200`);
+* `index.bdmv` gets the **extension data** of AVCHD, 408 bytes that name a maker, a fixed recording date and
+  one PlayList, that of the first movie, after the template that tsMuxeR writes;
+* the folders that only a Blu-ray has, `BDJO`, `JAR` and `META`, which are empty, are removed; `AUXDATA` and
+  `CERTIFICATE/BACKUP` stay.
+
+The names stay those of a Blu-ray (`index.bdmv`, `00001.m2ts`; the short names of camcorders belong to memory
+cards), and the ISO image is UDF 2.50 as for a Blu-ray. libbluray opens such a disc. **No player was tried**,
+and BDStyler's own judges do not look at what sets AVCHD apart. A file that is not what `bdmvkit` writes stops
+the compilation ([the checks](../reference/checks.md#what-the-disc-cannot-hold)).
+
 ### Commands
 
 What the buttons and the titles do is written in `MovieObject.bdmv` as HDMV commands:
@@ -196,11 +214,13 @@ disc was read back by BDStyler's own judges, played in VLC and **tried on one pl
   one `_`, and an empty result becomes `BDSTYLER`. The desktop interface has no field for it yet: see
   [Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet).
 * **Capacity**: a BD-25 holds 12,219,392 sectors of 2,048 bytes (25.025 GB, or 23.3 GiB), a BD-50
-  24,438,784 sectors (50.05 GB).
+  24,438,784 sectors (50.05 GB), a DVD-5 2,295,104 sectors (4.7 GB) and a DVD-9 4,171,712 sectors (8.5 GB),
+  the smaller of the two sizes that the recordable DVD of each kind have.
 * When the **Compile disc** dialog opens, BDStyler bounds the size of the disc: every movie at the peak
   rate of the video. It says whether the disc chosen holds that for sure, and warns when the output
   folders may lack room (a disc folder and its image add up on the same drive). Once the folder is
-  written, its real size is compared with the disc chosen, and with a BD-50. The size gauge of the
+  written, its real size is compared with the disc chosen, and with the disc of two layers of its kind
+  (BD-50 or DVD-9). The size gauge of the
   toolbar shows the same bound as you edit
   ([What the size gauge counts](02-video-and-audio.md#what-the-size-gauge-counts)).
 * Once written, the image is read back block by block and its SHA-256 computed. A burn then compares the

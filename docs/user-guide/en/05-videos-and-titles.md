@@ -116,7 +116,9 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     flagged interlaced, is not recognized as copyable either. A file from a camera or from television may
     not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
     experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
-    copied format has been tried on any player yet**: try such a disc on yours.
+    copied format has been tried on any player yet**: try such a disc on yours. For a
+    [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental), a video whose average rate, or the
+    peak rate that it announces, is above 16 Mbit/s does not fit either.
 
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
@@ -138,7 +140,7 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     **1080p at 50 or 59.94 pictures a second (experimental, outside the Blu-ray standard).** Many cameras
     record 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second (often as `.MTS` files). Blu-ray has
     no 1080p at these rates, so such a video is normally converted. With **Force the copy** it goes as it is
-    onto a **1080** disc instead, whatever the frame rate of the disc. The video must be H.264 (Main or High
+    onto a **1080** Blu-ray disc (not a DVD) instead, whatever the frame rate of the disc. The video must be H.264 (Main or High
     profile, 8-bit 4:2:0, level 4.2 at most), 1920 × 1080, progressive, at a constant 50 or 59.94 pictures a
     second (exactly 60 is not possible). It must also take no more than 40 Mbit/s of video on average (the
     files of some cameras take 50 and more) and must not be a video that its file says to turn, as one filmed
@@ -439,7 +441,9 @@ The list **Sound of the selected track** has two entries:
 
   A sound that the Blu-ray format cannot carry as it is (mono, 44.1 kHz, E-AC-3, AAC, a 7.1 LPCM track at
   24 bits, a DTS Express or DTS 96/24 track…) is converted to AC-3 anyway. The reason is written in orange
-  under the list, and in the tip of the track's **On disc** cell.
+  under the list, and in the tip of the track's **On disc** cell. On a
+  [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental) (AVCHD, since 2.6.0), a DTS track is
+  converted to AC-3 too, and a lossless track is written as LPCM at 48 kHz at most.
 
 **This choice is experimental.** Only one Blu-ray player has played a disc made with it (a Panasonic
 DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master Audio
@@ -586,7 +590,7 @@ file that is not a subtitle file (SRT, ASS, SSA or WebVTT), and Blu-ray subtitle
 * **Frame rate**: a BDStyler disc has one frame rate for all its titles, 23.976 frames per second (the
   rate of cinema) unless you choose 25 or 29.97 with **Frame rate** in the **Compile disc** dialog
   ([Making the disc](09-making-the-disc.md#encoding)), which also suggests the rate that suits your
-  videos. One exception: a 1080p video at 50 or 59.94 whose copy is forced, outside the standard, keeps its
+  videos. One exception: a 1080p video at 50 or 59.94 whose copy is forced onto a Blu-ray disc, outside the standard, keeps its
   own rate (see [Playback](#playback)). On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see
   below). Videos filmed at
   another rate (most phones and cameras shoot at 25, 30, 50 or 60 frames per second) are converted:

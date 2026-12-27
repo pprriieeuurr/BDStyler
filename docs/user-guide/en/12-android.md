@@ -94,7 +94,9 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     **Sound on the disc** chooses, as on the computer, between **Converted to AC-3 if needed** and **Original
     sound (experimental)**, and says what the track becomes on the disc (see
     [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)).
-  * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
+  * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type (since
+    2.6.0, DVD-5 and DVD-9 too: [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental),
+    experimental), the video
     quality, the **Video format** (1080, or 720p, experimental: played in part on one player, at 50 pictures a second only; choosing it
     converts the menus and moves the frame rate, as on the computer), the frame rate (the list is the one of
     the format), the size, color, outline and margin of the subtitles, and the box behind them (since 1.5.0,
@@ -148,7 +150,7 @@ phone makes the same one as the computer.
 > [!WARNING]
 > Nothing of this has been tried on a phone or on a tablet yet, and only one player has shown a pop-up menu,
 > one made on a computer. And a project saved by this version of BDStyler, with a pop-up menu or without one,
-> can no longer be opened by version 2.3 or older, on a phone or on a computer: update BDStyler on each of
+> can no longer be opened by version 2.5 or older, on a phone or on a computer: update BDStyler on each of
 > them.
 
 ## On a tablet

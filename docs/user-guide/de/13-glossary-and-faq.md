@@ -22,13 +22,18 @@
   BDStyler behält den Text, kursiv, fett, unterstrichen und den Platz einer Zeile oben, in der Mitte oder
   unten.
 * **Ausgewählt**: das Aussehen der Schaltfläche, die die Pfeiltasten hervorgehoben haben.
+* **AVCHD**: ein Format für Discs in hoher Auflösung, das auf eine DVD passt, mit den Bildern und Menüs
+  einer Blu-ray-Disc. BDStyler erstellt es, wenn die Disc eine DVD-5 oder eine DVD-9 ist (seit 2.6.0,
+  experimentell). Es braucht einen Blu-ray-Player, der AVCHD-Discs liest; ein DVD-Player kann sie nicht
+  abspielen. Siehe [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell).
 * **BD-25**, **BD-50**: leere Blu-ray-Discs mit 25 GB (eine Schicht) und 50 GB (zwei Schichten).
 * **BD-R**: eine einmal beschreibbare Blu-ray. **BD-RE**: eine, die gelöscht und neu beschrieben werden
   kann.
-* **BDMV**: der Ordner, der eine Blu-ray-Disc enthält: ihre Videos, Menüs und Wiedergabelisten.
+* **BDMV**: der Ordner, der eine Blu-ray-Disc (oder eine AVCHD-Disc) enthält: ihre Videos, Menüs und
+  Wiedergabelisten.
 * **Bildrate**: die Zahl der Bilder pro Sekunde eines Videos. Eine BDStyler-Disc hat eine Bildrate, 23,976,
   es sei denn, Sie wählen im Fenster **Disc kompilieren** 25 oder 29,97; ein Video mit einer anderen
-  Bildrate wird umgewandelt, außer der erzwungenen Kopie eines 1080p mit 50 oder 59,94, außerhalb der Norm
+  Bildrate wird umgewandelt, außer der erzwungenen Kopie eines 1080p mit 50 oder 59,94 auf eine Blu-ray, außerhalb der Norm
   ([Videos und Titel](05-videos-and-titles.md#wiedergabe)). Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Brennen**: ein ISO-Abbild auf eine leere Disc schreiben. **Brenner**: das Laufwerk, das das tut.
 * **CRF**: die Einstellung der Videoqualität: 19 für **Standardqualität**, 17 für **Hohe Qualität**.
@@ -43,6 +48,9 @@
   Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original), experimentell).
   **DTS-HD High Resolution** und **DTS-HD Master Audio** sind reichere Formen davon, die zweite
   verlustfrei.
+* **DVD-5**, **DVD-9**: die zwei Größen von DVDs, für die BDStyler AVCHD-Discs erstellt, 4,7 GB (eine
+  Schicht) und 8,5 GB (zwei Schichten). Beschreibbare DVDs werden einmal beschrieben (**DVD+R**, **DVD-R**,
+  **DVD+R DL**) oder lassen sich löschen und neu beschreiben (**DVD+RW**, **DVD-RW**).
 * **Entwurfsmodus**: eine schnelle Kompilierung, die nicht den Blu-ray-Regeln folgt, nur für Versuche.
 * **Erzwungener Untertitel**: ein Untertitel, der auch dann gezeigt werden soll, wenn der Zuschauer die
   Untertitel ausgeschaltet hat (zum Beispiel die Zeilen in einer Fremdsprache in einem Film). BDStyler kann
@@ -93,7 +101,8 @@
   die Sprache, die Untertitel, das Kapitel oder das Video zu wechseln (experimentell). Siehe
   [Videos und Titel](05-videos-and-titles.md#pop-up-menü).
 * **Projekt**: Ihre Arbeit in BDStyler, in einer `.bdstyler`-Datei gespeichert.
-* **Rohling**: eine leere Disc, BD-R oder BD-RE (siehe [Welche Disc kaufen?](10-burning.md#welche-disc-kaufen)).
+* **Rohling**: eine leere Disc, BD-R, BD-RE oder DVD
+  (siehe [Welche Disc kaufen?](10-burning.md#welche-disc-kaufen)).
 * **Schaltfläche**: ein Element eines Menüs, das der Zuschauer hervorheben und bestätigen kann.
 * **Sicherheitsbereiche**: die Teile des Bildes, die jeder Fernseher zeigt; ihre Ränder können
   abgeschnitten werden.
@@ -108,7 +117,7 @@
 * **Titel**: ein Video der Disc.
 * **Tonspur**: eine der Tonfassungen eines Titels (eine Sprache, ein Kommentar).
 * **Top Menu**: die Taste der Fernbedienung, die das Hauptmenü zurückholt.
-* **UDF**: das Dateisystem von Blu-ray-Discs (Version 2.50), das im ISO-Abbild steckt.
+* **UDF**: das Dateisystem von Blu-ray- und AVCHD-Discs (Version 2.50), das im ISO-Abbild steckt.
 * **Untertitelspur**: ein Satz Untertitel eines Titels.
 * **Verlustfrei**: ein Ton, der jedes Detail der Aufnahme behält, im Gegensatz zu einem **verlustbehafteten**
   wie AC-3 oder AAC, der weglässt, was das Ohr kaum bemerkt, um weniger Platz zu brauchen. TrueHD, FLAC und
@@ -129,7 +138,11 @@
 
 ### Kann BDStyler eine DVD erstellen?
 
-Nein: nur Blu-rays. Ein DVD-Player kann keine Blu-ray abspielen.
+Keine DVD, die ein DVD-Player liest: Das Format DVD-Video erstellt BDStyler nicht. Seit 2.6.0 kann es eine
+Disc in hoher Auflösung auf eine DVD bringen, im Format **AVCHD** (experimentell): Wählen Sie
+**DVD-5 AVCHD** oder **DVD-9 AVCHD** bei **Disc** und brennen Sie dann das Abbild auf eine DVD. Eine solche
+Disc braucht einen Blu-ray-Player, der AVCHD-Discs liest, und noch keiner wurde ausprobiert. Siehe
+[AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell).
 
 ### Ist BDStyler kostenlos?
 
@@ -141,27 +154,29 @@ verwenden, weitergeben und ändern. Es zeigt nie Werbung und sendet nie etwas ü
 Das ist das Ziel, kann aber noch nicht versprochen werden: Bisher haben nur zwei Player (ein LG BD350 und
 ein Panasonic DP-UB150) die Discs von BDStyler abgespielt. Die Discs folgen den Blu-ray-Regeln und werden von unabhängiger Software
 geprüft. Probieren Sie eine Disc auf Ihrem Player aus, bevor Sie viele brennen, und melden Sie, was Sie
-sehen.
+sehen. Eine AVCHD-Disc auf DVD wurde noch auf gar keinem Player ausprobiert.
 
 ### Wie viel Video passt auf eine Disc?
 
 Das hängt von den Videos ab. Mit **Standardqualität** schätzt BDStyler die Größe vor dem Kompilieren und
 misst sie am Ende; die **Größenanzeige** zeigt die Schätzung schon während der Arbeit. Mit **An die Disc
 angepasst** passt sich die Qualität an, damit alles passt, und die Prüfungen warnen Sie, wenn das Bild
-darunter leiden würde.
+darunter leiden würde. Eine DVD fasst viel weniger: Bei der höchsten Rate einer AVCHD-Disc passen etwa
+35 Minuten Video auf eine DVD-5.
 
 ### Warum ist die Größenanzeige schraffiert, bernsteinfarben oder ohne Größe?
 
 * **Schraffiert** (und „≤“): Die Größe ist das Höchste, was die Disc belegen darf, denn BDStyler kann vor
   der Umwandlung nicht wissen, wie viel Platz ein Video mit gleichbleibender Qualität braucht. Es rechnet
-  jeden Film mit der höchsten Rate, die Blu-ray erlaubt, die tatsächliche Disc ist also meist viel
-  kleiner. Mit **An die Disc angepasst** ist der Balken voll ausgefüllt: Die Videos werden mit der Rate
-  umgewandelt, die so berechnet wird, dass sie die Disc füllt.
+  jeden Film mit der höchsten Rate, die Blu-ray erlaubt (16 Mbit/s auf einer DVD), die tatsächliche Disc ist
+  also meist viel kleiner. Mit **An die Disc angepasst** ist der Balken voll ausgefüllt: Die Videos werden
+  mit der Rate umgewandelt, die so berechnet wird, dass sie die Disc füllt.
 * **Bernstein**: Die Größe liegt über 90 % der gewählten Disc oder ist größer, als die gewählte Disc
-  fasst, aber kleiner, als eine BD-50 fassen würde. Bisher wurde noch keine bis zur Kapazitätsgrenze gefüllte Disc
-  gebrannt, lassen Sie also etwas Spielraum. Ein an eine Disc angepasstes Video, das sie füllt, belegt etwa
-  97 % von ihr, erscheint also bernsteinfarben: Das ist zu erwarten.
-* **Rot**: Selbst eine BD-50 fasst es vielleicht nicht.
+  fasst, aber kleiner, als eine zweischichtige Disc derselben Art (BD-50, DVD-9) fassen würde. Bisher wurde
+  noch keine bis zur Kapazitätsgrenze gefüllte Disc gebrannt, lassen Sie also etwas Spielraum. Ein an eine
+  Disc angepasstes Video, das sie füllt, belegt etwa 97 % von ihr, erscheint also bernsteinfarben: Das ist zu
+  erwarten.
+* **Rot**: Selbst eine zweischichtige Disc fasst es vielleicht nicht.
 * **— anstelle der Größe**: Ein Video wurde nicht analysiert, die Musik eines Menüs hat keine bekannte
   Länge, oder das Projekt kann noch nicht kompiliert werden. Zeigen Sie mit der Maus auf die Anzeige: Ihr
   Tooltip sagt, was es ist.
@@ -172,9 +187,9 @@ darunter leiden würde.
 
 Ja: Stellen Sie **Kopien** im Fenster **Disc brennen** ein. BDStyler brennt eine Disc, wirft sie aus,
 wartet, bis Sie die nächste leere einlegen, und brennt sie von selbst, bis zur verlangten Zahl. Es brennt
-die Disc, die es gerade gebrannt hat, nicht versehentlich ein zweites Mal (eine BD-RE, die Sie
-herausnehmen und wieder einlegen, zählt als andere Disc: Legen Sie nicht dieselbe wieder ein). Siehe
-[Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen).
+die Disc, die es gerade gebrannt hat, nicht versehentlich ein zweites Mal (eine wiederbeschreibbare Disc,
+etwa eine BD-RE, die Sie herausnehmen und wieder einlegen, zählt als andere Disc: Legen Sie nicht dieselbe
+wieder ein). Siehe [Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen).
 
 ### Wie überprüfe ich eine Disc, die ich vor einiger Zeit gebrannt habe?
 
@@ -270,7 +285,8 @@ Fernseher), und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, ni
 ausprobieren. Diese Töne brauchen viel Platz, der dem Bild dann fehlt, und die Größenanzeige kann
 **passt nicht** sagen, weil der Platz einer DTS-HD-Master-Audio-Spur nach oben geschätzt wird. Kann das
 Blu-ray-Format einen Ton nicht unverändert tragen (Mono, 44,1 kHz, E-AC-3 …), wird er trotzdem umgewandelt,
-und die Spur sagt, warum. Siehe
+und die Spur sagt, warum. Auf einer Disc auf DVD (AVCHD) wird eine DTS-Spur immer in AC-3 umgewandelt, und
+eine verlustfreie wird als LPCM mit höchstens 48 kHz geschrieben. Siehe
 [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original).
 
 ### Warum wird mein Dolby-Digital-Ton erneut kodiert, wenn ich die Lautstärke normalisiere?

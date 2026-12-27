@@ -1,13 +1,15 @@
 # 9. The burning engine
 
-BDStyler burns an ISO image itself, with the SCSI commands of optical drives (MMC). The same engine works on
-Windows and on Linux, through the way each system carries those commands; on macOS, it hands the image to
+BDStyler burns an ISO image itself, with the SCSI commands of optical drives (MMC): on a BD-R, a BD-RE and,
+since 2.6.0, a recordable DVD (experimental, [below](#a-dvd-kind-by-kind-experimental)). The same engine works
+on Windows and on Linux, through the way each system carries those commands; on macOS, it hands the image to
 the burning tool of the system and follows it.
 
 > [!IMPORTANT]
 > The engine was tried on **Windows only**, with **one** burner: an LG BU40N (HL-DT-ST) on USB, with 25 GB
 > BD-R and BD-RE discs of media code `CMCMAG-BA5`. Linux and macOS were never tried on a burner, and no
-> dual-layer disc (50 GB) was ever burned.
+> dual-layer disc (50 GB) was ever burned. **No DVD was ever burned with it**: the DVD was checked against a
+> simulated drive only.
 
 ## A BD-R, step by step
 
@@ -50,11 +52,52 @@ A BD-RE is written over, as often as wanted, from its first sector:
 
 A burn of a BD-RE that fails or stops leaves a disc that can be burned again.
 
+## A DVD, kind by kind (experimental)
+
+Since 2.6.0 the engine also burns **DVD+R, DVD+R DL, DVD+RW, DVD-R and DVD-RW**, in any drive that writes
+DVD, a Blu-ray burner or not. **No real DVD was ever burned with it**: the sequences are those of MMC-5,
+compared with what growisofs and libburn send (their code is not used), and tried on the simulated drive only,
+which follows the same rules. For a first try, take a rewritable disc (DVD+RW or DVD-RW). A DVD-R DL (use a
+DVD+R DL instead), a DVD-RAM, a DVD+RW DL and a CD are not burned (on macOS, where `hdiutil` burns, BDStyler
+cannot see the disc and so cannot refuse them).
+
+As for a BD, the drive is taken, the disc examined, the speed asked (SET STREAMING) and the eject button
+locked, and the disc is read back and compared at the end. The image is written 16 sectors per command at most,
+one error-correction block of a DVD, its last block completed with zeros. Who made the disc is read with READ
+DISC STRUCTURE (the ADIP information of a DVD+, the lead-in of a DVD-).
+
+* **DVD+R**: written from its first sector, then closed: the buffer is flushed (SYNCHRONIZE CACHE), then CLOSE
+  TRACK SESSION closes the track, then the disc (function 110b, or 101b if the drive refuses that one), and the
+  drive is asked whether the disc is closed indeed, as for a BD-R.
+* **DVD+R DL**: the same, closed with function 101b only.
+* **DVD+RW**: written over. A new one is formatted while it is written (FORMAT UNIT, format 26h, in the
+  background; a format that was stopped is restarted). After the last sector, the buffer is flushed, then CLOSE
+  SESSION stops the format and writes the lead-out, so that other drives can read the disc. One that holds data
+  is written over once you agree, as a BD-RE is.
+* **DVD-R**: written in one go (*disc-at-once*). The write parameters mode page (05h) is read (MODE SENSE) and
+  set (MODE SELECT): one data track, disc-at-once, no further session, with buffer underrun protection when
+  the drive has it. Then come the speed, SEND OPC INFORMATION if the disc holds no laser calibration yet, and
+  RESERVE TRACK for the whole image. The drive closes the disc when its buffer is flushed: no CLOSE TRACK
+  SESSION is sent.
+* **DVD-RW**: written like a DVD-R. One that is not blank, or was formatted to be written over (*restricted
+  overwrite*), is blanked first (BLANK, the quick one); you are asked first if it holds something.
+
+**Stop** while a DVD-RW is blanked or a DVD+RW is formatted takes effect once that step ends. A DVD+R or a
+DVD-R whose writing has begun is lost (a DVD+R is closed as it is, never completed); a rewritable disc can be
+burned again. On a DVD-R, a stop after the track was reserved, before the first sector, may leave the disc
+unusable: the message says so.
+
+**A Blu-ray image on a DVD** is not an AVCHD disc, and few players are likely to read it there. Before such a
+burn, BDStyler reads the version of `/BDMV/index.bdmv` in the image (`burn/image_kind.py`: `0200` or `0300`
+is a Blu-ray, `0100` AVCHD): the dialog asks **Burn it anyway?**, the command line warns and burns. On macOS,
+which does not say what disc is in the drive, nothing is said.
+
 ## Speeds, and what the trials taught
 
-**Automatic**, the default speed, is the fastest speed of the drive up to **2×**. At 2×, a full BD-R takes
-about 45 minutes to write, then the verification reads it all again; a BD-RE is written about twice as
-slowly.
+**Automatic**, the default speed, is the fastest speed of the drive up to **2×** on a Blu-ray disc and **4×**
+on a DVD (1× is 4.5 MB/s on a BD, 1.385 MB/s on a DVD). At 2×, a full BD-R takes about 45 minutes to write,
+then the verification reads it all again; a BD-RE is written about twice as slowly. The 4× of a DVD is the
+speed that players are usually said to read best; it was never tried.
 
 The careful speed comes from the trials on the BU40N (December 2026):
 
@@ -95,7 +138,8 @@ Stopped before the first sector, the disc is as it was.
 * **macOS**: BDStyler starts `hdiutil burn` with `-puppetstrings` and shows its progress in its own window.
   The disc is not examined beforehand (hdiutil does it itself), so the dialog cannot say what the drive
   holds; a rewritable disc that holds data is erased (`-erase`) only when you asked for it. Stopping sends
-  Ctrl+C to hdiutil, and ends it if it does not obey.
+  Ctrl+C to hdiutil, and ends it if it does not obey. A DVD goes the same way (never tried); without a speed
+  asked, hdiutil gets `-speed 2`, on a DVD too.
 
 ## The system's burning tool
 
@@ -124,14 +168,14 @@ comparison, the same messages. They differ in what surrounds it:
    the disc to be ready, as for a burn.
 2. **The capacity is asked** (READ CAPACITY). A disc that reports **no sector** is blank: *there is nothing
    to verify*. A disc **smaller than the image** is not the disc of this image, and is said so. A disc
-   whose capacity cannot be asked is read all the same: the first read tells. A BD-RE is as large as its
-   whole formatted area, so it is larger than the image, and is compared on the image's sectors only. When
-   the disc holds more than the image and the padding of its last 32-sector block, the verdict says what
-   was compared and what the disc holds (`VerifyReport.disc_size`, the same words for a burn's read-back
+   whose capacity cannot be asked is read all the same: the first read tells. A rewritable disc may be larger
+   than the image (a BD-RE is as large as its whole formatted area): it is compared on the image's sectors
+   only. When the disc holds more than the image and the padding of its last 32-sector block, the verdict says
+   what was compared and what the disc holds (`VerifyReport.disc_size`, the same words for a burn's read-back
    and for this check), instead of "identical to the image": the rest of the disc was not read.
 3. **The eject button is locked** for the time of the reading, and unlocked at the end.
-4. **The disc is read from sector 0** to the last sector of the image, and compared. A BD-R that was burned
-   from an image holds it from its first sector; a BD-RE too.
+4. **The disc is read from sector 0** to the last sector of the image, and compared: a disc that was burned
+   from an image, BD or DVD, holds it from its first sector.
 5. **The disc is ejected** unless asked not to, and a disc that differs stays in the drive.
 
 **No remedy is tried.** After a burn that has just been written, the read-back may spin the disc up again,
@@ -158,8 +202,8 @@ context, eject=…)`, in a worker thread of its own (`VerifyWorker`, `gui/burn_w
 `BurnWorker`: the same signals for the progress, the end, the stop and the defect). The ejection is the
 box of the dialog (**Eject the disc at the end**). What the dialog adds is the rule for offering it
 (`BurnDialog.verify_obstacle`): an ISO image (a folder's image is gone), a drive that was found, and a
-disc that has been looked at and holds something (`NOT_BLANK`, a closed BD-R, or `OVERWRITABLE`, a BD-RE
-that is not empty); a `BLANK`, `NO_DISC`, `NOT_READY` or unsupported disc, and the `UNKNOWN` of macOS, each
+disc that has been looked at and holds something (`NOT_BLANK`, a closed BD-R or DVD, or `OVERWRITABLE`, a
+rewritable disc that is not empty); a `BLANK`, `NO_DISC`, `NOT_READY` or unsupported disc, and the `UNKNOWN` of macOS, each
 give their own text in the tooltip of the gray button. While a check runs the dialog is **busy** like for a
 burn: `is_running()` is true, so the window does not quit under it, and no look at the drive starts. A stop, or closing the dialog, stops the check at once and without a question: unlike a
 burn, nothing is lost. It saves none of the remembered choices (burner, speed, ejection) that a burn saves.
@@ -169,9 +213,9 @@ This was tried on the simulated drive only, not on a real burner.
 ## Between two copies
 
 **`bdstyler-cli burn --copies N IMAGE`** ([The command line](07-command-line.md#--copies-several-discs-in-a-row))
-burns the image on several discs. The risk is one disc taken for another: a BD-R is written once, so a
-loop that took the disc it has just burned for a blank one — or that wrote a BD-RE it has just written
-again, because that one can be — would cost a disc, or a copy, for nothing. The burner never says "this is
+burns the image on several discs. The risk is one disc taken for another: a BD-R or a DVD±R is written once,
+so a loop that took the disc it has just burned for a blank one — or that wrote a rewritable disc it has just
+written again, because that one can be — would cost a disc, or a copy, for nothing. The burner never says "this is
 another disc"; what a *look* at it (`backend.disc`) shows is a **state**, and a disc that is put back shows
 the state it had. So the loop asks for a proof, kept by `MediaChange` (`burn/job.py`):
 
@@ -187,12 +231,13 @@ disc of the same make has the same id: it is a second proof, never a first one. 
 looking at its disc) proves nothing and cancels nothing; `UNKNOWN` (macOS: `hdiutil` cannot be looked at)
 never changes anything, which is why more than one copy is refused there.
 
-**What follows.** A closed BD-R put back after the eject is `NOT_BLANK`: refused as already written, never
-a candidate, whatever was seen. A blank disc that nothing proves was changed (the tray was never seen open:
-an eject that failed, the disc swapped by hand without opening the tray) is **not** burned either, and the
-command says to open the tray. A BD-RE that holds data is erased only with `--overwrite`, as for a single
-burn. The one case that this rule lets through is the **same BD-RE**, taken out after the eject and put
-back: it counts as another disc and is written again with the same data; nothing is lost but the time.
+**What follows.** A closed BD-R or DVD±R put back after the eject is `NOT_BLANK`: refused as already written,
+never a candidate, whatever was seen. A blank disc that nothing proves was changed (the tray was never seen
+open: an eject that failed, the disc swapped by hand without opening the tray) is **not** burned either, and
+the command says to open the tray. A rewritable disc that holds data is erased only with `--overwrite`, as
+for a single burn. The one case that this rule lets through is the **same rewritable disc**, taken out after
+the eject and put back: it counts as another disc and is written again with the same data; nothing is lost but
+the time.
 
 The simulated drive can play that scene: `SimulatedDrive.new_disc()` puts a new blank disc in (what was
 written is forgotten, the media id stays the same: the worst case), and `replaced_after=N` does it by itself
@@ -205,8 +250,8 @@ closed (`done`), says which one comes (`number`) and keeps one `MediaChange` whi
 dialog drives it, and the burn itself is the one of a single disc: each copy is a `BurnWorker` that burns
 one image.
 
-1. **The first copy** starts as any burn does, after the agreement for a BD-RE that holds data. Once it
-   starts, the burner, the speed and the ejection are remembered, and for the first copy only. The
+1. **The first copy** starts as any burn does, after the agreement for a rewritable disc that holds data.
+   Once it starts, the burner, the speed and the ejection are remembered, and for the first copy only. The
    ejection forced between two copies (`eject=True` unless the copy is the last) is not what is saved.
 2. **After a copy that was closed**, the dialog is *waiting*: the series has a fresh `MediaChange` for the
    media id of the disc burned (`BurnReport.media_id`), the drive box is gray (the copies are burned on one
@@ -217,7 +262,7 @@ one image.
    empty: the disc is large enough, and the series has seen the change. While the proof is missing,
    `obstacle()` says `why_not_next` (*The disc in the burner was not changed…*), which is also the tooltip
    of the gray **Burn copy 2 of 3** button, and the burn does not start, by a click either.
-4. **A BD-RE that holds data** goes through the same question as for a single burn
+4. **A rewritable disc that holds data** goes through the same question as for a single burn
    (`confirm_overwrite`), and the dialog never answers it. If the user says no, nothing is written and the
    series calls `await_another`: a new `MediaChange`, so that the same disc is not asked about every two
    seconds but only once it has left the drive and come back.
@@ -266,10 +311,10 @@ folder, and the code that writes the image (`core/folder_image.py`) never reache
   afterwards, and `--verify-only` takes an image only.
 * In the dialog, **one image serves a whole series of copies**: it is written for the first disc, burned
   again as it is for the next ones, and erased when the series ends (or is given up, or the dialog is
-  closed). The question about a BD-RE that holds data is asked for every copy; from the second copy on
-  the image is there already, so the question comes right before the burn, and the burner is not looked
+  closed). The question about a rewritable disc that holds data is asked for every copy; from the second copy
+  on the image is there already, so the question comes right before the burn, and the burner is not looked
   at again after it (that second look is made only while the image of the first copy is written).
-* A BD-RE that holds data is erased on the agreement of the user, who gave it before the image was
+* A rewritable disc that holds data is erased on the agreement of the user, who gave it before the image was
   written. The image takes minutes, so the burn looks at the disc again once it is ready, and refuses to
   erase if it is not the disc that was agreed to (its state, kind, capacity, media id, label or format
   differ). Two discs that look the same on all those points cannot be told apart.
@@ -280,7 +325,9 @@ This was tried on the simulated drive only, not on a real burner.
 
 The tests burn on a drive that exists in memory only, `SimulatedDrive`: it answers, byte for byte, what
 the BU40N answered during the trials, and keeps the rules of a real BD-R (a sector is written once, at the
-next writable address; a closed session takes nothing more). It can be asked to fail in every way the
+next writable address; a closed session takes nothing more). It also plays a BD-RE and the recordable DVD,
+those by the rules of MMC-5 alone, no DVD having been tried on a real drive. It can be asked to fail in every
+way the
 trials met: a full buffer, a sector that cannot be written or read, a sector that reads back differently,
 a drive held by another program, a closing answered and not recorded, a write never answered, a disc that
 reads only once it is loaded again. The screenshots of the burn dialog are taken on it too.

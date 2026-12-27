@@ -131,17 +131,19 @@ title, analyzing a video, choosing music for a menu, changing the disc or the vi
 
 * **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
   how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
-  highest rate that Blu-ray allows (40 Mbit/s); the real disc is usually much smaller. The price of that
-  caution: about 75 minutes of video already read as more than a BD-25 *may* hold. That is why the text
-  says **≤** and the bar is **hatched**. With **Fitted to the disc**, the videos are converted at the
-  average rate that is computed to fill the disc: the size shown is that of the disc so computed, and the
-  bar is solid.
+  highest rate that Blu-ray allows (40 Mbit/s; 16 Mbit/s for a
+  [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental)); the real disc is usually much
+  smaller. The price of that caution: about 75 minutes of video already read as more than a BD-25 *may* hold
+  (about 35 minutes as more than a DVD-5 may). That is why the text says **≤** and the bar is **hatched**.
+  With **Fitted to the disc**, the videos are converted at the average rate that is computed to fill the disc:
+  the size shown is that of the disc so computed, and the bar is solid.
 * **The color** of the bar says how much of the disc that is. The **main color** of BDStyler (blue unless
   you chose another): up to 90 % of its room. **Amber**: above 90 % — no disc filled close to its capacity
   has been burned yet (see
   [Compatibility and limits](../../advanced-guide/10-compatibility-and-limits.md#burning)), so keep some
-  margin —, or more than the disc chosen holds but less than a BD-50 would. **Red**: even a BD-50 may not
-  hold it. A video fitted to a disc that it fills takes about 97 % of it, so it reads amber.
+  margin —, or more than the disc chosen holds but less than a disc of two layers of its kind (BD-50, DVD-9)
+  would. **Red**: even that disc of two layers may not hold it. A video fitted to a disc that it fills takes
+  about 97 % of it, so it reads amber.
 * **—** in place of the size, with an empty bar: BDStyler has no number yet. Point at the gauge to see why:
   a title has not been analyzed (**Analyze again**), the length of a menu's music is not known, or the
   project cannot be compiled yet (a title without a video, a menu without a button…): the tooltip gives the
@@ -151,10 +153,12 @@ title, analyzing a video, choosing music for a menu, changing the disc or the vi
   too low for high definition, and the caution about a nearly full disc. The first lines are those of the
   **Checks** of the **Compile disc** dialog ([Making the disc](09-making-the-disc.md#the-checks)).
 
-**Click the gauge** to choose the **Disc type** (**BD-25** or **BD-50**) and the **Video quality**
-(**Standard quality**, **High quality** or **Fitted to the disc**) without opening the dialog: the number
-changes at once. Each choice is one step that **Undo** takes back. The gauge is grayed out, with the
-reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change the disc.
+**Click the gauge** to choose the **Disc type** (**BD-25**, **BD-50** or, since 2.6.0, **DVD-5 AVCHD** and
+**DVD-9 AVCHD**, [experimental discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental)) and the
+**Video quality** (**Standard quality**, **High quality** or **Fitted to the disc**) without opening the
+dialog: the number changes at once. Each choice is one step that **Undo** takes back. The gauge is grayed
+out, with the reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change
+the disc.
 
 The gauge counts a disc as it will really be written, not a **Draft mode** one.
 

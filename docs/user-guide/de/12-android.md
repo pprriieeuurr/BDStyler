@@ -105,9 +105,11 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     wie auf dem Computer zwischen **Bei Bedarf in AC-3 umgewandelt** und **Originalton (experimentell)** und
     sagt, was die Spur auf der Disc wird (siehe
     [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)).
-  * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ, die
-    Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: teilweise auf einem Player abgespielt,
-    nur mit 50 Bildern pro Sekunde; seine Wahl wandelt die Menüs um und verschiebt die Bildrate, wie auf dem Computer), die
+  * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ (seit
+    2.6.0 auch DVD-5 und DVD-9: [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell),
+    experimentell), die Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: teilweise auf einem
+    Player abgespielt, nur mit 50 Bildern pro Sekunde; seine Wahl wandelt die Menüs um und verschiebt die
+    Bildrate, wie auf dem Computer), die
     Bildrate (die Liste ist die des Formats), Größe, Farbe, Kontur und Rand der Untertitel und der Kasten
     hinter ihnen (seit 1.5.0, die letzten drei; der Kasten ist experimentell und hat seinen Hinweis unter
     seiner Zeile; auf dem Telefon gibt es keine Vorschau), die **AC-3-Bitrate** (die
@@ -163,7 +165,7 @@ Telefon macht dasselbe wie der Computer.
 > [!WARNING]
 > Nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert; erst ein Player hat ein
 > Pop-up-Menü gezeigt, und zwar eines, das auf einem Computer erstellt wurde. Und ein Projekt, das diese
-> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.3 oder älter nicht
+> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.5 oder älter nicht
 > mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie BDStyler auf jedem davon.
 
 ## Auf einem Tablet

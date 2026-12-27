@@ -95,6 +95,10 @@ started; whether it obeys the same command during the movie, which is what a but
 not known: its buttons for the sound and the subtitles may have no effect there. The qualification disc made
 with `--popup` ([QUALIFICATION.md](../QUALIFICATION.md), checklist W) is there to try it.
 
+**No AVCHD disc was tried on a player**: the DVD discs of 2.6.0 (DVD-5 and DVD-9,
+[AVCHD discs on DVD](02-video-and-audio.md#avchd-discs-on-dvd-experimental)) are experimental, and no real DVD
+holding one was burned. They were read back by software only.
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -110,7 +114,8 @@ One burner, an **LG BU40N** on USB, on **Windows**, with 25 GB BD-R and BD-RE di
 `CMCMAG-BA5`. Linux and macOS burning, the system's burning tools, and the 50 GB discs were never tried
 ([The burning engine](09-burning-engine.md)), and no disc filled close to its capacity has been burned
 yet: the size gauge turns amber above 90 % of the disc for that reason
-([The window](../user-guide/en/04-the-window.md#the-size-gauge)).
+([The window](../user-guide/en/04-the-window.md#the-size-gauge)). **No DVD was ever burned with BDStyler**: the
+burning of DVD (since 2.6.0, experimental) was checked against a simulated drive only.
 
 ### Systems
 
@@ -155,7 +160,12 @@ start and when the size that it kept was made on a screen of another size; it wa
   **Compile disc** dialog on a computer (and the **Disc** tab of the Android editor), and
   such a disc has no video background and no native 1080i, and it copies a video without
   re-encoding only if the video is already 1280 × 720 progressive at the rate of the disc
-  ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No DVD-quality disc, no Ultra HD (4K), no 3D.
+  ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No Ultra HD (4K), no 3D.
+* On a DVD, since 2.6.0, an **AVCHD disc** (**experimental, tried on no player**): high definition on a DVD-5
+  (4.7 GB, about 35 minutes at the highest rate) or a DVD-9 (8.5 GB), video at most 16 Mbit/s, the whole stream
+  at most 18, AC-3 or LPCM sound at 48 kHz. It needs a Blu-ray player that plays AVCHD discs; a DVD player
+  cannot play it ([AVCHD discs on DVD](02-video-and-audio.md#avchd-discs-on-dvd-experimental)). No DVD-Video
+  disc, the standard-definition disc that DVD players read.
 * One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second (23.976, 50 or 59.94 on a 720p
   disc, experimental); a video at another rate is
   converted by repeating or dropping pictures, with no interpolation between pictures
@@ -177,7 +187,7 @@ start and when the size that it kept was made on a screen of another size; it wa
   real fields built from a video at twice the rate were **not tried on a player**: the qualification disc has a
   variant for each rate for that (`--cadence 25` and `--cadence 29.97`, checklist K of
   [QUALIFICATION.md](../QUALIFICATION.md)).
-* One disc per project, BD-25 or BD-50: no splitting over several discs.
+* One disc per project, BD-25, BD-50, DVD-5 or DVD-9: no splitting over several discs.
 * HDMV navigation only: no BD-J, no random or shuffled playback.
 * No region code and no copy protection, which a disc you burn does not need.
 
@@ -524,6 +534,17 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.6.0
+
+* **AVCHD discs on DVD were tried on no player** ([above](#on-a-set-top-player)), and BDStyler's own judges do
+  not check what sets AVCHD apart (the version of the navigation files, their extension data, the rates).
+* **No real DVD was burned** by BDStyler ([Burning](#burning)); for a first try, take a rewritable disc.
+* **On macOS**, when no speed is chosen, `hdiutil` is asked for 2× on a DVD too, not 4×, and nothing warns
+  that an image of a Blu-ray disc is about to be burned on a DVD.
+* **A project saved by 2.6.0 no longer opens in 2.5 or any earlier version**: the project file is at schema 12
+  ([Files and settings](06-files-and-settings.md#the-project-file)), whether its disc is a DVD or not. The same
+  goes for the [templates](05-templates.md#the-bdtemplate-file) that it saves.
 
 ## Known limits of 2.4.0
 

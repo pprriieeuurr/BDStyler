@@ -8,7 +8,8 @@ back, and ejects it.
 > 25 GB discs. On macOS and Linux it has never met a real burner: there, you may prefer the
 > [burning tool of your system](#with-another-program). Burning several copies, burning a folder and
 > checking a disc afterwards have been tried on the **simulated burner of the tests only**, never on a real
-> burner nor on a player.
+> burner nor on a player. So has the burning of **DVDs** (experimental, since 2.6.0): **no DVD has been
+> burned on a real drive**.
 
 ## Which disc to buy
 
@@ -17,8 +18,12 @@ back, and ejects it.
 | **BD-R** 25 GB | once, for good | the final disc: the cheapest, read by every Blu-ray player |
 | **BD-RE** 25 GB | again and again (it is erased first) | trials: burn, watch, fix, burn again on the same disc |
 | BD-R or BD-RE 50 GB ("DL", two layers) | | long videos; BDStyler has not burned one yet |
+| **DVD+R**, **DVD-R** 4.7 GB | once, for good | a [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental) (AVCHD, experimental) |
+| **DVD+RW**, **DVD-RW** 4.7 GB | again and again | trials of a disc on DVD |
+| **DVD+R DL** 8.5 GB (two layers) | once, for good | a DVD-9 (a DVD-R DL is not burned) |
 
-* **Start with a BD-RE** while you learn: a mistake costs nothing.
+* **Start with a BD-RE** while you learn: a mistake costs nothing. For a disc on DVD, start with a
+  **DVD+RW** or a **DVD-RW**.
 * Prefer ordinary BD-R discs to "LTH" ones (sold as cheaper "Low To High" discs): some players do not
   read them.
 * The discs that BDStyler was tried with carry the media code `CMCMAG-BA5` (25 GB BD-R) and its BD-RE
@@ -27,6 +32,8 @@ back, and ejects it.
 ## The burner
 
 Any Blu-ray burner (a "BD-RE drive", internal or USB) should do; a DVD burner cannot burn Blu-ray discs.
+For a [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental), any drive that writes DVDs will
+do, a DVD burner or a Blu-ray burner.
 
 * Plug a USB burner directly into the computer, not through a hub, and with its own power supply if it
   has one.
@@ -46,8 +53,9 @@ image, see [Burning a folder](#burning-a-folder).
   one in.
 * **Disc**: what the chosen burner holds, examined every two seconds: put a disc in, and the dialog sees
   it by itself. It says whether the disc can be burned, and why not.
-* **Speed**: **Automatic** is the fastest speed up to 2×, the safest. The others are those the burner
-  announces for this disc.
+* **Speed**: **Automatic** is the fastest speed up to 2× on a Blu-ray disc and up to 4× on a DVD, the
+  safest. The others are those the burner announces for this disc, counted in the 1× of its kind (that of a
+  DVD is 1.385 MB/s, less than a third of that of a Blu-ray disc).
 * **Copies**: how many discs to burn from the image, from 1 to 99 (see [Burning several
   copies](#burning-several-copies)). It is 1 each time you open the dialog.
 * **Verify the disc after the burn**: the disc is read back in full and compared with the image, byte
@@ -74,19 +82,21 @@ choose them at each disc. They are saved when a burn starts, with your other
   your choice is replaced only when you burn with another burner.
 * A speed that the disc does not offer shows as **Automatic**, and is asked again as soon as a disc offers
   it.
-* **Verify the disc after the burn** is *not* remembered: it is ticked every time. A BD-R is written once,
-  and the read-back is the only proof that it is good, so it should not stay unticked by accident from one
-  disc to the next. Unticking it lasts for the open dialog only.
+* **Verify the disc after the burn** is *not* remembered: it is ticked every time. A BD-R or a DVD±R is
+  written once, and the read-back is the only proof that it is good, so it should not stay unticked by
+  accident from one disc to the next. Unticking it lasts for the open dialog only.
 * The [command line](../../advanced-guide/07-command-line.md#burn-burn-an-image) uses the remembered choices only with
   `--saved-settings`, so that a script does the same thing every time unless it asks for them.
 
 Click **Burn**. BDStyler takes the burner (other programs cannot use it meanwhile), writes the image,
-closes a BD-R, reads the whole disc back, and ejects it.
+closes a BD-R or a DVD±R, reads the whole disc back, and ejects it.
 
 * The first megabyte can take half a minute: the burner is adjusting its laser to the disc.
 * At 2×, a full 25 GB BD-R takes about 45 minutes to write, then the verification reads it again. A
   BD-RE is written about twice as slowly.
-* **Stop the burn** stops it. A BD-R whose writing had begun is lost; a BD-RE can be burned again.
+* **Stop the burn** stops it. A disc written once (BD-R, DVD±R) whose writing had begun is lost; a
+  rewritable one (BD-RE, DVD±RW) can be burned again. On a DVD-R, a stop after the burner has reserved the
+  room of the disc, before anything is written, may leave it unusable, and the dialog says so.
 * BDStyler refuses to quit while a disc burns, or while a disc is checked.
 
 The dialog ends with **Done.**, **Failed.** (and why, in the log) or **Stopped.**. **Burn another disc**
@@ -98,12 +108,37 @@ burns the same image again on a new disc.
 * A BD-RE that holds something is erased only once you agree: BDStyler asks **Erase the disc?**, naming
   what the disc holds.
 
+### A DVD (experimental)
+
+Since 2.6.0, BDStyler also burns recordable DVDs, for a [disc on
+DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental): a project whose **Disc** is **DVD-5 AVCHD** or
+**DVD-9 AVCHD**.
+
+> [!WARNING]
+> No DVD has been burned with BDStyler on a real drive: the DVD part has met the simulated burner of the
+> tests only. Make your first try with a **DVD+RW** or a **DVD-RW**.
+
+* **The discs**: **DVD+R**, **DVD+R DL** and **DVD-R** are written once and closed; **DVD+RW** and
+  **DVD-RW** can be burned again. A DVD-9 needs a **DVD+R DL**: BDStyler does not burn a DVD-R DL, nor a
+  DVD-RAM, a DVD+RW DL or a CD (on macOS, where it cannot see the disc, it cannot refuse them).
+* **Rewritable DVDs**: a new DVD+RW is formatted while it is written. A DVD+RW that holds data is written
+  over, and a DVD-RW that holds data is erased first (a quick erase), both only once you agree (**Erase the
+  disc?**). A blank DVD-RW is written like a DVD-R.
+* The disc is read back and compared with the image, as a Blu-ray disc is.
+* **The image of a Blu-ray disc burned on a DVD is not an AVCHD disc**, and most players will not read it.
+  The dialog asks first (**A Blu-ray on a DVD?**, **Burn it anyway?**), and the command line prints the same
+  warning and goes on. On macOS, where BDStyler cannot see the disc, it does not warn. To put a disc on a
+  DVD, compile a project whose disc is a DVD-5 or a DVD-9.
+* On macOS, `hdiutil` burns, as for Blu-ray; it has never been tried with a DVD, and
+  **Automatic** asks it for 2× there, on a DVD too.
+
 ### Why 2×
 
 Burners announce speeds of 4×, 6× or more. With the burner and the discs that BDStyler was tried with,
 the top speed (6×) closed discs badly, and at 4×, three BD-Rs were refused at their very first sector and
 lost. Since version 1.0, BDStyler therefore burns at 2× at most, unless you choose another
-speed. Choose a higher one only if you know that your discs and your burner handle it.
+speed. Choose a higher one only if you know that your discs and your burner handle it. (On a DVD,
+**Automatic** goes up to 4×, a speed that BDStyler has never tried.)
 
 ## Burning several copies
 
@@ -129,20 +164,22 @@ next copy only once it has **proof** that the disc was changed since the last on
 * the disc is of **another make** than the one just burned (its media code is different).
 
 So the disc that was just burned and that you put back at once is never burned again by mistake: a closed
-BD-R is refused as already burned, and a BD-RE (which could be erased) is left alone, with the text **The
-disc in the burner was not changed**. Open the tray, take the disc out, put the next one in.
+disc (BD-R, DVD±R) is refused as already burned, and a rewritable one, such as a BD-RE (which could be
+erased), is left alone, with the text **The disc in the burner was not changed**. Open the tray, take the
+disc out, put the next one in.
 
 Three limits follow from this:
 
 * If you swap the disc in less than two seconds for another of the **same make**, BDStyler has not seen the
   tray open and does not know: it says **The disc in the burner was not changed** until it has seen the
   burner empty. Open the tray, wait a moment, close it on the new disc.
-* **A BD-RE that you take out and put back counts as another disc**: its tray was seen open, and nothing on
-  the disc says that it holds the copy that was just burned. It is then written again with the same image,
-  after the usual **Erase the disc?** question. Take care not to put the same BD-RE back.
-* A BD-RE that holds data is asked about, as for any burn: answer **No** and BDStyler leaves the disc
-  alone and goes on waiting for another one; it does not ask again about the same disc, only about one that
-  was out of the burner and came back.
+* **A rewritable disc (BD-RE, DVD±RW) that you take out and put back counts as another disc**: its tray
+  was seen open, and nothing on the disc says that it holds the copy that was just burned. It is then
+  written again with the same image, after the usual **Erase the disc?** question. Take care not to put the
+  same one back.
+* A rewritable disc that holds data is asked about, as for any burn: answer **No** and BDStyler leaves the
+  disc alone and goes on waiting for another one; it does not ask again about the same disc, only about one
+  that was out of the burner and came back.
 
 The other rules of a series:
 
@@ -172,14 +209,14 @@ a disc, days later, in another burner, or when you burned without ticking **Veri
 burn**.
 
 The button is available when the dialog holds an **ISO image** and the burner holds a disc that has
-something on it: a BD-R that was burned, or a BD-RE that is not empty. Otherwise it is gray, and its tooltip
-says why:
+something on it: a BD-R or a DVD±R that was burned, or a rewritable disc (BD-RE, DVD±RW) that is not empty.
+Otherwise it is gray, and its tooltip says why:
 
 | What the burner holds | Why the button is gray |
 |---|---|
 | a blank disc | there is nothing to check |
 | no disc, or a disc that is not ready yet | put the disc in, or wait: the burner is looking at it |
-| a disc that is not a BD-R or a BD-RE | BDStyler burns and checks only those two kinds |
+| a disc of another kind (a CD, a DVD-RAM, a DVD-R DL…) | BDStyler burns and checks only BD-R, BD-RE, DVD±R (DVD+R DL too) and DVD±RW |
 | a disc folder instead of an image | the image that was burned is erased when the burn ends, and an image written again later is not identical to the first (each carries the time it was made, to the second): compare a disc with the ISO image, or tick **Verify the disc after the burn** |
 | macOS | macOS does not read a disc without burning it |
 | a series that waits for its next disc | the button is hidden: the next disc is the one to burn |
@@ -192,7 +229,8 @@ is checked, and no other look at the burner happens meanwhile. At the end:
   ticked; it is then no longer in the burner.
 * A **difference** is named with its sector (**The burned disc differs from the image at sector 10**): the
   disc is not ejected, it stays there for you to look at. A disc that cannot be read says where.
-* A **BD-RE** is compared on the length of the image only, whatever else it holds, and the verdict says so:
+* A **rewritable disc** (BD-RE, DVD±RW) is compared on the length of the image only, whatever else it
+  holds, and the verdict says so:
   **Disc verified: the image (1.80 GB) is found identical on the disc, which holds 23.65 GB; the rest was
   not compared.** The same words are used for any disc that holds more than its image (apart from the
   padding of the last block): only the image was proved, not what follows it.
@@ -220,9 +258,9 @@ BDStyler does one thing more:
 
 What to know:
 
-* **Disk space and time.** The image is as big as what the disc holds, up to 25 GB (or 50): the disk
-  needs that room for the time of the burn, and for a full disc, writing the image takes minutes before
-  the burner starts. The dialog says how much room is missing, if there is not enough.
+* **Disk space and time.** The image is as big as what the disc holds, up to 25 GB (or 50; 4.7 or 8.5 GB
+  for a DVD): the disk needs that room for the time of the burn, and for a full disc, writing the image takes
+  minutes before the burner starts. The dialog says how much room is missing, if there is not enough.
 * **What the check proves.** The read-back compares the disc with *that image*: it proves the burn, as for
   an image. Images that BDStyler writes from the same folder at different times are not identical (each
   carries the time it was made, to the second), so the folder cannot be compared again with a disc
@@ -230,9 +268,9 @@ What to know:
   a folder, and
   `bdstyler-cli burn --verify-only` takes an image. To keep the means of checking a disc later, compile
   with its ISO image and keep the image.
-* **A BD-RE that holds something.** BDStyler asks before it erases it, *before* writing the image. When
-  the image is ready, it looks at the disc again: if another disc has been put in meanwhile, it writes
-  nothing and says so; start again.
+* **A rewritable disc that holds something.** BDStyler asks before it erases it, *before* writing the
+  image. When the image is ready, it looks at the disc again: if another disc has been put in meanwhile, it
+  writes nothing and says so; start again.
 * **Burn another disc** writes the image again for the next disc: two discs burned that way carry the
   same files, but are not necessarily identical byte for byte (the image carries the time it was made). For several copies of one image, set **Copies**, or use
   [`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#a-disc-folder-instead-of-an-image):
@@ -250,8 +288,8 @@ What to know:
   Image Burner** on Windows, **Brasero**, **K3b** or **Xfburn** on Linux, and on macOS a Terminal window
   that burns as soon as a disc is in the drive (BDStyler asks first). You then follow the burn in that
   tool.
-* Any burning program that burns ISO images on Blu-ray discs works too: the ISO image is a standard
-  one.
+* Any burning program that burns ISO images on Blu-ray discs (or on DVDs, for a disc on DVD) works too:
+  the ISO image is a standard one.
 
 ## After burning
 

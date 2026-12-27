@@ -8,7 +8,8 @@ relisant en entier, et l'éjecte.
 > USB) et des disques de 25 Go. Sous macOS et Linux, elle n'a jamais rencontré de vrai graveur : là, vous
 > préférerez peut-être [l'outil de gravure de votre système](#avec-un-autre-logiciel). Graver plusieurs
 > copies, graver un dossier et vérifier un disque après coup n'ont été essayés que sur le **graveur
-> simulé des tests**, jamais sur un vrai graveur ni sur un lecteur.
+> simulé des tests**, jamais sur un vrai graveur ni sur un lecteur. Il en va de même de la gravure des
+> **DVD** (expérimentale, depuis la 2.6.0) : **aucun DVD n'a été gravé sur un vrai graveur**.
 
 ## Quel disque acheter
 
@@ -17,8 +18,12 @@ relisant en entier, et l'éjecte.
 | **BD-R** 25 Go | une fois, pour de bon | le disque final : le moins cher, lu par tous les lecteurs Blu-ray |
 | **BD-RE** 25 Go | encore et encore (il est d'abord effacé) | les essais : graver, regarder, corriger, regraver sur le même disque |
 | BD-R ou BD-RE 50 Go (« DL », deux couches) | | les longues vidéos ; BDStyler n'en a encore gravé aucun |
+| **DVD+R**, **DVD-R** 4,7 Go | une fois, pour de bon | un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental) (AVCHD, expérimental) |
+| **DVD+RW**, **DVD-RW** 4,7 Go | encore et encore | les essais d'un disque sur DVD |
+| **DVD+R DL** 8,5 Go (deux couches) | une fois, pour de bon | un DVD-9 (un DVD-R DL ne se grave pas) |
 
-* **Commencez par un BD-RE** pendant que vous apprenez : une erreur ne coûte rien.
+* **Commencez par un BD-RE** pendant que vous apprenez : une erreur ne coûte rien. Pour un disque sur DVD,
+  commencez par un **DVD+RW** ou un **DVD-RW**.
 * Préférez les BD-R ordinaires aux « LTH » (vendus moins cher, « Low To High ») : certains lecteurs ne
   les lisent pas.
 * Les disques avec lesquels BDStyler a été essayé portent le code de support `CMCMAG-BA5` (BD-R de 25 Go)
@@ -27,7 +32,9 @@ relisant en entier, et l'éjecte.
 ## Le graveur
 
 N'importe quel graveur Blu-ray (un « lecteur BD-RE », interne ou USB) devrait convenir ; un graveur de
-DVD ne peut pas graver de Blu-ray.
+DVD ne peut pas graver de Blu-ray. Pour un
+[disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), tout lecteur qui grave les DVD
+convient, qu'il soit graveur de DVD ou graveur Blu-ray.
 
 * Branchez un graveur USB directement sur l'ordinateur, pas à travers un concentrateur (hub), et avec sa
   propre alimentation s'il en a une.
@@ -47,8 +54,9 @@ Pour graver un dossier de disque plutôt qu'une image, voir [Graver un dossier](
   que vous en avez branché un.
 * **Disque** : ce que contient le graveur choisi, examiné toutes les deux secondes : mettez un disque, et
   la boîte le voit toute seule. Elle dit si le disque peut être gravé, et sinon pourquoi.
-* **Vitesse** : **Automatique** est la vitesse la plus rapide jusqu'à 2×, la plus sûre. Les autres sont
-  celles que le graveur annonce pour ce disque.
+* **Vitesse** : **Automatique** est la vitesse la plus rapide jusqu'à 2× sur un Blu-ray et jusqu'à 4× sur un
+  DVD, la plus sûre. Les autres sont celles que le graveur annonce pour ce disque, en multiples du 1× de sa
+  sorte (celui d'un DVD vaut 1,385 Mo/s, moins du tiers de celui d'un Blu-ray).
 * **Copies** : le nombre de disques à graver à partir de l'image, de 1 à 99 (voir [Graver plusieurs
   copies](#graver-plusieurs-copies)). Il vaut 1 chaque fois que vous ouvrez la boîte.
 * **Vérifier le disque après la gravure** : le disque est relu en entier et comparé à l'image, octet par
@@ -75,21 +83,23 @@ cet ordinateur (jamais dans le projet).
   n'est remplacée que quand vous gravez avec un autre graveur.
 * Une vitesse que le disque ne propose pas s'affiche **Automatique**, et est redemandée dès qu'un disque
   la propose.
-* **Vérifier le disque après la gravure** n'est *pas* mémorisée : elle est cochée à chaque fois. Un BD-R
-  s'écrit une fois, et la relecture est la seule preuve qu'il est bon : la case ne doit donc pas rester
-  décochée par accident d'un disque au suivant. La décocher ne dure que le temps de la boîte ouverte.
+* **Vérifier le disque après la gravure** n'est *pas* mémorisée : elle est cochée à chaque fois. Un BD-R ou
+  un DVD±R s'écrit une fois, et la relecture est la seule preuve qu'il est bon : la case ne doit donc pas
+  rester décochée par accident d'un disque au suivant. La décocher ne dure que le temps de la boîte ouverte.
 * La [ligne de commande](../../advanced-guide/07-command-line.md#burn-burn-an-image) (en anglais)
   n'utilise les choix mémorisés qu'avec `--saved-settings`, pour qu'un script fasse la même chose à chaque
   fois tant qu'il ne les demande pas.
 
 Cliquez sur **Graver**. BDStyler prend le graveur (les autres programmes ne peuvent pas s'en servir
-pendant ce temps), écrit l'image, ferme un BD-R, relit tout le disque, et l'éjecte.
+pendant ce temps), écrit l'image, ferme un BD-R ou un DVD±R, relit tout le disque, et l'éjecte.
 
 * Le premier mégaoctet peut prendre une demi-minute : le graveur règle son laser sur le disque.
 * À 2×, un BD-R de 25 Go plein prend environ 45 minutes à écrire, puis la vérification le relit. Un BD-RE
   s'écrit environ deux fois plus lentement.
-* **Arrêter la gravure** l'arrête. Un BD-R dont l'écriture avait commencé est perdu ; un BD-RE peut être
-  regravé.
+* **Arrêter la gravure** l'arrête. Un disque qui ne s'écrit qu'une fois (BD-R, DVD±R) et dont l'écriture
+  avait commencé est perdu ; un disque réinscriptible (BD-RE, DVD±RW) peut être regravé. Sur un DVD-R, un
+  arrêt après que le graveur a réservé la place du disque, avant que rien ne soit écrit, peut le rendre
+  inutilisable, et la boîte le dit.
 * BDStyler refuse de se fermer pendant qu'un disque grave, ou qu'un disque est vérifié.
 
 La boîte se termine par **Terminé.**, **Échec.** (et pourquoi, dans le journal) ou **Arrêté.**. **Graver
@@ -101,13 +111,41 @@ un autre disque** grave de nouveau la même image sur un nouveau disque.
 * Un BD-RE qui contient quelque chose n'est effacé qu'avec votre accord : BDStyler demande **Effacer le
   disque ?**, en indiquant ce que contient le disque.
 
+### Un DVD (expérimental)
+
+Depuis la 2.6.0, BDStyler grave aussi les DVD enregistrables, pour un
+[disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental) : un projet dont le **Disque**
+est **DVD-5 AVCHD** ou **DVD-9 AVCHD**.
+
+> [!WARNING]
+> Aucun DVD n'a été gravé avec BDStyler sur un vrai graveur : la partie DVD n'a rencontré que le graveur
+> simulé des tests. Faites votre premier essai avec un **DVD+RW** ou un **DVD-RW**.
+
+* **Les disques** : les **DVD+R**, **DVD+R DL** et **DVD-R** s'écrivent une fois et sont fermés ; les
+  **DVD+RW** et **DVD-RW** peuvent être regravés. Un DVD-9 demande un **DVD+R DL** : BDStyler ne grave ni
+  DVD-R DL, ni DVD-RAM, ni DVD+RW DL, ni CD (sous macOS, où il ne voit pas le
+  disque, il ne peut pas les refuser).
+* **DVD réinscriptibles** : un DVD+RW neuf est formaté pendant qu'il s'écrit. Un DVD+RW qui contient des
+  données est réécrit par-dessus, et un DVD-RW qui en contient est d'abord effacé (un effacement rapide),
+  dans les deux cas seulement avec votre accord (**Effacer le disque ?**). Un DVD-RW vierge s'écrit comme un
+  DVD-R.
+* Le disque est relu et comparé à l'image, comme un Blu-ray.
+* **L'image d'un disque Blu-ray gravée sur un DVD n'est pas un disque AVCHD**, et la plupart des lecteurs ne
+  la liront pas. La boîte demande d'abord (**Un Blu-ray sur un DVD ?**, **Graver quand même ?**), et la ligne
+  de commande affiche le même avertissement et continue. Sous macOS, où BDStyler ne voit pas le disque, il
+  n'avertit pas. Pour mettre un disque sur un DVD, compilez un projet dont le disque est un DVD-5 ou un
+  DVD-9.
+* Sous macOS, c'est `hdiutil` qui grave, comme pour les Blu-ray ; il n'a jamais été essayé avec un DVD, et
+  **Automatique** y demande 2×, pour un DVD aussi.
+
 ### Pourquoi 2×
 
 Les graveurs annoncent des vitesses de 4×, 6× ou plus. Avec le graveur et les disques avec lesquels
 BDStyler a été essayé, la vitesse maximale (6×) fermait mal les disques, et trois BD-R à qui l'on a
 demandé 4× ont été refusés dès leur tout premier secteur, et perdus. Depuis la version 1.0, BDStyler
 grave donc à 2× au plus, sauf si vous choisissez une autre vitesse. N'en choisissez une plus élevée que si
-vous savez que vos disques et votre graveur la supportent.
+vous savez que vos disques et votre graveur la supportent. (Sur un DVD, **Automatique** monte jusqu'à 4×,
+une vitesse que BDStyler n'a jamais essayée.)
 
 ## Graver plusieurs copies
 
@@ -136,9 +174,9 @@ gravure du dernier :
   différent).
 
 Ainsi, le disque qui vient d'être gravé et que vous remettez aussitôt n'est jamais regravé par erreur : un
-BD-R fermé est refusé comme déjà gravé, et un BD-RE (qui pourrait être effacé) est laissé tranquille,
-avec le texte **Le disque du graveur n'a pas été changé**. Ouvrez le tiroir, sortez le disque, mettez le
-suivant.
+disque fermé (BD-R, DVD±R) est refusé comme déjà gravé, et un disque réinscriptible, comme un BD-RE (qui
+pourrait être effacé), est laissé tranquille, avec le texte **Le disque du graveur n'a pas été changé**.
+Ouvrez le tiroir, sortez le disque, mettez le suivant.
 
 Trois limites en découlent :
 
@@ -146,13 +184,13 @@ Trois limites en découlent :
   pas vu le tiroir ouvert et ne le sait pas : il dit **Le disque du graveur n'a pas été changé** tant
   qu'il n'a pas vu le graveur vide. Ouvrez le tiroir, attendez un instant, refermez-le sur le nouveau
   disque.
-* **Un BD-RE que vous sortez et remettez compte comme un autre disque** : son tiroir a été vu ouvert, et
-  rien sur le disque ne dit qu'il contient la copie qui vient d'être gravée. Il est alors écrit de
-  nouveau avec la même image, après la question habituelle **Effacer le disque ?**. Veillez à ne pas
-  remettre le même BD-RE.
-* Un BD-RE qui contient des données fait l'objet de la question, comme pour toute gravure : répondez
-  **Non** et BDStyler laisse le disque tranquille et continue d'en attendre un autre ; il ne repose pas la
-  question pour le même disque, seulement pour un disque qui était sorti du graveur et qui revient.
+* **Un disque réinscriptible (BD-RE, DVD±RW) que vous sortez et remettez compte comme un autre disque** :
+  son tiroir a été vu ouvert, et rien sur le disque ne dit qu'il contient la copie qui vient d'être gravée.
+  Il est alors écrit de nouveau avec la même image, après la question habituelle **Effacer le disque ?**.
+  Veillez à ne pas remettre le même.
+* Un disque réinscriptible qui contient des données fait l'objet de la question, comme pour toute gravure :
+  répondez **Non** et BDStyler laisse le disque tranquille et continue d'en attendre un autre ; il ne repose
+  pas la question pour le même disque, seulement pour un disque qui était sorti du graveur et qui revient.
 
 Les autres règles d'une série :
 
@@ -186,14 +224,14 @@ disque.** Servez-vous-en pour regarder de nouveau un disque, des jours plus tard
 quand vous avez gravé sans cocher **Vérifier le disque après la gravure**.
 
 Le bouton est disponible quand la boîte contient une **image ISO** et que le graveur contient un disque
-qui a quelque chose dessus : un BD-R qui a été gravé, ou un BD-RE qui n'est pas vide. Sinon il est
-grisé, et son infobulle dit pourquoi :
+qui a quelque chose dessus : un BD-R ou un DVD±R qui a été gravé, ou un disque réinscriptible (BD-RE,
+DVD±RW) qui n'est pas vide. Sinon il est grisé, et son infobulle dit pourquoi :
 
 | Ce que contient le graveur | Pourquoi le bouton est grisé |
 |---|---|
 | un disque vierge | il n'y a rien à vérifier |
 | pas de disque, ou un disque pas encore prêt | mettez le disque, ou patientez : le graveur l'examine |
-| un disque qui n'est ni un BD-R ni un BD-RE | BDStyler ne grave et ne vérifie que ces deux sortes |
+| un disque d'une autre sorte (un CD, un DVD-RAM, un DVD-R DL…) | BDStyler ne grave et ne vérifie que les BD-R, BD-RE, DVD±R (DVD+R DL compris) et DVD±RW |
 | un dossier de disque au lieu d'une image | l'image qui a été gravée est effacée à la fin de la gravure, et une image écrite de nouveau plus tard n'est pas identique à la première (chacune porte l'heure à laquelle elle a été faite, à la seconde) : comparez un disque à l'image ISO, ou cochez **Vérifier le disque après la gravure** |
 | macOS | macOS ne relit pas un disque sans le graver |
 | une série qui attend son disque suivant | le bouton est caché : le disque suivant est celui à graver |
@@ -208,10 +246,11 @@ fin :
 * Une **différence** est nommée avec son secteur (**Le disque gravé diffère de l'image au secteur 10 : il
   ne faut pas s'y fier.**) : le disque n'est pas éjecté, il reste là pour que vous le regardiez. Un
   disque qui ne peut pas être lu dit où.
-* Un **BD-RE** n'est comparé que sur la longueur de l'image, quoi qu'il contienne d'autre, et le verdict
-  le dit : **Disque vérifié : l'image (1,80 Go) se retrouve à l'identique sur le disque, qui contient
-  23,65 Go ; le reste n'a pas été comparé.** Les mêmes mots servent pour tout disque qui contient plus
-  que son image (hors le remplissage du dernier bloc) : seule l'image a été prouvée, non ce qui la suit.
+* Un **disque réinscriptible** (BD-RE, DVD±RW) n'est comparé que sur la longueur de l'image, quoi qu'il
+  contienne d'autre, et le verdict le dit : **Disque vérifié : l'image (1,80 Go) se retrouve à l'identique
+  sur le disque, qui contient 23,65 Go ; le reste n'a pas été comparé.** Les mêmes mots servent pour tout
+  disque qui contient plus que son image (hors le remplissage du dernier bloc) : seule l'image a été
+  prouvée, non ce qui la suit.
 
 Une vérification ne change aucun de vos choix mémorisés. C'est la même vérification que [`bdstyler-cli burn
 --verify-only`](../../advanced-guide/07-command-line.md#--verify-only-check-a-disc-without-burning) (en
@@ -239,9 +278,9 @@ BDStyler fait une chose de plus :
 À savoir :
 
 * **Place sur le disque dur et temps.** L'image est aussi grosse que ce que contient le disque, jusqu'à
-  25 Go (ou 50) : le disque dur a besoin de cette place le temps de la gravure, et pour un disque plein,
-  écrire l'image prend des minutes avant que le graveur démarre. La boîte dit combien de place manque, s'il
-  n'y en a pas assez.
+  25 Go (ou 50 ; 4,7 ou 8,5 Go pour un DVD) : le disque dur a besoin de cette place le temps de la gravure,
+  et pour un disque plein, écrire l'image prend des minutes avant que le graveur démarre. La boîte dit
+  combien de place manque, s'il n'y en a pas assez.
 * **Ce que prouve la vérification.** La relecture compare le disque à *cette image* : elle prouve la
   gravure, comme pour une image. Les images que BDStyler écrit à partir du même dossier à des moments
   différents ne sont pas identiques (chacune porte l'heure à laquelle elle a été faite, à la seconde) : le
@@ -249,9 +288,9 @@ BDStyler fait une chose de plus :
   dossier ne peut pas être vérifié plus tard** : **Vérifier un disque** est grisé pour un dossier, et
   `bdstyler-cli burn --verify-only` prend une image. Pour garder le moyen de vérifier un disque plus tard,
   compilez avec son image ISO et gardez l'image.
-* **Un BD-RE qui contient quelque chose.** BDStyler demande avant de l'effacer, *avant* d'écrire l'image.
-  Quand l'image est prête, il regarde de nouveau le disque : si un autre disque a été mis entre-temps, il
-  n'écrit rien et le dit ; recommencez.
+* **Un disque réinscriptible qui contient quelque chose.** BDStyler demande avant de l'effacer, *avant*
+  d'écrire l'image. Quand l'image est prête, il regarde de nouveau le disque : si un autre disque a été mis
+  entre-temps, il n'écrit rien et le dit ; recommencez.
 * **Graver un autre disque** écrit l'image de nouveau pour le disque suivant : deux disques gravés ainsi
   portent les mêmes fichiers, mais ne sont pas forcément identiques octet pour octet (l'image porte
   l'heure à laquelle elle a été faite). Pour plusieurs copies d'une même image, réglez **Copies**, ou
@@ -272,8 +311,8 @@ BDStyler fait une chose de plus :
   **Graveur d'images disque Windows** sous Windows, **Brasero**, **K3b** ou **Xfburn** sous Linux, et sous
   macOS une fenêtre du Terminal qui grave dès qu'un disque est dans le lecteur (BDStyler demande
   d'abord). Vous suivez alors la gravure dans cet outil.
-* Tout logiciel de gravure qui grave des images ISO sur des Blu-ray fonctionne aussi : l'image ISO est
-  une image standard.
+* Tout logiciel de gravure qui grave des images ISO sur des Blu-ray (ou sur des DVD, pour un disque sur
+  DVD) fonctionne aussi : l'image ISO est une image standard.
 
 ## Après la gravure
 

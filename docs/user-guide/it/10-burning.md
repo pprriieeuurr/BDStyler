@@ -9,7 +9,8 @@ rileggendolo per intero e lo espelle.
 > masterizzatore: lì potresti preferire [lo strumento di masterizzazione del tuo
 > sistema](#con-un-altro-programma). Masterizzare più copie, masterizzare una cartella e verificare un
 > disco in seguito sono stati provati **solo sul masterizzatore simulato dei test**, mai su un vero
-> masterizzatore né su un lettore.
+> masterizzatore né su un lettore. Vale anche per la masterizzazione dei **DVD** (sperimentale, dalla
+> 2.6.0): **nessun DVD è stato masterizzato su un vero masterizzatore**.
 
 ## Quale disco comprare
 
@@ -18,8 +19,12 @@ rileggendolo per intero e lo espelle.
 | **BD-R** 25 GB | una volta, per sempre | il disco finale: il più economico, lo leggono tutti i lettori Blu-ray |
 | **BD-RE** 25 GB | più e più volte (prima viene cancellato) | le prove: masterizzare, guardare, correggere, rimasterizzare sullo stesso disco |
 | BD-R o BD-RE da 50 GB («DL», due strati) | | video lunghi; BDStyler non ne ha ancora masterizzato nessuno |
+| **DVD+R**, **DVD-R** 4,7 GB | una volta, per sempre | un [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale) (AVCHD, sperimentale) |
+| **DVD+RW**, **DVD-RW** 4,7 GB | più e più volte | le prove di un disco su DVD |
+| **DVD+R DL** 8,5 GB (due strati) | una volta, per sempre | un DVD-9 (i DVD-R DL non vengono masterizzati) |
 
-* **Inizia con un BD-RE** mentre impari: un errore non costa niente.
+* **Inizia con un BD-RE** mentre impari: un errore non costa niente. Per un disco su DVD, inizia con un
+  **DVD+RW** o un **DVD-RW**.
 * Preferisci i BD-R normali ai «LTH» (venduti a meno, «Low To High»): alcuni lettori non li leggono.
 * I dischi con cui BDStyler è stato provato portano il codice di supporto `CMCMAG-BA5` (BD-R da 25 GB) e
   il suo equivalente BD-RE, fabbricati da CMC Magnetics e venduti con vari marchi.
@@ -27,7 +32,9 @@ rileggendolo per intero e lo espelle.
 ## Il masterizzatore
 
 Qualsiasi masterizzatore Blu-ray (un'«unità BD-RE», interna o USB) dovrebbe andare bene; un
-masterizzatore DVD non può masterizzare Blu-ray.
+masterizzatore DVD non può masterizzare Blu-ray. Per un
+[disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale) va bene qualsiasi unità che
+masterizzi DVD, un masterizzatore DVD o un masterizzatore Blu-ray.
 
 * Collega un masterizzatore USB direttamente al computer, non tramite un hub, e con il suo alimentatore se
   ne ha uno.
@@ -48,8 +55,9 @@ un'immagine, vedi [Masterizzare una cartella](#masterizzare-una-cartella).
   averne collegato uno.
 * **Disco**: ciò che contiene il masterizzatore scelto, esaminato ogni due secondi: inserisci un disco e
   la finestra lo vede da sola. Dice se il disco si può masterizzare e, se no, perché.
-* **Velocità**: **Automatica** è la velocità più alta fino a 2×, la più sicura. Le altre sono quelle che il
-  masterizzatore annuncia per quel disco.
+* **Velocità**: **Automatica** è la velocità più alta fino a 2× su un Blu-ray e fino a 4× su un DVD, la più
+  sicura. Le altre sono quelle che il masterizzatore annuncia per quel disco, contate in multipli della
+  velocità 1× del suo tipo (quella di un DVD è 1,385 MB/s, meno di un terzo di quella di un Blu-ray).
 * **Copie**: quanti dischi masterizzare a partire dall'immagine, da 1 a 99 (vedi [Masterizzare più
   copie](#masterizzare-più-copie)). Vale 1 ogni volta che apri la finestra.
 * **Verifica il disco dopo la masterizzazione**: il disco viene riletto per intero e confrontato con
@@ -78,19 +86,21 @@ computer (mai nel progetto).
 * Una velocità che il disco non offre appare come **Automatica**, e viene richiesta di nuovo appena un
   disco la offre.
 * **Verifica il disco dopo la masterizzazione** *non* viene memorizzata: è selezionata ogni volta. Un BD-R
-  si scrive una sola volta e la rilettura è l'unica prova che è a posto: non deve restare deselezionata
-  per sbaglio da un disco al successivo. Deselezionarla vale solo per la finestra aperta.
+  o un DVD±R si scrive una sola volta e la rilettura è l'unica prova che è a posto: non deve restare
+  deselezionata per sbaglio da un disco al successivo. Deselezionarla vale solo per la finestra aperta.
 * La [riga di comando](../../advanced-guide/07-command-line.md#burn-burn-an-image) usa le scelte memorizzate
   solo con `--saved-settings`, così che uno script faccia ogni volta la stessa cosa finché non le chiede.
 
 Fai clic su **Masterizza**. BDStyler prende il masterizzatore (gli altri programmi non possono usarlo nel
-frattempo), scrive l'immagine, chiude un BD-R, rilegge tutto il disco e lo espelle.
+frattempo), scrive l'immagine, chiude un BD-R o un DVD±R, rilegge tutto il disco e lo espelle.
 
 * Il primo megabyte può richiedere mezzo minuto: il masterizzatore regola il suo laser sul disco.
 * A 2×, un BD-R da 25 GB pieno richiede circa 45 minuti di scrittura, poi la verifica lo rilegge. Un BD-RE
   si scrive a circa metà velocità.
-* **Arresta la masterizzazione** la ferma. Un BD-R la cui scrittura era iniziata è perso; un BD-RE si può
-  rimasterizzare.
+* **Arresta la masterizzazione** la ferma. Un disco scrivibile una sola volta (BD-R, DVD±R) la cui
+  scrittura era iniziata è perso; uno riscrivibile (BD-RE, DVD±RW) si può rimasterizzare. Su un DVD-R, un
+  arresto dopo che il masterizzatore ha riservato lo spazio del disco, prima che venga scritto qualcosa, può
+  renderlo inutilizzabile, e la finestra lo dice.
 * BDStyler si rifiuta di chiudersi mentre masterizza un disco, o mentre ne verifica uno.
 
 La finestra termina con **Completato.**, **Non riuscito.** (e il motivo, nel registro) o **Arrestato.**.
@@ -102,13 +112,41 @@ La finestra termina con **Completato.**, **Non riuscito.** (e il motivo, nel reg
 * Un BD-RE che contiene qualcosa viene cancellato solo con il tuo consenso: BDStyler chiede **Cancellare
   il disco?**, indicando ciò che il disco contiene.
 
+### Un DVD (sperimentale)
+
+Dalla 2.6.0, BDStyler masterizza anche i DVD registrabili, per un
+[disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale): un progetto il cui **Disco** è
+**DVD-5 AVCHD** o **DVD-9 AVCHD**.
+
+> [!WARNING]
+> Nessun DVD è stato masterizzato con BDStyler su un vero masterizzatore: la parte DVD è stata provata solo
+> sul masterizzatore simulato dei test. Fai la prima prova con un **DVD+RW** o un **DVD-RW**.
+
+* **I dischi**: **DVD+R**, **DVD+R DL** e **DVD-R** si scrivono una volta e vengono chiusi; **DVD+RW** e
+  **DVD-RW** si possono masterizzare di nuovo. Un DVD-9 richiede un **DVD+R DL**: BDStyler non masterizza i
+  DVD-R DL, né i DVD-RAM, né i DVD+RW DL, né i CD (su macOS, dove non vede il disco,
+  non può rifiutarli).
+* **DVD riscrivibili**: un DVD+RW nuovo viene formattato mentre viene scritto. Un DVD+RW che contiene dati
+  viene sovrascritto, e un DVD-RW che contiene dati viene prima cancellato (una cancellazione rapida), in
+  entrambi i casi solo con il tuo consenso (**Cancellare il disco?**). Un DVD-RW vergine viene scritto come
+  un DVD-R.
+* Il disco viene riletto e confrontato con l'immagine, come un Blu-ray.
+* **L'immagine di un disco Blu-ray masterizzata su un DVD non è un disco AVCHD**, e la maggior parte dei
+  lettori non la leggerà. La finestra chiede prima conferma (**Un Blu-ray su un DVD?**, **Masterizzare
+  comunque?**), e la riga di comando stampa lo stesso avviso e prosegue. Su macOS, dove BDStyler non può
+  vedere il disco, non avvisa. Per mettere un disco su un DVD, compila un progetto il cui disco è un DVD-5 o
+  un DVD-9.
+* Su macOS è `hdiutil` a masterizzare, come per i Blu-ray; non è mai stato provato con un DVD, e lì
+  **Automatica** gli chiede 2×, anche per un DVD.
+
 ### Perché 2×
 
 I masterizzatori annunciano velocità di 4×, 6× o più. Con il masterizzatore e i dischi con cui BDStyler è
 stato provato, la velocità massima (6×) chiudeva male i dischi, e tre BD-R a cui era stato chiesto 4× sono
 stati rifiutati al loro primissimo settore e sono andati persi. Per questo, dalla versione 1.0, BDStyler
 masterizza al massimo a 2×, a meno che tu non scelga un'altra velocità. Scegline una più alta solo se sai
-che i tuoi dischi e il tuo masterizzatore la reggono.
+che i tuoi dischi e il tuo masterizzatore la reggono. (Su un DVD, **Automatica** arriva fino a 4×, una
+velocità che BDStyler non ha mai provato.)
 
 ## Masterizzare più copie
 
@@ -138,22 +176,22 @@ masterizzazione:
   diverso).
 
 Così il disco appena masterizzato che rimetti subito dentro non viene mai masterizzato di nuovo per
-sbaglio: un BD-R chiuso viene rifiutato perché già masterizzato, e un BD-RE (che si potrebbe cancellare)
-viene lasciato stare, con il testo **Il disco nel masterizzatore non è stato cambiato**. Apri il
-cassetto, estrai il disco, inserisci il successivo.
+sbaglio: un disco chiuso (BD-R, DVD±R) viene rifiutato perché già masterizzato, e uno riscrivibile, come un
+BD-RE (che si potrebbe cancellare), viene lasciato stare, con il testo **Il disco nel masterizzatore non è
+stato cambiato**. Apri il cassetto, estrai il disco, inserisci il successivo.
 
 Ne derivano tre limiti:
 
 * Se sostituisci il disco in meno di due secondi con un altro della **stessa marca**, BDStyler non ha visto
   il cassetto aperto e non lo sa: dice **Il disco nel masterizzatore non è stato cambiato** finché non ha
   visto il masterizzatore vuoto. Apri il cassetto, aspetta un momento, chiudilo sul disco nuovo.
-* **Un BD-RE che estrai e rimetti conta come un altro disco**: il suo cassetto è stato visto aperto e nulla
-  sul disco dice che contiene la copia appena masterizzata. Viene allora scritto di nuovo con la stessa
-  immagine, dopo la solita domanda **Cancellare il disco?**. Fai attenzione a non rimettere lo stesso
-  BD-RE.
-* Per un BD-RE che contiene dati viene fatta la domanda, come per ogni masterizzazione: rispondi **No** e
-  BDStyler lascia stare il disco e continua ad aspettarne un altro; non chiede di nuovo per lo stesso
-  disco, ma solo per uno che era fuori dal masterizzatore ed è tornato.
+* **Un disco riscrivibile (BD-RE, DVD±RW) che estrai e rimetti conta come un altro disco**: il suo cassetto
+  è stato visto aperto e nulla sul disco dice che contiene la copia appena masterizzata. Viene allora scritto
+  di nuovo con la stessa immagine, dopo la solita domanda **Cancellare il disco?**. Fai attenzione a non
+  rimettere lo stesso disco.
+* Per un disco riscrivibile che contiene dati viene fatta la domanda, come per ogni masterizzazione:
+  rispondi **No** e BDStyler lascia stare il disco e continua ad aspettarne un altro; non chiede di nuovo per
+  lo stesso disco, ma solo per uno che era fuori dal masterizzatore ed è tornato.
 
 Le altre regole di una serie:
 
@@ -186,14 +224,14 @@ scritto nulla.** Usalo per riesaminare un disco, giorni dopo, in un altro master
 masterizzato senza selezionare **Verifica il disco dopo la masterizzazione**.
 
 Il pulsante è disponibile quando la finestra contiene un'**immagine ISO** e il masterizzatore contiene un
-disco che ha qualcosa sopra: un BD-R già masterizzato, o un BD-RE non vuoto. Altrimenti è grigio, e il suo
-suggerimento dice perché:
+disco che ha qualcosa sopra: un BD-R o un DVD±R già masterizzato, o un disco riscrivibile (BD-RE, DVD±RW)
+non vuoto. Altrimenti è grigio, e il suo suggerimento dice perché:
 
 | Che cosa contiene il masterizzatore | Perché il pulsante è grigio |
 |---|---|
 | un disco vergine | non c'è nulla da verificare |
 | nessun disco, o un disco non ancora pronto | inserisci il disco, o aspetta: il masterizzatore lo sta esaminando |
-| un disco che non è né un BD-R né un BD-RE | BDStyler masterizza e verifica solo questi due tipi |
+| un disco di un altro tipo (un CD, un DVD-RAM, un DVD-R DL…) | BDStyler masterizza e verifica solo BD-R, BD-RE, DVD±R (anche i DVD+R DL) e DVD±RW |
 | una cartella del disco invece di un'immagine | l'immagine masterizzata viene cancellata alla fine della masterizzazione, e un'immagine scritta di nuovo più tardi non è identica alla prima (ognuna porta l'ora in cui è stata creata, al secondo): confronta un disco con l'immagine ISO, oppure seleziona **Verifica il disco dopo la masterizzazione** |
 | macOS | macOS non rilegge un disco senza masterizzarlo |
 | una serie che aspetta il disco successivo | il pulsante è nascosto: il disco successivo è quello da masterizzare |
@@ -208,11 +246,11 @@ masterizzatore. Alla fine:
 * Una **differenza** viene indicata con il suo settore (**Il disco masterizzato differisce dall'immagine al
   settore 10**): il disco non viene espulso, resta lì perché tu lo possa esaminare. Un disco che non si
   riesce a leggere dice dove.
-* Un **BD-RE** viene confrontato solo sulla lunghezza dell'immagine, qualunque cosa contenga d'altro, e il
-  verdetto lo dice: **Disco verificato: l'immagine (1,80 GB) si ritrova identica sul disco, che contiene
-  23,65 GB; il resto non è stato confrontato.** Le stesse parole valgono per qualsiasi disco che contiene
-  più della sua immagine (a parte il riempimento dell'ultimo blocco): è stata provata solo l'immagine, non
-  ciò che la segue.
+* Un **disco riscrivibile** (BD-RE, DVD±RW) viene confrontato solo sulla lunghezza dell'immagine, qualunque
+  cosa contenga d'altro, e il verdetto lo dice: **Disco verificato: l'immagine (1,80 GB) si ritrova identica
+  sul disco, che contiene 23,65 GB; il resto non è stato confrontato.** Le stesse parole valgono per
+  qualsiasi disco che contiene più della sua immagine (a parte il riempimento dell'ultimo blocco): è stata
+  provata solo l'immagine, non ciò che la segue.
 
 Una verifica non cambia nessuna delle tue scelte memorizzate. È la stessa verifica di [`bdstyler-cli burn
 --verify-only`](../../advanced-guide/07-command-line.md#--verify-only-check-a-disc-without-burning) e, come
@@ -240,10 +278,10 @@ le quinte, BDStyler fa una cosa in più:
 
 Da sapere:
 
-* **Spazio su disco e tempo.** L'immagine è grande quanto ciò che contiene il disco, fino a 25 GB (o 50): il
-  disco fisso ha bisogno di quello spazio per tutta la masterizzazione e, per un disco pieno, scrivere
-  l'immagine richiede minuti prima che il masterizzatore parta. La finestra dice quanto spazio manca, se
-  non ce n'è abbastanza.
+* **Spazio su disco e tempo.** L'immagine è grande quanto ciò che contiene il disco, fino a 25 GB (o 50;
+  4,7 o 8,5 GB per un DVD): il disco fisso ha bisogno di quello spazio per tutta la masterizzazione e, per un
+  disco pieno, scrivere l'immagine richiede minuti prima che il masterizzatore parta. La finestra dice quanto
+  spazio manca, se non ce n'è abbastanza.
 * **Che cosa prova la verifica.** La rilettura confronta il disco con *quell'immagine*: prova la
   masterizzazione, come per un'immagine. Le immagini che BDStyler scrive dalla stessa cartella in momenti
   diversi non sono identiche (ognuna porta l'ora in cui è stata creata, al secondo), quindi la cartella non
@@ -251,9 +289,9 @@ Da sapere:
   verificare più tardi**: **Verifica un disco** è grigio per una cartella, e `bdstyler-cli burn
   --verify-only` prende un'immagine. Per conservare il modo di verificare un disco in seguito, compila
   con la sua immagine ISO e conserva l'immagine.
-* **Un BD-RE che contiene qualcosa.** BDStyler lo chiede prima di cancellarlo, *prima* di scrivere
-  l'immagine. Quando l'immagine è pronta, esamina di nuovo il disco: se nel frattempo è stato inserito un
-  altro disco, non scrive nulla e lo dice; ricomincia.
+* **Un disco riscrivibile che contiene qualcosa.** BDStyler lo chiede prima di cancellarlo, *prima* di
+  scrivere l'immagine. Quando l'immagine è pronta, esamina di nuovo il disco: se nel frattempo è stato
+  inserito un altro disco, non scrive nulla e lo dice; ricomincia.
 * **Masterizza un altro disco** scrive di nuovo l'immagine per il disco successivo: due dischi
   masterizzati così portano gli stessi file, ma non sono necessariamente identici byte per byte
   (l'immagine porta l'ora in cui è stata creata). Per più copie di una stessa immagine, imposta
@@ -274,8 +312,8 @@ Da sapere:
   l'immagine: **Masterizzatore immagini disco di Windows** su Windows, **Brasero**, **K3b** o **Xfburn**
   su Linux e, su macOS, una finestra del Terminale che masterizza appena c'è un disco nell'unità
   (BDStyler chiede prima). Poi segui la masterizzazione in quello strumento.
-* Va bene anche qualsiasi programma di masterizzazione che scriva immagini ISO su dischi Blu-ray:
-  l'immagine ISO è un'immagine standard.
+* Va bene anche qualsiasi programma di masterizzazione che scriva immagini ISO su dischi Blu-ray (o su DVD,
+  per un disco su DVD): l'immagine ISO è un'immagine standard.
 
 ## Dopo la masterizzazione
 

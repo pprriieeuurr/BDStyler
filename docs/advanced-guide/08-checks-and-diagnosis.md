@@ -179,7 +179,9 @@ which is not a problem.
 * that a given set-top player reads the disc: players differ, and some refuse what the format allows;
 * that a burned disc reads well in every drive: the burn compares the disc with the image in the burner
   that wrote it;
-* that the picture and the sound are good: the judges read structures, not pictures.
+* that the picture and the sound are good: the judges read structures, not pictures;
+* that a DVD (AVCHD) disc is right as an AVCHD disc: the judges read it as they read a Blu-ray disc, and look
+  neither at the version of its navigation files, nor at their extension data, nor at its rates.
 
 For that, the [qualification disc](../QUALIFICATION.md) exercises every feature of BDStyler on a set-top
 player with a checklist, and [Compatibility and limits](10-compatibility-and-limits.md) says what was

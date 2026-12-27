@@ -2,8 +2,10 @@
 
 Questa guida è per tutti e non dà nulla per scontato: hai dei video (un film, un matrimonio, una vacanza,
 un concerto…) e vorresti un **disco Blu-ray** che un lettore da salotto legga, con un menu disegnato da
-te. Non serve sapere come funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che
-compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
+te (dalla 2.6.0, un disco così si può creare anche su un DVD, come esperimento:
+[Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale)). Non serve sapere come
+funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che compare, e il
+[glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
 La guida segue **BDStyler 2.4**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.1 crea gli stessi dischi della

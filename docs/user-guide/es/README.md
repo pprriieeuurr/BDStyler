@@ -2,8 +2,10 @@
 
 Esta guía es para todo el mundo y no da nada por sabido: tienes vídeos (una película, una boda, unas
 vacaciones, un concierto…) y te gustaría un **disco Blu-ray** que lea un reproductor de salón, con un menú
-diseñado por ti. No hace falta saber cómo funciona un Blu-ray por dentro: la guía explica cada palabra la
-primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
+diseñado por ti (desde la 2.6.0, un disco así también se puede crear en un DVD, como experimento:
+[Discos AVCHD en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental)). No hace falta saber cómo
+funciona un Blu-ray por dentro: la guía explica cada palabra la primera vez que aparece, y el
+[glosario](13-glossary-and-faq.md#glosario) las reúne todas.
 
 La guía sigue **BDStyler 2.4**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
 ([la ventana](04-the-window.md) muestra sus partes). La versión 2.1 crea los mismos discos que la

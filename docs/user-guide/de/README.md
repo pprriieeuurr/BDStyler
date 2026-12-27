@@ -2,9 +2,11 @@
 
 Dieses Handbuch richtet sich an alle und setzt nichts voraus: Sie haben Videos (einen Film, eine
 Hochzeit, einen Urlaub, ein Konzert …) und möchten eine **Blu-ray-Disc**, die ein Blu-ray-Player im
-Wohnzimmer abspielt, mit einem Menü, das Sie selbst gestaltet haben. Sie müssen nicht wissen, wie eine
-Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt, und das
-[Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
+Wohnzimmer abspielt, mit einem Menü, das Sie selbst gestaltet haben (seit 2.6.0 kann eine solche Disc als
+Experiment auch auf einer DVD erstellt werden:
+[AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)). Sie müssen nicht wissen,
+wie eine Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt,
+und das [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
 Das Handbuch beschreibt **BDStyler 2.4**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.1 erstellt dieselben Discs wie

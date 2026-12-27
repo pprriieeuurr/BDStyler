@@ -146,7 +146,7 @@ several places, by several buttons for instance, is stored once.
   "app_version": "2.5.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 11,
+  "schema_version": 12,
   "project": { … the project, as in a project file … }
 }
 ```
@@ -154,7 +154,8 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.4.0 is schema 11, although it holds no pop-up menu, and 2.3.0 and every release before it refuse it. One
+2.6.0 is schema 12, and 2.5.0 and every release before it refuse it. One saved by 2.4.0 or 2.5.0 is schema 11,
+although it holds no pop-up menu, and 2.3.0 and every release before it refuse it. One
 saved by 2.3.0 is schema 10 (the shapes of the buttons are in it, whether or not it has any), and 2.2 and
 every release before it refuse it. One saved by 2.2 is schema 9 (the pictures of the buttons are in it,
 whether or not it has any), and BDStyler 2.1 and the releases before it, and the release candidate

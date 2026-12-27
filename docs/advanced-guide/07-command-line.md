@@ -128,7 +128,7 @@ Project saved: C:\Videos\season1.bdstyler
 | `--template TEMPLATE` | the template, as `templates` names it (required) |
 | `--variant VARIANT` | the colors of a template of BDStyler, by their key (`gold`) or their number |
 | `--name NAME` | the name of the project and of the disc; by default, that of the file |
-| `--disc bd25\|bd50` | the disc aimed at |
+| `--disc bd25\|bd50\|dvd5\|dvd9` | the disc aimed at: a Blu-ray disc, or a DVD for an [AVCHD disc](#a-dvd-instead-of-a-blu-ray-disc-avchd-experimental) (experimental, since 2.6.0) |
 | `--quality standard\|high\|fit` | the quality of the video; `fit` fills the disc |
 | `--video-format FORMAT` | `1080` or `720` (experimental); by default, that of the template |
 | `--frame-rate RATE` | the rate of the disc, among those of its format |
@@ -337,6 +337,15 @@ Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1
   line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
   `--project` for `inspect` is the same.
 
+### A DVD instead of a Blu-ray disc (AVCHD, experimental)
+
+Since 2.6.0, a project whose disc is a DVD-5 or a DVD-9 (`new --disc dvd5`, or the **Disc** list of the
+window) makes an **AVCHD disc** for that DVD: the same folder and ISO image, with navigation files of version
+`0100`, video of 16 Mbit/s at most and AC-3 or LPCM sound at 48 kHz. `validate` and `compile` warn about it and
+keep to those limits ([AVCHD discs on DVD](02-video-and-audio.md#avchd-discs-on-dvd-experimental)). The disc
+type is the project's: no option changes it for one command. **No player was tried**; a Blu-ray player that
+plays AVCHD discs is needed.
+
 ### The look of the subtitles has no option for one command
 
 The size, the color, the outline, the margin, the box (experimental) and the **font** of the subtitles drawn
@@ -448,16 +457,19 @@ bdstyler-cli burn [--drive BURNER] [--speed SPEED] [--no-verify] [--no-eject] [-
                   [--saved-settings] [--copies NUMBER] [--list-drives] [--system-tool] [--verify-only] [IMAGE]
 ```
 
-Burns an ISO image on a blank BD-R or a BD-RE, as **Burn the disc** does: the image is written (a new
-BD-RE is formatted first), a BD-R is closed, the disc is read back in full and compared with the image,
-then ejected. `IMAGE` may also be a disc folder, the one that holds `BDMV` ([below](#a-disc-folder-instead-of-an-image)).
+Burns an ISO image on a blank or rewritable disc, a BD-R, a BD-RE or, since 2.6.0, a DVD (experimental,
+[tried on a simulated drive only](09-burning-engine.md#a-dvd-kind-by-kind-experimental)), as **Burn the disc**
+does: the image is written (a new BD-RE or DVD+RW is formatted first), a BD-R or a DVD±R is closed, the disc is
+read back in full and compared with the image, then ejected. The image of a Blu-ray disc on a DVD is burned
+after a warning, as few players are likely to read it there. `IMAGE` may also be a disc folder, the one that
+holds `BDMV` ([below](#a-disc-folder-instead-of-an-image)).
 
 | Option | Effect |
 |---|---|
 | `--list-drives` | names the burners of the machine and the disc each one holds, then stops |
-| `--drive BURNER` | the burner to use, as `--list-drives` names it (`D:`, `/dev/sr0`); without it, the burner that holds a disc to burn (one that erases nothing, if there is one) |
-| `--speed SPEED` | a multiple (`2`, `4`, `6`…) or `max`; without it, the careful speed: 2× at most |
-| `--overwrite` | erases a BD-RE that holds data, and burns it; without it, such a disc is refused |
+| `--drive BURNER` | the burner to use, as `--list-drives` names it (`D:`, `/dev/sr0`); without it, the burner whose disc the image fits on, then one of the image's family (a Blu-ray image on a Blu-ray disc, an AVCHD one on a DVD), then one that erases nothing; when no disc seen suits, the burners still looking at theirs are waited for |
+| `--speed SPEED` | a multiple (`2`, `4`, `6`…) of the disc's own speed (1× is 1.385 MB/s on a DVD) or `max`; without it, the careful speed: 2× at most on a BD, 4× on a DVD (2× on macOS) |
+| `--overwrite` | erases a BD-RE, a DVD+RW or a DVD-RW that holds data, and burns it; without it, such a disc is refused |
 | `--saved-settings` | (since 2.1.0) the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
 | `--no-verify` | does not read the disc back after the burn |
 | `--no-eject` | leaves the disc in the drive (with `--copies`, the last one: see below) |
@@ -473,8 +485,8 @@ bdstyler-cli burn --copies 3 "Summer Holiday.iso"
 bdstyler-cli burn "D:\Discs\Summer Holiday"
 ```
 
-**Ctrl+C** stops the burn: a BD-R whose writing has begun is lost (its session is closed properly), a
-BD-RE can be burned again. Keep the careful speed unless you know your drive and discs:
+**Ctrl+C** stops the burn: a BD-R or a DVD±R whose writing has begun is lost (a BD-R or a DVD+R is closed
+properly), a rewritable disc can be burned again. Keep the careful speed unless you know your drive and discs:
 [The burning engine](09-burning-engine.md) tells why.
 
 ### A disc folder instead of an image
@@ -490,7 +502,8 @@ is burned like an image, through a temporary one: the command first writes the I
 (**Temporary image: SUMMER_HOLIDAY.iso (…)**, with its progress on the error output), burns it, then
 erases it. The folder itself is never touched.
 
-* **Room.** The image is a real file, as big as what the disc holds (up to 25 GB, or 50): it is written in a
+* **Room.** The image is a real file, as big as what the disc holds (up to 25 GB, or 50; 4.7 or 8.5 for a
+  DVD): it is written in a
   directory of its own, `bdstyler-image-…`, beside the folder if its volume has the room, otherwise in the
   temporary folder of the system. The command says how much it lacks if no volume has the room. Allow
   for the time of the pass too: the burn starts only once the image is written. The folder is taken
@@ -540,12 +553,12 @@ long as it takes, until the burner holds another disc. Each copy is checked like
 
 * **The disc that was just burned, put back at once, is not taken for the next one.** A new disc is
   accepted only once the burner was seen without a disc (its tray open, or empty) since the burn, or
-  when the disc reads a different media id; a disc that cannot be burned is named once, and the wait goes on. So a closed BD-R
-  put back is refused (**already burned**), and a BD-RE put back at once is not written over. The
-  one disc that gets through is a **BD-RE that was seen out of the drive** after the eject — the burner's
-  own eject is enough — and put back: it counts as another disc, and is written again if `--overwrite` is
-  given, so do not put the same BD-RE back. A BD-RE that holds data is erased only with `--overwrite`;
-  without it the series stops there.
+  when the disc reads a different media id; a disc that cannot be burned is named once, and the wait goes on.
+  So a closed BD-R or DVD±R put back is refused (**already burned**), and a rewritable disc put back at once is
+  not written over. The one disc that gets through is a **rewritable disc that was seen out of the drive**
+  after the eject — the burner's own eject is enough — and put back: it counts as another disc, and is written
+  again if `--overwrite` is given, so do not put the same one back. A rewritable disc that holds data is erased
+  only with `--overwrite`; without it the series stops there.
   [The burning engine](09-burning-engine.md#between-two-copies) tells why the media id is not enough.
 * **Eject.** The discs are ejected between the copies whatever the options: the command says so when
   `--no-eject` is given, which then only concerns the last copy. When a burner does not open its tray, the
@@ -583,8 +596,10 @@ it sends).
 * Only `--drive`, `--no-eject` and `--saved-settings` go with it. `--speed`, `--overwrite`, `--no-verify`,
   `--copies` and `--system-tool` mean nothing for a disc that is only read: the command names them and stops
   with the exit code 2, before it asks anything of the burner. A folder is not an image either (code 2).
-* Without `--drive`, the burner is the first one that holds a disc with something on it (a closed BD-R, a
-  BD-RE that is not empty), otherwise the first burner.
+* Without `--drive`, the burner is the first one whose disc can be the copy of the image: written (a closed
+  BD-R or DVD±R, a rewritable disc that is not empty), of the image's family, large enough when the burner
+  tells its size (it does not for a closed BD-R or DVD±R), and not a pressed DVD. Failing that, the written
+  disc that comes closest, and without a written disc the first burner.
 * The disc is ejected at the end, unless `--no-eject` is given. A disc that differs from the image is never
   ejected: it stays there for you to look at.
 * The output is that of a burn without its **Disc:** line: **Burner:**, **Image:**, then **Disc verified:

@@ -27,8 +27,10 @@ di compilare, ma un progetto salvato è più sicuro.
 
 Queste impostazioni vengono salvate con il progetto.
 
-* **Disco**: **BD-25 (25 GB, uno strato)** o **BD-50 (50 GB, due strati)**: il disco vergine che
-  masterizzerai. BDStyler verifica che il disco possa contenere tutto.
+* **Disco**: **BD-25 (25 GB, uno strato)**, **BD-50 (50 GB, due strati)** o, dalla 2.6.0, **DVD-5 AVCHD
+  (4,7 GB, uno strato)** o **DVD-9 AVCHD (8,5 GB, due strati)**, per creare il disco su un DVD (sperimentale,
+  vedi [Dischi AVCHD su DVD](#dischi-avchd-su-dvd-sperimentale)): il disco vergine che masterizzerai.
+  BDStyler verifica che il disco possa contenere tutto.
 * **Video**: come vengono convertiti i video.
   * **Qualità standard (CRF 19)**: una qualità costante, molto buona, con le impostazioni Blu-ray di
     x264. La dimensione dipende dai video. Quasi sempre la scelta giusta.
@@ -52,7 +54,7 @@ Queste impostazioni vengono salvate con il progetto.
   il formato video. Scegli la frequenza della maggior parte dei tuoi video: un video a un'altra frequenza
   viene convertito, il che ripete o salta dei fotogrammi, e le verifiche dicono quanti per ogni titolo (su
   un disco 720p, un video a 25 o 29,97 passa a 50 o 59,94, con ogni fotogramma due volte). Un'eccezione: un
-  video 1080p a 50 o 59,94 di cui forzi la copia ([Video e titoli](05-videos-and-titles.md#riproduzione))
+  video 1080p a 50 o 59,94 di cui forzi la copia su un Blu-ray ([Video e titoli](05-videos-and-titles.md#riproduzione))
   non viene convertito. Sotto l'elenco,
   BDStyler indica la frequenza che si adatta ai tuoi video quando non è quella scelta (un video a 50 o 60
   fotogrammi al secondo conta come uno a 25 o 30), con un pulsante per usarla. BDStyler non cambia mai la
@@ -130,9 +132,37 @@ video, nelle stesse impostazioni del progetto. Conta ogni video alla sua velocit
 limite superiore, mai una promessa, e diventa ambra oltre il 90 % del disco ([L'indicatore delle
 dimensioni](04-the-window.md#lindicatore-delle-dimensioni)). È disattivato mentre questa finestra è aperta.
 L'indicatore conta anche l'audio al bitrate che avrà sul disco: scegli un **Bitrate AC-3** più alto, o
-mantieni l'audio originale di una traccia DTS, e il numero sale. Lo spazio di una traccia DTS-HD Master
-Audio è stimato per eccesso (vedi [l'audio di una traccia](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)),
+mantieni l'audio originale di una traccia DTS (non su un DVD, dove viene convertita), e il numero sale. Lo
+spazio di una traccia DTS-HD Master Audio è stimato per eccesso (vedi
+[l'audio di una traccia](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)),
 quindi l'indicatore può dire che un disco non entra quando invece entrerebbe.
+
+## Dischi AVCHD su DVD (sperimentale)
+
+Dalla 2.6.0, **Disco** può essere **DVD-5 AVCHD** o **DVD-9 AVCHD**: il disco è allora un disco **AVCHD**, in
+alta definizione su un DVD, con le stesse immagini e gli stessi menu di un Blu-ray.
+
+> [!WARNING]
+> **Nessun disco AVCHD creato da BDStyler è stato provato su un lettore.** Serve un **lettore Blu-ray che
+> legga i dischi AVCHD**: un lettore DVD non può riprodurlo. Le verifiche della finestra **Compila il disco**
+> lo dicono, e il disco indicato in cima alla finestra è in ambra. Prova un disco così sul tuo lettore prima
+> di contarci.
+
+I menu, i menu dei capitoli, i menu a comparsa e i sottotitoli funzionano come su un Blu-ray, e il disco può
+essere anche 720p. Le differenze:
+
+* **Bitrate**: il video al massimo a 16 Mbit/s, e l'intero flusso (video, audio e sottotitoli) al massimo a
+  18 Mbit/s. Un video che hai chiesto di copiare senza ricodificare viene invece convertito quando il suo
+  bitrate medio, o il bitrate di picco che annuncia, supera i 16 Mbit/s, a meno che tu non
+  [forzi la copia](05-videos-and-titles.md#riproduzione).
+* **Audio**: AC-3 o LPCM, a 48 kHz. Una traccia DTS che hai chiesto di mantenere viene convertita in AC-3, e
+  una traccia LPCM a 96 o 192 kHz viene scritta a 48 kHz; le verifiche lo dicono.
+* **Spazio**: 4,7 GB su un DVD-5, 8,5 GB su un DVD-9. Al bitrate massimo, un DVD-5 contiene circa 35 minuti
+  di video. **Adattato al disco** riempie il DVD.
+
+La compilazione scrive la stessa cartella del disco (`BDMV` e `CERTIFICATE`) e lo stesso tipo di immagine ISO
+(UDF 2.50) di un Blu-ray, con i file contrassegnati come AVCHD; i lettori software che usano libbluray lo
+aprono. Per masterizzarlo, vedi [Un DVD](10-burning.md#un-dvd-sperimentale).
 
 ## Le verifiche
 
@@ -196,8 +226,8 @@ inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in
   che non sono stati spinti fuori, e una traccia senza sfasamento, non aggiungono nulla.
 
 Alla fine, la finestra indica **Completato.** e confronta la dimensione reale del disco con il disco
-scelto: se un disco è troppo grande per un BD-25, viene indicato, con il consiglio di masterizzarlo su un
-BD-50.
+scelto: un disco troppo grande per uno strato (BD-25, DVD-5) viene segnalato, con il consiglio di
+masterizzarlo su un disco a due strati (BD-50, DVD-9).
 
 * **Apri la cartella** mostra la cartella del disco.
 * **Diagnostica il disco** chiude questa finestra e verifica il disco (vedi sotto). Per masterizzarlo dopo,

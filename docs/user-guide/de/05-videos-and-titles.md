@@ -126,7 +126,9 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     Fernsehen hält vielleicht nicht jede Regel der Kopie ein: Die Prüfungen eines Titels sagen, welche ihr
     fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
     abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
-    Probieren Sie eine solche Disc auf Ihrem aus.
+    Probieren Sie eine solche Disc auf Ihrem aus. Bei einer
+    [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) passt auch ein Video nicht, dessen
+    durchschnittliche Rate oder dessen angegebene Spitzenrate über 16 Mbit/s liegt.
 
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
@@ -149,7 +151,7 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     **1080p mit 50 oder 59,94 Bildern pro Sekunde (experimentell, außerhalb der Blu-ray-Norm).** Viele Kameras
     zeichnen progressives H.264 in 1920 × 1080 mit 50 oder 59,94 Bildern pro Sekunde auf (oft als
     `.MTS`-Dateien). Blu-ray kennt bei diesen Bildraten kein 1080p, ein solches Video wird deshalb normalerweise
-    umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Disc, egal welche Bildrate
+    umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Blu-ray (nicht auf eine DVD), egal welche Bildrate
     die Disc hat. Das Video muss H.264 sein (Profil Main oder High, 4:2:0 mit 8 Bit, höchstens Level 4.2),
     1920 × 1080, progressiv, mit konstant 50 oder 59,94 Bildern pro Sekunde (genau 60 ist nicht möglich).
     Es darf außerdem im Schnitt nicht mehr als 40 Mbit/s Video haben (die Dateien mancher Kameras haben 50 und
@@ -483,7 +485,9 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
 
   Ein Ton, den das Blu-ray-Format nicht unverändert tragen kann (Mono, 44,1 kHz, E-AC-3, AAC, eine
   7.1-LPCM-Spur mit 24 Bit, eine DTS-Express- oder DTS-96/24-Spur …), wird trotzdem in AC-3 umgewandelt.
-  Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur.
+  Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur. Auf einer
+  [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) (AVCHD, seit 2.6.0) wird auch eine
+  DTS-Spur in AC-3 umgewandelt, und eine verlustfreie Spur wird als LPCM mit höchstens 48 kHz geschrieben.
 
 **Diese Wahl ist experimentell.** Erst ein Blu-ray-Player hat eine damit erstellte Disc abgespielt (ein
 Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen Fernseher), und
@@ -651,8 +655,8 @@ Bildgröße. Die Tabelle markiert sie mit **ignoriert**, und ihr Tooltip sagt, w
 * **Bildrate**: Eine BDStyler-Disc hat eine Bildrate für alle ihre Titel, 23,976 Bilder pro Sekunde (die
   Bildrate des Kinos), es sei denn, Sie wählen mit **Bildrate** im Fenster **Disc kompilieren** 25 oder
   29,97 ([Die Disc erstellen](09-making-the-disc.md#kodierung)); das Fenster schlägt auch die Bildrate
-  vor, die zu Ihren Videos passt. Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie erzwungen
-  wird, außerhalb der Norm, behält seine eigene Bildrate (siehe [Wiedergabe](#wiedergabe)). Auf einer
+  vor, die zu Ihren Videos passt. Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie auf eine Blu-ray
+  erzwungen wird, außerhalb der Norm, behält seine eigene Bildrate (siehe [Wiedergabe](#wiedergabe)). Auf einer
   **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
   59,94 (siehe unten). Videos mit einer anderen Bildrate (die meisten Telefone und Kameras filmen mit 25,
   30, 50 oder 60 Bildern pro Sekunde) werden umgewandelt: Bilder werden wiederholt oder ausgelassen, was

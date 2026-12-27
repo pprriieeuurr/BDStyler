@@ -18,14 +18,19 @@
 * **ASS**, **SSA** (SubStation Alpha) : un format de fichier de sous-titres avec des styles, des couleurs et des
   positions ; BDStyler garde le texte, l'italique, le gras, le souligné et la place, en haut, au milieu ou
   en bas, d'une ligne.
+* **AVCHD** : un format de disques en haute définition qui tient sur un DVD, avec les images et les menus d'un
+  Blu-ray. BDStyler le fait quand le disque est un DVD-5 ou un DVD-9 (depuis la 2.6.0, expérimental). Il faut
+  un lecteur Blu-ray qui lit les disques AVCHD ; un lecteur de DVD ne peut pas le lire. Voir
+  [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental).
 * **BD-25**, **BD-50** : des Blu-ray vierges de 25 Go (une couche) et de 50 Go (deux couches).
 * **BD-R** : un Blu-ray qui s'écrit une fois. **BD-RE** : un Blu-ray qui peut être effacé et réécrit.
-* **BDMV** : le dossier qui contient un disque Blu-ray : ses vidéos, ses menus et ses listes de lecture.
+* **BDMV** : le dossier qui contient un disque Blu-ray (ou un disque AVCHD) : ses vidéos, ses menus et ses
+  listes de lecture.
 * **Bouton** : un élément d'un menu que le spectateur peut mettre en surbrillance et valider.
 * **Bouton par défaut** : le bouton en surbrillance quand un menu apparaît.
 * **Cadence** : le nombre d'images par seconde d'une vidéo. Un disque BDStyler a une seule cadence,
   23,976 sauf si vous choisissez 25 ou 29,97 dans la boîte **Compiler le disque** ; une vidéo à une autre
-  cadence est convertie, sauf la copie forcée d'un 1080p à 50 ou 59,94, hors de la norme
+  cadence est convertie, sauf la copie forcée d'un 1080p à 50 ou 59,94 sur un Blu-ray, hors de la norme
   ([Vidéos et titres](05-videos-and-titles.md#lecture)). Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Chapitre** : un point d'un titre où le spectateur peut sauter.
 * **Coloris** : l'un des trois jeux de couleurs d'un modèle.
@@ -52,6 +57,9 @@
   ([Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal), expérimental).
   Le **DTS-HD High Resolution** et le **DTS-HD Master Audio** en sont des formes plus riches, la seconde
   sans perte.
+* **DVD-5**, **DVD-9** : les deux tailles de DVD pour lesquelles BDStyler fait des disques AVCHD, 4,7 Go (une
+  couche) et 8,5 Go (deux couches). Les DVD enregistrables s'écrivent une fois (**DVD+R**, **DVD-R**,
+  **DVD+R DL**) ou peuvent être effacés et réécrits (**DVD+RW**, **DVD-RW**).
 * **Emplacement** : un titre d'un modèle qui attend sa vidéo.
 * **Entrelacé** : une ancienne façon de filmer, par demi-images, utilisée par les anciens caméscopes et
   par la télévision. Les bords en mouvement montrent de fines rayures (un « peigne ») quand les
@@ -119,7 +127,8 @@
 * **SRT** : le format de fichier de sous-titres le plus courant, un fichier texte avec des instants.
 * **Titre** : une vidéo du disque.
 * **Top Menu** : la touche de la télécommande qui ramène le menu principal.
-* **UDF** : le système de fichiers des disques Blu-ray (version 2.50), celui que contient l'image ISO.
+* **UDF** : le système de fichiers des disques Blu-ray et AVCHD (version 2.50), celui que contient l'image
+  ISO.
 * **Vérifier un disque** : relire un disque gravé auparavant et le comparer à son image, sans rien écrire
   (voir [Vérifier un disque](10-burning.md#vérifier-un-disque)).
 * **WebVTT** : le format de fichier de sous-titres de la vidéo sur le web, un fichier texte avec des instants ;
@@ -131,7 +140,11 @@
 
 ### BDStyler peut-il faire un DVD ?
 
-Non : seulement des Blu-ray. Un lecteur DVD ne peut pas lire un Blu-ray.
+Pas un DVD que lit un lecteur de DVD : BDStyler ne fabrique pas le format DVD-Vidéo. Depuis la 2.6.0, il
+peut mettre un disque en haute définition sur un DVD, au format **AVCHD** (expérimental) : choisissez
+**DVD-5 AVCHD** ou **DVD-9 AVCHD** dans **Disque**, puis gravez l'image sur un DVD. Un tel disque demande un
+lecteur Blu-ray qui lit les disques AVCHD, et aucun n'a encore été essayé. Voir
+[les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental).
 
 ### BDStyler est-il gratuit ?
 
@@ -144,26 +157,28 @@ réseau.
 C'est le but, mais on ne peut pas encore le promettre : deux lecteurs seulement (un LG BD350 et un
 Panasonic DP-UB150) ont lu les disques de BDStyler jusqu'ici. Les disques suivent les règles du Blu-ray et sont vérifiés par des logiciels
 indépendants. Essayez un disque sur votre lecteur avant d'en graver beaucoup, et dites ce que vous voyez.
+Un disque AVCHD sur un DVD n'a été essayé sur aucun lecteur.
 
 ### Combien d'heures de vidéo tiennent sur un disque ?
 
 Cela dépend des vidéos. En **Qualité standard**, BDStyler estime la taille avant de compiler et la mesure
 à la fin ; la **jauge de taille** montre l'estimation pendant que vous travaillez. Avec **Ajustée au
 disque**, la qualité s'adapte pour que tout tienne, et les vérifications vous préviennent quand l'image
-en souffrirait.
+en souffrirait. Un DVD en contient bien moins : au débit le plus élevé d'un disque AVCHD, environ 35
+minutes de vidéo tiennent sur un DVD-5.
 
 ### Pourquoi la jauge de taille est-elle hachurée, ambre, ou sans taille ?
 
 * **Hachurée** (et « ≤ ») : la taille est le maximum que le disque peut prendre, car BDStyler ne peut pas
   savoir avant la conversion la place que prend une vidéo en qualité constante. Il compte chaque film au
-  débit le plus élevé que permet le Blu-ray : le vrai disque est donc le plus souvent bien plus petit.
-  Avec **Ajustée au disque**, la barre est pleine : les vidéos sont converties au débit calculé pour
-  remplir le disque.
+  débit le plus élevé que permet le Blu-ray (16 Mbit/s sur un DVD) : le vrai disque est donc le plus souvent
+  bien plus petit. Avec **Ajustée au disque**, la barre est pleine : les vidéos sont converties au débit
+  calculé pour remplir le disque.
 * **Ambre** : la taille dépasse 90 % du disque choisi, ou est supérieure à ce que contient le disque
-  choisi mais inférieure à ce qu'un BD-50 contiendrait. Aucun disque rempli près de sa capacité n'a encore
-  été gravé : gardez donc de la marge. Une vidéo ajustée à un disque qu'elle remplit en prend environ
-  97 %, et se lit donc en ambre : c'est normal.
-* **Rouge** : même un BD-50 pourrait ne pas le contenir.
+  choisi mais inférieure à ce qu'un disque de deux couches de la même sorte (BD-50, DVD-9) contiendrait.
+  Aucun disque rempli près de sa capacité n'a encore été gravé : gardez donc de la marge. Une vidéo ajustée
+  à un disque qu'elle remplit en prend environ 97 %, et se lit donc en ambre : c'est normal.
+* **Rouge** : même un disque de deux couches pourrait ne pas le contenir.
 * **— à la place de la taille** : une vidéo n'a pas été analysée, la musique d'un menu n'a pas de durée
   connue, ou le projet ne peut pas encore être compilé. Survolez la jauge : son infobulle dit lequel.
 
@@ -173,8 +188,9 @@ en souffrirait.
 
 Oui : réglez **Copies** dans la boîte **Graver le disque**. BDStyler grave un disque, l'éjecte, attend que
 vous mettiez le disque vierge suivant, et le grave tout seul, jusqu'au nombre demandé. Il ne regrave pas
-par erreur le disque qu'il vient de graver (un BD-RE que vous sortez et remettez compte comme un autre
-disque : ne remettez pas le même). Voir [Graver plusieurs copies](10-burning.md#graver-plusieurs-copies).
+par erreur le disque qu'il vient de graver (un disque réinscriptible, comme un BD-RE, que vous sortez et
+remettez compte comme un autre disque : ne remettez pas le même). Voir
+[Graver plusieurs copies](10-burning.md#graver-plusieurs-copies).
 
 ### Comment vérifier un disque gravé il y a un moment ?
 
@@ -268,7 +284,8 @@ DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construi
 prennent beaucoup de place, ce qui manque alors à l'image, et la jauge de taille peut dire **ne tient pas**
 parce que la place d'une piste DTS-HD Master Audio est estimée par le haut. Si le format Blu-ray ne peut
 pas porter un son tel quel (mono, 44,1 kHz, E-AC-3…), il est converti malgré tout et la piste dit
-pourquoi. Voir
+pourquoi. Sur un disque sur DVD (AVCHD), une piste DTS est toujours convertie en AC-3, et une piste sans
+perte est écrite en LPCM à 48 kHz au plus. Voir
 [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal).
 
 ### Pourquoi mon son Dolby Digital est-il encodé à nouveau quand je normalise le volume ?

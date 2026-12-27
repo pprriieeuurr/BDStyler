@@ -28,8 +28,8 @@ too.
 7. [The command line](07-command-line.md): `bdstyler-cli`, for scripts.
 8. [Checks and diagnosis](08-checks-and-diagnosis.md): what is checked before, during and after a
    compilation, and what no check can prove.
-9. [The burning engine](09-burning-engine.md): how BDStyler burns a BD-R or a BD-RE on Windows, Linux
-   and macOS.
+9. [The burning engine](09-burning-engine.md): how BDStyler burns a BD-R, a BD-RE or a DVD
+   (experimental) on Windows, Linux and macOS.
 10. [Compatibility and limits](10-compatibility-and-limits.md): what was tried, on what, and what
     BDStyler does not do.
 11. [Android in depth](11-android.md): the application, its files and its limits.

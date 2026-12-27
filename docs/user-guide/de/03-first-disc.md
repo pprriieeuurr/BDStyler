@@ -130,7 +130,10 @@ Klicken Sie in der Werkzeugleiste auf **Kompilieren** (oder drücken Sie **Strg+
 
 * **Disc-Ordner** und **ISO-Abbild**: BDStyler schlägt sie neben dem Projekt vor. Lassen Sie **Auch ein
   ISO-Abbild erstellen (UDF 2.50, erneut gelesen und geprüft)** angehakt: Dieses Abbild wird gebrannt.
-* **Disc**: **BD-25** für eine Disc mit 25 GB, die häufigste; **BD-50** für 50 GB.
+* **Disc**: **BD-25** für eine Disc mit 25 GB, die häufigste; **BD-50** für 50 GB. Behalten Sie hier
+  **BD-25**. (Seit 2.6.0 enthält die Liste auch **DVD-5 AVCHD** und **DVD-9 AVCHD**, um die Disc auf einer
+  DVD zu erstellen, ein Experiment:
+  [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell).)
 * **Video**: Behalten Sie **Standardqualität (CRF 19)**.
 * **Prüfungen**: Lesen Sie diese Liste. Eine rot mit ✗ markierte Zeile blockiert die Disc und sagt,
   warum; ⚠ ist eine Warnung, die Sie lesen sollten, ✓ eine gute Nachricht.
