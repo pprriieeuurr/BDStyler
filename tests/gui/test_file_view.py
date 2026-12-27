@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QScrollArea
 
 from bdstyler import i18n
 from bdstyler.core.templates import BLANK, build_template, templates
@@ -142,6 +142,24 @@ class TestPages:
         built.view.setFocus()
         QTest.keyClick(built.view, Qt.Key.Key_Escape)
         assert built.heard.take() == [("backRequested",)]
+
+    def test_the_tab_key_stops_only_on_what_shows_it(
+        self, built: Built, qapp: QApplication
+    ) -> None:
+        """The view and its two areas that scroll took the focus without a sign of it."""
+        view = built.view
+        view.activateWindow()
+        qapp.processEvents()
+        for page in (HOME, NEW, OPEN, INFO, HELP):
+            view.show_page(page)
+            view.setFocus()  # as the window does when it opens the view
+            reached = []
+            for _ in range(30):
+                QTest.keyClick(qapp.focusWidget(), Qt.Key.Key_Tab)
+                reached.append(qapp.focusWidget())
+            assert view.page_buttons[HOME] in reached, page  # the rail is gone through
+            assert view not in reached
+            assert not [widget for widget in reached if isinstance(widget, QScrollArea)], page
 
 
 class TestTemplates:

@@ -553,7 +553,8 @@ class FileView(QWidget):
         super().__init__(parent)
         self.setObjectName("fileView")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        # Not a stop of the Tab key, which shows nothing: the window gives the view the focus.
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self._store = store
         self._folder: Path | None = None
         self._page = HOME
@@ -646,6 +647,7 @@ class FileView(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # its buttons are the stops
         scroll.setWidget(contents)
         contents.setAutoFillBackground(False)
         scroll.viewport().setAutoFillBackground(False)
@@ -668,6 +670,7 @@ class FileView(QWidget):
         scroll = QScrollArea()
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # what is on the page is the stops
         scroll.setWidget(contents)
         contents.setAutoFillBackground(False)
         scroll.viewport().setAutoFillBackground(False)

@@ -8,13 +8,16 @@ import weakref
 from collections.abc import Callable, Iterator
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QToolButton,
 )
 
@@ -185,6 +188,20 @@ class TestDialog:
                 if label.height() < label.heightForWidth(label.width())
             ]
             assert clipped == []
+        dialog.close()
+
+    def test_the_list_of_the_colors_is_no_stop_of_the_tab_key(self, qapp: QApplication) -> None:
+        """It took the focus without a sign of it; the colors in it are stops of their own."""
+        dialog = dialog_for(series())
+        dialog.show()
+        dialog.activateWindow()
+        qapp.processEvents()
+        reached = set()
+        for _ in range(2 * len(dialog.color_buttons) + 20):
+            QTest.keyClick(qapp.focusWidget(), Qt.Key.Key_Tab)
+            reached.add(qapp.focusWidget())
+        assert set(dialog.color_buttons.values()) <= reached
+        assert not [widget for widget in reached if isinstance(widget, QScrollArea)]
         dialog.close()
 
     def test_it_is_freed_as_soon_as_it_is_dropped(self, qapp: QApplication) -> None:

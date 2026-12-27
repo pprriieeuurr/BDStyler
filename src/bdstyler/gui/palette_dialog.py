@@ -150,6 +150,7 @@ class PaletteDialog(ShellDialog):
         #: The buttons of the colors, by color ("#RRGGBB").
         self.color_buttons: dict[str, QPushButton] = {}
         scroll = QScrollArea()
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # its colors are the stops
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._rows)
         scroll.setMinimumWidth(360)
