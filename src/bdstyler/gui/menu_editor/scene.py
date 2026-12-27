@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QGraphicsView,
 )
 
+from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
@@ -46,7 +47,8 @@ from ..painting import draw_pixmap_fitted, paint_missing, paint_movie_place
 from ..qt_utils import load_pixmap, to_qcolor
 from ..thumbnail_loader import ThumbnailLoader
 from .drag import SNAP_PX, DragSession, Snapper, margins_of, menu_lines
-from .items import ButtonItem, ElementItem, create_item
+from .group_handles import GroupHandles
+from .items import ButtonItem, ElementItem, GroupHandle, create_item
 from .overlay import GuidePreview, paint_guides, paint_hit_lines
 
 _DIRECTION_COLORS = {
@@ -136,6 +138,10 @@ class MenuScene(QGraphicsScene):
         self._guide_preview: GuidePreview | None = None
         #: Where the buttons that show a video get their picture, if the window has one.
         self._thumbnails: ThumbnailLoader | None = None
+        #: The handles around several selected elements, and what the window says of the resizes
+        #: that they make.
+        self._group = GroupHandles(self)
+        self.resize_options = ResizeOptions()
 
         # Display settings (driven by the main window)
         self.snap_enabled = True
@@ -327,6 +333,9 @@ class MenuScene(QGraphicsScene):
             self.removeItem(item)
         if element_id == self._label_of:
             self._label_of = None
+        if element_id in self._group.member_ids:
+            self._group.cancel()  # a resize of several holds it
+        self._group.place()
         self.update()
 
     def _on_element_changed(self, menu_id: str, element_id: str) -> None:
@@ -335,6 +344,9 @@ class MenuScene(QGraphicsScene):
         item = self._items.get(element_id)
         if item is not None:
             item.sync_from_model()
+        if element_id in self._group.member_ids:
+            self._group.cancel()  # changed under the resize, which is given up
+        self._group.place()
         self._check_label_selection()
         self.update()
 
@@ -345,9 +357,11 @@ class MenuScene(QGraphicsScene):
         new_rect = QRectF(0, 0, *menu.size)
         if self.sceneRect() != new_rect:
             self.setSceneRect(new_rect)
+        self._group.cancel()
         for item in self._items.values():
             item.sync_from_model()
         self._restack()
+        self._group.refresh()
         self._check_label_selection()
         if self._sim_focus is not None and menu.get_element(self._sim_focus) is None:
             self.restart_simulation()  # the button that had the focus is gone
@@ -363,15 +377,16 @@ class MenuScene(QGraphicsScene):
         self._chosen = self._settled_selection()
         if self._drag is None:
             self.set_hit_lines(())
+        self._group.cancel()  # Ctrl+A keeps the handles shown, not what they were resizing
         self._check_label_selection()
         self.refresh_handles()
         self.update()
 
     def refresh_handles(self) -> None:
         """Puts the handles on the one element that is selected, unless it is locked (or the
-        remote control is simulated): they follow the selection, and the lock of the element that
-        is selected, which an element asks for when it is locked or unlocked
-        (:meth:`ElementItem.apply_interaction_mode`).
+        remote control is simulated), or those around several (:class:`.GroupHandles`): they
+        follow the selection, and the lock of the elements that are selected, which an element
+        asks for when it is locked or unlocked (:meth:`ElementItem.apply_interaction_mode`).
         """
         if self._rebuilding:
             return
@@ -381,6 +396,7 @@ class MenuScene(QGraphicsScene):
             item.set_handles_visible(
                 item is single and not item.element.locked and item.element_id != self._label_of
             )
+        self._group.refresh()
 
     # ---------------------------------------- the label apart from its picture
     def label_selected(self) -> str | None:
@@ -629,6 +645,7 @@ class MenuScene(QGraphicsScene):
                 item.sync_from_model()
 
     def item_geometry_changed(self) -> None:
+        self._group.place()  # around the elements, where they are shown now
         if self.show_navigation:
             self.update()
 
@@ -667,6 +684,14 @@ class MenuScene(QGraphicsScene):
         return self.preview_state
 
     # ------------------------------------------------------------- mouse / keyboard
+    def group_handles(self) -> list[GroupHandle]:
+        """The handles around several selected elements, when they show."""
+        return self._group.handles()
+
+    def group_resizing(self) -> bool:
+        """Whether a resize of several elements is under way."""
+        return self._group.active
+
     def banding(self) -> bool:
         """Whether a view is drawing a rubber band."""
         return any(not view.rubberBandRect().isNull() for view in self.views())
@@ -680,6 +705,7 @@ class MenuScene(QGraphicsScene):
         """
         held, self._press_positions, self._drag = self._press_positions, {}, None
         self._background_press = self._double_clicked = self._plate_press = None
+        self._group.cancel()
         grabber = self.mouseGrabberItem()
         while grabber is not None:  # a handle that lets go of the mouse drops its preview
             grabber.ungrabMouse()
@@ -703,7 +729,8 @@ class MenuScene(QGraphicsScene):
         the panning and the scene never sees it.
         """
         others = buttons & ~(Qt.MouseButton.LeftButton | Qt.MouseButton.MiddleButton)
-        if self._press_positions or self._drag is not None or not others:
+        held = self._press_positions or self._drag is not None or self._group.active
+        if held or not others:
             self.cancel_gesture()
 
     def _background_at(self, event: QGraphicsSceneMouseEvent) -> str | None:
@@ -794,6 +821,9 @@ class MenuScene(QGraphicsScene):
         """Takes what a drag from this press of the left button moves, once Qt has given the
         press to an item: the element grabbed and the selection, where they are now.
         """
+        if isinstance(self.mouseGrabberItem(), GroupHandle):  # it resizes, and drags nothing
+            self._press_positions, self._drag = {}, None
+            return
         held = self._held()
         if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
             for item in held:  # from the sizes of the model, which a resize whose release
@@ -848,6 +878,7 @@ class MenuScene(QGraphicsScene):
             self._press_positions
             or self._drag is not None
             or self._background_press is not None
+            or self._group.active
             or self.banding()
         ):
             # No button down: the release of the gesture went elsewhere (a menu, another
@@ -866,6 +897,7 @@ class MenuScene(QGraphicsScene):
             self._drag.moved(event.scenePos())  # before Qt moves the items, which ask where
             self.set_hit_lines(self._drag.hit_lines)
         super().mouseMoveEvent(event)
+        self._group.settle()  # the handles around several go with them, in this frame
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         left = event.button() == Qt.MouseButton.LeftButton
@@ -1154,6 +1186,7 @@ class MenuScene(QGraphicsScene):
         if self.show_navigation:
             self._paint_navigation(painter)
         paint_hit_lines(painter, self._hit_lines, self.sceneRect())
+        self._group.paint_frame(painter)
         painter.restore()
 
     def _paint_playback(self, painter: QPainter, state: Playback) -> None:

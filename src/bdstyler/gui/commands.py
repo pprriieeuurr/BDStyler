@@ -500,6 +500,71 @@ class SetPlaceCommand(QUndoCommand):
         return True
 
 
+class ResizeElementsCommand(QUndoCommand):
+    """Several elements resized or moved as one block (:mod:`bdstyler.core.group_resize`), as
+    one step. ``changes`` gives the new value of each field, by element and dotted path.
+
+    The steps of one editing session (``session``, any object that stands for it) merge into one
+    step, which goes away once they are back where the session started.
+    """
+
+    def __init__(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        changes: Mapping[tuple[str, str], Any],
+        text: str,
+        *,
+        session: object = None,
+    ) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._menu_id = menu_id
+        self.session = session
+        self._new = {key: copy.deepcopy(value) for key, value in changes.items()}
+        self._old = {
+            (element_id, path): copy.deepcopy(
+                get_by_path(doc.require_element(menu_id, element_id), path)
+            )
+            for element_id, path in changes
+        }
+
+    def has_target(self) -> bool:
+        """Whether the elements are still there (:meth:`SetFieldCommand.has_target`)."""
+        menu = self._doc.project.find_menu(self._menu_id)
+        return menu is not None and all(
+            menu.get_element(element_id) is not None for element_id, _ in self._new
+        )
+
+    def _write(self, values: Mapping[tuple[str, str], Any]) -> None:
+        for (element_id, path), value in values.items():
+            self._doc.apply_element_field(self._menu_id, element_id, path, copy.deepcopy(value))
+
+    def redo(self) -> None:
+        self._write(self._new)
+
+    def undo(self) -> None:
+        self._write(self._old)
+
+    def id(self) -> int:
+        return MERGE_ID if self.session is not None else -1
+
+    def mergeWith(self, other: QUndoCommand) -> bool:
+        if (
+            not isinstance(other, ResizeElementsCommand)
+            or self.session is None
+            or other.session is not self.session
+        ):
+            return False
+        for key, value in other._new.items():
+            self._old.setdefault(key, other._old[key])  # the value before the session
+            self._new[key] = value
+        self.setText(other.text())
+        if self._old == self._new:
+            self.setObsolete(True)  # back where the session started: nothing to undo
+        return True
+
+
 class AddElementCommand(QUndoCommand):
     def __init__(
         self,

@@ -56,6 +56,7 @@ from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.disc_choices import DiscValue, field_heading
 from bdstyler.core.disc_start import starts_disc
+from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
@@ -99,7 +100,7 @@ from .design.widgets import ElidedLabel, separator
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
 from .guide_actions import GuideActions
-from .menu_editor.items import ElementItem
+from .menu_editor.items import ElementItem, GroupHandle
 from .menu_editor.scene import MenuScene, popup_key
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
@@ -190,6 +191,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
         self._view_settings = ViewSettings(grid_step=self.settings_store.settings.grid_step)
+        #: What the resizes of several elements keep, shared by the menus.
+        self._resize_options = ResizeOptions()
         self._restore_state = restore_state
         # Simulation: the player of the disc (none if the disc cannot be made: the problem says
         # why), made again when the project has changed since (see _simulated_player).
@@ -1805,13 +1808,16 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if view.menu_scene.banding():
             view.cancel_gesture()
         item = _element_item_at(view, pos)
+        # a click on a handle around several elements, or during their resize, keeps them
+        keep = view.menu_scene.group_resizing() or isinstance(view.itemAt(pos), GroupHandle)
         view.cancel_gesture()
         scene = view.menu_scene
         scene.select_label(None)  # the commands are those of the button
-        if item is None:
-            scene.clearSelection()
-        elif not item.isSelected():
-            scene.select_ids([item.element_id])
+        if not keep:  # whatever lies under the handle
+            if item is None:
+                scene.clearSelection()
+            elif not item.isSelected():
+                scene.select_ids([item.element_id])
         return self._element_menu(view)
 
     def layers_context_menu(self) -> QMenu | None:
@@ -2320,6 +2326,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _apply_view_settings(self, scene: MenuScene) -> None:
         s = self._view_settings
+        scene.resize_options = self._resize_options
         scene.set_snap(s.snap)
         scene.set_show_grid(s.grid)
         scene.set_grid_size(s.grid_step)

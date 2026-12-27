@@ -26,6 +26,7 @@ from bdstyler.core.chapters import (
 )
 from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
+from bdstyler.core.group_resize import changed_fields
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.label_placement import Placement, placed_label
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
@@ -102,6 +103,7 @@ from .commands import (
     RemoveTitleCommand,
     ReorderElementsCommand,
     ReorderMenusCommand,
+    ResizeElementsCommand,
     SetFieldCommand,
     SetGuidesCommand,
     SetPlaceCommand,
@@ -449,6 +451,29 @@ def set_geometries(
             for element_id, rect in changes.items():
                 push(element_id, rect)
     return len(changes)
+
+
+def resize_elements(
+    doc: ProjectDocument,
+    menu_id: str,
+    elements: Sequence[MenuElement],
+    *,
+    text: str,
+    session: object = None,
+) -> int:
+    """Gives the elements of a menu the boxes and lengths of ``elements``, copies of them that
+    the resize of a block made (:mod:`bdstyler.core.group_resize`), as one undo step; returns the
+    number of elements changed. The steps of one ``session`` merge into one.
+    """
+    changes: dict[tuple[str, str], Any] = {}
+    for element in elements:
+        now = doc.require_element(menu_id, element.id)
+        for field, value in changed_fields(now, element).items():
+            changes[element.id, field] = value
+    if changes:
+        command = ResizeElementsCommand(doc, menu_id, changes, text, session=session)
+        doc.undo_stack.push(command)
+    return len({element_id for element_id, _ in changes})
 
 
 def place_labels(
