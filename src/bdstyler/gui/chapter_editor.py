@@ -69,14 +69,19 @@ from . import operations as ops
 from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
-from .pending_entry import SELECT_ALONE, CellEntry, put_cell_entry, take_cell_entry
+from .pending_entry import (
+    PASSING_FOCUS,
+    SELECT_ALONE,
+    CellEntry,
+    hold_keys,
+    put_cell_entry,
+    take_cell_entry,
+)
 from .properties_panel import ValueCombo
 from .qt_utils import breakable, literal_tooltip
 
 _ERROR_STYLE = "color: #d32f2f;"
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
-#: The focus lent to a menu or to another window, and given back to the same field.
-_PASSING_FOCUS = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
 #: Selects a row too, keeping those selected already.
 _ADD_ROW = QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows
 
@@ -307,6 +312,7 @@ class ChapterEditor(QWidget):
             # The selection goes with its chapter. A cell left by clicking another row leaves it
             # there: the row entered is selected only while the selection is still on it.
             rows = self._selected_rows()
+            current, column = self.table.currentRow(), self.table.currentColumn()
             if self._edited is not None and rows not in ([], [self._edited]):
                 self._select_after = None
             self._edited = None
@@ -334,10 +340,11 @@ class ChapterEditor(QWidget):
             elif entry is not None:  # its chapter is gone: typing on edits none that took its row
                 self.table.clearSelection()
                 self.table.setCurrentIndex(QModelIndex())
+                hold_keys(self.table)
             elif self._select_after is None:
                 moved = sorted(same[row] for row in rows if row in same)
                 if moved != rows:
-                    self._select_rows(moved)
+                    self._select_rows(moved, same.get(current), column)
             if self._select_after is not None and 0 <= self._select_after < len(chapters):
                 self._select_row(self._select_after)
             self._select_after = None
@@ -438,19 +445,26 @@ class ChapterEditor(QWidget):
         self.here_button.setEnabled(placing)
         self.move_button.setEnabled(placing and len(rows) == 1)
 
-    def _select_row(self, row: int) -> None:
-        self.table.setCurrentCell(row, _TIME_COLUMN, SELECT_ALONE)
+    def _select_row(self, row: int, column: int | None = None) -> None:
+        """Selects ``row`` alone, the current cell in ``column`` (by default, the current one)."""
+        if column is None:
+            column = self.table.currentColumn()
+        self.table.setCurrentCell(row, max(column, _TIME_COLUMN), SELECT_ALONE)
 
-    def _select_rows(self, rows: list[int]) -> None:
-        """Selects ``rows`` and no other: where the chapters that were selected are now."""
+    def _select_rows(self, rows: list[int], current: int | None, column: int) -> None:
+        """Selects ``rows`` and no other: where the chapters that were selected are now. The
+        current cell goes with its chapter, now in the row ``current``, in the same ``column``.
+        """
         if not rows:
             self.table.clearSelection()
             self.table.setCurrentIndex(QModelIndex())
             return
-        self._select_row(rows[0])
+        first = current if current in rows else rows[0]
+        self._select_row(first, column)
         model, selection = self.table.model(), self.table.selectionModel()
-        for row in rows[1:]:
-            selection.select(model.index(row, _TIME_COLUMN), _ADD_ROW)
+        for row in rows:
+            if row != first:
+                selection.select(model.index(row, _TIME_COLUMN), _ADD_ROW)
 
     def _selected_rows(self) -> list[int]:
         return sorted({index.row() for index in self.table.selectedIndexes()})
@@ -499,7 +513,7 @@ class ChapterEditor(QWidget):
             watched is self.time_input
             and isinstance(event, QFocusEvent)
             and event.lostFocus()
-            and event.reason() not in _PASSING_FOCUS
+            and event.reason() not in PASSING_FOCUS
         ):
             self._instant_dropped = False  # an Enter later is one of its own
         return False
