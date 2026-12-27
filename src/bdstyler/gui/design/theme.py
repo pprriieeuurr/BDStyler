@@ -279,13 +279,14 @@ QPushButton:checked {{ background: {accent_soft}; border-color: {accent}; }}
 QPushButton:disabled {{ color: {disabled}; border-color: {border}; background: {panel}; }}
 QPushButton:focus {{ border-color: {accent}; }}
 QPushButton:default, QPushButton[variant="primary"] {{
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {accent}, stop:1 {accent_strong});
-    color: {accent_text}; border: 1px solid {accent_strong};
+    background: qlineargradient(
+        x1:0, y1:0, x2:0, y2:1, stop:0 {accent_strong}, stop:1 {accent_pressed});
+    color: {accent_text}; border: 1px solid {accent_pressed};
 }}
 /* Not on ":default": the size of a button does not count a weight that only a state gives it,
    and its text would be cut. */
 QPushButton[variant="primary"] {{ font-weight: 600; }}
-QPushButton:default:hover, QPushButton[variant="primary"]:hover {{ background: {accent}; }}
+QPushButton:default:hover, QPushButton[variant="primary"]:hover {{ background: {accent_strong}; }}
 QPushButton:default:pressed, QPushButton[variant="primary"]:pressed {{
     background: {accent_pressed};
 }}

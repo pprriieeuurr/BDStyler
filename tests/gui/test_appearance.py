@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMenu,
+    QPushButton,
     QWidget,
 )
 
@@ -194,7 +195,7 @@ class TestPalettes:
         for ground in ("panel", "toolbar", "header", "card", "field"):
             assert contrast(colors.accent, getattr(colors, ground)) >= 3, ground  # marks
         assert contrast(colors.accent_text, colors.accent_strong) >= 4.5  # primary buttons
-        assert contrast(colors.accent_text, colors.accent) >= 3.5  # the light end of their gradient
+        assert contrast(colors.accent_text, colors.accent) >= 3.5  # white on the main color
         assert contrast(colors.accent_text, colors.accent_pressed) >= 4.5
         assert contrast(colors.text, colors.accent_soft) >= 12  # the chosen item of a list
         assert contrast(colors.warning_text, colors.warning_soft) >= 7  # the card of a warning
@@ -213,6 +214,27 @@ class TestPalettes:
             colors.success,
             colors.warning_text,
         )
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("accent", ["blue", "green", "#ffd400"])
+    def test_the_words_of_a_primary_button_read_on_all_of_it(
+        self, qapp: QApplication, accent: str, scheme: str
+    ) -> None:
+        """The top of its gradient, and all of it under the pointer, were of the light main color:
+        white words read at 3.7:1 on it.
+        """
+        colors = tokens.theme(accent, scheme)
+        design_theme.apply(qapp, colors)
+        button = QPushButton()
+        button.setProperty("variant", "primary")
+        button.resize(120, 32)
+        for under_pointer, pressed in ((False, False), (True, False), (False, True)):
+            button.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, under_pointer)
+            button.setDown(pressed)
+            image = button.grab().toImage()
+            grounds = {image.pixelColor(12, y).name() for y in range(2, image.height() - 2)}
+            for ground in grounds:
+                assert tokens.contrast(colors.accent_text, ground) >= 4.5, (under_pointer, ground)
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("accent", [*ACCENT_COLORS, "#ffd400", "#7f7f7f"])
@@ -245,7 +267,7 @@ class TestPalettes:
         assert contrast(colors.accent, colors.panel) >= 3  # marks of selection, focus
         assert contrast(colors.accent, colors.toolbar) >= 3
         assert contrast(colors.accent_text, colors.accent_strong) >= 4.5  # primary buttons
-        assert contrast(colors.accent_text, colors.accent) >= 3  # the light end of their gradient
+        assert contrast(colors.accent_text, colors.accent) >= 3  # white on the main color
         assert contrast(colors.link, colors.panel) >= 4.5
         assert contrast(colors.text, colors.header) >= 6.9
         assert contrast(colors.text, colors.accent_soft) >= 4.5  # the chosen item of a list

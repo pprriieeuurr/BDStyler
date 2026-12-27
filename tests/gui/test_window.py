@@ -1523,7 +1523,7 @@ class TestMainColor:
         assert contrast(colors.accent, colors.panel) >= 3  # marks of selection, focus
         assert contrast(colors.accent, colors.toolbar) >= 3
         assert contrast(colors.accent_text, colors.accent_strong) >= 4.5  # primary buttons
-        assert contrast(colors.accent_text, colors.accent) >= 3  # the light end of their gradient
+        assert contrast(colors.accent_text, colors.accent) >= 3  # white on the main color
         assert contrast(colors.link, colors.panel) >= 4.5
         assert contrast(colors.text, colors.header) >= 6.9
         assert contrast(colors.text, colors.accent_soft) >= 4.5  # the chosen item of a list

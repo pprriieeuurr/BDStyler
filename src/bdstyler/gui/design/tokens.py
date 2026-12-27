@@ -70,9 +70,9 @@ class Theme:
     faint: str = "#6b7280"
     disabled: str = "#4b5563"
     # -- the main color ----------------------------------------------------
-    accent: str = "#3b82f6"  # focus, marks of selection, the light end of a primary button
-    accent_strong: str = "#2563eb"  # the dark end of a primary button, checked segments
-    accent_pressed: str = "#1d4ed8"
+    accent: str = "#3b82f6"  # focus, marks of selection
+    accent_strong: str = "#2563eb"  # primary buttons, checked segments
+    accent_pressed: str = "#1d4ed8"  # the dark end of a primary button, and pressed
     accent_soft: str = "#1e2a44"  # behind the chosen item of a list
     accent_text: str = "#ffffff"  # on the accent
     link: str = "#60a5fa"
