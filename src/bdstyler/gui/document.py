@@ -77,12 +77,22 @@ class _UndoStack(QUndoStack):
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
+        self._redo_remains = False  # see redo_remains
         self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
 
+    @property
+    def redo_remains(self) -> bool:
+        """Whether a step is being undone or redone that leaves steps to redo: a command pushed
+        once it is done drops them.
+        """
+        return self._redo_remains
+
     def undo(self) -> None:
+        self._redo_remains = True
         self._step(super().undo)
 
     def redo(self) -> None:
+        self._redo_remains = self.index() + 1 < self.count()
         self._step(super().redo)
 
     def push(self, cmd: QUndoCommand) -> None:
@@ -109,6 +119,7 @@ class _UndoStack(QUndoStack):
             step()
         finally:
             self._stepping = False
+            self._redo_remains = False
             late, self._late = self._late, []
             for entry in _still_wanted(late):
                 if entry is None:
