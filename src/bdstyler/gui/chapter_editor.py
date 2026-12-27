@@ -27,7 +27,7 @@ under the table and change nothing.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -65,6 +66,8 @@ from bdstyler.tasks import OperationCancelled, ToolError
 
 from . import operations as ops
 from .background import run_task
+from .design import icons
+from .design.tokens import current as theme_colors
 from .design.widgets import icon_button, set_tone
 from .document import ProjectDocument
 from .frame_preview import FramePreview
@@ -96,6 +99,41 @@ class _Message(QLabel):
         self.setText(breakable(text))
         self.setToolTip(literal_tooltip(text))
         self.setVisible(bool(text))
+
+
+class _Fold(QWidget):
+    """A part of the editor that folds under a header of its own, as a section of the inspector
+    does; folded until its header is clicked. :attr:`rows` is the layout of what it holds.
+    """
+
+    def __init__(self, title: str) -> None:
+        super().__init__()
+        self.header = QToolButton()
+        self.header.setObjectName("formSectionHeader")  # the look of the headers of the sections
+        self.header.setText(title)
+        self.header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.header.setIconSize(QSize(12, 12))
+        self.header.setCheckable(True)
+        self.header.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.header.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.body = QWidget()
+        self.rows = QVBoxLayout(self.body)
+        self.rows.setContentsMargins(0, 0, 0, 0)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.header, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.body)
+        self.header.toggled.connect(self._show_fold)
+        self._show_fold()
+
+    def _show_fold(self) -> None:
+        self.restyle()
+        self.body.setVisible(self.header.isChecked())
+
+    def restyle(self) -> None:
+        """The colors changed: the chevron is drawn again."""
+        chevron = "chevron_down" if self.header.isChecked() else "chevron_right"
+        self.header.setIcon(icons.muted_icon(chevron, theme_colors()))
 
 
 class ChapterEditor(QWidget):
@@ -216,12 +254,11 @@ class ChapterEditor(QWidget):
         add_row.addWidget(self.time_input, 1)
         add_row.addWidget(self.add_button)
         add_row.addWidget(self.remove_button)
-        auto_row = QHBoxLayout()
         interval_label = QLabel(tr("Toutes les"))
         interval_label.setBuddy(self.interval_input)  # its name, for a screen reader
-        auto_row.addWidget(interval_label)
-        auto_row.addWidget(self.interval_input)
-        auto_row.addWidget(self.auto_button, 1)
+        interval_row = QHBoxLayout()
+        interval_row.addWidget(interval_label)
+        interval_row.addWidget(self.interval_input, 1)
         detect_form = QFormLayout()
         detect_form.setContentsMargins(0, 0, 0, 0)
         detect_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -232,15 +269,23 @@ class ChapterEditor(QWidget):
         detect_form.addRow(tr("Écart minimum"), self.gap_input)
         detect_form.addRow(tr("Sensibilité"), self.sensitivity_combo)
         detect_form.addRow(self.detect_button)
+        # The tools that make chapters in one go, folded away: they are used once per title, and
+        # made the panel of a title very long.
+        self.automatic = _Fold(tr("Créer automatiquement"))
+        self.automatic.rows.addLayout(interval_row)
+        # on a row of its own: beside the number, it did not fit in the narrowest panel
+        self.automatic.rows.addWidget(self.auto_button)
+        self.automatic.rows.addSpacing(4)  # three tools, apart from one another
+        self.automatic.rows.addWidget(self.import_button)
+        self.automatic.rows.addSpacing(4)
+        self.automatic.rows.addLayout(detect_form)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.preview)
         layout.addLayout(here_row)
         layout.addWidget(self.table)
         layout.addLayout(add_row)
-        layout.addLayout(auto_row)
-        layout.addWidget(self.import_button)
-        layout.addLayout(detect_form)
+        layout.addWidget(self.automatic)
         layout.addWidget(self.message_label)
         layout.addWidget(self.info_label)
         self.refresh()

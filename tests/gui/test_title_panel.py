@@ -297,6 +297,25 @@ class TestChapterEditor:
         ops.delete_chapters(doc, film.id, [0])
         assert "00:00:00.000 sera ajouté" in panel.chapters.info_label.text()
 
+    def test_the_automatic_tools_are_folded_until_asked_for_and_stay_as_left(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        editor = panel.chapters
+        tools = (editor.interval_input, editor.auto_button, editor.import_button)
+        tools += (editor.method_combo, editor.gap_input, editor.sensitivity_combo)
+        tools += (editor.detect_button,)
+        header = editor.automatic.header
+        assert header.text() == "Créer automatiquement" and not header.isChecked()
+        assert not any(tool.isVisibleTo(editor) for tool in tools)
+        # what they say is read without unfolding them
+        assert editor.message_label not in tools and editor.info_label.isVisibleTo(editor)
+        header.click()
+        assert all(tool.isVisibleTo(editor) for tool in tools)
+        panel.set_context(doc, doc.project.titles[1].id)  # another title: the fold stays
+        assert all(tool.isVisibleTo(editor) for tool in tools)
+        header.click()
+        assert not any(tool.isVisibleTo(editor) for tool in tools)
+
     def test_its_fields_have_names_for_a_screen_reader(self, panel: TitlePanel) -> None:
         editor = panel.chapters
         assert accessible_name(editor.interval_input) == "Toutes les"

@@ -677,6 +677,9 @@ def test_the_detection_form_is_not_cut_in_a_panel_of_310_pixels(
         panel.show()
         qapp.processEvents()
         editor = panel.chapters
+        editor.automatic.header.click()  # the form is folded until its header is clicked
+        qapp.processEvents()
+        assert editor.detect_button.isVisible()
         for combo in (editor.method_combo, editor.sensitivity_combo):
             option = QStyleOptionComboBox()
             combo.initStyleOption(option)
