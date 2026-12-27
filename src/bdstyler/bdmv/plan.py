@@ -81,8 +81,9 @@ from bdstyler.bdmv.subtitle_notes import (
     styles_experimental_note,
     styles_simplified_note,
 )
-from bdstyler.i18n import join_list, tr, trn
+from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    RGBA,
     TERMINOLOGIC_LANGUAGES,
     Action,
     ActionKind,
@@ -95,6 +96,7 @@ from bdstyler.models import (
     DiscType,
     EncodingMode,
     FieldOrder,
+    FitMode,
     FrameRate,
     Issue,
     MediaInfo,
@@ -118,8 +120,10 @@ from bdstyler.models.validation import in_popup, popup_name
 from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 
 __all__ = [
+    "AVCHD_MENU_VIDEO_BPS",
     "FORCEABLE_SOURCES",
     "MAX_SUBTITLE_TRACKS",
+    "MENU_VIDEO_BPS",
     "STOP",
     "AudioPlan",
     "ButtonImages",
@@ -148,6 +152,11 @@ __all__ = [
     "without_forced_copy_box",
 ]
 
+#: Peak rate of the video of the clip of a menu with a video behind it (since 2.8.0), on a
+#: Blu-ray disc and on an AVCHD one (bit/s): the clip lasts minutes, and must not take the room of
+#: the movies.
+MENU_VIDEO_BPS = 10_000_000
+AVCHD_MENU_VIDEO_BPS = 8_000_000
 #: Maximum number of channels requested from the AC-3 encoder (5.1); beyond that: downmix.
 _AC3_SURROUND = 6
 #: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
@@ -453,6 +462,20 @@ class MenuPlan:
     #: Since 2.8.0.
     fade_in_s: float = 0.0
     fade_out_s: float = 0.0
+    #: Video that plays behind the menu, again and again (since 2.8.0); ``None``: the background
+    #: is a picture. With a video, ``background`` names a transparent picture of what the menu
+    #: shows over it (its elements, and the pictures of the videos in its buttons).
+    video: Path | None = None
+    #: Length of that video (s) from its analysis, and the index of its video stream in the file;
+    #: ``None``: not known (the writer measures them).
+    video_s: float | None = None
+    video_stream: int | None = None
+    #: How the video fills the frame, and the color around it and behind its transparent parts
+    #: (the background color of the menu composed over black, ``#RRGGBB``).
+    video_fit: FitMode = FitMode.COVER
+    background_color: str = "#000000"
+    #: Peak rate of the video of the clip (bit/s).
+    video_max_bps: int = MENU_VIDEO_BPS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -647,10 +670,13 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
 
     menu_plans: list[MenuPlan] = []
     for menu in ordered:
-        plan, notes = _menu_plan(menu, menu_numbers[menu.id], numbering, voiced, subtitled)
+        plan, notes = _menu_plan(
+            menu, menu_numbers[menu.id], numbering, voiced, subtitled, avchd=avchd
+        )
         menu_plans.append(plan)
         warnings += notes
     warnings += _music_notes(menu_plans)
+    warnings += _video_notes(menu_plans)
     for index, title in enumerate(project.titles):
         popup, notes = _popup_plan(title, films[title.id], numbering, voiced, subtitled)
         title_plans[index] = replace(title_plans[index], popup=popup)
@@ -783,6 +809,19 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
                     tr(
                         "Menu « {name} » : le fichier de musique « {path} » est introuvable."
                     ).format(name=menu.name, path=music.path),
+                    menu_id=menu.id,
+                )
+            )
+        video = menu.background.video
+        if video is not None and not slots and not video.is_file():
+            found.append(
+                Issue(
+                    Severity.ERROR,
+                    "menu.video_file_missing",
+                    tr(
+                        "Menu « {name} » : le fichier de la vidéo de fond « {path} » est "
+                        "introuvable."
+                    ).format(name=menu.name, path=video),
                     menu_id=menu.id,
                 )
             )
@@ -1677,18 +1716,26 @@ def _resized_text(index: int, video: VideoStreamInfo, frame: tuple[int, int]) ->
 
 
 def _menu_plan(
-    menu: Menu, number: int, numbering: _Numbering, voiced: _PerMovie, subtitled: _PerMovie
+    menu: Menu,
+    number: int,
+    numbering: _Numbering,
+    voiced: _PerMovie,
+    subtitled: _PerMovie,
+    *,
+    avchd: bool = False,
 ) -> tuple[MenuPlan, list[Issue]]:
     notes: list[Issue] = []
     slug = f"m{number}"
-    if menu.background.kind is BackgroundKind.VIDEO:
+    background = menu.background
+    video = background.video
+    if background.kind is BackgroundKind.VIDEO and video is None:
         notes.append(
             Issue(
                 Severity.WARNING,
-                "menu.video_background_unsupported",
+                "menu.video_background_empty",
                 tr(
-                    "Menu « {name} » : le fond vidéo n'est pas encore gravé, la couleur de "
-                    "fond est utilisée."
+                    "Menu « {name} » : aucune vidéo de fond n'est choisie, la couleur de fond "
+                    "est utilisée."
                 ).format(name=menu.name),
                 menu_id=menu.id,
             )
@@ -1721,8 +1768,23 @@ def _menu_plan(
         length_s=chosen_ms / 1000 if chosen_ms is not None else None,
         fade_in_s=music.fade_in_ms / 1000 if music is not None else 0.0,
         fade_out_s=music.fade_out_ms / 1000 if music is not None else 0.0,
+        video=video,
+        video_s=(
+            None
+            if video is None or background.video_duration_ms is None
+            else background.video_duration_ms / 1000
+        ),
+        video_fit=background.fit,
+        background_color=_over_black(background.color),
+        video_max_bps=AVCHD_MENU_VIDEO_BPS if avchd else MENU_VIDEO_BPS,
     )
     return plan, notes
+
+
+def _over_black(color: str) -> str:
+    """``color`` (``#RRGGBB`` or ``#RRGGBBAA``) composed over black, ``#RRGGBB``."""
+    red, green, blue, alpha = RGBA.from_hex(color)
+    return "#" + "".join(f"{round(channel * alpha / 255):02X}" for channel in (red, green, blue))
 
 
 def _shown_buttons(menu: Menu) -> tuple[list[Button], list[Issue]]:
@@ -1942,6 +2004,27 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
             with_music[0].source_id,
         )
     ]
+
+
+def _video_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the videos behind the menus put at risk, and the room that their clips may take (each
+    menu has its own); nothing on a disc without one.
+    """
+    with_video = [menu for menu in menus if menu.video is not None]
+    if not with_video:
+        return []
+    # imported here: the writer, which counts the room of the clips, imports this module
+    from bdstyler.bdmv.bdmvkit_writer import menu_room
+
+    size = format_size(sum(menu_room(menu) for menu in with_video), 1)
+    message = trn(
+        "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine. Son clip "
+        "peut prendre au plus environ {size}.",
+        "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine. "
+        "Chacun a son clip : ensemble, ils peuvent prendre au plus environ {size}.",
+        len(with_video),
+    ).format(size=size, count=len(with_video))
+    return [Issue(Severity.WARNING, "menu.video_experimental", message, with_video[0].source_id)]
 
 
 def _plays_a_movie(jump: Destination | None) -> TypeGuard[Destination]:

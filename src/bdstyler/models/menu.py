@@ -45,6 +45,11 @@ class Background:
     def __post_init__(self) -> None:
         self.color = normalize_color(self.color)
 
+    @property
+    def video(self) -> Path | None:
+        """The video that plays behind the menu; ``None``: another kind, or no file chosen."""
+        return self.video_path if self.kind is BackgroundKind.VIDEO else None
+
 
 @dataclass(kw_only=True)
 class MenuMusic:
@@ -101,9 +106,10 @@ class Menu:
     @property
     def moves(self) -> bool:
         """Whether the disc shows it as a clip that plays again and again, which its length
-        (:attr:`clip_duration_ms`) is about: a menu with a music. A still menu holds one picture.
+        (:attr:`clip_duration_ms`) is about: a menu with a music or a video background. A still
+        menu holds one picture.
         """
-        return self.music is not None
+        return self.music is not None or self.background.video is not None
 
     # -- access ---------------------------------------------------------------
     def buttons(self) -> list[Button]:

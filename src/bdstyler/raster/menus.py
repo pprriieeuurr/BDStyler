@@ -5,6 +5,9 @@ of its buttons, and what it shows behind a button is in the pictures of that but
 (``gui/menu_raster.py`` says why). Having no background, it shows no picture of a video: such a
 button keeps the play sign.
 
+A menu with a video behind it (since 2.8.0, experimental) has a transparent background: its
+elements alone, which its clip lays over the video and the color.
+
 Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
 effects of an element add to it (a shadow, an outline, a gradient) is worked out by
 :mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
@@ -143,7 +146,11 @@ def render_menu_assets(
     for menu_plan in plan.menus:
         menu = _unchanged(project, menu_plan)
         shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
-        save(menu_plan.background, _background(menu, fonts, pictures_read, shown).rgb(), *menu.size)
+        if menu_plan.video is None:
+            background = _background(menu, fonts, pictures_read, shown).rgb()
+        else:  # its video and its color are under it in its clip
+            background = _around(_Painter(*menu.size, fonts, pictures_read), menu, shown).rgba()
+        save(menu_plan.background, background, *menu.size)
         save_shared(_states(menu, menu_plan, fonts, pictures_read, shown=shown))
     for title in plan.titles:
         if title.popup is None:

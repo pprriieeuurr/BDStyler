@@ -19,25 +19,31 @@ from bdstyler.core.media_import import (
     describe_title,
     keeping_fades,
     menu_music,
+    menu_video,
     new_title,
     refreshed_fields,
+    remeasured_videos,
     subtitle_tracks_for,
     summarize,
     title_status,
 )
-from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
     FPS_29_97,
     AudioStreamInfo,
+    Background,
+    BackgroundKind,
     Chapter,
     Deinterlace,
     EncodingMode,
     FieldOrder,
     FrameRate,
     MediaInfo,
+    Menu,
     MenuMusic,
+    Project,
     ScanType,
     SourceChapter,
     SubtitleStreamInfo,
@@ -982,3 +988,66 @@ def test_a_manifest_named_like_a_sound_does_not_make_ffmpeg_read_another_file(
     music.write_bytes(start + _MANIFEST.encode())
     with pytest.raises(ProbeError, match=r"« music1\.m4a » n'est pas un son"):
         menu_music(music)
+
+
+class TestMenuVideo:
+    """A video chosen to play behind a menu (since 2.8.0): measured when it is chosen."""
+
+    def test_its_length_is_kept_in_milliseconds(self) -> None:
+        path = Path("loop.mp4")
+        assert menu_video(path, lambda _: MenuVideo(0, 12.3456)) == 12_346
+        assert menu_video(path, lambda _: MenuVideo(0, 0.0001)) == 1
+
+    def test_without_ffprobe_the_file_is_taken_as_it_is(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def probe(path: Path) -> MenuVideo:
+            raise BackendUnavailableError("« ffprobe » est introuvable")
+
+        monkeypatch.setattr(media_import, "probe_menu_video", probe)  # the one used by default
+        assert menu_video(Path("loop.mp4")) is None
+
+    def test_a_file_without_a_video_is_refused(self) -> None:
+        def probe(path: Path) -> MenuVideo:
+            raise ProbeError("« notes.txt » ne contient aucune image vidéo.")
+
+        with pytest.raises(ProbeError, match=r"notes\.txt"):
+            menu_video(Path("notes.txt"), probe)
+
+    def test_the_videos_found_again_are_measured_again(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        lengths = {Path("a.mp4"): 5.0, Path("b.mp4"): 7.0}
+        probed: list[Path] = []
+
+        def probe(path: Path) -> MenuVideo:
+            probed.append(path)
+            if path not in lengths:
+                raise ProbeError("illisible")
+            return MenuVideo(0, lengths[path])
+
+        monkeypatch.setattr(media_import, "probe_menu_video", probe)
+
+        def menu(name: str, path: str | None, length: int | None) -> Menu:
+            video = None if path is None else Path(path)
+            background = Background(
+                kind=BackgroundKind.VIDEO, video_path=video, video_duration_ms=length
+            )
+            return Menu(name=name, background=background)
+
+        project = Project(
+            menus=[
+                menu("a", "a.mp4", 9_000),
+                menu("a again", "a.mp4", None),
+                menu("b", "b.mp4", 7_000),
+                menu("gone", "c.mp4", 1_000),
+                menu("colour", None, None),
+            ]
+        )
+        found = remeasured_videos(project, {Path("a.mp4"), Path("b.mp4"), Path("c.mp4")})
+        lengths_found = [m.background.video_duration_ms for m in found.menus]
+        assert lengths_found == [5_000, 5_000, 7_000, None, None]
+        assert probed == [Path("a.mp4"), Path("b.mp4"), Path("c.mp4")]  # each file once
+        assert project.menus[0].background.video_duration_ms == 9_000  # not modified
+        assert found.menus[2] is project.menus[2] and found.menus[4] is project.menus[4]
+        assert remeasured_videos(project, {Path("other.mp4")}) is project

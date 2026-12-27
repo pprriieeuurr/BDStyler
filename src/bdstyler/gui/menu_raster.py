@@ -8,7 +8,9 @@ editor — so what is seen in the editor is exactly what is burned.
 Rasterization choices:
 
 * the **background** = color or image of the menu + all the *visible* elements that are not
-  buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
+  buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG. With a
+  video behind the menu (since 2.8.0, experimental), it is a transparent PNG of the elements
+  alone, which the clip of the menu lays over the video and the color;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
   button, drawn by ``paint_button``; hidden buttons are absent from the plan;
 * the picture of a **video** that a button shows (extracted beforehand: nothing here runs ffmpeg)
@@ -37,7 +39,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
+from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPixmap
 
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan, MenuPlan
@@ -57,6 +59,7 @@ __all__ = [
     "render_menu_assets",
     "render_menu_preview",
     "render_panel",
+    "render_video_overlay",
 ]
 
 
@@ -64,10 +67,15 @@ class RasterError(RuntimeError):
     """Rasterization impossible (no Qt application, modified project, write refused)."""
 
 
-def render_background(menu: Menu, *, frames: MenuFrames | None = None) -> QImage:
+def render_background(
+    menu: Menu, *, frames: MenuFrames | None = None, poster: QImage | None = None
+) -> QImage:
     """Opaque background of the menu: color, image, then the visible elements. A button is there
     only by the picture of its video, if ``frames`` (by the id of the button) has one for it, at
     its place among the others: what is over the button stays over its picture.
+
+    ``poster``: a picture of the video behind the menu, which a preview shows fitted as the disc
+    fits the video; the disc itself takes none (:func:`render_video_overlay`).
     """
     width, height = menu.size
     image = QImage(width, height, RASTER_FORMAT)
@@ -81,6 +89,9 @@ def render_background(menu: Menu, *, frames: MenuFrames | None = None) -> QImage
         pixmap = load_pixmap(background.image_path)
         if pixmap is not None:
             draw_pixmap_fitted(painter, pixmap, QRectF(0, 0, width, height), background.fit)
+    elif background.video is not None and poster is not None:
+        frame = QPixmap.fromImage(poster)
+        draw_pixmap_fitted(painter, frame, QRectF(0, 0, width, height), background.fit)
     _paint_around(painter, menu, frames)
     painter.end()
     return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
@@ -96,6 +107,19 @@ def render_panel(menu: Menu) -> QImage:
     _paint_around(painter, menu)
     painter.end()
     return image
+
+
+def render_video_overlay(menu: Menu, *, frames: MenuFrames | None = None) -> QImage:
+    """What lies over the video behind a menu: its visible elements, a button only by the picture
+    of its video (``frames``, by the id of the button), on a transparent image (straight alpha) of
+    its size; no color and no picture, which the clip of the menu has under the video.
+    """
+    image = QImage(*menu.size, RASTER_FORMAT)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    _paint_around(painter, menu, frames)
+    painter.end()
+    return image.convertToFormat(QImage.Format.Format_ARGB32)
 
 
 def _over_the_movie(menu: Menu) -> QImage:
@@ -166,6 +190,7 @@ def render_menu_preview(
     *,
     popup: bool = False,
     frames: Mapping[str, Frame] | None = None,
+    poster: QImage | None = None,
 ) -> QImage:
     """The whole menu as it shows on the screen: background, then the visible buttons, the
     default one selected; scaled down to ``width`` pixels if given (the templates' previews). A
@@ -173,9 +198,10 @@ def render_menu_preview(
 
     ``frames``: the pictures of the videos that buttons show, by the id of the button, which are
     drawn in their buttons instead of the play sign. Only those that the caller has: this never
-    asks for one. A ``popup`` menu draws none, as the disc has none for it.
+    asks for one. A ``popup`` menu draws none, as the disc has none for it. ``poster``: a picture
+    of the video behind the menu, if the caller has one (:func:`render_background`).
     """
-    image = _over_the_movie(menu) if popup else render_background(menu)
+    image = _over_the_movie(menu) if popup else render_background(menu, poster=poster)
     default = menu.default_button()
     painter = QPainter(image)
     for button in menu.buttons():
@@ -220,7 +246,11 @@ def render_menu_assets(
     for menu_plan in plan.menus:
         menu = _unchanged(project, menu_plan)
         shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
-        _save(render_background(menu, frames=shown), directory / menu_plan.background, written)
+        if menu_plan.video is None:
+            background = render_background(menu, frames=shown)
+        else:  # its video and its color are under it in its clip
+            background = render_video_overlay(menu, frames=shown)
+        _save(background, directory / menu_plan.background, written)
         save_shared(_states(menu, menu_plan, shown=shown))
     for title in plan.titles:
         if title.popup is None:

@@ -12,17 +12,19 @@ import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import (
+    MenuVideo,
     ProbeError,
     find_ffprobe,
     parse_probe,
     parse_rotation,
     probe_command,
     probe_media,
+    probe_menu_video,
     probe_rotation,
     probe_sound,
     run_probe,
 )
-from bdstyler.encoders.tools import SOUND_INPUT
+from bdstyler.encoders.tools import SOUND_INPUT, VIDEO_INPUT
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -728,3 +730,110 @@ def test_a_real_file_is_analyzed_and_judged(tmp_path: Path) -> None:
     assert report.video is not None and report.video.verdict is Verdict.KEEP
     assert [check.verdict for check in report.audio] == [Verdict.KEEP, Verdict.CONVERT]
     assert report.subtitles[0].verdict is Verdict.CONVERT
+
+
+class TestProbeMenuVideo:
+    """The video behind a menu (since 2.8.0): read as a video only, its first picture stream,
+    and the length of that stream."""
+
+    @staticmethod
+    def answers(monkeypatch: pytest.MonkeyPatch, *answers: tuple[int, str, str]) -> list[list[str]]:
+        """ffprobe answering in turn (return code, output, error); the commands run."""
+        seen: list[list[str]] = []
+        waiting = iter(answers)
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            seen.append(command)
+            code, out, err = next(waiting)
+            return subprocess.CompletedProcess(command, code, out, err)
+
+        monkeypatch.setattr(subprocess, "run", run)
+        return seen
+
+    @staticmethod
+    def described(*streams: dict[str, Any], **file: Any) -> str:
+        return json.dumps({"streams": list(streams), "format": file})
+
+    @pytest.fixture
+    def video(self, tmp_path: Path) -> Path:
+        path = tmp_path / "loop.mp4"
+        path.write_bytes(b"x")
+        return path
+
+    def test_the_first_video_that_is_not_a_cover(
+        self, monkeypatch: pytest.MonkeyPatch, video: Path
+    ) -> None:
+        cover = {"index": 0, "codec_type": "video", "disposition": {"attached_pic": 1}}
+        sound = {"index": 1, "codec_type": "audio", "duration": "99.0"}
+        picture = {"index": 2, "codec_type": "video", "duration": "12.5"}
+        seen = self.answers(
+            monkeypatch, (0, self.described(cover, sound, picture, duration="99.0"), "")
+        )
+        assert probe_menu_video(video, ffprobe="ffprobe") == MenuVideo(2, 12.5)
+        (command,) = seen
+        assert command[-len(VIDEO_INPUT) - 1 : -1] == list(VIDEO_INPUT)
+
+    def test_the_duration_of_matroska_is_in_a_tag(
+        self, monkeypatch: pytest.MonkeyPatch, video: Path
+    ) -> None:
+        picture = {"index": 0, "codec_type": "video", "tags": {"DURATION": "00:01:02.500000000"}}
+        self.answers(monkeypatch, (0, self.described(picture, duration="70.0"), ""))
+        assert probe_menu_video(video, ffprobe="ffprobe").duration_s == 62.5
+
+    def test_without_a_length_its_pictures_are_counted(
+        self, monkeypatch: pytest.MonkeyPatch, video: Path
+    ) -> None:
+        picture = {"index": 3, "codec_type": "video"}
+        counted = {"nb_read_packets": "150", "avg_frame_rate": "30000/1001"}
+        seen = self.answers(
+            monkeypatch,
+            (0, self.described(picture, duration="70.0"), ""),
+            (0, json.dumps({"streams": [counted]}), ""),
+        )
+        assert probe_menu_video(video, ffprobe="ffprobe") == MenuVideo(3, pytest.approx(5.005))
+        _, count = seen
+        assert "-count_packets" in count and count[count.index("-select_streams") + 1] == "3"
+        assert count[-len(VIDEO_INPUT) - 1 : -1] == list(VIDEO_INPUT)
+
+    def test_else_the_duration_of_the_file(
+        self, monkeypatch: pytest.MonkeyPatch, video: Path
+    ) -> None:
+        picture = {"index": 0, "codec_type": "video"}
+        self.answers(
+            monkeypatch, (0, self.described(picture, duration="7.25"), ""), (1, "", "broken")
+        )
+        assert probe_menu_video(video, ffprobe="ffprobe").duration_s == 7.25
+
+    @pytest.mark.parametrize(
+        ("answer", "message"),
+        [
+            ({"streams": [{"codec_type": "audio"}]}, "ne contient aucune image vidéo"),
+            ({"streams": [{"index": 0, "codec_type": "video"}]}, "Durée de la vidéo"),
+        ],
+    )
+    def test_a_file_that_cannot_play_behind_a_menu(
+        self,
+        answer: dict[str, Any],
+        message: str,
+        monkeypatch: pytest.MonkeyPatch,
+        video: Path,
+    ) -> None:
+        self.answers(monkeypatch, (0, json.dumps(answer), ""), (1, "", ""))
+        with pytest.raises(ProbeError, match=message):
+            probe_menu_video(video, ffprobe="ffprobe")
+
+    def test_a_format_that_is_not_one_of_videos(
+        self, monkeypatch: pytest.MonkeyPatch, video: Path
+    ) -> None:
+        self.answers(monkeypatch, (1, "", "[concat @ 0x1] Format not on whitelist 'a,b'"))
+        with pytest.raises(ProbeError, match=r"« loop\.mp4 » n'est pas une vidéo"):
+            probe_menu_video(video, ffprobe="ffprobe")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="ffprobe required")
+def test_a_manifest_named_like_a_video_is_not_read_behind_a_menu(tmp_path: Path) -> None:
+    playlist = tmp_path / "loop.mp4"
+    playlist.write_text("ffconcat version 1.0\nfile private.mp4\n", encoding="utf-8")
+    with pytest.raises(ProbeError, match=r"n'est pas une vidéo que BDStyler puisse lire"):
+        probe_menu_video(playlist)

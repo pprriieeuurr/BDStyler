@@ -26,6 +26,8 @@ __all__ = [
     "SOUND_INPUT",
     "TOOLS",
     "TOOL_HINT",
+    "VIDEO_FORMATS",
+    "VIDEO_INPUT",
     "ToolInfo",
     "inspect_tool",
     "locate_tools_dir",
@@ -50,6 +52,12 @@ SOUND_FORMATS: Final = (
 )
 #: Given to ffmpeg or ffprobe before the input that is the music of a menu.
 SOUND_INPUT: Final = ("-format_whitelist", SOUND_FORMATS)
+#: The same for the video behind a menu (since 2.8.0): containers that hold their pictures
+#: themselves, and GIF. No playlist, no manifest, no sequence of pictures, which would make ffmpeg
+#: read other files.
+VIDEO_FORMATS: Final = "mov,matroska,avi,mpegts,mpeg,flv,asf,ogg,rm,nut,gif"
+#: Given to ffmpeg or ffprobe before each input that is the video behind a menu.
+VIDEO_INPUT: Final = ("-format_whitelist", VIDEO_FORMATS)
 #: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0

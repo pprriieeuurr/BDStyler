@@ -109,6 +109,14 @@ repeated and cut there, instead of played a whole number of times. And the music
 start of the clip and out at its end (``MenuPlan.fade_in_s``, ``fade_out_s``), once for the clip,
 not at each repetition. One helper says how long the clip of a menu lasts (:func:`clip_seconds`).
 
+A video behind a menu (``MenuPlan.video``, since 2.8.0, **experimental**): ``bdmvkit`` fits a video
+into the frame but lays nothing over it, so the clip of such a menu is made by
+:mod:`bdstyler.bdmv.video_menu`, on the disc of ``bdmvkit`` for a 1080 disc and by
+:mod:`bdstyler.bdmv.disc_720` for a 720 one, with progress, and a cancellation stops it. ``bdmvkit``
+is given the video as the background of that menu, so that its PlayList plays again and again, as
+with a music; the sound of the video is not used, only the music of the menu. The video is measured
+with its music, before anything is encoded (:meth:`BdmvkitWriter._measured_videos`).
+
 Pop-up menu of a movie (``TitlePlan.popup``, **experimental**): ``bdmvkit`` can multiplex one at
 the start of the clip of the movie, which only a player that has read that start then shows.
 BDStyler makes it a small clip of its own that the player reads before the movie starts, and that
@@ -117,7 +125,8 @@ step 1, its buttons declared to the navigation in step 3, its files added last, 
 for a 1080 one.
 
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
-``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end.
+``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end, but
+for the clips of the menus with a video behind them, which it stops.
 
 A 720 disc (``DiscPlan.video_format``, **experimental**, never tried on a player): ``bdmvkit``
 0.8.0 writes it only below its ``Disc`` façade, which is 1080 only. This module fills the façade
@@ -141,8 +150,8 @@ converts a DTS), the pop-up clips arrive slower, and, last of all, the folder is
 
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
-1280×720 menus, no video background (it copies a 1280×720 video as a 1080 disc copies its own
-formats, :mod:`bdstyler.bdmv.copy_rules`).
+1280×720 menus (it copies a 1280×720 video as a 1080 disc copies its own formats,
+:mod:`bdstyler.bdmv.copy_rules`).
 """
 
 from __future__ import annotations
@@ -158,7 +167,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from bdstyler.bdmv import avchd, disc_720
+from bdstyler.bdmv import avchd, disc_720, video_menu
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.audio_chain import (
     AC3_STEREO_BPS,
@@ -182,6 +191,8 @@ from bdstyler.bdmv.off_standard import VIDEO_CODES, declare_in_index, declared_r
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
+    AVCHD_MENU_VIDEO_BPS,
+    MENU_VIDEO_BPS,
     AudioPlan,
     ButtonPlan,
     Destination,
@@ -217,11 +228,18 @@ from bdstyler.bdmv.video_copy import (
 )
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_rotation, probe_sound
+from bdstyler.encoders.ffprobe import (
+    MenuVideo,
+    ProbeError,
+    probe_media,
+    probe_menu_video,
+    probe_rotation,
+    probe_sound,
+)
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
-from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
+from bdstyler.models import DiscType, MediaInfo, Menu, VideoFormat, VideoQuality
 from bdstyler.tasks import (
     BackendError,
     BackendUnavailableError,
@@ -237,7 +255,9 @@ __all__ = [
     "BdmvkitWriter",
     "clip_seconds",
     "max_video_bps",
+    "menu_room",
     "music_plays",
+    "video_menu_estimate",
 ]
 
 #: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
@@ -759,7 +779,38 @@ def clip_seconds(
 
 def _clip_length(menu: MenuPlan) -> float | None:
     """:func:`clip_seconds` of ``menu``."""
-    return clip_seconds(music=menu.music is not None, music_s=menu.music_s, chosen_s=menu.length_s)
+    video_s = None
+    if menu.video is not None:
+        video_s = VIDEO_AT_MOST_S if menu.video_s is None else menu.video_s
+    return clip_seconds(
+        music=menu.music is not None, music_s=menu.music_s, chosen_s=menu.length_s, video_s=video_s
+    )
+
+
+def video_menu_estimate(menu: Menu, *, avchd: bool) -> tuple[float, int] | None:
+    """How long the clip of ``menu`` lasts (s) and the room that it may take (bytes), from the
+    model alone, for a menu with a video behind it; ``None``: it has none, or the length of its
+    music is not known. ``avchd``: the disc is an AVCHD one. A video not analyzed counts as long
+    as a video alone may make its menu.
+    """
+    background = menu.background
+    if background.video is None:
+        return None
+    length = background.video_duration_ms
+    music = menu.music
+    music_s = None
+    if music is not None and music.duration_ms is not None:
+        music_s = music.duration_ms / 1000
+    seconds = clip_seconds(
+        music=music is not None,
+        music_s=music_s,
+        chosen_s=None if menu.clip_duration_ms is None else menu.clip_duration_ms / 1000,
+        video_s=VIDEO_AT_MOST_S if length is None else length / 1000,
+    )
+    if seconds is None:
+        return None
+    peak = AVCHD_MENU_VIDEO_BPS if avchd else MENU_VIDEO_BPS
+    return seconds, _video_room(peak, seconds, music=music is not None)
 
 
 def _fades(menu: MenuPlan, total_s: float) -> list[str]:
@@ -883,13 +934,27 @@ def _plan_idr_start(
 def _menu_bytes(menu: MenuPlan) -> int:
     """Room allowed for the clip of a menu: with music, its picture and its sound (AC-3 stereo)
     for as long as the clip lasts (:func:`clip_seconds`) — a length still unknown counts for
-    nothing: see :func:`_durations`.
+    nothing: see :func:`_durations`; with a video behind it, its video at the peak rate of the
+    menus, and the sound of a music only.
     """
     seconds = _clip_length(menu)
     if seconds is None:
         return _MENU_BYTES
+    if menu.video is not None:
+        return _video_room(menu.video_max_bps, seconds, music=menu.music is not None)
     bits = (_MENU_PICTURE_BPS + AC3_STEREO_BPS) * seconds
     return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
+
+
+def _video_room(video_bps: int, seconds: float, *, music: bool) -> int:
+    """:func:`_menu_bytes` of a clip of ``seconds`` with a video behind its menu."""
+    bits = (video_bps + (AC3_STEREO_BPS if music else 0)) * seconds
+    return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
+
+
+def menu_room(menu: MenuPlan) -> int:
+    """The most room that the clip of ``menu`` may take (bytes), as ``size_bound`` counts it."""
+    return _menu_bytes(menu)
 
 
 def _fixed_bytes(plan: DiscPlan) -> int:
@@ -1308,10 +1373,14 @@ class BdmvkitWriter:
             raise UnsupportedPlanError(problems)
         self._preflight(plan, assets_dir, out_dir)
         kit, encode, formats = _import_kit()
+        videos = any(menu.video is not None for menu in plan.menus)
+        if videos and plan.video_format is not VideoFormat.HD_720:  # before hours of encoding
+            video_menu.check_disc(kit.Disc)
         context.report(tr("Analyse des sources"), 0.0)
         pages = self._popup_pages(kit, encode, plan, assets_dir)  # before writing anything
         jobs = self._clip_jobs(plan, assets_dir, context)
         plan = self._measured_music(plan, context)
+        plan = self._measured_videos(plan, context)
         lead = 0.0  # the part of the bar that the measure of the loudness takes
         levels: list[str] = []  # what it could not do
         if plan.normalize_loudness:
@@ -1341,7 +1410,8 @@ class BdmvkitWriter:
                 # the writing and the correction have the bar that the clips leave: the last fifth
                 # of it, or less when the encoding of a refused copy has taken a part of that fifth
                 later = _after_the_clips(context, clips_end)
-                # bdmvkit encodes the menus here, without progress: a music takes its time
+                # bdmvkit encodes the menus here, without progress: a music takes its time; those
+                # with a video behind them are encoded here by BDStyler, with progress
                 writing = (
                     tr(
                         "Écriture du disque : menus et leur musique (cette étape peut durer "
@@ -1351,6 +1421,9 @@ class BdmvkitWriter:
                     else tr("Écriture du disque : listes de lecture, menus, index…")
                 )
                 later.report(writing, _ENCODE_SHARE)
+                video_menus = video_menu.VideoMenus(
+                    plan.menus, assets_dir=assets_dir.resolve(), work_dir=work_dir
+                )
                 try:
                     # bdmvkit's navigation and graphics, completed; the PlayLists it adds come after
                     rates = (
@@ -1370,7 +1443,15 @@ class BdmvkitWriter:
                             work_dir=work_dir,
                             context=later.scaled(_ENCODE_SHARE, _DISC_SHARE),
                             message=writing,
+                            videos=video_menus,
                         )
+                        if missed := video_menus.not_made():
+                            names = join_list(missed)
+                            raise BackendError(
+                                tr(
+                                    "bdmvkit n'a pas laissé encoder le fond vidéo de : {menus}."
+                                ).format(menus=names)
+                            )
                         if own_rates:  # the index says what the first title is: the disc's here
                             rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
                             declare_in_index(out_dir, formats.video_codes(rate))
@@ -1430,6 +1511,8 @@ class BdmvkitWriter:
             ]
             if menu.music is not None and not menu.music.is_file():
                 problems.append(tr("musique introuvable : {music}").format(music=menu.music))
+            if menu.video is not None and not menu.video.is_file():
+                problems.append(tr("vidéo de fond introuvable : {video}").format(video=menu.video))
         if problems:
             shown = join_list(problems[:5])
             others = len(problems) - 5
@@ -1533,6 +1616,26 @@ class BdmvkitWriter:
                     )
                 lengths[music] = info.duration_ms / 1000
             menus.append(replace(menu, music_s=lengths[music]))
+        return replace(plan, menus=tuple(menus))
+
+    def _measured_videos(self, plan: DiscPlan, context: TaskContext) -> DiscPlan:
+        """The plan with the length and the stream of the video behind each menu as measured just
+        now (once per file): the clip of the menu is made from them, and "fit to disc" counts it.
+        A file without a video, or one that no menu may read, is refused here, before anything is
+        encoded.
+        """
+        found: dict[Path, MenuVideo] = {}
+        menus: list[MenuPlan] = []
+        for menu in plan.menus:
+            video = menu.video
+            if video is None:
+                menus.append(menu)
+                continue
+            context.check()
+            if video not in found:
+                found[video] = self._probe_video(video)
+            measured = found[video]
+            menus.append(replace(menu, video_s=measured.duration_s, video_stream=measured.stream))
         return replace(plan, menus=tuple(menus))
 
     def _build_disc(
@@ -1702,17 +1805,21 @@ class BdmvkitWriter:
                     )
                 )
             # with music, bdmvkit makes the clip as long as the sound file, or as the length
-            # chosen, and plays it again
+            # chosen, and plays it again; with a video, the clip is made by video_menu
             sound: dict[str, Any] = {}
+            background = assets_dir / menu.background
             if menu.music is not None:
                 looped = self._looped_music(ffmpeg, menu, menu.music, work_dir, context)
                 sound["music"] = str(looped)
                 if menu.length_s is not None:
                     sound["seconds"] = menu.length_s
+            if menu.video is not None:  # given to bdmvkit, so that the menu plays again
+                background = menu.video
+                sound["seconds"] = _clip_length(menu)
             try:
                 disc.add_menu(
                     menu.slug,
-                    str(assets_dir / menu.background),
+                    str(background),
                     buttons,
                     fps=fps,
                     default=menu.default_button,
@@ -2440,6 +2547,13 @@ class BdmvkitWriter:
         """:meth:`_probe` of the music of a menu: ``probe_sound``."""
         try:
             return probe_sound(music)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
+
+    def _probe_video(self, video: Path) -> MenuVideo:
+        """:meth:`_probe` of the video behind a menu: ``probe_menu_video``."""
+        try:
+            return probe_menu_video(video)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc
 
