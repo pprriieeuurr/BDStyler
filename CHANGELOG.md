@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.6.0 — not released yet
+## 2.6.0 — 2026-12-27
 
 **A disc can be made on a DVD, as an AVCHD disc** (experimental): the high definition and the menus of a
 Blu-ray on a DVD, for the Blu-ray players that read AVCHD (a DVD player cannot). **The built-in burner also

@@ -18,12 +18,15 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.5.0.** It fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the
-> busy wheel, the buttons of a menu with music acted only after a minute or more, and a button with a large
-> picture could be missing ([CHANGELOG](CHANGELOG.md)). New
-> since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer), and a **1080p video
-> at 50 or 59.94 pictures a second** can be copied without re-encoding (**experimental**, outside the Blu-ray
-> standard, tried on no player). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
+> **Version 2.6.0.** New since 2.5: a disc can be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for
+> the Blu-ray players that read AVCHD), and BDStyler burns DVDs too. Both are **experimental**: no player has
+> played such a disc and no real DVD has been burned (the burn was tried on a simulated drive only). It also
+> fixes a series of copies that asked again and again about a refused disc ([CHANGELOG](CHANGELOG.md)).
+> New since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer); a **1080p video
+> at 50 or 59.94 pictures a second** can be copied without re-encoding onto a Blu-ray disc (**experimental**,
+> outside the Blu-ray standard, tried on no player); and three faults of the menus of a disc in Kodi 21 are
+> fixed, such as a disc that stayed behind the busy wheel. New since 2.3: a title can have a **pop-up menu**,
+> which the Pop-up key of the remote shows
 > over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
 > player has shown it. The templates use it, with the shapes, the effects and the frames of the videos, and four
 > templates are new: no disc made from them has been played yet. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
@@ -42,9 +45,9 @@ burned with it.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, and for the movies with a pop-up menu, and what follows is about
-> them. **A project saved by this version no longer opens in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the project
-> file is at schema 11). The whole pipeline works and its output is read back by independent software
+> frame of a video or a button of another shape, for the movies with a pop-up menu and for the discs on DVD, and
+> what follows is about them. **A project saved by this version no longer opens in 2.5, in 2.4, in 2.3, in 2.2,
+> in 2.1, in 2.0 or in 1.x** (the project file is at schema 12). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -67,7 +70,7 @@ burned with it.
 > (1.6.0) has been played either. What 2.2.0 adds to the menus has not been played either: the pictures on
 > buttons, the frames of a video on buttons (**experimental**) and the generated chapter menus. Nor have the
 > shaped buttons of 2.3.0. The pop-up menu has been shown by the Panasonic (2026-12-23 and 2026-12-25), with discs
-> made before this release was put together; the LG has not tried it.
+> made before 2.4.0 was put together; the LG has not tried it.
 > **No compatibility is promised** with other players: do not
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests

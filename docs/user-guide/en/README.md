@@ -7,7 +7,7 @@ designed (since 2.6.0, such a disc can also be made on a DVD, as an experiment:
 Blu-ray works inside: the guide explains each word the first time it comes up, and the
 [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
-The guide follows **BDStyler 2.4**, whose window, new in 2.0, is the same on Windows, Linux and macOS
+The guide follows **BDStyler 2.6**, whose window, new in 2.0, is the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.1 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
 ([how to get it](02-installing.md#downloading-bdstyler)). The

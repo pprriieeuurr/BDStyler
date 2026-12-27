@@ -12,7 +12,7 @@ pre-releases included, only two test discs of the pop-up menu have been played, 
 (below), and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 to 2.4 write them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0 and 2.0 to 2.6 write them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -487,8 +487,9 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 to 2.4 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
-the buttons and, since 2.4.0, the pop-up menus, and their **Compile disc** and **Burn the disc** windows, drawn
+BDStyler 2.0 to 2.6 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
+the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs in the menus, and, since 2.6.0, the
+discs on DVD, and their **Compile disc** and **Burn the disc** windows, drawn
 anew, work as those of 1.6.0: these problems are theirs too. The widths and heights in pixels and points below
 were measured on the windows of 1.6.0, not measured again on those of 2.0.
 
