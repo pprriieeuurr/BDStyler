@@ -189,6 +189,20 @@ class TestPalettes:
         assert contrast(colors.warning_text, colors.warning_soft) >= 7  # the card of a warning
         assert contrast(colors.field_border, colors.field) >= 1.3  # the edge of a field
 
+    @pytest.mark.parametrize("colors", PALETTES)
+    def test_the_tones_of_a_status_are_colors_of_the_theme(
+        self, qapp: QApplication, colors: tokens.Theme
+    ) -> None:
+        """They were a palette of their own: the words of a line were in another red than the icon
+        beside them.
+        """
+        design_theme.apply(qapp, colors)
+        assert (tone("error"), tone("success"), tone("warning")) == (
+            colors.danger,
+            colors.success,
+            colors.warning_text,
+        )
+
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize(
         "accent", [*ACCENT_COLORS, "#000000", "#ffffff", "#ffd400", "#00ff7f", "#7f7f7f"]

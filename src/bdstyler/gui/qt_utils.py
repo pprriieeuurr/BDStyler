@@ -30,6 +30,8 @@ from PySide6.QtWidgets import QLabel, QMenu, QWidget
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import RGBA, Rect
 
+from .design.tokens import DARK, LIGHT
+
 #: Format of the images painted for the disc (menus, subtitles). Under Windows, Qt draws text
 #: with ClearType on ``Format_ARGB32_Premultiplied`` and ``Format_RGB32``, whatever the font
 #: asks (``QFont.StyleStrategy.NoSubpixelAntialias`` changes nothing): antialiasing by
@@ -58,11 +60,12 @@ AUDIO_FILTER = tr_noop(
 
 #: Language of Qt's own texts: nothing to translate.
 QT_SOURCE_LANGUAGE = "en"
-#: Colors of a status (light theme, dark theme): readable on both backgrounds.
+#: Colors of a status (light theme, dark theme): those of the theme, for what is drawn from
+#: Python, where the style sheet does not reach (an item of a list, a text in HTML).
 TONES = {
-    "error": ("#b3261e", "#f28b82"),
-    "success": ("#1e7b34", "#81c995"),
-    "warning": ("#8a5300", "#fdd663"),
+    "error": (LIGHT.danger, DARK.danger),
+    "success": (LIGHT.success, DARK.success),
+    "warning": (LIGHT.warning_text, DARK.warning_text),
 }
 
 
