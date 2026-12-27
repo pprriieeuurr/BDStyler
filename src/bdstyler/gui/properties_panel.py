@@ -876,10 +876,12 @@ class ActionsEditor(QWidget):
 # Main panel
 # --------------------------------------------------------------------------- #
 def _several_selected(count: int) -> str:
-    """What several elements selected at once show: where their commands are."""
+    """What several elements selected at once show: how many, and where the commands are that the
+    buttons under the message do not offer (the stacking order).
+    """
     return tr(
-        "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
-        "pour les gérer ensemble."
+        "{count} éléments sélectionnés.\nPour changer leur ordre d'empilement, utilisez les "
+        "outils « Organiser » de la barre d'outils."
     ).format(count=count)
 
 

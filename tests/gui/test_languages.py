@@ -477,8 +477,8 @@ def window_parts() -> set[str]:
         tr("Propriétés"),  # the tabs of the panel on the right
         tr("Affichage"),  # the status bar
         tr(
-            "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre "
-            "d'outils pour les gérer ensemble."
+            "{count} éléments sélectionnés.\nPour changer leur ordre d'empilement, utilisez les "
+            "outils « Organiser » de la barre d'outils."
         ).format(count=2),
     }
 

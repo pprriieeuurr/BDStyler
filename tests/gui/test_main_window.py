@@ -1078,9 +1078,10 @@ class TestPropertiesPanel:
         assert window._selection_label.text() == "2 sélectionnés"
         qapp.processEvents()  # the new form is shown
         shown = [w.text() for w in window._props.findChildren(QLabel) if w.isVisible()]
-        assert shown == [  # where their commands are: there is no Edit menu to go to
-            "2 éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
-            "pour les gérer ensemble."
+        # where the only commands are that the panel does not offer under it: the stacking order
+        assert shown == [
+            "2 éléments sélectionnés.\nPour changer leur ordre d'empilement, utilisez les outils "
+            "« Organiser » de la barre d'outils."
         ]
 
     def test_multiple_selection_offers_the_commands_on_the_elements(

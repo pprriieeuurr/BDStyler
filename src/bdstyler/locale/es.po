@@ -10835,12 +10835,12 @@ msgstr "Desactivados"
 #, python-brace-format
 msgid ""
 "{count} éléments sélectionnés.\n"
-"Utilisez les outils « Organiser » de la barre d'outils pour les gérer "
-"ensemble."
+"Pour changer leur ordre d'empilement, utilisez les outils « Organiser » de "
+"la barre d'outils."
 msgstr ""
 "{count} elementos seleccionados.\n"
-"Usa las herramientas «Organizar» de la barra de herramientas para "
-"gestionarlos juntos."
+"Para cambiar su orden de apilamiento, usa las herramientas «Organizar» de la "
+"barra de herramientas."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Actions du bouton"
@@ -12934,6 +12934,16 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#, python-brace-format
+#~ msgid ""
+#~ "{count} éléments sélectionnés.\n"
+#~ "Utilisez les outils « Organiser » de la barre d'outils pour les gérer "
+#~ "ensemble."
+#~ msgstr ""
+#~ "{count} elementos seleccionados.\n"
+#~ "Usa las herramientas «Organizar» de la barra de herramientas para "
+#~ "gestionarlos juntos."
 
 #~ msgid ""
 #~ "BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui "

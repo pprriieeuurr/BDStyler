@@ -9791,8 +9791,8 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "{count} éléments sélectionnés.\n"
-"Utilisez les outils « Organiser » de la barre d'outils pour les gérer "
-"ensemble."
+"Pour changer leur ordre d'empilement, utilisez les outils « Organiser » de "
+"la barre d'outils."
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
