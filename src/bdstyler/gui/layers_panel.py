@@ -34,7 +34,9 @@ from PySide6.QtGui import (
     QPalette,
 )
 from PySide6.QtWidgets import (
+    QAbstractItemDelegate,
     QAbstractItemView,
+    QLineEdit,
     QStyleOptionViewItem,
     QTreeWidget,
     QTreeWidgetItem,
@@ -117,6 +119,9 @@ class LayersPanel(QTreeWidget):
         self._pending.setSingleShot(True)
         self._pending.setInterval(0)
         self._pending.timeout.connect(self._refresh_now)
+        #: An undo or a redo that leaves steps to redo changed the rows: a name typed in them and
+        #: written afterwards would drop those steps.
+        self._undone = False
 
         self.setColumnCount(3)
         self.setHeaderHidden(True)
@@ -293,7 +298,8 @@ class LayersPanel(QTreeWidget):
 
     def _rebuild(self, rows: list[LayerRow] | None = None) -> None:
         """Makes all the rows again, keeping the groups open or closed, the selection, the
-        scroll position and the row with the focus.
+        scroll position and the row with the focus. A name being typed is written as its row
+        goes, but dropped if an undo or a redo changed the rows (see ``_undone``).
         """
         if rows is None:
             menu = self._menu()
@@ -303,6 +309,9 @@ class LayersPanel(QTreeWidget):
         current = self.currentItem()
         current_ref = self._ref(current) if current is not None else None
         scroll = self.verticalScrollBar().value()
+        undone, self._undone = self._undone, False
+        if undone or self._redo_remains():
+            self._close_names()
         self._syncing += 1
         try:
             self.clear()
@@ -333,7 +342,19 @@ class LayersPanel(QTreeWidget):
 
     def _refresh(self) -> None:
         """The project changed: the rows are made again once the events that follow have run."""
+        if self._redo_remains():
+            self._undone = True
         self._pending.start()
+
+    def _redo_remains(self) -> bool:
+        return self._doc is not None and self._doc.undo_stack.redo_remains
+
+    def _close_names(self) -> None:
+        """Closes the line of a name being typed, without writing it."""
+        for item in self._items.values():
+            editor = self.indexWidget(self.indexFromItem(item, NAME))
+            if isinstance(editor, QLineEdit):
+                self.closeEditor(editor, QAbstractItemDelegate.EndEditHint.RevertModelCache)
 
     def _refresh_now(self) -> None:
         """The rows again if their structure changed, otherwise their names and toggles where
@@ -344,6 +365,7 @@ class LayersPanel(QTreeWidget):
         if signature(rows) != self._signature:
             self._rebuild(rows)
         else:
+            self._undone = False  # the rows stay, and what is typed in them
             self._update_in_place(rows)
         self._align_with_scene()
 

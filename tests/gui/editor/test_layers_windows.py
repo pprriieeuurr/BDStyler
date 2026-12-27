@@ -16,7 +16,9 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDockWidget, QLineEdit, QMenu, QToolButton
 
+from bdstyler.gui import layer_ops
 from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.layer_delegate import LayerColors
 from bdstyler.gui.layers_panel import LayersPanel
@@ -25,7 +27,7 @@ from bdstyler.gui.modern import window as window_module
 from bdstyler.gui.modern.format_pane import PROPERTIES, TITLE
 from bdstyler.gui.modern.theme import DARK, LIGHT, Theme
 from bdstyler.gui.modern.window import ModernWindow
-from bdstyler.models import Project
+from bdstyler.models import ElementKind, Project
 
 from .conftest import BUTTONS, GROUP, shown
 from .layers_support import CTRL, EYE, LOCK, click, row, selected
@@ -514,3 +516,69 @@ def test_a_letter_typed_and_erased_in_a_name_saved_leaves_it_to_an_undo(
     view.setFocus()
     QApplication.processEvents()
     assert stack.canRedo() and stack.count() == 1
+
+
+def test_a_name_erased_is_not_written_again_over_an_undo(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    panel = window._layers
+    menu = window.document.project.menus[0]
+    titre = menu.get_element("titre")
+    assert titre is not None
+    layer_ops.rename_element(window.document, menu.id, "titre", titre.text)  # named as its text
+    QApplication.processEvents()
+    panel.setCurrentItem(row(panel, "titre"), 0)
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    editor.selectAll()
+    QTest.keyClick(editor, Qt.Key.Key_Delete)  # no name: the row still shows the text
+    assert window.save_to(tmp_path / "film.bdstyler")
+    stack = window.document.undo_stack
+    stack.undo()
+    QApplication.processEvents()
+    assert titre.name == titre.text
+    assert window.save_to(tmp_path / "film.bdstyler")
+    view = window.current_view()
+    assert view is not None
+    view.setFocus()
+    QApplication.processEvents()
+    assert titre.name == titre.text and stack.canRedo() and stack.count() == 2
+
+
+@pytest.mark.parametrize("change", ["element added", "element brought to front"])
+def test_an_undo_that_rebuilds_the_layers_drops_the_name_typed(
+    change: str, window: MainWindow
+) -> None:
+    """Written once the rows are made again, the name would drop the step to redo."""
+    doc = window.document
+    menu = doc.project.menus[0]
+    if change == "element added":
+        window.add_element(ElementKind.SHAPE)
+    else:
+        ops.reorder_elements(doc, menu.id, [menu.elements[0].id], "front")
+    QApplication.processEvents()
+    panel = window._layers
+    play = menu.get_element("btn-play")
+    assert play is not None
+    name = play.name
+    panel.setCurrentItem(row(panel, "btn-play"), 0)  # as a double-click does
+    panel.editItem(row(panel, "btn-play"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon nom")
+    undo = next(
+        button
+        for button in window.findChildren(QToolButton)
+        if button.defaultAction() is window.act_undo and button.isVisible()
+    )
+
+    QTest.mouseClick(undo, Qt.MouseButton.LeftButton)  # takes no focus
+    QApplication.processEvents()
+    view = window.current_view()
+    assert view is not None
+    view.setFocus()
+    QApplication.processEvents()
+    assert play.name == name
+    assert doc.undo_stack.canRedo() and doc.undo_stack.index() == 0
