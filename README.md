@@ -23,7 +23,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > dialog, the buttons of a menu with music acted only after a minute or more, and a large button full of
 > text could be missing ([CHANGELOG](CHANGELOG.md)). **Compile the
 > disc again** to have these corrections. They were checked with Kodi 21.3 on Windows on the development
-> version, not on this line, and were not tried on a set-top player, nor with Kodi on Android.
+> version (the last with a large button picture), not on this line, and were not tried on a set-top player,
+> nor with Kodi on Android.
 > New since 2.0: templates can keep pictures and musics as links to their files
 > ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
 > ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
