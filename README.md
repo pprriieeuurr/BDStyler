@@ -18,10 +18,12 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.6.0.** New since 2.5: a disc can be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for
-> the Blu-ray players that read AVCHD), and BDStyler burns DVDs too. Both are **experimental**: no player has
-> played such a disc and no real DVD has been burned (the burn was tried on a simulated drive only). It also
-> fixes a series of copies that asked again and again about a refused disc ([CHANGELOG](CHANGELOG.md)).
+> **Version 2.6.1.** It fixes what was typed in a field and not entered yet, which could be lost, written to
+> another chapter or title, or left out of the saved file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can
+> be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and
+> BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real DVD has been
+> burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that asked again
+> and again about a refused disc.
 > New since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer); a **1080p video
 > at 50 or 59.94 pictures a second** can be copied without re-encoding onto a Blu-ray disc (**experimental**,
 > outside the Blu-ray standard, tried on no player); and three faults of the menus of a disc in Kodi 21 are
