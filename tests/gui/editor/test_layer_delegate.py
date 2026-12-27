@@ -146,9 +146,7 @@ def seen_at_best(paint: Callable[..., None], ground: str, color: str) -> float:
     paint(painter, QPointF(10, 10), QColor(color))
     painter.end()
     return max(
-        tokens.contrast(image.pixelColor(x, y).name(), ground)
-        for x in range(80)
-        for y in range(80)
+        tokens.contrast(image.pixelColor(x, y).name(), ground) for x in range(80) for y in range(80)
     )
 
 

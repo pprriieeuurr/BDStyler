@@ -564,7 +564,9 @@ class TestWindow:
             assert captions
             for caption in captions:
                 caption.ensurePolished()
-                assert caption.palette().color(QPalette.ColorRole.WindowText).name() == colors.subtle
+                assert (
+                    caption.palette().color(QPalette.ColorRole.WindowText).name() == colors.subtle
+                )
                 assert caption.font().pixelSize() >= 10
 
             field = QLineEdit()
@@ -575,9 +577,7 @@ class TestWindow:
             assert tokens.contrast(wanted.name(), colors.field) >= 4.5
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
-    def test_the_outline_of_an_unchecked_box_is_seen(
-        self, qapp: QApplication, scheme: str
-    ) -> None:
+    def test_the_outline_of_an_unchecked_box_is_seen(self, qapp: QApplication, scheme: str) -> None:
         """It was the edge of a field: 1.3:1 in dark, 1.7:1 in light, and the boxes of a table
         those of Qt, all but unseen in dark.
         """
