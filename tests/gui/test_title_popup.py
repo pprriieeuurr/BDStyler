@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter, QTextDocument
+from PySide6.QtGui import QColor, QFontMetrics, QImage, QKeySequence, QPainter, QTextDocument
 from PySide6.QtGui import Qt as RichText
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -1173,3 +1173,17 @@ def test_the_button_that_closes_it_has_no_action(doc: ProjectDocument, film: Tit
     ops.add_popup(doc, film.id)
     close = popup_of(film).buttons()[-1]
     assert isinstance(close, Button) and close.label == "Fermer" and close.actions == []
+
+
+class TestWhatWasDone:
+    def test_the_status_bar_says_it_and_how_to_undo(self, window: MainWindow) -> None:
+        film = window.document.project.titles[0]
+        keys = window.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        undo = f"({keys} pour revenir en arrière)."
+        said = window.statusBar().currentMessage
+        window.make_title_popup(film.id)
+        assert said() == f"Menu pop-up de « {film.name} » créé {undo}"
+        window.make_title_popup(film.id)
+        assert said() == f"Menu pop-up de « {film.name} » refait {undo}"
+        window._navigation.deleteRequested.emit("title", film.id)  # Delete, or the right click
+        assert said() == f"Titre « {film.name} » supprimé {undo}"

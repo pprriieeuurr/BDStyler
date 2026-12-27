@@ -2069,9 +2069,18 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def make_title_popup(self, title_id: str) -> None:
         """Gives the title the standard pop-up menu, in place of the one it has, and opens it."""
-        if self.document.project.get_title(title_id) is not None:
-            ops.add_popup(self.document, title_id)  # the menuAdded signal opens it
-            self._format_pane.show_selection()
+        title = self.document.project.get_title(title_id)
+        if title is None:
+            return
+        again = title.popup is not None
+        ops.add_popup(self.document, title_id)  # the menuAdded signal opens it
+        self._format_pane.show_selection()
+        message = (
+            tr("Menu pop-up de « {name} » refait")
+            if again
+            else tr("Menu pop-up de « {name} » créé")
+        )
+        self.statusBar().showMessage(self._with_undo_advice(message.format(name=title.name)), 10000)
 
     def remove_title_popup(self, title_id: str) -> None:
         """Takes its pop-up menu away from the title, once confirmed."""
@@ -2299,8 +2308,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
     def _delete_requested(self, kind: str, identifier: str) -> None:
         if kind == "menu":
             self.delete_menu(identifier)
-        else:
-            ops.delete_title(self.document, identifier)
+            return
+        title = self.document.project.get_title(identifier)
+        ops.delete_title(self.document, identifier)
+        if title is not None:
+            message = tr("Titre « {name} » supprimé").format(name=title.name)
+            self.statusBar().showMessage(self._with_undo_advice(message), 10000)
 
     # =================================================================== view
     def _show_format_pane(self, page: str) -> None:
