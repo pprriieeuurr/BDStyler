@@ -578,7 +578,7 @@ for each field, while a disc has both fields of a frame in one packet: left so, 
 at twice its speed, its sound at the right one, on an Xbox One. Since 2.5.2, BDStyler puts the two fields of
 each frame back in one packet; neither the pictures nor the sound change. The compilation stops, and says around
 where, if the times of the pictures then do not go from one frame to the next, as those of some Matroska files
-made from such a recording do, or as where a damaged recording lost a field: untick the box, and the video is
+made from such a recording do, or as where a damaged recording lost the first field of a frame: untick the box, and the video is
 encoded.
 
 ### A film cut in an open GOP
