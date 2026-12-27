@@ -945,6 +945,10 @@ class CompileDialog(ShellDialog):
             # the messages at their full height: the log, hidden still, may be shrunk
             if too_high(self, extra + self.log_view.extra_when_natural()):
                 self.checks_list.show_whole_rows(0)  # one row, before the messages give way
+        else:
+            # The settings stay in view: where the result asks for more room at the end, they
+            # scroll, which the checks do not have to do
+            self.checks_list.show_whole_rows(_RUNNING_CHECKS_HEIGHT, to_one_row=False)
         self.progress_box.setVisible(True)
         self.make_room()
         self._log(tr("Compilation lancée : {folder}").format(folder=settings.disc_dir))

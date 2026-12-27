@@ -106,6 +106,7 @@ class CheckList(Shrinkable, QListWidget):
         self._natural = natural
         self._shrunk_to: int | None = None
         self._most: int | None = None  # set by ``show_whole_rows``
+        self._to_one_row = True  # what it keeps of them where the screen is short, set there too
         self.verticalScrollBar().valueChanged.connect(lambda _value: self._end_with_a_row())
         self.setMinimumHeight(natural)
 
@@ -133,11 +134,12 @@ class CheckList(Shrinkable, QListWidget):
         self.ensurePolished()  # the frame of the style sheet
         return sum(self._row_heights(width - 2 * self.frameWidth())) + 2 * self.frameWidth()
 
-    def show_whole_rows(self, most: int) -> None:
+    def show_whole_rows(self, most: int, *, to_one_row: bool = True) -> None:
         """From now on, the list is as high as its first rows that hold whole in ``most`` px (the
         first one at least), never a row cut in its middle, and as its rows change where it is
-        made narrower; one row is what it keeps where the screen is short."""
-        self._most = most
+        made narrower; where the screen is short, one row is what it keeps (``to_one_row``), or
+        it keeps them all and another part of the window gives way."""
+        self._most, self._to_one_row = most, to_one_row
         self._fit_rows()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
@@ -181,7 +183,7 @@ class CheckList(Shrinkable, QListWidget):
                 break
             height += row
         self.setMaximumHeight(max(height, self.maximumHeight()))  # never below the minimum
-        self.set_minimums(height, first)
+        self.set_minimums(height, first if self._to_one_row else height)
         self.setMaximumHeight(height)
 
     def _row_heights(self, inside: int) -> list[int]:

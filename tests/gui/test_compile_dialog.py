@@ -33,6 +33,7 @@ from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.core.settings import SettingsStore, read_settings
 from bdstyler.core.templates import get_template
 from bdstyler.encoders.iso import IsoConformance, IsoResult
+from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
 from bdstyler.gui.design.tokens import current
@@ -449,6 +450,38 @@ def test_a_scrolled_list_of_checks_is_shown_down_to_its_frame(
     for _ in range(3):
         qapp.processEvents()
     assert view.viewportMargins().bottom() == held and not cut_rows(view)
+
+
+def test_the_checks_keep_their_rows_where_the_settings_can_give_way(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+) -> None:
+    """A screen that holds the running dialog, settings in view, but not the result under them:
+    the settings, locked, scroll, and the checks keep the rows that they had."""
+    on_screen(QRect(0, 0, 1920, 1040))
+    measured = make_dialog(writer=SlowWriter(block=True))
+    assert measured.start()
+    for _ in range(3):
+        qapp.processEvents()
+    needed = screen_fit.natural_height(measured)
+    measured.request_cancel()
+    assert measured.wait()
+
+    on_screen(QRect(0, 0, 1366, needed + screen_fit.FRAME_ROOM.height() + 4))
+    dialog = make_dialog(writer=SlowWriter(block=True))
+    view = dialog.checks_list
+    assert dialog.start()
+    for _ in range(3):
+        qapp.processEvents()
+    shown = whole_rows(view)
+    assert shown >= 2 and dialog._settings_area.isVisible()  # the case that is meant
+    dialog.request_cancel()
+    assert dialog.wait()
+    for _ in range(5):
+        qapp.processEvents()
+    assert dialog.result_label.isVisible() and dialog._settings_area.isVisible()
+    assert whole_rows(view) == shown and not cut_rows(view)
 
 
 def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
