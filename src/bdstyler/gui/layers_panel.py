@@ -105,6 +105,9 @@ class LayersPanel(QTreeWidget):
         self._scene: MenuScene | None = None
         self._connections: list[tuple[object, Callable[..., object]]] = []
         self._signature: tuple[object, ...] = ()
+        #: The project and the menu that the rows were made from: a name typed in a row goes to them
+        #: as the row goes, even if another menu is shown by then (a redo that brings one back).
+        self._made_from: tuple[ProjectDocument | None, str] = (None, "")
         self._items: dict[str, QTreeWidgetItem] = {}
         self._groups: dict[str, QTreeWidgetItem] = {}
         #: Above zero while the panel and the scene put their selections in line: neither
@@ -317,6 +320,8 @@ class LayersPanel(QTreeWidget):
             self.clear()
             self._items.clear()
             self._groups.clear()
+            shown = self._menu()
+            self._made_from = (self._doc, shown.id if shown is not None else "")
             for row in rows:
                 self._add(self.invisibleRootItem(), row)
             for group, item in self._groups.items():
@@ -547,7 +552,8 @@ class LayersPanel(QTreeWidget):
             super().keyPressEvent(event)
 
     def _on_renamed(self, element_id: str, text: str) -> None:
-        menu, doc = self._menu(), self._doc
+        (made_in, menu_id), doc = self._made_from, self._doc
+        menu = doc.project.get_menu(menu_id) if doc is not None and doc is made_in else None
         element = menu.get_element(element_id) if menu is not None else None
         if menu is None or doc is None or element is None:
             return

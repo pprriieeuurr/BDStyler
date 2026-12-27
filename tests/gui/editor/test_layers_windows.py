@@ -582,3 +582,53 @@ def test_an_undo_that_rebuilds_the_layers_drops_the_name_typed(
     QApplication.processEvents()
     assert play.name == name
     assert doc.undo_stack.canRedo() and doc.undo_stack.index() == 0
+
+
+def test_the_former_name_typed_again_after_an_undo_is_written(window: MainWindow) -> None:
+    doc = window.document
+    menu = doc.project.menus[0]
+    titre = menu.get_element("titre")
+    assert titre is not None
+    former = titre.name
+    layer_ops.rename_element(doc, menu.id, "titre", "Intro")
+    QApplication.processEvents()
+    panel = window._layers
+    panel.setCurrentItem(row(panel, "titre"), 0)
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    editor.selectAll()
+    QTest.keyClicks(editor, "Other")
+    doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+    QApplication.processEvents()
+    assert titre.name == former and editor.text() == "Other"
+    editor.selectAll()
+    QTest.keyClicks(editor, "Intro")
+    QTest.keyClick(editor, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert titre.name == "Intro"
+
+
+def test_a_name_typed_is_written_when_the_last_redo_brings_another_menu(
+    window: MainWindow,
+) -> None:
+    doc = window.document
+    menu = doc.project.menus[0]
+    window.new_menu()
+    QApplication.processEvents()
+    doc.undo_stack.undo()
+    QApplication.processEvents()
+    play = menu.get_element("btn-play")
+    assert play is not None
+    panel = window._layers
+    panel.setCurrentItem(row(panel, "btn-play"), 0)
+    panel.editItem(row(panel, "btn-play"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon nom")
+
+    doc.undo_stack.redo()  # the Redo button takes no focus either
+    QApplication.processEvents()
+    assert len(doc.project.menus) > 1 and not doc.undo_stack.canRedo()
+    assert play.name == "Mon nom"
