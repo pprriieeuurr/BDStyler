@@ -183,8 +183,8 @@ class LayerDelegate(QStyledItemDelegate):
             paint_lock(painter, Toggle(index.data(STATE)), centre, glyph)
         else:
             if index.data(DIMMED):
-                color.setAlphaF(color.alphaF() * 0.5)
-                glyph.setAlphaF(glyph.alphaF() * 0.5)
+                color.setAlphaF(color.alphaF() * 0.65)  # the name of a hidden element still reads
+                glyph.setAlphaF(glyph.alphaF() * 0.65)
             kind = kind_of(index)
             kind_centre = QPointF(rect.left() + KIND_ROOM / 2, rect.center().y())
             paint_kind(painter, kind, kind_centre, glyph)

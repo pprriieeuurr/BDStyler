@@ -15,9 +15,10 @@ from .layer_rows import Toggle
 
 __all__ = ["paint_eye", "paint_kind", "paint_lock"]
 
-#: How strongly each state is drawn: an eye that is open and a lock that is closed stand out.
-_EYE_ALPHA = {Toggle.ON: 0.85, Toggle.MIXED: 0.75, Toggle.OFF: 0.6}
-_LOCK_ALPHA = {Toggle.ON: 0.95, Toggle.MIXED: 0.75, Toggle.OFF: 0.35}
+#: How strongly each state is drawn: an eye that is open and a lock that is closed stand out. The
+#: faintest, which one clicks as well, keeps 3:1 on the rows of the panel.
+_EYE_ALPHA = {Toggle.ON: 0.85, Toggle.MIXED: 0.75, Toggle.OFF: 0.7}
+_LOCK_ALPHA = {Toggle.ON: 0.95, Toggle.MIXED: 0.75, Toggle.OFF: 0.7}
 
 
 def _start(painter: QPainter, center: QPointF, color: QColor, alpha: float) -> QColor:

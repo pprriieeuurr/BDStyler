@@ -7,12 +7,16 @@ The rows are read back from a grab of the viewport: what the user sees, not what
 from __future__ import annotations
 
 import statistics
+from collections.abc import Callable
+from functools import partial
 
 import pytest
-from PySide6.QtCore import QModelIndex, QRect
-from PySide6.QtGui import QColor, QImage, QPalette
+from PySide6.QtCore import QModelIndex, QPointF, QRect
+from PySide6.QtGui import QColor, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QApplication, QLineEdit, QStyleOptionViewItem
 
+from bdstyler.gui.design import theme as design_theme
+from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.layer_delegate import (
     DIMMED,
@@ -24,7 +28,9 @@ from bdstyler.gui.layer_delegate import (
     LayerColors,
     kind_of,
 )
+from bdstyler.gui.layer_glyphs import paint_eye, paint_lock
 from bdstyler.gui.layer_ops import set_flag
+from bdstyler.gui.layer_rows import Toggle
 from bdstyler.gui.layers_panel import LayersPanel
 from bdstyler.models import ElementKind, Menu, Project
 
@@ -127,6 +133,64 @@ def darkest(image: QImage, rect: QRect) -> int:
         for x in range(rect.left(), rect.right() + 1)
         for y in range(rect.top(), rect.bottom() + 1)
     )
+
+
+def seen_at_best(paint: Callable[..., None], ground: str, color: str) -> float:
+    """The contrast on ``ground`` of the most telling pixel of a glyph, drawn four times its
+    size so that the heart of a stroke is whole.
+    """
+    image = QImage(80, 80, QImage.Format.Format_RGB32)
+    image.fill(QColor(ground))
+    painter = QPainter(image)
+    painter.scale(4, 4)
+    paint(painter, QPointF(10, 10), QColor(color))
+    painter.end()
+    return max(
+        tokens.contrast(image.pixelColor(x, y).name(), ground)
+        for x in range(80)
+        for y in range(80)
+    )
+
+
+class TestContrast:
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    def test_an_open_lock_and_a_closed_eye_are_seen(self, scheme: str) -> None:
+        """Both are toggles that one clicks: under 3:1, the open lock was all but unseen."""
+        colors = tokens.theme("blue", scheme)
+        for ground in (colors.panel, colors.hover, colors.accent_soft):
+            for paint in (paint_eye, paint_lock):
+                off = partial(lambda draw, *a: draw(a[0], Toggle.OFF, a[1], a[2]), paint)
+                assert seen_at_best(off, ground, colors.muted) >= 3, (paint.__name__, ground)
+
+    def test_the_name_of_a_hidden_element_reads_in_light(
+        self, qapp: QApplication, layers: LayersPanel, doc: ProjectDocument, menu: Menu
+    ) -> None:
+        colors = tokens.theme("blue", "light")
+        design_theme.apply(qapp, colors)
+        try:
+            layers.set_colors(
+                LayerColors(
+                    text=QColor(colors.text_soft),
+                    selected=QColor(colors.accent_soft),
+                    selected_text=QColor(colors.text),
+                    glyph=QColor(colors.muted),
+                )
+            )
+            layers.clearSelection()
+            set_flag(doc, menu.id, ["logo"], "visible", False)
+
+            image = grab(layers)
+
+            cell = band(layers, "logo", NAME)
+            ground = image.pixelColor(cell.right() - 1, cell.center().y()).name()
+            best = max(
+                tokens.contrast(image.pixelColor(x, y).name(), ground)
+                for x in range(cell.left(), cell.right() + 1)
+                for y in range(cell.top(), cell.bottom() + 1)
+            )
+            assert best >= 3
+        finally:
+            design_theme.ensure(qapp, tokens.DARK)
 
 
 class TestColors:
