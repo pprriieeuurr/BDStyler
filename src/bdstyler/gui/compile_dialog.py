@@ -150,6 +150,7 @@ from .output_parts import (
     align_form_labels,
     dialog_button,
     repolish,
+    set_locked,
     settings_form,
 )
 from .qt_utils import installed_fonts as machine_fonts
@@ -818,6 +819,7 @@ class CompileDialog(ShellDialog):
         """Enables what must be enabled depending on the phase and the validity of the settings."""
         setup = self._phase is Phase.SETUP
         iso_wanted = self.iso_check.isChecked()
+        set_locked(self._settings_area, not setup)
         for widget in (
             self.folder_edit,
             self.folder_button,

@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QFont, QScreen
+from PySide6.QtGui import QFont, QPalette, QScreen
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
 from bdstyler import i18n
@@ -29,6 +29,7 @@ from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.crash import ErrorDialog, report_details
+from bdstyler.gui.design import tokens
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.screen_fit import FRAME_ROOM, room
 from bdstyler.models import Project
@@ -429,6 +430,11 @@ class TestTheCompileDialog:
         assert dialog._settings_box.isVisible()
         assert dialog.folder_edit.isVisible()
         assert not dialog.folder_edit.isEnabled()
+        # locked, and readable: the values in the quiet color, not in that of what is off
+        assert dialog._settings_area.property("locked") is True
+        for widget in (dialog.folder_edit, dialog.disc_combo):
+            shown = widget.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+            assert shown.name() == tokens.current().muted
         assert dialog._settings_area.height() >= dialog._settings_box.sizeHint().height()
 
     def test_a_dialog_that_grows_when_the_compilation_ends_is_brought_back_inside(

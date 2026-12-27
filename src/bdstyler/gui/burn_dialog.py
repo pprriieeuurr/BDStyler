@@ -120,6 +120,7 @@ from .output_parts import (
     align_form_labels,
     dialog_button,
     repolish,
+    set_locked,
     settings_form,
 )
 from .qt_utils import literal_tooltip
@@ -566,6 +567,7 @@ class BurnDialog(ShellDialog):
         """Enables what must be enabled depending on what burns and on what the drive holds."""
         idle = not self._busy
         waiting = self._waiting
+        set_locked(self._settings_area, not idle or waiting)
         for widget in (self.refresh_button, self.speed_combo, self.verify_check, self.eject_check):
             widget.setEnabled(idle)
         self._settings_area.setVisible(idle or not self._folded)

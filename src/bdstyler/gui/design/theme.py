@@ -410,6 +410,15 @@ QTableView::indicator:disabled {{
 QCheckBox::indicator:checked:disabled, QTableView::indicator:checked:disabled {{
     image: url("{check_disabled}");
 }}
+/* Settings shown while a disc is made (property "locked"): they cannot be changed, what they
+   say stays readable. */
+[locked="true"] QLabel:disabled, [locked="true"] QCheckBox:disabled,
+[locked="true"] QLineEdit:disabled, [locked="true"] QSpinBox:disabled,
+[locked="true"] QComboBox:disabled {{ color: {muted}; }}
+[locked="true"] QCheckBox::indicator:disabled {{ border-color: {subtle}; }}
+[locked="true"] QCheckBox::indicator:checked:disabled {{
+    background: {subtle}; border-color: {subtle}; image: url("{check}");
+}}
 QRadioButton::indicator {{
     background: {field}; border: 1px solid {faint}; border-radius: 8px;
 }}

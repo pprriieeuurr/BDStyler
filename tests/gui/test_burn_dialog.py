@@ -419,6 +419,7 @@ class TestTheBurn:
         assert dialog.is_running() and not dialog.is_looking()
         assert dialog.progress_box.isVisible() and not dialog.burn_button.isVisible()
         assert dialog.cancel_button.isVisible() and dialog.cancel_button.isEnabled()
+        assert dialog._settings_area.property("locked") is True  # shown, readable
         for widget in (
             dialog.drive_combo,
             dialog.refresh_button,
@@ -446,6 +447,7 @@ class TestTheBurn:
         assert lines[0] == "✓  Disque gravé et vérifié : il est identique à l'image."
         assert lines[1].startswith("Durée : 0 min 0") and lines[2] == "Le disque a été éjecté."
         QApplication.processEvents()
+        assert dialog._settings_area.property("locked") is False
         assert dialog.result_label.y() < dialog.progress_box.y()  # the verdict comes first
         assert dialog.step_label.text() == "Terminé."
         assert dialog.progress_bar.value() == dialog.progress_bar.maximum()

@@ -48,6 +48,7 @@ __all__ = [
     "align_form_labels",
     "dialog_button",
     "repolish",
+    "set_locked",
     "settings_form",
 ]
 
@@ -167,6 +168,16 @@ class CheckList(Shrinkable, QListWidget):
             delegate.row_height(self.font(), delegate.parts(self.item(row).text())[2], inside)
             for row in range(self.count())
         ]
+
+
+def set_locked(area: QWidget, locked: bool) -> None:
+    """The settings of ``area``, shown while a disc is made, are locked: their values stay
+    readable, unlike those of a control that is off for another reason (property ``locked``)."""
+    if bool(area.property("locked")) == locked:
+        return
+    area.setProperty("locked", locked)
+    for widget in (area, *area.findChildren(QWidget)):
+        repolish(widget)
 
 
 def settings_form(holder: QWidget) -> QFormLayout:
