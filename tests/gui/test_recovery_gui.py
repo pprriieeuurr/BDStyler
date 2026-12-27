@@ -6,6 +6,7 @@ The files themselves: ``tests/core/test_recovery.py``.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import subprocess
 import sys
@@ -409,6 +410,20 @@ class TestDialog:
     def test_one_copy_is_told_in_the_singular(self, qapp: QApplication, tmp_path: Path) -> None:
         dialog = RecoveryDialog(copies(1, tmp_path))
         assert dialog.findChildren(QLabel)[0].text().endswith("de ce projet ont été conservées :")
+
+    def test_the_entries_of_the_list_do_not_overlap(
+        self, qapp: QApplication, tmp_path: Path
+    ) -> None:
+        """The items are laid out when they are added: with the room that the style sheet puts
+        around them, or each one covers the foot of the one above.
+        """
+        dialog = RecoveryDialog(copies(3, tmp_path))
+        dialog.show()
+        qapp.processEvents()
+        rects = [dialog.list.visualItemRect(dialog.list.item(row)) for row in range(3)]
+        assert all(above.bottom() < below.top() for above, below in itertools.pairwise(rects))
+        assert all(rect.height() == dialog.list.sizeHintForRow(0) for rect in rects)
+        dialog.close()
 
     def test_recover_opens_the_selected_copy(self, qapp: QApplication, tmp_path: Path) -> None:
         dialog = RecoveryDialog(copies(2, tmp_path))

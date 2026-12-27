@@ -256,6 +256,8 @@ class RecoveryDialog(ShellDialog):
         layout.addWidget(message)
         self.list = QListWidget()
         self.list.setObjectName("recoveryList")
+        # Items are laid out as they are added: the style sheet's room around them must be there.
+        self.list.ensurePolished()
         # the folders of a long path are cut in their middle, not scrolled
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
