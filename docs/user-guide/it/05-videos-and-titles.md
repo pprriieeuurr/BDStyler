@@ -358,8 +358,8 @@ prima.
 **Rileva** cerca i punti in cui finisce una sequenza, nel video stesso, invece di tagliarlo in parti
 uguali: l'immagine nera di una dissolvenza, il silenzio tra due programmi, lo stacco da una scena a
 un'altra. Va bene per una registrazione televisiva, dove le pause pubblicitarie sono qualche immagine nera
-e un attimo di silenzio, e per un film diviso in sequenze da dissolvenze. Si trova sotto **Usa quelli del
-file**, con tre impostazioni:
+e un attimo di silenzio, e per un film diviso in sequenze da dissolvenze. Si trova in **Crea
+automaticamente**, sotto **Usa quelli del file**, con tre impostazioni:
 
 * **Metodo**
   * **Fotogrammi neri**: un capitolo dove finisce un'immagine nera. Le dissolvenze tra le sequenze e,

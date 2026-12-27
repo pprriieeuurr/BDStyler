@@ -371,8 +371,8 @@ bisher eintippen.
 zu schneiden: das schwarze Bild einer Überblendung, die Stille zwischen zwei Sendungen, der Schnitt von
 einer Szene zur nächsten. Es eignet sich für eine Fernsehaufzeichnung, in der die Werbeunterbrechungen
 aus ein paar schwarzen Bildern und einem Moment der Stille bestehen, und für einen Film, der durch
-Überblendungen in Sequenzen gegliedert ist. Es steht unter **Kapitel der Datei übernehmen**, mit drei
-Einstellungen:
+Überblendungen in Sequenzen gegliedert ist. Es steht in **Automatisch erstellen**, unter **Kapitel der
+Datei übernehmen**, mit drei Einstellungen:
 
 * **Methode**
   * **Schwarzbilder**: ein Kapitel dort, wo ein schwarzes Bild endet. Die Überblendungen zwischen

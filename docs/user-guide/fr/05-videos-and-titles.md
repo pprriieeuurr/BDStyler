@@ -363,7 +363,7 @@ avant.
 découper en parties égales : l'image noire d'un fondu, le silence entre deux émissions, le passage d'une
 scène à une autre. Il convient à un enregistrement de télévision, où les coupures publicitaires sont
 quelques images noires et un moment de silence, et à un film découpé en séquences par des fondus. Il est
-sous **Reprendre ceux du fichier**, avec trois réglages :
+dans **Créer automatiquement**, sous **Reprendre ceux du fichier**, avec trois réglages :
 
 * **Méthode**
   * **Images noires** : un chapitre là où une image noire se termine. Les fondus entre séquences et, le

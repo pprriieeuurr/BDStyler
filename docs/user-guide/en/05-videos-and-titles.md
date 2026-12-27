@@ -336,8 +336,8 @@ could not read a picture. The chapters can still be typed in as before.
 **Detect** looks for the places where a sequence ends, in the video itself, instead of cutting it into
 equal parts: the black picture of a fade, the silence between two programs, the cut from one scene to
 another. It suits a television recording, where the advertising breaks are a few black pictures and a
-moment of silence, and a film that is cut into sequences by fades. It is under **Use the file's
-chapters**, with three settings:
+moment of silence, and a film that is cut into sequences by fades. It is under **Create automatically**,
+below **Use the file's chapters**, with three settings:
 
 * **Method**
   * **Black frames**: a chapter where a black picture ends. The fades between sequences and, often, the

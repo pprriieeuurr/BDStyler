@@ -360,7 +360,7 @@ archivo, o ffmpeg no ha podido leer una imagen. Los capítulos se pueden seguir 
 partes iguales: el fotograma negro de un fundido, el silencio entre dos programas, el corte de una
 escena a otra. Sirve para una grabación de televisión, donde las pausas publicitarias son unos pocos
 fotogramas negros y un momento de silencio, y para una película dividida en secuencias por fundidos. Está
-bajo **Usar los del archivo**, con tres ajustes:
+en **Crear automáticamente**, bajo **Usar los del archivo**, con tres ajustes:
 
 * **Método**
   * **Fotogramas negros**: un capítulo donde termina un fotograma negro. Los fundidos entre secuencias y,
