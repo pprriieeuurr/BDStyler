@@ -230,7 +230,7 @@ picture = ["Picture", "A 4K video is scaled down to it. BDStyler does the conver
 picture_marks = ["Full HD"]
 sound = ["Sound", "Several tracks", "Several languages per film: the viewer chooses."]
 subtitles = ["Subtitles", "Several tracks per film, for the viewer to choose from."]
-menus = ["Menus", "Three states per button", "Backgrounds, texts, pictures, fifteen shapes, music, and one palette for the whole disc."]
+menus = ["Menus", "Three states per button", "Backgrounds, texts, pictures, fifteen shapes, music, and one palette for the whole disc. Experimental, never tried on a player: video backgrounds and music fades."]
 chapters = ["Chapters", "By hand or detected", "At black frames, silences and scene changes."]
 discs = ["Discs", "Read back in full after the burn, and compared with the image."]
 interface = ["Interface", "Five languages, dark or light."]
@@ -247,7 +247,7 @@ text = "MP4, MKV, MOV, AVI… BDStyler examines them, then converts them to the 
 
 [[home.steps.list]]
 title = "Draw the menus"
-text = "A background, texts, pictures, buttons and fifteen shapes, placed with the mouse as on a slide."
+text = "A background, texts, pictures, buttons and fifteen shapes, placed with the mouse as on a slide. From 2.8.0, you can resize several items at once. The text of a video button can also sit apart from its picture (experimental, never tried on a player)."
 
 [[home.steps.list]]
 title = "Link the buttons"
@@ -704,7 +704,8 @@ title = "Menus"
 id = "video-background"
 open = true
 question = "Can a menu show a video in the background?"
-answer = "Not yet: a menu has a still background (a color or a picture) and can play music."
+answer = "Yes, from version 2.8.0: in the properties of the menu, under **Background**, set **Type** to **Looping video**. The video plays behind the texts and buttons. Its own sound is not used: the menu is silent unless it has music. You can choose how long the menu plays before it starts again, and fade its music in and out. This is experimental, never tried on a player, and such a menu takes more room on the disc."
+more = "guide:06-menus#the-background"
 
 [[faq.groups.list]]
 id = "without-menu"
