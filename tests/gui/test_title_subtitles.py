@@ -371,9 +371,11 @@ class TestTheParagraphThatClosesTheSection:
         assert isinstance(closing, QLabel)
         for row in (0, 1, 0, 1):  # a PGS track, a text track: the sentences come, then go
             select(widget, row)
-            qapp.processEvents()
+            for _ in range(4):  # the layout settles in a few turns of the event loop
+                qapp.processEvents()
+                height, needed = closing.height(), closing.heightForWidth(closing.width())
+                assert height >= needed, (row, width)
             assert widget.subtitle_track_box.reason.isVisibleTo(widget) == (row == 0)
-            assert closing.height() >= closing.heightForWidth(closing.width()), (row, width)
 
 
 class TestTheRoomOfConvertedTracks:

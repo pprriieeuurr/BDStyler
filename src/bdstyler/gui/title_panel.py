@@ -28,6 +28,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -82,7 +83,7 @@ from .descriptions import describe_action
 from .design.widgets import FocusRing
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
-from .qt_utils import BreakableLabel, literal_tooltip
+from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
 from .screen_fit import WheelGuard
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
@@ -147,10 +148,18 @@ def _subtitle_fate(source: SubtitleSource, number: int) -> tuple[str, str]:
     return tr("rendue"), tip.format(number=number)
 
 
+class _Hint(WrappedLabel):
+    """A quiet explanation under a list of tracks, which keeps all its lines: when the settings
+    above it changed, the form of its section gave it the height of a wider text, and cut it."""
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.setMinimumHeight(self.heightForWidth(self.width()))
+
+
 def _hint(text: str) -> QLabel:
     """A quiet explanation under a list of tracks."""
-    label = QLabel(text)
-    label.setWordWrap(True)
+    label = _Hint(text)
     label.setProperty("role", "subtle")
     return label
 
