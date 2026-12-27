@@ -1950,6 +1950,7 @@ class PropertiesPanel(QScrollArea):
 
     def _add_text_content(self, form: QFormLayout, element: TextElement) -> None:
         editor = QPlainTextEdit(element.text)
+        editor.setTabChangesFocus(True)  # Tab goes to the next control; no tabulation in a menu
         editor.setFixedHeight(76)
         editor.textChanged.connect(
             lambda: self._push_element("text", editor.toPlainText(), tr("Modifier le texte"))

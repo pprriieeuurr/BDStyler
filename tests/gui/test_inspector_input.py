@@ -1,8 +1,8 @@
 """The keyboard and the wheel over the inspector (the panels on the right of the window).
 
 A wheel turned to scroll a panel must not change the setting that the pointer passes over, and
-Tab, which brings the keyboard from a control to the next, must leave the tables instead of
-going round in their cells.
+Tab, which brings the keyboard from a control to the next, must leave the tables and the box of a
+text element instead of going round in the first ones and writing a tab in the second.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QPlainTextEdit,
     QScrollArea,
     QSlider,
     QSpinBox,
@@ -26,7 +27,7 @@ from bdstyler.core import media_import
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.properties_panel import PropertiesPanel
 from bdstyler.gui.title_panel import TitlePanel
-from bdstyler.models import Button, Project, Title
+from bdstyler.models import Button, Project, TextElement, Title
 
 from .test_title_panel import film_media
 
@@ -214,3 +215,23 @@ class TestTabLeavesTheTables:
         table.setCurrentCell(0, 0)
         QTest.keyClick(table, Qt.Key.Key_Right)
         assert table.currentColumn() == 1
+
+
+class TestTabLeavesTheTextOfAnElement:
+    def test_tab_brings_the_keyboard_to_the_next_control_and_writes_nothing(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        menu = doc.project.menus[0]
+        element = next(item for item in menu.elements if isinstance(item, TextElement))
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [element.id])
+        shown(panel, 900)
+        editor = panel.findChild(QPlainTextEdit)
+        assert editor is not None
+        editor.setFocus()
+        QApplication.processEvents()
+        assert focus_is_in(editor)
+        press_tab(editor)
+        assert not focus_is_in(editor)
+        assert editor.toPlainText() == element.text
+        assert doc.undo_stack.count() == 0
