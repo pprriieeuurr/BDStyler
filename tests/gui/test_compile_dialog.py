@@ -478,6 +478,11 @@ class TestSetup:
         assert dialog.output_label.isVisible() and "n'est pas vide" in dialog.output_label.text()
         dialog.folder_edit.setText(str(tmp_path / "libre"))
         assert dialog.compile_button.isEnabled() and not dialog.output_label.isVisible()
+        assert dialog.compile_button.toolTip() == ""
+        dialog.folder_edit.setText(str(busy))  # why it is off, at the button too
+        assert "n'est pas vide" in dialog.compile_button.toolTip()
+        QApplication.processEvents()
+        assert dialog.output_label.y() < dialog.burn_check.y()  # under the paths
 
     def test_the_size_and_the_room_are_announced(
         self,
@@ -523,6 +528,7 @@ class TestSetup:
         assert video in checks(dialog)
         dialog.draft_check.setChecked(True)
         assert any("NON conforme" in line for line in checks(dialog))
+        assert "NON conforme" in dialog.burn_check.toolTip()  # why it cannot be asked
         assert video not in checks(dialog)  # a draft is encoded as such: its note says so
         assert dialog.settings().draft
 

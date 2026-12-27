@@ -156,7 +156,7 @@ from .output_parts import (
     settings_form,
 )
 from .qt_utils import installed_fonts as machine_fonts
-from .qt_utils import picture_readable, plain_tooltip, tone
+from .qt_utils import literal_tooltip, picture_readable, plain_tooltip, tone
 from .screen_fit import FitScrollArea, too_high
 from .subtitle_look_box import SubtitleLookBox
 from .subtitle_raster import render_screen
@@ -183,6 +183,10 @@ _RUNNING_CHECKS_HEIGHT = 96
 _LOG_LINES_AT_THE_END = 2
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
+)
+_BURN_TIP = tr_noop(
+    "Une fois le disque compilé, graver son image ISO : la gravure commence d'elle-même si un "
+    "disque à graver est dans le graveur, après confirmation si elle doit l'effacer"
 )
 #: A choice of the dialog kept in the project's disc settings: a value of a list, that of a box, or
 #: a text (the font of the subtitles).
@@ -405,19 +409,12 @@ class CompileDialog(ShellDialog):
         self.iso_edit = QLineEdit()
         self.iso_button = dialog_button(tr("Parcourir…"), icon="disc")
         outputs_form.addRow(tr("Image ISO :"), _row(self.iso_edit, self.iso_button))
-        self.burn_check = QCheckBox(tr("Graver le disque à la fin de la compilation"))
-        self.burn_check.setToolTip(
-            tr(
-                "Une fois le disque compilé, graver son image ISO : la gravure commence "
-                "d'elle-même si un disque à graver est dans le graveur, après confirmation si "
-                "elle doit l'effacer"
-            )
-        )
-        outputs_form.addRow("", self.burn_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
         set_tone(self.output_label, "error")
-        outputs_form.addRow("", self.output_label)
+        outputs_form.addRow("", self.output_label)  # under the paths that it is about
+        self.burn_check = QCheckBox(tr("Graver le disque à la fin de la compilation"))
+        outputs_form.addRow("", self.burn_check)
         settings.addWidget(SectionHeading(tr("Sortie")))
         settings.addWidget(outputs)
         settings.addWidget(separator())
@@ -847,14 +844,28 @@ class CompileDialog(ShellDialog):
         self.iso_edit.setEnabled(setup and iso_wanted)
         self.iso_button.setEnabled(setup and iso_wanted)
         # the image is what gets burned, and a draft is not to be burned
-        self.burn_check.setEnabled(setup and iso_wanted and not self.draft_check.isChecked())
+        draft = self.draft_check.isChecked()
+        self.burn_check.setEnabled(setup and iso_wanted and not draft)
+        self.burn_check.setToolTip(
+            f"{tr(_BURN_TIP)}\n\n{tr(_DRAFT_NOTE)}" if draft else tr(_BURN_TIP)
+        )
         problems = check_outputs(self.settings()) if setup else []
         self.output_label.setText("\n".join(problems))
         self.output_label.setVisible(bool(problems))
         ready = self._assessment.ready(iso=iso_wanted)
         self.videos_button.setVisible(setup and bool(empty_slots(self._project)))
         self.compile_button.setVisible(setup)
-        self.compile_button.setEnabled(setup and ready and not problems)
+        possible = ready and not problems
+        self.compile_button.setEnabled(setup and possible)
+        reasons = [
+            *self._assessment.errors,
+            *(self._assessment.iso_errors if iso_wanted else ()),
+            *problems,
+        ]
+        # why it is off, at the button: the checks and the line under the paths say the rest
+        self.compile_button.setToolTip(
+            "" if possible or not reasons else literal_tooltip(reasons[0])
+        )
         self.cancel_button.setVisible(self._phase is Phase.RUNNING)
         self.close_button.setEnabled(self._phase is not Phase.RUNNING)
         # Once started, the size makes room for the buttons. The settings stay in view, locked,
