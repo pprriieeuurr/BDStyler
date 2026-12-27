@@ -249,6 +249,7 @@ QLabel[role="danger"] {{ color: {danger}; }}
 /* The title of a part of a dialog (widgets.SectionHeading); the font's capitals. */
 QLabel#sectionHeading {{ color: {link}; font-size: 11px; font-weight: 700; }}
 QLabel#sectionHeading[kind="warning"] {{ color: {heading_warning}; }}
+QLabel#sectionHeading[kind="danger"] {{ color: {danger}; }}
 /* The words of a status (widgets.set_tone). */
 QLabel[tone="error"] {{ color: {danger}; }}
 QLabel[tone="success"] {{ color: {success}; }}

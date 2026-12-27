@@ -310,11 +310,10 @@ class SectionHeading(QWidget):
         self.row = QHBoxLayout(self)
         self.row.setContentsMargins(0, 2, 0, 0)
         self.row.setSpacing(8)
-        colors = current()
-        self.row.addWidget(Dot(colors.warning if kind == "warning" else colors.accent, 8))
+        self._dot = Dot("", 8)
+        self.row.addWidget(self._dot)
         self.label = label(title) if isinstance(title, str) else title
         self.label.setObjectName("sectionHeading")
-        self.label.setProperty("kind", kind)
         font = self.label.font()
         font.setPixelSize(11)
         font.setBold(True)
@@ -323,6 +322,16 @@ class SectionHeading(QWidget):
         self.label.setFont(font)
         self.row.addWidget(self.label)
         self.row.addStretch(1)
+        self.set_kind(kind)
+
+    def set_kind(self, kind: str) -> None:
+        """The color of the dot and of the words: "accent", "warning" or "danger"."""
+        colors = current()
+        color = {"warning": colors.warning, "danger": colors.danger}.get(kind, colors.accent)
+        self._dot.set_color(color)
+        if self.label.property("kind") != kind:
+            self.label.setProperty("kind", kind)
+            repolish(self.label)
 
 
 class GaugeBar(QWidget):

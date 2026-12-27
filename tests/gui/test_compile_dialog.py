@@ -35,6 +35,8 @@ from bdstyler.core.templates import get_template
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
+from bdstyler.gui.design.tokens import current
+from bdstyler.gui.design.widgets import Dot
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.i18n import tr
@@ -383,6 +385,18 @@ class TestSetup:
         assert any(line.startswith("✓  Prêt : 2 films, 2 menus") for line in checks(dialog))
         assert any(line.startswith("⚠") for line in checks(dialog))  # titles not analyzed
         assert not dialog.progress_box.isVisible()
+
+    def test_the_title_of_the_checks_turns_red_where_something_blocks(
+        self, make_dialog: Callable[..., CompileDialog], sample_project: Project
+    ) -> None:
+        dialog = make_dialog()
+        heading = dialog.checks_heading
+        assert heading.label.property("kind") == "warning"  # warnings only
+        assert heading.findChildren(Dot)[0].color() == current().warning
+        sample_project.titles[0].source_path = None
+        heading = make_dialog(sample_project).checks_heading
+        assert heading.label.property("kind") == "danger"
+        assert heading.findChildren(Dot)[0].color() == current().danger
 
     def test_a_project_that_cannot_be_compiled(
         self, make_dialog: Callable[..., CompileDialog], sample_project: Project

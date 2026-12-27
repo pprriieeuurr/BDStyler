@@ -483,7 +483,7 @@ class CompileDialog(ShellDialog):
         checks_layout = QVBoxLayout(self._checks_box)
         checks_layout.setContentsMargins(0, 0, 0, 0)
         checks_layout.setSpacing(8)
-        heading = SectionHeading(tr("Vérifications"), "warning")
+        self.checks_heading = heading = SectionHeading(tr("Vérifications"), "warning")
         #: How many lines of the checks report a problem, and a warning.
         self.errors_pill = Pill(kind="danger")
         self.warnings_pill = Pill(kind="warning")
@@ -773,6 +773,7 @@ class CompileDialog(ShellDialog):
             trn("{count} avertissement", "{count} avertissements", warnings).format(count=warnings)
         )
         self.warnings_pill.setVisible(warnings > 0)
+        self.checks_heading.set_kind("danger" if errors else "warning")
         self._show_format_pill(draft)
         self._show_estimate(bound, draft)
 
