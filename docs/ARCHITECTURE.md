@@ -424,15 +424,15 @@
   blacked the screen and lost the selection each time the music started again; the fix of 1.0.0 has not
   been played yet. The audio track chosen by a button, which a player may check against the one sound
   track of such a menu, is kept by the disc since 0.17.1 and set again when the movie starts.
-* **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with
-  Kodi 21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip
-  (`bdmv/psi.py`): FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound
-  that starts just before the first picture (the 256 samples that an AC-3 encoder puts first) is delayed to
-  start with it (`bdmv/early_sound.py`), in the pass of the ATS: libbluray renames the packets that start
-  before the PlayItem, and FFmpeg read far ahead to know them, so that a button of a menu with music acted
-  about 90 s late. The pictures of the buttons are cut into segments that fit a PES packet of announced
-  length (`bdmv/bounded_graphics.py`, `bdmvkit` completed while a disc is written): libbluray drops the
-  others, and a button with a large picture was missing.
+* **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with Kodi
+  21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip (`bdmv/psi.py`):
+  FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound that starts just before
+  the first picture (the 256 samples that an AC-3 encoder puts first) is delayed to start with it
+  (`bdmv/early_sound.py`), in the pass of the ATS: libbluray renames the packets that start before the
+  PlayItem, and FFmpeg read far ahead to know them, so that a button of a menu with music acted a minute or
+  more late. The pictures of the buttons are cut into segments that fit a PES packet of announced length
+  (`bdmv/bounded_graphics.py`, `bdmvkit` completed while a disc is written): libbluray drops the others, and a
+  button with a large picture was missing.
 * **Pop-up menu of a title** (`Title.popup`, since 2.4.0, issue 13, **EXPERIMENTAL**): a menu that the
   Pop-up key of the remote shows over the movie, which goes on behind it. The "Pop-up menu" group of the
   "Title" panel and the right-click menu of a title make the standard one (`core/standard_popup.py`: on a
@@ -2452,14 +2452,16 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    menu gives (1440×1080) are not known; pictures and shapes on the buttons of a pop-up menu on a player; the
    Android screens run on a device; the new texts reviewed by native speakers; one page, no time-out, no mark
    on the track that plays.
-24. ✅ **A viewer's report** (release 2.5.0, 2026-12-27, after 2.4.0): the menus of a disc did not work in Kodi 21
-   (libbluray and FFmpeg). Three complements of the writer fix it: the menu stream of a clip is declared as data,
-   which FFmpeg had taken for an MP3 sound (`bdmv/psi.py`); the sound no longer starts before the pictures, which
-   libbluray drops (`bdmv/early_sound.py`); and large button pictures are cut into packets that announce their
+24. ✅ **A viewer's report** (release 2.5.0, 2026-12-27, after 2.4.0): some menus of a disc did not work in Kodi 21.3
+   (libbluray and FFmpeg); the screen that the viewer described, the main menu's buttons left on a chapter page, was
+   not reproduced. Three complements of the writer fix the faults found: the menu stream of a clip is declared as
+   data, which FFmpeg had taken for an MP3 sound (`bdmv/psi.py`); the sound no longer starts before the pictures,
+   which libbluray drops (`bdmv/early_sound.py`); and large button pictures are cut into packets that announce their
    length (`bdmv/bounded_graphics.py`). Two requests: a 1080p video at 50 or 59.94 pictures a second can be copied
-   without re-encoding when its copy is forced (**experimental**, outside the standard, `bdmv/off_standard.py`),
-   and chapter pages can be the disc's menu without a main menu, the pages of several titles making one series
-   (`core/chapter_series.py`). The arrows computed from the positions of the buttons now stay on the row. Checked
-   with Kodi 21.3 on Windows; **left**: nothing was tried on a player, nor with Kodi on Android, and the copy was
-   tried with files made by ffmpeg, not with a camera's. The lines still maintained get the Kodi fixes and that of
-   the room of a forced copy as patch releases.
+   without re-encoding when its copy is forced (**experimental**, outside the standard, `bdmv/off_standard.py`), and
+   chapter pages can be the disc's menu without a main menu, the pages of several titles making one series
+   (`core/chapter_series.py`). The arrows computed from the positions of the buttons now stay on the row. Kodi's
+   developers fixed the MP3 misreading in their development code on 2026-12-20 (Kodi pull request 31389); the
+   declaration stays, for Kodi 21 and 22. Checked with Kodi 21.3 on Windows; **left**: nothing was tried on a
+   player, nor with Kodi on Android, and the copy was tried with files made by ffmpeg, not with a camera's. The
+   lines still maintained get the Kodi fixes and that of the room of a forced copy as patch releases.

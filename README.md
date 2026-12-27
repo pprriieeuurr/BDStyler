@@ -16,8 +16,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.5.0.** It fixes the menus of a disc in Kodi, where a disc could stay behind the busy wheel and
-> the buttons of a menu with music acted only after a minute and a half ([CHANGELOG](CHANGELOG.md)). New
+> **Version 2.5.0.** It fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the
+> busy wheel, the buttons of a menu with music acted only after a minute or more, and a button with a large
+> picture could be missing ([CHANGELOG](CHANGELOG.md)). New
 > since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer), and a **1080p video
 > at 50 or 59.94 pictures a second** can be copied without re-encoding (**experimental**, outside the Blu-ray
 > standard, tried on no player). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows

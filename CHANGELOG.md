@@ -13,7 +13,7 @@ warning of the [README](README.md)).
 
 ## 2.5.0 — 2026-12-27
 
-After a viewer's report on 2.4.0: the menus of a disc did not work in Kodi, and two things were missing.
+After a viewer's report on 2.4.0: the menus of a disc did not work well in Kodi, and two things were missing.
 The project file and the `.bdtemplate` file do not change. A project with chapter pages of several titles
 opens in 2.4, but the **Update the chapter menu** of 2.4 does not know the links between the titles: after
 more chapters, it can put a second **Next** on a page. Update such a project in 2.5.0.
@@ -52,21 +52,21 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 ### Fixed
 
-* **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu
-  had no music stayed behind the busy dialog, and a viewer reported a chapter page that kept the buttons of
-  the main menu on the screen, its buttons not reachable. FFmpeg, which Kodi uses to read the clips, took the
-  menu of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data,
-  which changes nothing else of the disc.
-* **Buttons of a menu with music in Kodi.** They acted only after a minute and a half. The sound of every
-  movie and menu started 5 ms before its pictures, as an AC-3 encoder writes it, and libbluray, which Kodi
-  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read far
-  ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first menu
+  had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu of a clip
+  for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which changes nothing
+  else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that BDStyler
+  encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi reads discs
+  with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read far ahead to make
+  sense of what remained of it. Such a sound is now delayed by those few milliseconds.
 * **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, could be
   missing in Kodi: its graphics were written in packets too long to announce their length, which libbluray
   drops, and which a set-top player may refuse too. They are now cut to fit.
 
   These corrections were checked with a copy of Kodi 21.3 on Windows; not tried on a set-top player, nor with
-  Kodi on Android. **Compile the disc again** to have them: the project does not change.
+  Kodi on Android. The screen that the report described, a chapter page with the buttons of the main menu left
+  on it, was not reproduced. **Compile the disc again** to have them: the project does not change.
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
