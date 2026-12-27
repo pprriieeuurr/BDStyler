@@ -38,6 +38,10 @@ _BUTTONS = """
     padding: 5px 14px;
 }}
 {root} QPushButton[variant="danger"]:default:hover {{ background: {hover}; }}
+{root} QPushButton[variant="link"]:default {{
+    background: transparent; color: {link}; border: 1px solid {accent}; padding: 1px 3px;
+    font-weight: 400;
+}}
 """
 
 _RULES = """

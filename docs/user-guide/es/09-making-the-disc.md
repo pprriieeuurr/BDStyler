@@ -181,7 +181,7 @@ Los errores que más probablemente encontrarás, y qué hacer:
 
 | Error | Qué hacer |
 |---|---|
-| Un título no tiene vídeo | llena el hueco, o haz clic en **Quitar los huecos vacíos** encima de los títulos |
+| Un título no tiene vídeo | llena el hueco (**Añadir vídeos…**, a la derecha de **Comprobaciones**, cierra la ventana y pide los archivos), o haz clic en **Quitar los huecos vacíos** encima de los títulos |
 | Un menú no tiene ningún botón | añade un botón: un menú de disco necesita al menos uno |
 | Un elemento se sale del marco del menú | vuelve a meterlo en el marco del menú (el tamaño del disco) |
 | Un menú no tiene el tamaño del disco | haz clic en una parte vacía del menú y luego en **Convertir al formato del disco** en la pestaña **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |

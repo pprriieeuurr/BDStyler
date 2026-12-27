@@ -1404,6 +1404,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         )
         dialog.compiled.connect(self._on_compiled)
         dialog.diagnosis_requested.connect(self._diagnose_compiled)
+        dialog.videos_requested.connect(self.add_titles)
         self.compile_dialog = dialog
         dialog.finished.connect(self._refresh_gauge_lock)
         dialog.open()

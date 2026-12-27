@@ -188,7 +188,7 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 
 | Fehler | Was tun |
 |---|---|
-| Ein Titel hat kein Video | den Platzhalter füllen, oder über den Titeln auf **Leere Platzhalter entfernen** klicken |
+| Ein Titel hat kein Video | den Platzhalter füllen (**Videos hinzufügen…**, rechts neben **Prüfungen**, schließt das Fenster und fragt nach den Dateien), oder über den Titeln auf **Leere Platzhalter entfernen** klicken |
 | Ein Menü hat keine Schaltfläche | eine Schaltfläche hinzufügen: Ein Disc-Menü braucht mindestens eine |
 | Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen des Menüs zurückschieben (die Größe der Disc) |
 | Ein Menü hat nicht die Größe der Disc | auf einen leeren Teil des Menüs klicken, dann auf der Registerkarte **Eigenschaften** auf **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |

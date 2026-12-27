@@ -112,6 +112,7 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.slots import empty_slots
 from bdstyler.core.thumbnails import (
     ExtractFrame,
     ThumbnailBatch,
@@ -292,6 +293,8 @@ class CompileDialog(ShellDialog):
     compiled = Signal(object)
     #: "Diagnose the disc", after a success: the disc folder (``Path``); the dialog is closed.
     diagnosis_requested = Signal(object)
+    #: "Add videos", offered while titles wait for one; the dialog is closed.
+    videos_requested = Signal()
 
     def __init__(
         self,
@@ -491,6 +494,9 @@ class CompileDialog(ShellDialog):
         self.warnings_pill = Pill(kind="warning")
         heading.row.addWidget(self.errors_pill)
         heading.row.addWidget(self.warnings_pill)
+        # titles without a video are what a new project has in its way: at hand here
+        self.videos_button = dialog_button(tr("Ajouter des vidéos…"), "link")
+        heading.row.addWidget(self.videos_button)
         checks_layout.addWidget(heading)
         self.checks_list = CheckList(96)
         self.checks_list.setObjectName("checkList")
@@ -593,6 +599,7 @@ class CompileDialog(ShellDialog):
         self.close_button.clicked.connect(self.reject)
         self.open_button.clicked.connect(self._open_result)
         self.diagnose_button.clicked.connect(self._request_diagnosis)
+        self.videos_button.clicked.connect(self._request_videos)
         self.burn_button.clicked.connect(self.burn)
 
     # ------------------------------------------------------------------ state
@@ -845,6 +852,7 @@ class CompileDialog(ShellDialog):
         self.output_label.setText("\n".join(problems))
         self.output_label.setVisible(bool(problems))
         ready = self._assessment.ready(iso=iso_wanted)
+        self.videos_button.setVisible(setup and bool(empty_slots(self._project)))
         self.compile_button.setVisible(setup)
         self.compile_button.setEnabled(setup and ready and not problems)
         self.cancel_button.setVisible(self._phase is Phase.RUNNING)
@@ -1193,6 +1201,10 @@ class CompileDialog(ShellDialog):
             return
         self.accept()
         self.diagnosis_requested.emit(report.disc_dir)
+
+    def _request_videos(self) -> None:
+        self.accept()
+        self.videos_requested.emit()
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(

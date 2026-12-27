@@ -40,7 +40,7 @@ from bdstyler.gui.design.widgets import Dot
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.i18n import tr
-from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, VideoQuality
+from bdstyler.models import DiscType, Project, SubtitleColor, SubtitleSize, Title, VideoQuality
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
 
 # The sample project cites videos: they must exist to be compiled.
@@ -397,6 +397,18 @@ class TestSetup:
         heading = make_dialog(sample_project).checks_heading
         assert heading.label.property("kind") == "danger"
         assert heading.findChildren(Dot)[0].color() == current().danger
+
+    def test_titles_without_a_video_offer_to_add_them(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        assert not make_dialog().videos_button.isVisible()  # every title has its video
+        dialog = make_dialog(get_template("series").build())
+        assert dialog.videos_button.isVisible() and dialog.videos_button.text()
+        assert dialog.compile_button.isDefault()  # Enter still compiles, or does nothing
+        asked: list[bool] = []
+        dialog.videos_requested.connect(lambda: asked.append(dialog.isVisible()))
+        dialog.videos_button.click()
+        assert asked == [False]  # the dialog is closed first: the window takes over
 
     def test_a_project_that_cannot_be_compiled(
         self, make_dialog: Callable[..., CompileDialog], sample_project: Project
@@ -1180,6 +1192,14 @@ class TestMainWindow:
         window.recovery.save_now = lambda: bool(asked.append(window.compile_dialog is None))  # type: ignore[method-assign]
         window.compile_disc().reject()
         assert asked == [True]
+
+    def test_adding_videos_is_asked_of_the_window(self, window: MainWindow) -> None:
+        window.document.project.add_title(Title(name="Free"))  # a title that waits for one
+        asked: list[bool] = []
+        window.add_titles = lambda: asked.append(True)  # type: ignore[method-assign]
+        dialog = window.compile_disc()
+        dialog.videos_button.click()
+        assert asked == [True] and not dialog.isVisible()
 
     def test_the_look_of_the_subtitles_is_chosen_here_and_can_be_undone(
         self, window: MainWindow

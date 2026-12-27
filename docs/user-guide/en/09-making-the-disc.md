@@ -169,7 +169,7 @@ The errors you are most likely to meet, and what to do:
 
 | Error | What to do |
 |---|---|
-| A title has no video | fill the slot, or click **Remove the empty slots** above the titles |
+| A title has no video | fill the slot (**Add videos…**, to the right of **Checks**, closes the window and asks for the files), or click **Remove the empty slots** above the titles |
 | A menu has no button | add a button: a disc menu needs at least one |
 | An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
 | A menu is not the size of the disc | click an empty part of the menu, then **Convert to the disc format** on the **Properties** tab (or change the video format in the Compile window, which converts every menu) |

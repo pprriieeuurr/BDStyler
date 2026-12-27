@@ -182,7 +182,7 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 
 | Erreur | Que faire |
 |---|---|
-| Un titre n'a pas de vidéo | remplissez l'emplacement, ou cliquez sur **Retirer les emplacements vides** au-dessus des titres |
+| Un titre n'a pas de vidéo | remplissez l'emplacement (**Ajouter des vidéos…**, à droite de **Vérifications**, ferme la boîte et demande les fichiers), ou cliquez sur **Retirer les emplacements vides** au-dessus des titres |
 | Un menu n'a pas de bouton | ajoutez un bouton : un menu de disque en demande au moins un |
 | Un élément dépasse du cadre du menu | ramenez-le dans le cadre du menu (la taille du disque) |
 | Un menu n'est pas à la taille du disque | cliquez sur une partie vide du menu, puis sur **Convertir au format du disque** dans l'onglet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |

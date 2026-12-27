@@ -184,7 +184,7 @@ Gli errori che più probabilmente incontrerai, e che cosa fare:
 
 | Errore | Che cosa fare |
 |---|---|
-| Un titolo non ha video | riempi lo slot, oppure fai clic su **Rimuovi gli slot vuoti** sopra i titoli |
+| Un titolo non ha video | riempi lo slot (**Aggiungi video…**, a destra di **Verifiche**, chiude la finestra e chiede i file), oppure fai clic su **Rimuovi gli slot vuoti** sopra i titoli |
 | Un menu non ha nessun pulsante | aggiungi un pulsante: un menu di un disco ne ha bisogno di almeno uno |
 | Un elemento esce dalla cornice del menu | rimettilo dentro la cornice del menu (la dimensione del disco) |
 | Un menu non ha la dimensione del disco | fai clic su una parte vuota del menu, poi **Converti al formato del disco** nella scheda **Proprietà** (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |

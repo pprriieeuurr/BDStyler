@@ -447,6 +447,7 @@ CONTROLS: dict[str, tuple[Callable[[], QWidget | tuple[QWidget, QWidget]], str]]
     "inspector link": (lambda: push(variant="link"), "inspector"),
     "footer secondary": (lambda: entered(push(variant="secondary")), "compileDialog"),
     "footer danger": (lambda: entered(push(variant="danger")), "compileDialog"),
+    "dialog link": (lambda: entered(push(variant="link")), "compileDialog"),
     "dialog secondary": (lambda: entered(push(variant="secondary")), "paletteDialog"),
     "dialog danger": (lambda: entered(push(variant="danger")), "paletteDialog"),
     "dialog danger, default": (
