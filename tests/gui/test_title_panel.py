@@ -1080,6 +1080,43 @@ class TestWindow:
             for one, other in itertools.combinations(shown, 2):
                 assert not one.geometry().intersects(other.geometry()), (row, one, other)
 
+    @pytest.mark.parametrize("language_name", ["de", "it", "fr"])
+    def test_why_the_sound_is_not_kept_has_the_room_of_its_sentence(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        language: None,
+        language_name: str,
+    ) -> None:
+        """A track with nothing to say, then one whose original sound cannot be kept: the box
+        under the table takes the height of the whole sentence.
+        """
+        assert i18n.install(language_name) == language_name
+        film = sample_project.titles[0]
+        film.media = film_media()
+        film.media.audio[1] = AudioStreamInfo(index=2, codec="flac", channels=2, language="eng")
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        film.audio_tracks[1].audio_mode = AudioMode.KEEP
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.resize(1280, 800)
+        window.show()
+        qapp.processEvents()
+        window.show_title(film.id)
+        qapp.processEvents()
+        panel = window._title_panel
+        table = panel.audio_tracks.table
+        box = panel.audio_mode_box
+        for row in (0, 1, 0, 1):
+            panel.ensureWidgetVisible(table)
+            place = table.visualRect(table.model().index(row, 1)).center()
+            QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=place)
+            for _ in range(6):
+                qapp.processEvents()
+            assert panel.audio_tracks.selected_row() == row
+            assert box.reason.isVisible() == (row == 1)
+            assert box.height() >= box.layout().totalHeightForWidth(box.width()), row
+            assert box.reason.height() >= box.reason.heightForWidth(box.reason.width()), row
+
     def test_removing_the_shown_title_clears_the_panel(
         self, window: MainWindow, doc: ProjectDocument, film: Title
     ) -> None:

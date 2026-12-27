@@ -9,7 +9,7 @@ Like the other widgets of the panels, it shows what it is told and says what the
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS, audio_mode_option
@@ -51,6 +51,16 @@ class AudioModeBox(QWidget):
         layout.addWidget(self.reason)
         self.combo.activated.connect(self._activated)
         self.show_track(None)
+
+    def event(self, event: QEvent) -> bool:
+        handled = super().event(event)
+        # the reason came, went or wrapped anew: the box takes the height of all its lines at its
+        # width (the form that holds it kept a row height from before, and cut the sentence)
+        layout = self.layout()
+        if event.type() == QEvent.Type.LayoutRequest and layout is not None and self.width() > 0:
+            # -1 without a sentence that wraps: the layout needs no height for this width
+            self.setMinimumHeight(max(0, layout.totalHeightForWidth(self.width())))
+        return handled
 
     def show_track(self, mode: AudioMode | None, refusal: str = "") -> None:
         """Shows ``mode`` as the sound of the track selected; ``None``: no track can be chosen
