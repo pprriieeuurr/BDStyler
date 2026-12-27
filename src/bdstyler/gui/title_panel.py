@@ -77,6 +77,7 @@ from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
+from .pending_entry import enter_typed_field
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, literal_tooltip
 from .subtitle_track_box import SubtitleTrackBox
@@ -356,6 +357,11 @@ class TitlePanel(QScrollArea):
 
     # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
+        if doc is not None and doc is self._doc and title_id != self._title_id and self._title():
+            # Another title comes without the focus having moved: what is being typed is written
+            # to the one shown.
+            enter_typed_field(self)
+            self._select_audio_after = self._select_subtitle_after = None
         self._doc, self._title_id = doc, title_id
         self.audio_tracks.show_message("")
         self.subtitle_tracks.show_message("")
@@ -550,7 +556,14 @@ class TitlePanel(QScrollArea):
                     burn_tip=burn_tip.format(stream_index=track.stream_index),
                 )
             )
-        self.audio_tracks.set_rows(rows, select=self._select_audio_after)
+        self.audio_tracks.set_rows(
+            rows,
+            select=self._select_audio_after,
+            keys=[
+                (self._doc, title.id, title.source_path, track.stream_index)
+                for track in title.audio_tracks
+            ],
+        )
         self._select_audio_after = None
         self._show_audio_mode()
         if not title.audio_tracks:
@@ -618,7 +631,14 @@ class TitlePanel(QScrollArea):
                     disc_tip=disc_tip,
                 )
             )
-        self.subtitle_tracks.set_rows(rows, select=self._select_subtitle_after)
+        self.subtitle_tracks.set_rows(
+            rows,
+            select=self._select_subtitle_after,
+            keys=[
+                (self._doc, title.id, title.source_path, track.stream_index, track.path)
+                for track in tracks
+            ],
+        )
         self._select_subtitle_after = None
         self._show_subtitle_look()
         default = next(
@@ -807,7 +827,10 @@ class TitlePanel(QScrollArea):
             self.audio_tracks.show_message("")
         finally:
             self._busy = False
-        self._select_audio_after = row
+        # A language is entered by leaving its cell, for another row maybe: the selection stays
+        # where the user put it (it goes with its track). Else the row changed is selected.
+        if burned is not None or audio_mode is not None:
+            self._select_audio_after = row
         if audio_mode is None:
             # Never rebuild the table while it emits ``itemChanged``: deferred refresh.
             QTimer.singleShot(0, self.refresh)
@@ -907,6 +930,7 @@ class TitlePanel(QScrollArea):
         self.subtitle_track_box.show_track(
             track.color,
             track.size,
+            key=(self._doc, title.id, title.source_path, track.stream_index, track.path),
             editable=drawn,
             color_editable=drawn and not (styled and track.keep_styles),
             keep_styles=track.keep_styles,
@@ -964,8 +988,12 @@ class TitlePanel(QScrollArea):
             self.subtitle_tracks.show_message("")
         finally:
             self._busy = False
-        self._select_subtitle_after = row
-        if look is None and offset is None and forced is None and styles is None:
+        settings = (
+            look is not None or offset is not None or forced is not None or styles is not None
+        )
+        if settings or burned is not None:  # not for a language (see audio)
+            self._select_subtitle_after = row
+        if not settings:
             QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
         else:  # the lists, the offset and the check box are not the table: the same, at once
             self.refresh()
