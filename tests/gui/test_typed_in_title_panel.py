@@ -13,7 +13,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -786,4 +787,29 @@ def test_saving_or_undoing_by_shortcut_keeps_the_track_selected(
     window.current_view().setFocus()
     shortcut(window, Qt.Key.Key_Z)
     assert value(film_of(window)) != WRITTEN[name] and tracks.selected_row() == 1
+    assert raised == []
+
+
+@pytest.mark.parametrize(
+    "reason", [Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason]
+)
+def test_a_menu_or_another_window_keeps_the_instant_dropped(
+    reason: Qt.FocusReason, window: MainWindow, raised: list[BaseException]
+) -> None:
+    doc, bonus = window.document, window.document.project.titles[1]
+    ops.add_popup(doc, bonus.id)
+    doc.undo_stack.undo()
+    QApplication.processEvents()
+    window.show_title(film_of(window).id)
+    QApplication.processEvents()
+    chapters = window._title_panel.chapters
+    chapters.time_input.setFocus()
+    QTest.keyClicks(chapters.time_input, "00:20")
+    doc.undo_stack.redo()  # the pop-up menu of the other title
+    QApplication.processEvents()
+
+    for kind in (QEvent.Type.FocusOut, QEvent.Type.FocusIn):  # lent, and given back
+        QApplication.sendEvent(chapters.time_input, QFocusEvent(kind, reason))
+    press(Qt.Key.Key_Return)
+    assert [c.name for c in bonus.chapters] == ["D\u00e9but", "Milieu"]
     assert raised == []
