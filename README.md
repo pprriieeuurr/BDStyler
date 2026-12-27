@@ -14,9 +14,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.6.11, of the 1.6 line**, which only receives the fixes of the later versions, until
+> **Version 1.6.12, of the 1.6 line**, which only receives the fixes of the later versions, until
 > 2026-12-29 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 1.6.12 fixes a **forced copy** of a video coded as field pictures (PAFF), which could play at twice its
+> speed, its sound at the right one: most likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports, not tried on a
+> player. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 1.6.11 fixes what is typed in a field and not entered yet: it could be lost, written to another
 > chapter or track, or left out of the saved file ([CHANGELOG](CHANGELOG.md)).
 > The whole pipeline works and its output is read back by independent software
