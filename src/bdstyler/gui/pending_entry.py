@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from PySide6.QtCore import QItemSelectionModel
+from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, Qt
+from PySide6.QtGui import QFocusEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
     QAbstractItemView,
@@ -25,14 +26,40 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 __all__ = [
+    "PASSING_FOCUS",
     "SELECT_ALONE",
     "CellEntry",
     "InPlaceField",
     "LineState",
     "enter_typed_field",
+    "hold_keys",
     "put_cell_entry",
     "take_cell_entry",
 ]
+
+#: The focus lent to a menu or to another window, and given back to the same field.
+PASSING_FOCUS = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
+#: The keys that choose another cell, or leave the table.
+_MOVES = frozenset(
+    {
+        Qt.Key.Key_Tab,
+        Qt.Key.Key_Backtab,
+        Qt.Key.Key_Up,
+        Qt.Key.Key_Down,
+        Qt.Key.Key_Left,
+        Qt.Key.Key_Right,
+        Qt.Key.Key_Home,
+        Qt.Key.Key_End,
+        Qt.Key.Key_PageUp,
+        Qt.Key.Key_PageDown,
+        Qt.Key.Key_Escape,
+    }
+)
+_SHORTCUT_MODIFIERS = (
+    Qt.KeyboardModifier.ControlModifier
+    | Qt.KeyboardModifier.AltModifier
+    | Qt.KeyboardModifier.MetaModifier
+)
 
 #: Selects a row and no other. Without it, ``selectRow`` and ``setCurrentCell`` add the row to an
 #: extended selection, or take it out of it, while Ctrl is held, as it is at Ctrl+S or Ctrl+Z.
@@ -96,13 +123,73 @@ class CellEntry:
 
 def take_cell_entry(table: QTableWidget) -> CellEntry | None:
     """The entry under way in ``table``, if any: its editor is closed without writing."""
-    index = table.currentIndex()
-    editor = table.indexWidget(index) if index.isValid() else None
-    if not isinstance(editor, QLineEdit):
+    found = _open_editor(table)
+    if found is None:
         return None
+    index, editor = found
     entry = CellEntry(index.row(), index.column(), LineState.of(editor))
     table.closeEditor(editor, QAbstractItemDelegate.EndEditHint.NoHint)
     return entry
+
+
+def _open_editor(table: QTableWidget) -> tuple[QModelIndex, QLineEdit] | None:
+    """The cell being typed in and its editor. It is not always the current cell: a double-click
+    on another one opens it after the cell left, entered, has had the current cell back.
+    """
+    current = table.currentIndex()
+    model = table.model()
+    cells = [current] if current.isValid() else []
+    cells += [
+        model.index(row, column)
+        for row in range(table.rowCount())
+        for column in range(table.columnCount())
+    ]
+    for index in cells:
+        editor = table.indexWidget(index)
+        if isinstance(editor, QLineEdit):
+            return index, editor
+    return None
+
+
+class _HeldKeys(QObject):
+    """See :func:`hold_keys`."""
+
+    def __init__(self, table: QTableWidget) -> None:
+        super().__init__(table)
+        self._table = table
+        table.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if isinstance(event, QKeyEvent) and event.type() in (
+            QEvent.Type.ShortcutOverride,
+            QEvent.Type.KeyPress,
+        ):
+            if event.modifiers() & _SHORTCUT_MODIFIERS:
+                return False
+            if self._table.currentIndex().isValid() or event.key() in _MOVES:
+                self._release()
+                return False
+            event.accept()  # taken by the table: no shortcut of the window
+            return True
+        if (
+            isinstance(event, QFocusEvent)
+            and event.type() == QEvent.Type.FocusOut
+            and event.reason() not in PASSING_FOCUS
+        ):
+            self._release()
+        return False
+
+    def _release(self) -> None:
+        self._table.removeEventFilter(self)
+        self.deleteLater()
+
+
+def hold_keys(table: QTableWidget) -> None:
+    """For the keys still coming after the cell being typed in was taken away with its row, with
+    no other cell current: until the user chooses a cell or leaves ``table``, plain keys and Delete
+    are not shortcuts of the window (Delete would remove an element of the menu).
+    """
+    _HeldKeys(table)
 
 
 def put_cell_entry(table: QTableWidget, row: int, entry: CellEntry, *, keep: bool) -> None:
