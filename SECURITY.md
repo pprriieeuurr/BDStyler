@@ -20,7 +20,7 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.6 | 2.6.1 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
+| 2.6 | 2.6.2 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
 | 2.5 | 2.5.0 | 2027-01-03 (2.6.0 was published on 2026-12-27) |
 | 2.4 | 2.4.2 | 2027-01-03 (2.5.0 was published on 2026-12-27) |
 | 2.3 | 2.3.2 | 2027-01-02 (2.4.0 was published on 2026-12-26) |

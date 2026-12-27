@@ -18,8 +18,10 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.6.1.** It fixes what was typed in a field and not entered yet, which could be lost, written to
-> another chapter or title, or left out of the saved file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can
+> **Version 2.6.2.** It fixes a video coded as field pictures (PAFF) and copied with **Force the copy**, which
+> played at twice its speed (reported on an Xbox One; not tried on a player). 2.6.1 fixed what was typed in a
+> field and not entered yet, which could be lost, written to another chapter or title, or left out of the saved
+> file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can
 > be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and
 > BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real DVD has been
 > burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that asked again
