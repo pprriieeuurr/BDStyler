@@ -126,7 +126,7 @@
     <string name="menu_fade_in">Fade-in (s)</string>
     <string name="menu_fade_out">Fade-out (s)</string>
     <string name="menu_clip_duration">Menu length (s, 0 = automatic)</string>
-    <string name="menu_clip_hint">The player starts the menu again once it ends, with a short moment of black: a short length makes that more frequent. Automatic: at least 5 minutes, the music played whole; without music, the video, up to 10 minutes.</string>
+    <string name="menu_clip_hint">The player starts the menu again once it ends, with a short moment of black: a short length makes that more frequent. Automatic: at least 5 minutes, and at least as long as the video (up to 10 minutes), the music played whole; without music, the video played whole, 10 minutes at most.</string>
     <string name="menu_default_button">Default button</string>
     <string name="menu_first_button">(first button)</string>
     <string name="menu_elements">Elements</string>

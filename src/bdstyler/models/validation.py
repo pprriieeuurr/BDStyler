@@ -280,7 +280,7 @@ def _check_labels_apart(menu: Menu) -> list[Issue]:
             "Menu « {name} » : avec des textes séparés de leur image, les images de ses boutons "
             "sont trop grandes pour la mémoire d'une platine ({most} millions de pixels au plus, "
             "en comptant les trois états de chaque bouton) ; rapprochez les textes de leur image "
-            "ou réduisez-les."
+            "ou réduisez les textes."
         )
         issues.append(
             Issue(

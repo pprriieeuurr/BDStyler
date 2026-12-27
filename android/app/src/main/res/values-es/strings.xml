@@ -117,7 +117,7 @@
     <string name="menu_fade_in">Fundido de entrada (s)</string>
     <string name="menu_fade_out">Fundido de salida (s)</string>
     <string name="menu_clip_duration">Duración del menú (s, 0 = automática)</string>
-    <string name="menu_clip_hint">Al terminar, el reproductor vuelve a empezar el menú, tras un breve momento en negro: cuanto más corta sea la duración, más a menudo ocurre. Automática: al menos 5 minutos, con la música entera; sin música, el vídeo entero, hasta 10 minutos.</string>
+    <string name="menu_clip_hint">Al terminar, el reproductor vuelve a empezar el menú, tras un breve momento en negro: cuanto más corta sea la duración, más a menudo ocurre. Automática: al menos 5 minutos y al menos lo que dure el vídeo (hasta 10 minutos), con la música entera; sin música, el vídeo entero, 10 minutos como máximo.</string>
     <string name="menu_default_button">Botón predeterminado</string>
     <string name="menu_first_button">(primer botón)</string>
     <string name="menu_elements">Elementos</string>

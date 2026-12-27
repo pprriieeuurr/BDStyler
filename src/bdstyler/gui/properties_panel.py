@@ -1662,7 +1662,7 @@ class PropertiesPanel(QScrollArea):
         texts.setToolTip(
             tr(
                 "Les lettres, les bordures, les coins arrondis, les contours et les ombres "
-                "changent aussi, du plus petit des deux facteurs."
+                "changent aussi, du plus petit des deux facteurs (largeur et hauteur)."
             )
         )
         rows.addWidget(keep)
@@ -1684,11 +1684,11 @@ class PropertiesPanel(QScrollArea):
             imposed = imposes_proportions(shown.elements, self._ids)
             keep.setEnabled(not imposed)
             keep.setToolTip(
-                tr("Une forme inclinée impose les mêmes proportions à toute la sélection.")
+                tr("Avec une forme inclinée, toute la sélection garde ses proportions.")
                 if imposed
                 else tr(
-                    "La largeur et la hauteur, ou un coin tiré, gardent leurs proportions. "
-                    "Maj, en tirant un coin, fait le contraire."
+                    "Changer la largeur ou la hauteur, ou tirer un coin, conserve les "
+                    "proportions. Maj, en tirant un coin, fait le contraire."
                 )
             )
             _quiet(keep, keep.setChecked, imposed or self.resize_options.keep_proportions)
@@ -2010,8 +2010,9 @@ class PropertiesPanel(QScrollArea):
             tr(
                 "À la fin de cette durée, la platine relance le menu après un court moment de "
                 "noir : plus elle est courte, plus cela arrive souvent. En automatique, le menu "
-                "dure au moins 5 minutes, sa musique jouée en entier ; sans musique, sa vidéo "
-                "l'est, jusqu'à 10 minutes."
+                "dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 minutes) ; "
+                "sa musique est jouée en entier. Sans musique, sa vidéo est jouée en entier, "
+                "10 minutes au plus."
             )
         )
         form.addRow(tr("Durée du menu"), spin)

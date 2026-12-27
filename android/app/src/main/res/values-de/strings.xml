@@ -115,7 +115,7 @@
     <string name="menu_fade_in">Einblenden (s)</string>
     <string name="menu_fade_out">Ausblenden (s)</string>
     <string name="menu_clip_duration">Menüdauer (s, 0 = automatisch)</string>
-    <string name="menu_clip_hint">Am Ende startet der Player das Menü neu, nach einem kurzen schwarzen Moment: Je kürzer die Dauer, desto öfter. Automatisch: mindestens 5 Minuten, die Musik ganz gespielt; ohne Musik das Video, bis zu 10 Minuten.</string>
+    <string name="menu_clip_hint">Am Ende startet der Player das Menü neu, nach einem kurzen schwarzen Moment: Je kürzer die Dauer, desto öfter. Automatisch: mindestens 5 Minuten und mindestens so lang wie das Video (bis 10 Minuten), die Musik ganz gespielt; ohne Musik das Video ganz, höchstens 10 Minuten.</string>
     <string name="menu_default_button">Standardschaltfläche</string>
     <string name="menu_first_button">(erste Schaltfläche)</string>
     <string name="menu_elements">Elemente</string>
