@@ -139,6 +139,9 @@ def enter_typed_field(window: QWidget) -> None:
         view.commitData(field)  # written, and the editor stays open
         if isValid(line):
             state.put_back(line)  # the view has given the editor its text again
+            # Written: nothing is left to enter. Still marked as typed, the name of a layer would
+            # stay in its line at an Undo (``LayerDelegate``), and be written again on leaving it.
+            line.setModified(False)
     elif isinstance(field, QAbstractSpinBox) and field.hasAcceptableInput():
         field.interpretText()  # not for a number half typed, which would give way to the old one
         if line.text() == state.text:

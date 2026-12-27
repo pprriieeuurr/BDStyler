@@ -460,3 +460,33 @@ def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
     QApplication.processEvents()
     element = window.document.project.menus[0].get_element("titre")
     assert element is not None and element.name == "Mon titre"
+
+
+def test_an_undo_after_saving_a_layer_name_is_not_written_over(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    panel = window._layers
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    label = editor.text()
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon titre")
+    assert window.save_to(tmp_path / "film.bdstyler")  # Ctrl+S: the name stays being typed
+    stack = window.document.undo_stack
+    assert stack.count() == 1
+    undo = next(
+        button
+        for button in window.findChildren(QToolButton)
+        if button.defaultAction() is window.act_undo and button.isVisible()
+    )
+
+    QTest.mouseClick(undo, Qt.MouseButton.LeftButton)  # takes no focus
+    QApplication.processEvents()
+
+    assert editor.text() == label
+    view = window.current_view()
+    assert view is not None
+    view.setFocus()  # leaves the line
+    QApplication.processEvents()
+    assert stack.canRedo() and stack.count() == 1
