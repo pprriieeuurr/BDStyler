@@ -1304,6 +1304,28 @@ class TestPanels:
         assert editor.text() == "Mon nom"
         QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
 
+    def test_an_undo_after_saving_a_layer_name_is_not_written_over(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        label = editor.text()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+        assert window.save_to(tmp_path / "film.bdstyler")  # Ctrl+S: the name stays being typed
+        stack = window.document.undo_stack
+        assert stack.count() == 1
+        stack.undo()  # the button of the title bar takes no focus
+        QApplication.processEvents()
+        assert editor.text() == label
+        window.current_view().setFocus()  # leaves the line
+        QApplication.processEvents()
+        assert stack.canRedo() and stack.count() == 1
+
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
     ) -> None:
