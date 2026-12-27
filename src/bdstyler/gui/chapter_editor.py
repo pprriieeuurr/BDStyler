@@ -118,6 +118,7 @@ class ChapterEditor(QWidget):
         self.table.setColumnWidth(_TIME_COLUMN, timecode_width + 28)
         header.setStretchLastSection(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setTabKeyNavigation(False)  # Tab leaves the table; the arrows move in it
         self.table.setMinimumHeight(140)
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)

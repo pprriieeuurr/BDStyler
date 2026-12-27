@@ -1,5 +1,8 @@
-"""The wheel over the inspector (the panels on the right of the window): a wheel turned to scroll
-a panel must not change the setting that the pointer passes over.
+"""The keyboard and the wheel over the inspector (the panels on the right of the window).
+
+A wheel turned to scroll a panel must not change the setting that the pointer passes over, and
+Tab, which brings the keyboard from a control to the next, must leave the tables instead of
+going round in their cells.
 """
 
 from __future__ import annotations
@@ -7,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 import pytest
-from PySide6.QtCore import QPoint, QPointF
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -15,6 +18,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSlider,
     QSpinBox,
+    QTableWidget,
     QWidget,
 )
 
@@ -67,6 +71,19 @@ def turn_wheel_over(panel: QScrollArea, widget: QWidget) -> None:
     middle = widget.mapTo(panel, widget.rect().center())
     QTest.wheelEvent(window, QPointF(middle), QPoint(0, -120))
     QApplication.processEvents()
+
+
+def press_tab(widget: QWidget, *, backwards: bool = False) -> None:
+    if backwards:
+        QTest.keyClick(widget, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    else:
+        QTest.keyClick(widget, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+
+
+def focus_is_in(widget: QWidget) -> bool:
+    focused = QApplication.focusWidget()
+    return focused is not None and (focused is widget or widget.isAncestorOf(focused))
 
 
 class TestTheWheelOverTheTitlePanel:
@@ -158,3 +175,42 @@ class TestTheWheelOverThePropertiesPanel:
         turn_wheel_over(panel, box)
         assert box.value() == value
         assert doc.undo_stack.count() == 0
+
+
+class TestTabLeavesTheTables:
+    @pytest.mark.parametrize("name", ["chapters", "audio", "subtitles"])
+    def test_tab_and_shift_tab_leave_the_table(
+        self,
+        doc: ProjectDocument,
+        film: Title,
+        shown: Callable[[QScrollArea, int], None],
+        name: str,
+    ) -> None:
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        shown(panel, 900)
+        table: QTableWidget = {
+            "chapters": panel.chapters.table,
+            "audio": panel.audio_tracks.table,
+            "subtitles": panel.subtitle_tracks.table,
+        }[name]
+        assert table.rowCount() >= 1
+        for backwards in (False, True):
+            table.setFocus()
+            table.setCurrentCell(0, 0)
+            QApplication.processEvents()
+            assert focus_is_in(table)
+            press_tab(table, backwards=backwards)
+            assert not focus_is_in(table), f"Shift+Tab: {backwards}"
+
+    def test_the_arrows_still_move_from_a_cell_to_the_next(
+        self, doc: ProjectDocument, film: Title, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        shown(panel, 900)
+        table = panel.audio_tracks.table
+        table.setFocus()
+        table.setCurrentCell(0, 0)
+        QTest.keyClick(table, Qt.Key.Key_Right)
+        assert table.currentColumn() == 1
