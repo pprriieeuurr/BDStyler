@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QClipboard
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from bdstyler import i18n
 from bdstyler.core import media_import
@@ -321,6 +321,23 @@ class TestChapterEditor:
         assert accessible_name(editor.interval_input) == "Toutes les"
         assert accessible_name(editor.time_input) == "Instant"
         assert accessible_name(editor.table) == "Chapitres"
+
+
+class TestTheExplanations:
+    """What the lists need not say in sight is in the tooltip of the line that stays."""
+
+    def test_each_keeps_the_essential_in_sight(self, panel: TitlePanel) -> None:
+        said = {label.text(): label.toolTip() for label in panel.findChildren(QLabel)}
+        popup = said["Expérimental : essayé sur très peu de platines."]
+        assert "referme le menu" in popup
+        audio = said["Seules les pistes cochées sont gravées, dans cet ordre."]
+        assert "Choisir la piste audio n" in audio
+        ((subtitles, more),) = [
+            (text, tip) for text, tip in said.items() if text.startswith("Les pistes texte")
+        ]
+        assert subtitles.endswith("Seules les pistes cochées sont gravées, dans cet ordre.")
+        assert "Choisir les sous-titres n" in more
+        assert "Choisir les sous-titres n" not in subtitles
 
 
 class TestWhatHasNothingToDo:

@@ -157,10 +157,12 @@ class _Hint(WrappedLabel):
         self.setMinimumHeight(self.heightForWidth(self.width()))
 
 
-def _hint(text: str) -> QLabel:
-    """A quiet explanation under a list of tracks."""
+def _hint(text: str, more: str = "") -> QLabel:
+    """A quiet explanation under a list of tracks; ``more``, which need not stay in sight, is its
+    tooltip."""
     label = _Hint(text)
     label.setProperty("role", "subtle")
+    label.setToolTip(more)
     return label
 
 
@@ -327,10 +329,11 @@ class TitlePanel(QScrollArea):
         form.addRow(self.popup_remove_button)
         form.addRow(
             _hint(
+                tr("Expérimental : essayé sur très peu de platines."),
                 tr(
-                    "Expérimental : essayé sur très peu de platines. Le film continue pendant que "
-                    "le menu est affiché, et chaque bouton referme le menu."
-                )
+                    "Le film continue pendant que le menu est affiché, et chaque bouton referme "
+                    "le menu."
+                ),
             )
         )
         return section
@@ -349,11 +352,11 @@ class TitlePanel(QScrollArea):
         form.addRow(self.audio_mode_box)
         form.addRow(
             _hint(
+                tr("Seules les pistes cochées sont gravées, dans cet ordre."),
                 tr(
-                    "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est celle "
-                    "par laquelle un lecteur commence en général, et c'est ce numéro que visent "
-                    "les actions « Choisir la piste audio n » des boutons."
-                )
+                    "La piste 1 est celle par laquelle un lecteur commence en général, et c'est ce "
+                    "numéro que visent les actions « Choisir la piste audio n » des boutons."
+                ),
             )
         )
         return section
@@ -402,11 +405,14 @@ class TitlePanel(QScrollArea):
                     "Les pistes texte (fichiers SRT, ASS, SSA ou WebVTT, sous-titres texte de la "
                     "vidéo) sont dessinées en images à la compilation ; les pistes PGS sont "
                     "reprises telles quelles ; "
-                    "les pistes image (DVD, DVB) sont converties en PGS (expérimental). "
-                    "Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
-                    "sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre à "
-                    "l'autre."
+                    "les pistes image (DVD, DVB) sont converties en PGS (expérimental)."
                 )
+                + " "
+                + tr("Seules les pistes cochées sont gravées, dans cet ordre."),
+                tr(
+                    "« Choisir les sous-titres n » vise ces numéros, et le disque retient le "
+                    "numéro d'un titre à l'autre."
+                ),
             )
         )
         return section
