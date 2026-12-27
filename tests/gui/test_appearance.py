@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListView,
     QListWidget,
     QMenu,
     QPlainTextEdit,
@@ -88,6 +89,7 @@ from bdstyler.gui.shell.sidebar import Sidebar
 from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.gui.shell.toolbar import Tool, Toolbar
 from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
+from bdstyler.gui.template_gallery import CardDelegate
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.gui.track_table import TrackTable
 from bdstyler.i18n import tr
@@ -529,6 +531,44 @@ class TestFocus:
             for y in range(after.height())
         )
         assert listed.hasFocus() and ring >= 40
+        host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    def test_the_keyboard_is_seen_on_the_chosen_card_of_a_gallery(
+        self, qapp: QApplication, scheme: str
+    ) -> None:
+        """The glow around the chosen card was hardly stronger with the focus than without."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        gallery = QListWidget()
+        cards = CardDelegate(gallery, preview=QSize(120, 68), gap=16)
+        gallery.setViewMode(QListView.ViewMode.IconMode)
+        gallery.setItemDelegate(cards)
+        gallery.setGridSize(cards.cell_size())
+        gallery.addItem("Film")
+        gallery.setCurrentRow(0)
+        row.addWidget(elsewhere)
+        row.addWidget(gallery, 1)
+        host.resize(500, 300)
+        host.show()
+        host.activateWindow()
+        QApplication.processEvents()
+
+        def around() -> str:
+            """A pixel of the glow, just outside the left edge of the card."""
+            QApplication.processEvents()
+            card = gallery.visualItemRect(gallery.item(0))
+            image = gallery.viewport().grab().toImage()
+            left = card.left() + CardDelegate.MARGIN - 2
+            return image.pixelColor(left, card.center().y()).name()
+
+        elsewhere.setFocus()
+        assert tokens.contrast(around(), colors.field) < 2
+        gallery.setFocus(Qt.FocusReason.TabFocusReason)
+        assert tokens.contrast(around(), colors.field) >= 3
         host.close()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)

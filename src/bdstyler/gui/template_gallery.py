@@ -330,9 +330,9 @@ class CardDelegate(QStyledItemDelegate):
         painter.setRenderHints(
             QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform
         )
-        if chosen:  # a glow around the chosen card, stronger while its list has the focus
+        if chosen:  # a glow around the chosen card, strong while its list has the focus
             glow = QColor(colors.accent)
-            glow.setAlpha(90 if self._view.hasFocus() else 50)
+            glow.setAlpha(220 if self._view.hasFocus() else 50)
             painter.setPen(QPen(glow, 6))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(card, self.RADIUS, self.RADIUS)
