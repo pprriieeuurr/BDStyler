@@ -35,6 +35,7 @@ _BUTTONS = """
 {root} QPushButton[variant="secondary"]:default:pressed {{ background: {pressed}; }}
 {root} QPushButton[variant="danger"]:default {{
     background: {control}; color: {danger}; border: 1px solid {accent}; font-weight: 400;
+    padding: 5px 14px;
 }}
 {root} QPushButton[variant="danger"]:default:hover {{ background: {hover}; }}
 """

@@ -85,6 +85,9 @@ QPushButton[variant="danger"]:default {{
 }}
 QPushButton[variant="danger"]:default:hover {{ background: {colors.hover}; }}
 QPushButton[variant="danger"]:default:pressed {{ background: {colors.pressed}; }}
+QPushButton[variant="danger"]:default:focus {{
+    border: 2px solid {colors.text}; padding: 4px 13px;
+}}
 /* What the Preferences find of ffmpeg and ffprobe. */
 QFrame#toolStatus {{
     background: {colors.field}; border: 1px solid {colors.border}; border-radius: 8px;

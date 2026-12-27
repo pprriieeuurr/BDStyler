@@ -27,7 +27,7 @@ from bdstyler.models import Project
 
 from .design.dialog import ShellDialog
 from .design.style_dialogs import add_footer_box, section_title, size_to_content
-from .design.widgets import ElidedLabel, label
+from .design.widgets import ElidedLabel, label, repolish
 from .qt_utils import breakable, literal_tooltip
 from .screen_fit import FitScrollArea, bounded_height
 
@@ -331,6 +331,11 @@ class SaveTemplateDialog(_NameDialog):
     def _check_name(self, *_args: object) -> None:
         taken = self._name_taken()
         self.accept_button.setText(tr("Remplacer") if taken else tr("Enregistrer le modèle"))
+        # replacing loses the template of that name: in the color of what cannot be undone
+        variant = "danger" if taken else "primary"
+        if self.accept_button.property("variant") != variant:
+            self.accept_button.setProperty("variant", variant)
+            repolish(self.accept_button)
         self.accept_button.setEnabled(bool(self.values()[0]))
         self._show_links()
         self._warn()

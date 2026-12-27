@@ -449,6 +449,10 @@ CONTROLS: dict[str, tuple[Callable[[], QWidget | tuple[QWidget, QWidget]], str]]
     "footer danger": (lambda: entered(push(variant="danger")), "compileDialog"),
     "dialog secondary": (lambda: entered(push(variant="secondary")), "paletteDialog"),
     "dialog danger": (lambda: entered(push(variant="danger")), "paletteDialog"),
+    "dialog danger, default": (
+        lambda: default(entered(push(variant="danger"))),  # "Remplacer", of the templates
+        "paletteDialog",
+    ),
     "tool": (tool, ""),
     "checked tool": (lambda: tool(checked=True), ""),
     "box tool": (lambda: tool(variant="box"), ""),

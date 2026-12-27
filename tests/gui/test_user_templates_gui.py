@@ -216,8 +216,10 @@ def test_the_save_dialog_says_what_it_replaces(qapp: QApplication) -> None:
     dialog.name_edit.setText("film du  SOIR")
     assert not dialog.warning.isHidden() and "remplacé" in dialog.warning.text()
     assert dialog.accept_button.text() == "Remplacer" and dialog.accept_button.isEnabled()
+    assert dialog.accept_button.property("variant") == "danger"  # it loses a template
     dialog.name_edit.setText("Film du matin")
     assert dialog.warning.isHidden() and dialog.accept_button.text() == "Enregistrer le modèle"
+    assert dialog.accept_button.property("variant") == "primary"
 
 
 def test_the_rename_dialog_refuses_a_taken_name(qapp: QApplication) -> None:
