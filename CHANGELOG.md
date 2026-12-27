@@ -42,6 +42,9 @@ the saved file. The project file and the `.bdtemplate` file do not change.
   an element duplicated or added, the simulation), or replaced by an undo of another step.
 * **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
   and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
 
 ## 2.6.0 — 2026-12-27
 
