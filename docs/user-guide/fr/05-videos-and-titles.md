@@ -274,6 +274,8 @@ La liste des chapitres, chacun avec son instant de début et un nom facultatif. 
 * Tapez un instant dans le champ sous la liste et cliquez sur **Ajouter** ; champ vide, **Ajouter** place
   un chapitre après le dernier.
 * **Supprimer**, le bouton à la corbeille, supprime le chapitre sélectionné.
+* Au clavier, les flèches passent d'une cellule à l'autre, ici comme dans les tableaux des pistes plus bas,
+  et **Tab** quitte le tableau (pendant que vous tapez dans une cellule, **Tab** passe à la suivante).
 
 Pour faire les chapitres d'un seul coup, dépliez **Créer automatiquement**, sous ce champ :
 

@@ -256,6 +256,8 @@ The list of chapters, each with its start time and an optional name. Times are w
 * Type a time in the field below the list and click **Add**; with the field empty, **Add** places a
   chapter after the last one.
 * **Delete**, the button with the bin, removes the selected chapter.
+* The arrow keys move from cell to cell, here as in the tables of tracks below, and **Tab** leaves the
+  table (while you type in a cell, **Tab** goes to the next one).
 
 To make the chapters in one go, unfold **Create automatically**, under that field:
 

@@ -272,6 +272,8 @@ scrivono `ore:minuti:secondi.millisecondi`, come `00:05:30.000` per cinque minut
 * Digita un istante nel campo sotto l'elenco e fai clic su **Aggiungi**; con il campo vuoto, **Aggiungi**
   mette un capitolo dopo l'ultimo.
 * **Elimina**, il pulsante con il cestino, elimina il capitolo selezionato.
+* Dalla tastiera, le frecce passano da una cella all'altra, qui come nelle tabelle delle tracce più sotto,
+  e **Tab** esce dalla tabella (mentre scrivi in una cella, **Tab** passa alla successiva).
 
 Per creare i capitoli in una volta sola, apri **Crea automaticamente**, sotto quel campo:
 

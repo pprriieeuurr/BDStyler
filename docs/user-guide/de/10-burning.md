@@ -110,6 +110,11 @@ wirft sie aus.
 Das Fenster endet mit **Fertig.**, **Fehlgeschlagen.** (und dem Grund im Protokoll) oder **Angehalten.**.
 **Weitere Disc brennen** brennt dasselbe Abbild noch einmal auf eine neue Disc.
 
+Ein Brennvorgang dauert, und vielleicht sind Sie inzwischen in einem anderen Fenster: BDStyler macht auf
+sich aufmerksam, wenn ein Brennvorgang oder eine Prüfung endet und wenn BDStyler auf Sie wartet: auf eine
+Disc oder auf Ihre Zustimmung vor dem Löschen (unter Windows blinkt seine Schaltfläche in der
+Taskleiste).
+
 ### Eine BD-RE
 
 * Eine neue BD-RE wird zuerst kurz **formatiert**, dann gebrannt.

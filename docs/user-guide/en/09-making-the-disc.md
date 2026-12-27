@@ -189,7 +189,9 @@ hidden once the compilation starts, so that the progress, the log and the button
 
 * Converting the videos is the long part: allow roughly as long as the videos last, more on a modest
   computer or in high quality.
-* You can keep working on other things. BDStyler refuses to quit while it compiles.
+* You can keep working on other things. BDStyler refuses to quit while it compiles. If another window is
+  in front when the compilation ends, BDStyler asks for your attention (on Windows, its button in the
+  taskbar flashes), unless the burn starts by itself.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
 * When a button shows a **video thumbnail** (experimental, since 2.2.0), the first thing done is taking the
   pictures from the videos: a small window, **Extracting the thumbnails…**, with a **Cancel** button, shows the

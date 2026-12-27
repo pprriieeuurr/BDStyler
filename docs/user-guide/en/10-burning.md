@@ -102,6 +102,10 @@ closes a BD-R or a DVD±R, reads the whole disc back, and ejects it.
 The dialog ends with **Done.**, **Failed.** (and why, in the log) or **Stopped.**. **Burn another disc**
 burns the same image again on a new disc.
 
+A burn takes a while, and you may be in another window by then: BDStyler asks for your attention when a
+burn or a check ends, and when it waits for you, for a disc or for your consent before it erases one (on
+Windows, its button in the taskbar flashes).
+
 ### A BD-RE
 
 * A new BD-RE is **formatted** first, quickly, then burned.

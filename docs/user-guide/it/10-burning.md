@@ -106,6 +106,11 @@ frattempo), scrive l'immagine, chiude un BD-R o un DVD±R, rilegge tutto il disc
 La finestra termina con **Completato.**, **Non riuscito.** (e il motivo, nel registro) o **Arrestato.**.
 **Masterizza un altro disco** rimasterizza la stessa immagine su un disco nuovo.
 
+Una masterizzazione richiede tempo, e magari nel frattempo sei in un'altra finestra: BDStyler richiama la
+tua attenzione quando finisce una masterizzazione o una verifica, e quando ti aspetta, per un disco o per
+il tuo consenso prima di cancellarne uno (su Windows, il suo pulsante lampeggia nella barra delle
+applicazioni).
+
 ### Un BD-RE
 
 * Un BD-RE nuovo viene prima **formattato**, rapidamente, e poi masterizzato.

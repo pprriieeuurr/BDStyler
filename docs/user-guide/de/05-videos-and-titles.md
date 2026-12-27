@@ -279,6 +279,8 @@ man `Stunden:Minuten:Sekunden.Millisekunden`, etwa `00:05:30.000` für fünfeinh
 * Geben Sie im Feld unter der Liste einen Zeitpunkt ein und klicken Sie auf **Hinzufügen**; bei leerem
   Feld setzt **Hinzufügen** ein Kapitel nach dem letzten.
 * **Löschen**, die Schaltfläche mit dem Papierkorb, löscht das ausgewählte Kapitel.
+* Die Pfeiltasten wechseln von Zelle zu Zelle, hier wie in den Tabellen der Spuren weiter unten, und die
+  **Tab**-Taste verlässt die Tabelle (beim Schreiben in einer Zelle führt **Tab** zur nächsten).
 
 Um die Kapitel in einem Zug zu erzeugen, klappen Sie **Automatisch erstellen** unter diesem Feld auf:
 

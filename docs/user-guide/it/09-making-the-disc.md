@@ -205,7 +205,9 @@ inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in
 
 * La conversione dei video è la parte lunga: conta all'incirca la durata dei video, di più su un computer
   modesto o in alta qualità.
-* Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila.
+* Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila. Se un'altra finestra è in
+  primo piano quando la compilazione finisce, BDStyler richiama la tua attenzione (su Windows, il suo
+  pulsante lampeggia nella barra delle applicazioni), a meno che la masterizzazione non parta da sola.
 * **Annulla la compilazione** si ferma subito e cancella ciò che è stato scritto. Chiudere la finestra
   chiede prima una conferma.
 * Quando un pulsante mostra una **miniatura video** (sperimentale, dalla 2.2.0), la prima cosa che viene fatta

@@ -390,7 +390,8 @@ l'éditeur : ce qui est gravé, c'est le menu tel que la liste le donne.
 
 Un texte a son **Contenu** dans l'onglet **Propriétés**, et son allure dans l'onglet **Style** :
 
-* **Contenu** : le texte lui-même ; **Entrée** commence une nouvelle ligne.
+* **Contenu** : le texte lui-même ; **Entrée** commence une nouvelle ligne, et **Tab** passe au champ
+  suivant au lieu d'écrire une tabulation.
 * **Police**, **Taille**, **Gras**, **Italique**.
 * **Couleur** : cliquez sur la pastille pour choisir une couleur, avec son opacité.
 * **Alignement** : **Gauche**, **Centré** ou **Droite**, dans le cadre du texte. Le texte commence en

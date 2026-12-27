@@ -409,7 +409,8 @@ Editors: Gebrannt wird das Menü so, wie die Liste es angibt.
 Ein Text hat seinen **Inhalt** auf der Registerkarte **Eigenschaften** und sein Aussehen auf der
 Registerkarte **Stil**:
 
-* **Inhalt**: der Text selbst; die **Eingabetaste** beginnt eine neue Zeile.
+* **Inhalt**: der Text selbst; die **Eingabetaste** beginnt eine neue Zeile, und die **Tab**-Taste geht zum
+  nächsten Feld, statt einen Tabulator zu schreiben.
 * **Schriftart**, **Größe**, **Fett**, **Kursiv**.
 * **Farbe**: Klicken Sie auf das Farbfeld, um eine Farbe mit ihrer Deckkraft zu wählen.
 * **Ausrichtung**: **Links**, **Zentriert** oder **Rechts**, innerhalb des Textrahmens. Der Text beginnt

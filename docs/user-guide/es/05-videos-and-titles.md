@@ -274,6 +274,8 @@ La lista de capítulos, cada uno con su instante de inicio y un nombre opcional.
 * Escribe un instante en el campo bajo la lista y haz clic en **Añadir**; con el campo vacío, **Añadir**
   coloca un capítulo después del último.
 * **Eliminar**, el botón de la papelera, elimina el capítulo seleccionado.
+* Con el teclado, las flechas pasan de una celda a otra, aquí como en las tablas de pistas de más abajo,
+  y **Tab** sale de la tabla (mientras escribes en una celda, **Tab** pasa a la siguiente).
 
 Para crear los capítulos de una vez, despliega **Crear automáticamente**, bajo ese campo:
 

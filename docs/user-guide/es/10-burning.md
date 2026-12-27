@@ -103,6 +103,10 @@ escribe la imagen, cierra un BD-R o un DVD±R, vuelve a leer todo el disco y lo 
 La ventana termina con **Terminado.**, **Error.** (y el motivo, en el registro) o **Detenido.**. **Grabar
 otro disco** vuelve a grabar la misma imagen en un disco nuevo.
 
+Una grabación lleva su tiempo, y quizá ya estés en otra ventana: BDStyler llama tu atención cuando
+termina una grabación o una comprobación, y cuando te espera, para un disco o para que des tu permiso
+antes de borrar uno (en Windows, su botón parpadea en la barra de tareas).
+
 ### Un BD-RE
 
 * Un BD-RE nuevo primero se **formatea**, rápidamente, y luego se graba.

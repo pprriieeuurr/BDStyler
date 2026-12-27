@@ -384,7 +384,8 @@ dell'editor: ciò che viene masterizzato è il menu come lo dà l'elenco.
 
 Un testo ha il suo **Contenuto** nella scheda **Proprietà** e il suo aspetto nella scheda **Stile**:
 
-* **Contenuto**: il testo stesso; **Invio** inizia una nuova riga.
+* **Contenuto**: il testo stesso; **Invio** inizia una nuova riga, e **Tab** passa al campo successivo
+  invece di scrivere una tabulazione.
 * **Carattere**, **Dimensione**, **Grassetto**, **Corsivo**.
 * **Colore**: fai clic sul campione per scegliere un colore, con la sua opacità.
 * **Allineamento**: **Sinistra**, **Centrato** o **Destra**, all'interno della cornice del testo. Il testo

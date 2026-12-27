@@ -358,7 +358,8 @@ what is burned is the menu as the list gives it.
 
 A text has its **Content** on the **Properties** tab, and its looks on the **Style** tab:
 
-* **Content**: the text itself; **Enter** starts a new line.
+* **Content**: the text itself; **Enter** starts a new line, and **Tab** goes to the next field instead of
+  writing a tabulation.
 * **Font**, **Size**, **Bold**, **Italic**.
 * **Color**: click the swatch to choose a color, with its opacity.
 * **Alignment**: **Left**, **Centered** or **Right**, within the frame of the text. The text starts at

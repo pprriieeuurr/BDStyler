@@ -202,7 +202,9 @@ que el progreso, el registro y los botones sigan a la vista.
 
 * La conversión de los vídeos es la parte larga: cuenta más o menos con lo que duran los vídeos, más en
   un ordenador modesto o en alta calidad.
-* Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila.
+* Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila. Si hay otra ventana
+  en primer plano cuando termina la compilación, BDStyler llama tu atención (en Windows, su botón parpadea
+  en la barra de tareas), salvo que la grabación empiece sola.
 * **Cancelar la compilación** se detiene enseguida y borra lo que se ha escrito. Cerrar la ventana pide
   confirmación antes.
 * Cuando un botón muestra una **miniatura de vídeo** (experimental, desde la 2.2.0), lo primero que se hace

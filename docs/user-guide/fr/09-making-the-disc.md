@@ -203,7 +203,9 @@ la progression, le journal et les boutons restent visibles.
 
 * La conversion des vidéos est la partie longue : comptez à peu près la durée des vidéos, plus sur un
   ordinateur modeste ou en haute qualité.
-* Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile.
+* Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile. Si une
+  autre fenêtre est au premier plan quand la compilation se termine, BDStyler attire votre attention (sous
+  Windows, son bouton clignote dans la barre des tâches), sauf si la gravure démarre d'elle-même.
 * **Annuler la compilation** arrête tout de suite et supprime ce qui a été écrit. Fermer la boîte demande
   d'abord confirmation.
 * Quand un bouton montre une **vignette vidéo** (expérimental, depuis la 2.2.0), la première chose faite est

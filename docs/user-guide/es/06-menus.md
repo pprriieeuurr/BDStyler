@@ -383,7 +383,8 @@ lo que se graba es el menú tal como lo da la lista.
 
 Un texto tiene su **Contenido** en la pestaña **Propiedades** y su aspecto en la pestaña **Estilo**:
 
-* **Contenido**: el texto en sí; **Intro** empieza una línea nueva.
+* **Contenido**: el texto en sí; **Intro** empieza una línea nueva, y **Tab** pasa al campo siguiente en
+  lugar de escribir una tabulación.
 * **Fuente**, **Tamaño**, **Negrita**, **Cursiva**.
 * **Color**: haz clic en la muestra para elegir un color, con su opacidad.
 * **Alineación**: **Izquierda**, **Centrado** o **Derecha**, dentro del marco del texto. El texto empieza

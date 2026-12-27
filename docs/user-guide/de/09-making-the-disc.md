@@ -211,7 +211,9 @@ das Protokoll und die Schaltflächen sichtbar bleiben.
 * Das Umwandeln der Videos ist der lange Teil: Rechnen Sie ungefähr mit der Länge der Videos, mehr auf
   einem bescheidenen Computer oder in hoher Qualität.
 * Sie können an anderen Dingen weiterarbeiten. BDStyler lässt sich während des Kompilierens nicht
-  beenden.
+  beenden. Ist beim Ende der Kompilierung ein anderes Fenster im Vordergrund, macht BDStyler auf sich
+  aufmerksam (unter Windows blinkt seine Schaltfläche in der Taskleiste), außer wenn das Brennen dann
+  von selbst beginnt.
 * **Kompilierung abbrechen** hält sofort an und löscht, was geschrieben wurde. Das Schließen des
   Fensters fragt vorher nach.
 * Zeigt eine Schaltfläche eine **Video-Miniatur** (experimentell, seit 2.2.0), werden als Erstes die Bilder

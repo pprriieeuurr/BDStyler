@@ -105,6 +105,10 @@ pendant ce temps), écrit l'image, ferme un BD-R ou un DVD±R, relit tout le dis
 La boîte se termine par **Terminé.**, **Échec.** (et pourquoi, dans le journal) ou **Arrêté.**. **Graver
 un autre disque** grave de nouveau la même image sur un nouveau disque.
 
+Une gravure prend du temps, et vous êtes peut-être passé à une autre fenêtre : BDStyler attire votre
+attention quand une gravure ou une vérification se termine, et quand il vous attend, pour un disque ou
+pour votre accord avant d'en effacer un (sous Windows, son bouton clignote dans la barre des tâches).
+
 ### Un BD-RE
 
 * Un BD-RE neuf est d'abord **formaté**, rapidement, puis gravé.
