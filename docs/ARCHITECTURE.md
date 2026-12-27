@@ -2303,3 +2303,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    length (`bdmv/bounded_graphics.py`), and a forced copy above 40 Mbit/s counts at its own rate in the room
    that the disc takes. Its integration tests compile their discs with
    `tests/integration/menu_disc_support.py`; nothing of it was tried in Kodi or on a player on this line.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).
