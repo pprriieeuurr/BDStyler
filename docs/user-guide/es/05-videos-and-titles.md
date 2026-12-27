@@ -25,6 +25,23 @@ convierten en títulos nuevos, al final de la lista.
 * En un título que ya tiene vídeo, el botón pone **Sustituir el vídeo…**. El título conserva su nombre, lo
   que viene después y los botones que llevan a él.
 
+### Los nombres de los vídeos
+
+Un texto, o un botón, puede **mostrar el nombre de un vídeo**: al cambiar el nombre del título, se reescribe
+al momento. Lo hacen el rótulo «Título de la película» y los botones de vídeo de las plantillas de BDStyler.
+Para otro texto o botón, elige el vídeo en **Nombre del vídeo**, en la pestaña **Propiedades**. Escribir otro
+texto a mano desvincula el vídeo; **Ctrl+Z** lo vuelve a vincular.
+
+Los nombres pueden venir de una **lista**: un archivo de texto sin formato (no un RTF), un nombre por línea, en
+el orden de los vídeos; una línea vacía conserva el nombre de ese vídeo.
+
+* **Proyecto nuevo**: en la página **Nuevo**, marca **Nombrar los vídeos según una lista** y elige el archivo.
+  BDStyler lo recuerda: cambia su contenido antes de crear el siguiente disco.
+* **Proyecto abierto**: haz clic en el botón de la lista, arriba de **Títulos y vídeos** (o haz clic derecho en
+  ese encabezado y elige **Nombrar los vídeos según una lista…**). Los botones que llevaban el nombre antiguo
+  de un vídeo también lo siguen. **Ctrl+Z** lo deshace todo.
+* En la línea de comandos: [`bdstyler-cli new --names`](../../advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ### Quitar lo que no necesitas
 
 * **Quitar los huecos vacíos**, un botón del encabezado **Títulos y vídeos** que aparece mientras haya
@@ -81,7 +98,7 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
 ### Nombre, archivo y análisis
 
 * **Nombre**: el nombre del título en BDStyler (en el panel izquierdo, en las acciones de los botones). El
-  espectador nunca lo ve: lo que aparece en la pantalla es el texto de los botones.
+  espectador solo lo ve en los textos que [lo muestran](#los-nombres-de-los-vídeos).
 * **Archivo**: el vídeo, con **Elegir el vídeo…** (o **Sustituir el vídeo…**).
 * **Análisis**: el resultado del análisis, con **Volver a analizar** e **Informe…**.
 

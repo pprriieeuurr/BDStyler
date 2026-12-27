@@ -88,6 +88,7 @@ _ICONS = {
     "act_auto_nav": "auto_nav",
     "act_add_title": "video_add",
     "act_remove_slots": "slots_remove",
+    "act_name_videos": "name_list",
     "act_title_video": "video_choose",
     "act_title_analyze": "analyze",
     "act_title_report": "report",
@@ -321,6 +322,11 @@ class WindowActions(QMainWindow):
             tr("&Retirer les emplacements vides"),
             window.remove_empty_slots,
             tip=tr("Retire les titres sans vidéo et les boutons qui y mènent"),
+        )
+        self.act_name_videos = a(
+            tr("Nommer les vidéos d'après une &liste…"),
+            window.name_videos_from_list,
+            tip=tr("Un fichier texte, un nom par ligne, dans l'ordre des vidéos"),
         )
         self.act_title_video = a(tr("&Choisir la vidéo…"), window._choose_selected_video)
         self.act_title_analyze = a(tr("&Analyser à nouveau"), window._analyze_selected_title)
@@ -662,7 +668,7 @@ class WindowActions(QMainWindow):
         menu_menu.addAction(self.act_auto_nav)
 
         titles_menu = bar.addMenu(tr("&Titres"))
-        titles_menu.addActions([self.act_add_title, self.act_remove_slots])
+        titles_menu.addActions([self.act_add_title, self.act_remove_slots, self.act_name_videos])
         titles_menu.addSeparator()
         titles_menu.addActions(
             [

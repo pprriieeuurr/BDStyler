@@ -233,6 +233,27 @@ def test_a_folder_of_the_discs_that_is_missing_is_said_and_kept(
     assert read_settings(tmp_path / "settings.json").output_dir == tmp_path / "gone"
 
 
+def test_a_folder_of_the_discs_is_looked_for_once_it_is_typed(
+    qapp: QApplication,
+    inspector: FakeInspector,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A folder of the network can be slow to answer: not at each letter typed."""
+    looked: list[Path] = []
+    monkeypatch.setattr(
+        preferences_dialog, "folder_found", lambda path: looked.append(path) or False
+    )
+    dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspector)
+    dialog.output_edit.setText(str(tmp_path / "gone"))
+    assert looked == [] and dialog.output_note.isHidden()
+
+    dialog.output_edit.editingFinished.emit()
+
+    assert looked == [tmp_path / "gone"]
+    assert "introuvable" in dialog.output_note.text()
+
+
 def test_a_folder_of_the_discs_must_be_a_complete_path(
     qapp: QApplication, inspector: FakeInspector
 ) -> None:

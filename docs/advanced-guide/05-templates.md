@@ -68,6 +68,25 @@ list.
   disc (the checks say so).
 * The simulation plays a slot as a movie of a single chapter.
 
+## Names of the videos
+
+A text, or the label of a button, can follow the name of a video (`name_title_id` in the
+[project file](../reference/project-file.md#text)): renaming the title rewrites it. In BDStyler's templates,
+the heading of the movie and the video buttons do. In the **Properties** tab, **Video name** chooses the video
+of a text or a button, or none; another text written by hand detaches it.
+
+The names can be read from a list, a plain text file with one name per line, in the order of the videos of the
+project: UTF-8 or UTF-16 (or Windows-1252), at most 64 KiB, names cut at 200 characters. An empty line keeps
+the name of its video; the empty lines at the end are left out. The buttons that bore the old name of a video
+follow it from then on, and the standard pop-up menus are made again.
+
+* On the **New** page, **Name the videos from a list** applies the list to each project made from a template
+  that has videos; BDStyler keeps the path of the file
+  ([`names_file`](06-files-and-settings.md#the-configuration-folder)).
+* In an open project, **Name the videos from a list…** (the list button of the **TITLES & VIDEOS** heading)
+  renames the videos in one step that **Ctrl+Z** undoes.
+* [`bdstyler-cli new --names FILE`](07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ## Colors
 
 A project made from a template remembers where each color of the template is used (`coloring` in the
@@ -92,7 +111,7 @@ What a template keeps:
   too (the one that the three states of a button share, and the one of each state), which are kept in the
   file as any other picture of the template;
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
-  lead to them;
+  lead to them, and the texts that show their names still follow them;
 * what the disc starts with, and how the colors follow the color schemes of a template;
 * of the disc settings, only the resolution of new menus and the look of the subtitles (size, color, outline,
   margin, box and font; a font that another computer lacks is kept, and announced there as missing).
@@ -144,7 +163,7 @@ several places, by several buttons for instance, is stored once.
   "app_version": "2.4.1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 11,
+  "schema_version": 12,
   "project": { … the project, as in a project file … }
 }
 ```
@@ -152,7 +171,8 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.4.0 is schema 11, although it holds no pop-up menu, and 2.3.0 and every release before it refuse it. One
+2.7.0 is schema 12 (it can link texts to the names of the videos, whether or not it does), and 2.4 and
+every release before it refuse it. One saved by 2.4.0 is schema 11, although it holds no pop-up menu, and 2.3.0 and every release before it refuse it. One
 saved by 2.3.0 is schema 10 (the shapes of the buttons are in it, whether or not it has any), and 2.2 and
 every release before it refuse it. One saved by 2.2 is schema 9 (the pictures of the buttons are in it,
 whether or not it has any), and BDStyler 2.1 and the releases before it, and the release candidate

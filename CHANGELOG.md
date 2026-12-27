@@ -22,9 +22,19 @@ warning of the [README](README.md)).
   that is unplugged), the outputs are proposed as before and the checks say so.
 * **"Also create an ISO image" is remembered** from one disc to the next, as you last ticked it; it is also
   in the preferences. "Burn the disc at the end" and the draft mode are deliberately not remembered.
+* **Texts that follow the names of the videos** ([issue 42](https://github.com/pprriieeuurr/BDStyler/issues/42)).
+  A text or a button can show the name of a video (**Video name** in the **Properties** tab): renaming the
+  video rewrites it, and writing another text by hand detaches it. The headings and video buttons of
+  BDStyler's templates do.
+* **Names read from a list**: a plain text file, one name per line, in the order of the videos. On the **New**
+  page, **Name the videos from a list** applies it to each project made from a template (BDStyler remembers the
+  file); in an open project, **Name the videos from a list…** renames them in one step; on the command line,
+  `bdstyler-cli new --names FILE`.
 
 ### Changed
 
+* **The project file moves to schema 12** (for the texts that follow names): 2.4.1 and every earlier release
+  refuse a project or a template saved by this version.
 * A disc folder on a drive that is not there is now said before the compilation starts, like an ISO image
   there.
 * The preferences scroll on a screen too short for them.

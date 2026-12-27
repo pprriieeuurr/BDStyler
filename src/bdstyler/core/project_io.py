@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 11,
+      "schema_version": 12,
       "app_version": "2.4.1",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -127,6 +127,12 @@ like those of ``menus``, whose background and music are not used, or ``null`` fo
 of schema 9 or 10 has no such key, and gets none: the migration changes nothing. Every version
 before 2.4.0 refuses a schema 11 file, 2.2.0rc1, 2.2.x and 2.3.0 included, as it would drop the
 pop-up menus when it saved it again.
+
+Schema 12 adds the texts that show the name of a title (``menus[].elements[].name_title_id``, on
+a text and on a button, the identifier of the title, or ``null``): renamed, the title renames them.
+A project of schema 11 or before has none, so the migration changes nothing. Every version that
+reads no further than schema 11, release 2.4.1 included, refuses a schema 12 file, as it would
+drop the links when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -289,6 +295,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     9: _unchanged,
     # 10 → 11: releases 2.2.0 to 2.3.0 have no pop-up menu; the field is read with its default.
     10: _unchanged,
+    # 11 → 12: no text shows the name of a title; the field is read with its default.
+    11: _unchanged,
 }
 
 

@@ -117,6 +117,11 @@ class Settings:
     #: "Also create an ISO image", as the person chose it last, in the "Compile disc" dialog or in
     #: the preferences.
     compile_iso: bool = True
+    #: The list of the names of the videos (:mod:`bdstyler.core.title_names`), a complete path,
+    #: and whether a project made from a template takes its names from it. The path is kept while
+    #: the list is not used.
+    names_file: Path | None = None
+    use_names_file: bool = False
     #: The burner of the last burn, as :attr:`bdstyler.burn.Drive.key` names it (its location,
     #: else its name); ``None``: none yet. The burn window reads it; the command line only when
     #: asked (``burn --saved-settings``), so that a script does the same thing every time.
@@ -207,6 +212,7 @@ def read_settings(path: Path) -> Settings:
     appearance = data.get("appearance")
     system_title_bar = data.get("system_title_bar")
     compile_iso = data.get("compile_iso")
+    use_names_file = data.get("use_names_file")
     burn_drive = data.get("burn_drive")
     burn_speed = data.get("burn_speed")
     burn_eject = data.get("burn_eject")
@@ -220,6 +226,8 @@ def read_settings(path: Path) -> Settings:
         system_title_bar=system_title_bar if isinstance(system_title_bar, bool) else False,
         output_dir=_complete_path(data.get("output_dir")),
         compile_iso=compile_iso if isinstance(compile_iso, bool) else True,
+        names_file=_complete_path(data.get("names_file")),
+        use_names_file=use_names_file if isinstance(use_names_file, bool) else False,
         burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
         burn_speed=burn_speed if _is_speed(burn_speed) else None,
         burn_eject=burn_eject if isinstance(burn_eject, bool) else True,
@@ -246,6 +254,8 @@ def write_settings(settings: Settings, path: Path) -> None:
         "system_title_bar": settings.system_title_bar,
         "output_dir": str(settings.output_dir) if settings.output_dir is not None else None,
         "compile_iso": settings.compile_iso,
+        "names_file": str(settings.names_file) if settings.names_file is not None else None,
+        "use_names_file": settings.use_names_file,
         "burn_drive": settings.burn_drive,
         "burn_speed": settings.burn_speed,
         "burn_eject": settings.burn_eject,
@@ -366,6 +376,19 @@ class SettingsStore:
         if compile_iso == self.settings.compile_iso:
             return None
         self.settings.compile_iso = compile_iso
+        return self._save()
+
+    def set_names_file(self, path: Path | None, use: bool) -> str | None:
+        """The list of the names of the videos, a complete path or ``None``, and whether a project
+        made from a template takes its names from it. Nothing is written when nothing changes.
+        """
+        if path is not None and not path.is_absolute():
+            raise ValueError(f"a complete path is expected: {path}")
+        use = use and path is not None
+        if (path, use) == (self.settings.names_file, self.settings.use_names_file):
+            return None
+        self.settings.names_file = path
+        self.settings.use_names_file = use
         return self._save()
 
     def set_burn_choices(self, drive: str | None, speed: int | None, eject: bool) -> str | None:

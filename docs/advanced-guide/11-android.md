@@ -159,8 +159,9 @@ alone, one operation each, and undone by going back to a copy made before.
     computer does, with the same project. The plan, the writer and the judges are those of the computer, and
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that this version saves says schema 11, with a pop-up menu or without one, and
-    the applications up to 2.3 refuse it, as BDStyler does on a computer
+  * **The file**: every project that this version saves says schema 12 (11 came with the pop-up menus, 12
+    with the texts that follow the names of videos), with them or without, and the applications up to 2.4
+    refuse it, as BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 

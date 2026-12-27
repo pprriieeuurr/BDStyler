@@ -1631,7 +1631,8 @@ class TestTheFolderOfTheDiscs:
         ("name", "made", "expected"),
         [
             ("BDSTYLER", False, "discs"),  # a disc folder: the one that holds it
-            ("bdstyler_2", True, "discs"),  # named after the disc, however it is written
+            ("BDSTYLER_2", True, "discs"),  # named after the disc, numbered
+            ("bdstyler_2", True, "discs/bdstyler_2"),  # a folder of one's own, not the disc
             ("Films", True, "discs/Films"),  # an empty folder chosen for the discs: itself
             ("holiday disc", False, "discs"),  # typed: the disc goes there
         ],
@@ -1692,6 +1693,21 @@ class TestTheFolderOfTheDiscs:
         assert Path(dialog.folder_edit.text()) == discs / "BDSTYLER"
         assert Path(dialog.iso_edit.text()) == discs / "BDSTYLER.iso"  # it was the one proposed
         assert dialog.default_folder_button.isChecked()
+
+    def test_the_image_proposed_keeps_following_the_folders(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        first, second = tmp_path / "Discs", tmp_path / "More discs"
+        first.mkdir()
+        second.mkdir()
+        dialog = make_dialog(settings_store=store)
+        for folder in (first, second):
+            dialog.folder_edit.setText(str(folder))  # typed, the image left as proposed
+            dialog.default_folder_button.click()
+            assert Path(dialog.iso_edit.text()) == folder / "BDSTYLER.iso"
 
     def test_an_image_chosen_elsewhere_stays_where_it_is(
         self,

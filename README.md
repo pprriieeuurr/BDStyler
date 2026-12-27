@@ -37,8 +37,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
 > frame of a video or a button of another shape, and for the movies with a pop-up menu, and what follows is about
-> them. **A project saved by this version no longer opens in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the project
-> file is at schema 11). The whole pipeline works and its output is read back by independent software
+> them. **A project saved by this version no longer opens in 2.4, in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the
+> project file is at schema 12). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -115,6 +115,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   slots go away in one click, with their buttons. Since 2.4.0, their menus use the shapes, the effects and,
   on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
   pop-up menu: all **experimental** (see above), and each can be taken off.
+* **Video names that follow**: the heading and the video buttons of the templates show the names of the videos,
+  and renaming a video rewrites them. A **list of names** (a text file, one name per line) names all the videos
+  at once, also each time a project is made from a template; any text or button can be made to show a video's
+  name.
 * **Colors that can change at any time**: the **color palette** (**Style** tab, with nothing selected in the
   menu) lists the colors that the menus show, each one with what it paints; change one and it changes
   everywhere it is used. A project made from a template switches between its three colorings, previewed,

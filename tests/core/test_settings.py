@@ -582,3 +582,36 @@ class TestOutputChoices:
         store = SettingsStore(path, environ={"PATH": ""})
         assert store.set_output_dir(None) is None and store.set_compile_iso(True) is None
         assert not path.exists()
+
+
+class TestNamesList:
+    """The list of names that a project made from a template takes (issue 42)."""
+
+    def test_nothing_is_chosen_to_begin_with(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert (settings.names_file, settings.use_names_file) == (None, False)
+
+    @pytest.mark.parametrize(("path", "use"), [("noms.txt", True), ("", "yes"), (3, 1)])
+    def test_what_makes_no_sense_is_ignored(
+        self, tmp_path: Path, path: object, use: object
+    ) -> None:
+        file = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "names_file": path, "use_names_file": use}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        read = read_settings(file)
+        assert read.names_file is None
+        assert read.use_names_file is (use is True)
+
+    def test_the_store_keeps_it(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_names_file(None, False) is None
+        assert not path.exists()  # nothing changes, nothing is written
+        assert store.set_names_file(tmp_path / "noms.txt", True) is None
+        settings = read_settings(path)
+        assert (settings.names_file, settings.use_names_file) == (tmp_path / "noms.txt", True)
+        with pytest.raises(ValueError):
+            store.set_names_file(Path("noms.txt"), True)
+        assert store.set_names_file(None, True) is None
+        settings = read_settings(path)
+        assert (settings.names_file, settings.use_names_file) == (None, False)

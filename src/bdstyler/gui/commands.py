@@ -21,6 +21,7 @@ from PySide6.QtGui import QUndoCommand
 
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.core.standard_popup import remade_popups, standard_titles
+from bdstyler.core.title_names import linked_elements, shown_field
 from bdstyler.i18n import tr
 from bdstyler.models import Action, Guide, Menu, MenuElement, Navigation, Title
 
@@ -152,6 +153,39 @@ def following_popups(doc: ProjectDocument) -> Iterator[None]:
     doc.undo_stack.push(FollowPopupsCommand(popups))
 
 
+class _NamesFollow:
+    """The texts that show the name of a title: given its new name with it, and their texts of
+    before once it is undone (:mod:`bdstyler.core.title_names`).
+    """
+
+    def __init__(self, doc: ProjectDocument, title_id: str) -> None:
+        self._doc = doc
+        self._title_id = title_id
+        #: By (menu, element), the field that holds the text and what it held; ``None``: not
+        #: worked out yet, the first :meth:`redo` does.
+        self._before: dict[tuple[str, str], tuple[str, str]] | None = None
+
+    def redo(self, name: str) -> None:
+        if self._before is None:
+            self._before = {}
+            for menu, element in linked_elements(self._doc.project, self._title_id):
+                field = shown_field(element)
+                self._before[menu.id, element.id] = (field, getattr(element, field))
+        for (menu_id, element_id), (field, _text) in self._before.items():
+            self._doc.apply_element_field(menu_id, element_id, field, name)
+
+    def undo(self) -> None:
+        assert self._before is not None
+        for (menu_id, element_id), (field, text) in self._before.items():
+            self._doc.apply_element_field(menu_id, element_id, field, text)
+
+    def merge(self, later: _NamesFollow) -> None:
+        """Takes in what a later command did to the texts."""
+        assert self._before is not None and later._before is not None
+        for key, value in later._before.items():
+            self._before.setdefault(key, value)
+
+
 @dataclass(frozen=True, slots=True)
 class Target:
     """Designates the object whose field is changed."""
@@ -194,6 +228,18 @@ class SetFieldCommand(QUndoCommand):
             target.kind == "project" and field in _DISC_IN_POPUPS
         )
         self._popups = _follow(doc, concerned, self._standard_before() if concerned else None)
+        #: A new name of a title goes to the texts that show it.
+        self._names = (
+            _NamesFollow(doc, target.title_id)
+            if target.kind == "title" and field == "name"
+            else None
+        )
+        #: The title whose name a text shows, let go when another text is given to it.
+        self._unlinked: str | None = None
+        if target.kind == "element" and field in ("label", "text"):
+            element = self._object()
+            if field == shown_field(element):
+                self._unlinked = getattr(element, "name_title_id", None)
 
     def _standard_before(self) -> Mapping[str, str] | None:
         """The standard pop-up menus as the change just made to the same field left them: typing
@@ -312,10 +358,30 @@ class SetFieldCommand(QUndoCommand):
             self._doc.apply_project_field(self._field, value)
 
     def redo(self) -> None:
-        self._popups.redo(lambda: self._write(self._new))
+        def change() -> None:
+            self._write(self._new)
+            if self._names is not None:
+                self._names.redo(self._new)
+            self._link(None)
+
+        self._popups.redo(change)
 
     def undo(self) -> None:
-        self._popups.undo(lambda: self._write(self._old))
+        def change() -> None:
+            if self._names is not None:
+                self._names.undo()
+            self._write(self._old)
+            self._link(self._unlinked)
+
+        self._popups.undo(change)
+
+    def _link(self, title_id: str | None) -> None:
+        """Gives back, or takes away, the link of a text typed by hand."""
+        if self._unlinked is not None:
+            target = self._target
+            self._doc.apply_element_field(
+                target.menu_id, target.element_id, "name_title_id", title_id
+            )
 
     def id(self) -> int:
         return MERGE_ID if self._mergeable else -1
@@ -332,7 +398,14 @@ class SetFieldCommand(QUndoCommand):
         self._new = other._new  # the original old value is kept for undo
         if isinstance(self._popups, _PopupsFollow) and isinstance(other._popups, _PopupsFollow):
             self._popups.merge(other._popups)
+        if self._names is not None and other._names is not None:
+            self._names.merge(other._names)
         self.setText(other.text())
+        if self._unlinked is not None and self._new == self._old:
+            # Back to the text of before (Ctrl+Z in the field): the video is followed again,
+            # and there is nothing left to undo.
+            self._link(self._unlinked)
+            self.setObsolete(True)
         return True
 
 

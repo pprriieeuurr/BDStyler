@@ -295,6 +295,70 @@ class TestNew:
         capsys.readouterr()
         assert run_cli("validate", "disc.bdstyler") == cli.SUCCESS, capsys.readouterr().out
 
+    def test_the_videos_take_the_names_of_a_list(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "noms.txt").write_text("Le pilote\nLa suite\n", encoding="utf-8")
+        videos = ["Episode 2.mkv", "Episode 1.mkv"]  # placed in the order of their names
+        assert (
+            new(run_cli, "disc.bdstyler", *videos, "--template", "series", "--names", "noms.txt")
+            == cli.SUCCESS
+        )
+        project = project_at(folder)
+        assert [title.name for title in project.titles] == ["Le pilote", "La suite"]
+        assert videos_of(project) == ["Episode 1.mkv", "Episode 2.mkv"]
+        labels = [button.label for button in project.menus[0].buttons()]
+        assert "Le pilote" in labels and "La suite" in labels
+
+    def test_a_text_typed_is_kept_whatever_the_list_says(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "noms.txt").write_text("Le pilote\n", encoding="utf-8")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        args += ["--text", "Épisode 1=Épisode 1", "--names", "noms.txt"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder)
+        assert project.titles[0].name == "Le pilote"
+        labels = [button.label for button in project.menus[0].buttons()]
+        assert "Épisode 1" in labels and "Le pilote" not in labels
+
+    def test_more_names_than_the_template_has_videos(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "noms.txt").write_text("Un\nDeux\n", encoding="utf-8")
+        assert (
+            new(
+                run_cli,
+                "disc.bdstyler",
+                "Episode 1.mkv",
+                "--template",
+                "movie",
+                "--names",
+                "noms.txt",
+            )
+            == cli.SUCCESS
+        )
+        assert project_at(folder).titles[0].name == "Un"
+        assert "plus de noms" in capsys.readouterr().out
+
+    def test_a_list_of_names_that_cannot_be_read(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert (
+            new(
+                run_cli,
+                "disc.bdstyler",
+                "Episode 1.mkv",
+                "--template",
+                "movie",
+                "--names",
+                "non.txt",
+            )
+            == cli.UNUSABLE
+        )
+        assert "non.txt" in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
     def test_the_videos_go_in_the_order_of_their_names(
         self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

@@ -25,6 +25,23 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 * Pour un titre qui a déjà une vidéo, le bouton indique **Remplacer la vidéo…**. Le titre garde son nom,
   ce qui le suit et les boutons qui y mènent.
 
+### Les noms des vidéos
+
+Un texte, ou un bouton, peut **montrer le nom d'une vidéo** : renommer le titre le réécrit aussitôt. C'est
+le cas du titre « Titre du film » et des boutons des vidéos des modèles de BDStyler. Pour un autre texte ou
+bouton, choisissez la vidéo à **Nom de la vidéo**, dans l'onglet **Propriétés**. Écrire un autre texte à la
+main détache la vidéo ; **Ctrl+Z** la rattache.
+
+Les noms peuvent venir d'une **liste** : un fichier texte brut (pas un fichier RTF), un nom par ligne, dans
+l'ordre des vidéos ; une ligne vide garde le nom de cette vidéo.
+
+* **Nouveau projet** : sur la page **Nouveau**, cochez **Nommer les vidéos d'après une liste** et choisissez
+  le fichier. BDStyler le retient : changez son contenu avant de créer le disque suivant.
+* **Projet ouvert** : cliquez sur le bouton de la liste en haut de **Titres & vidéos** (ou faites un clic droit
+  sur cet en-tête et choisissez **Nommer les vidéos d'après une liste…**). Les boutons qui portaient l'ancien
+  nom d'une vidéo la suivent aussi. **Ctrl+Z** annule le tout.
+* En ligne de commande : [`bdstyler-cli new --names`](../../advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ### Retirer ce qui ne sert pas
 
 * **Retirer les emplacements vides**, un bouton de l'en-tête **Titres & vidéos** qui s'affiche tant que
@@ -82,7 +99,7 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
 ### Nom, fichier et analyse
 
 * **Nom** : le nom du titre dans BDStyler (dans le volet de gauche, dans les actions des boutons). Le
-  spectateur ne le voit jamais : ce qui apparaît à l'écran, c'est le texte des boutons.
+  spectateur ne le voit que dans les textes qui [le montrent](#les-noms-des-vidéos).
 * **Fichier** : la vidéo, avec **Choisir la vidéo…** (ou **Remplacer la vidéo…**).
 * **Analyse** : le résultat de l'analyse, avec **Analyser à nouveau** et **Rapport…**.
 

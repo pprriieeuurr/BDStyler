@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 11,
+  "schema_version": 12,
   "app_version": "2.4.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 11 is the current one, from 2.4.0 (2.3 writes 10, 2.2 writes 9). An older
-  project is brought up to date
+* **Versions**: `schema_version` 12 is the current one, from 2.7.0 (2.4 writes 11, 2.3 writes 10, 2.2
+  writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -43,17 +43,19 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   ([the project file](../reference/project-file.md#a-turned-shape)), schema 7 to 9 adds the pictures of
   the buttons (none: a project that had none has none, and its buttons stay boxes; schema 8 is the number of
   the release candidate 2.2.0rc1, below), schema 9 to 10 adds the shape of the buttons (all of them
-  rectangles), and schema 10 to 11 adds the pop-up menu of each title (a project that had none has none);
+  rectangles), schema 10 to 11 adds the pop-up menu of each title (a project that had none has none), and
+  schema 11 to 12 adds the links of the texts to the names of the videos (a project that had none has none);
   the menus of an older project are drawn as they were, to the pixel. A project from a later
   version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
   schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 11
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 11 one, BDStyler 2.2, which
-  writes schema 9, a schema 10 or 11 one, and BDStyler 2.3.0, which writes schema 10, a schema 11 one,
-  rather than open it and drop its guides and groups, the
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 12 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 to 12 one, BDStyler 2.3.0, which writes schema 10, a schema 11 or 12 one, and
+  BDStyler 2.4, which writes schema 11, a schema 12 one, rather than open it and drop its guides and groups, the
   deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
-  shapes of its buttons or the pop-up menus of its titles when it saves it again, or draw its turned shapes
+  shapes of its buttons, the pop-up menus of its titles or the links of its texts to the names of the videos
+  when it saves it again, or draw its turned shapes
   another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
@@ -114,6 +116,11 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     project that has none is a rectangle, as before. Every file saved by 2.3.0 says schema 10, whatever the
     project uses, so that every earlier version, 2.2 included, refuses it rather than open it and drop the
     shapes.
+  * **Schema 12** (release 2.7.0) holds the links of the texts to the names of the videos: the optional
+    field `name_title_id` of a text element and of a button
+    ([Templates](05-templates.md#names-of-the-videos)), absent or empty for a text that
+    follows no name. Every file saved by 2.7.0 says schema 12, whatever the project uses, so that every
+    earlier version refuses it rather than open it and drop the links.
   * **Schema 11** (release 2.4.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
     [Menus in depth](04-menus-in-depth.md#pop-up-menus)): a menu written like those of the disc, or `null`,
     which a file without the field gets. Every file saved by 2.4.0 says schema 11, whatever the project
@@ -178,6 +185,8 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "system_title_bar": false,
   "output_dir": "D:/Discs",
   "compile_iso": true,
+  "names_file": "C:/Movies/titles.txt",
+  "use_names_file": true,
   "burn_drive": "D:",
   "burn_speed": null,
   "burn_eject": true,
@@ -196,6 +205,8 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `system_title_bar` | `true` keeps the title bar of Windows instead of the one that BDStyler draws (other systems always keep theirs); `false` by default. Taken into account at the next start |
 | `output_dir` | the folder that **Compile disc** proposes its outputs in, as a complete path; `null` (the default): next to the project, else in the videos folder. While that folder is missing (a drive that is unplugged), it is kept and the outputs are proposed as if it were `null`, which the checks of the window say |
 | `compile_iso` | "Also create an ISO image" as the person last chose it, in the window (kept when a compilation starts) or in **Preferences**; `true` by default |
+| `names_file` | the list of the names of the videos chosen on the **New** page or with **Name the videos from a list**, as a complete path; `null`: none |
+| `use_names_file` | whether a project made from a template takes the names of its videos from that list: the check box of the **New** page; `false` by default |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
 | `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |

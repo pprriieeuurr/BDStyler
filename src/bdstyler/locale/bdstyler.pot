@@ -2948,6 +2948,14 @@ msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
 msgstr ""
 
 #: bdstyler/cli.py
+msgid "FICHIER"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "liste des noms des vidéos, un par ligne, dans l'ordre des emplacements"
+msgstr ""
+
+#: bdstyler/cli.py
 msgid "place les vidéos dans l'ordre de la ligne de commande"
 msgstr ""
 
@@ -3152,6 +3160,10 @@ msgstr ""
 #: bdstyler/cli.py
 #, python-brace-format
 msgid "cadence « {rate} » impossible pour ce disque : {rates}"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid "la liste a plus de noms que le modèle n'a d'emplacements vidéo"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -6062,6 +6074,28 @@ msgid ""
 "sera gravé à leur place."
 msgstr ""
 
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid ""
+"Liste de noms illisible : {path}\n"
+"{error}"
+msgstr ""
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "Liste de noms trop grosse (plus de 64 Kio) : {path}"
+msgstr ""
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "Ce n'est pas un fichier texte : {path}"
+msgstr ""
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "La liste ne contient aucun nom : {path}"
+msgstr ""
+
 #: bdstyler/core/tracks.py
 #, python-brace-format
 msgid "Piste {position} absente de la sélection"
@@ -6683,6 +6717,14 @@ msgstr ""
 
 #: bdstyler/gui/actions.py
 msgid "Retire les titres sans vidéo et les boutons qui y mènent"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Nommer les vidéos d'après une &liste…"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Un fichier texte, un nom par ligne, dans l'ordre des vidéos"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -8597,8 +8639,16 @@ msgid "« {name} » : {file} — {symbol} {status}"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
+msgid "Choisir la liste des noms"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "Vidéo de « {name} »"
+msgstr ""
+
+#: bdstyler/gui/main_window.py bdstyler/gui/template_files.py
+msgid "Liste de noms non utilisée"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -8953,6 +9003,14 @@ msgstr ""
 
 #: bdstyler/gui/operations.py
 msgid "Analyser le titre"
+msgstr ""
+
+#: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
+msgid "Nom de la vidéo"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Nommer les vidéos"
 msgstr ""
 
 #: bdstyler/gui/operations.py
@@ -9710,6 +9768,16 @@ msgid "Modifier le texte"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Le texte suit le nom de la vidéo quand elle est renommée, à la main ou "
+"d'après une liste de noms. Écrire un autre texte détache la vidéo."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "(aucune — texte libre)"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "Alignement"
 msgstr ""
 
@@ -9933,6 +10001,25 @@ msgid "Rechercher une commande (Alt+Q)"
 msgstr ""
 
 #: bdstyler/gui/shell/file_view.py
+msgid "Nommer les vidéos d'après une liste"
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
+msgid ""
+"Un fichier texte, un nom par ligne, dans l'ordre des vidéos ; les boutons et "
+"les textes qui les montrent suivent. Une ligne vide garde le nom."
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
+msgid "Choisir la liste…"
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
+#, python-brace-format
+msgid "{path} (introuvable)"
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
 msgid "Accueil"
 msgstr ""
 
@@ -10085,6 +10172,10 @@ msgstr ""
 
 #: bdstyler/gui/shell/project_menu.py bdstyler/gui/shell/sidebar.py
 msgid "Ajouter des vidéos…"
+msgstr ""
+
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/shell/sidebar.py
+msgid "Nommer les vidéos d'après une liste…"
 msgstr ""
 
 #: bdstyler/gui/shell/sidebar.py
@@ -10350,6 +10441,29 @@ msgstr ""
 #, python-brace-format
 msgid "Modèles BDStyler (*{extension});;Tous les fichiers (*)"
 msgstr ""
+
+#: bdstyler/gui/template_files.py
+msgid "Listes de noms (*.txt);;Tous les fichiers (*)"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "{count} vidéo nommée d'après « {name} »"
+msgid_plural "{count} vidéos nommées d'après « {name} »"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "La liste « {name} » ne change aucun nom"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "{count} nom de trop dans la liste"
+msgid_plural "{count} noms de trop dans la liste"
+msgstr[0] ""
+msgstr[1] ""
 
 #: bdstyler/gui/template_files.py
 msgid "Modèle introuvable"

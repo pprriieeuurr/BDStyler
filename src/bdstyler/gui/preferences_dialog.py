@@ -15,6 +15,7 @@ translated when the windows are created (:mod:`bdstyler.i18n`).
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -44,6 +45,7 @@ from bdstyler.core.settings import (
     inspect_tools,
     locate_tools_dir,
 )
+from bdstyler.files import folder_found
 from bdstyler.i18n import (
     available_languages,
     current_language,
@@ -166,7 +168,9 @@ class PreferencesDialog(ShellDialog):
         self.output_edit = QLineEdit(str(kept) if kept is not None else "")
         self.output_edit.setPlaceholderText(tr("Vide : à côté du projet (sinon dans « Vidéos »)"))
         self.output_edit.setClearButtonEnabled(True)
-        self.output_edit.textChanged.connect(self._check_output)
+        # whether the folder is there is looked at once it is typed, not at each letter
+        self.output_edit.textChanged.connect(lambda _text: self._check_output(found=False))
+        self.output_edit.editingFinished.connect(self._check_output)
         output_browse = self._secondary_button(tr("Parcourir…"), "folder")
         output_browse.clicked.connect(self.browse_output)
         output_row = QHBoxLayout()
@@ -277,7 +281,8 @@ class PreferencesDialog(ShellDialog):
     def chosen_output_dir(self) -> Path | None:
         """The folder typed in for the discs; ``None``: next to their project."""
         text = self.output_edit.text().strip()
-        return Path(text).expanduser() if text else None
+        # not Path.expanduser, which raises for a "~name" that it cannot find
+        return Path(os.path.expanduser(text)) if text else None
 
     def refresh(self) -> None:
         """Checks the typed folder and shows what BDStyler finds there."""
@@ -311,14 +316,17 @@ class PreferencesDialog(ShellDialog):
         chosen = self.choose_output(start)
         if chosen:
             self.output_edit.setText(str(Path(chosen)))
+            self._check_output()
 
-    def _check_output(self) -> None:
-        """Says what is wrong with the folder typed in for the discs, if anything."""
+    def _check_output(self, *, found: bool = True) -> None:
+        """Says what is wrong with the folder typed in for the discs, if anything; ``found``: looks
+        also whether it is there.
+        """
         folder = self.chosen_output_dir()
         problem = ""
         if folder is not None and not folder.is_absolute():
             problem = tr("Indiquez un chemin complet.")
-        elif folder is not None and not folder.is_dir():
+        elif found and folder is not None and not folder_found(folder):
             problem = tr(
                 "Ce dossier est introuvable : tant qu'il manque, les disques sont proposés à côté "
                 "de leur projet."

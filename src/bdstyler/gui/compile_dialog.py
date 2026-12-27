@@ -125,6 +125,7 @@ from bdstyler.core.thumbnails import (
     with_frames,
 )
 from bdstyler.core.video_format import apply_video_format, picture_name
+from bdstyler.files import folder_found
 from bdstyler.i18n import format_decimal, format_size, tr, tr_noop, trn
 from bdstyler.models import (
     Ac3BitRate,
@@ -202,7 +203,7 @@ def default_output_base(project_path: Path | None, preferred: Path | None = None
     """Folder proposed for the outputs: the one chosen for the discs (``preferred``) if it is
     there, otherwise the project's, otherwise "Videos", otherwise home.
     """
-    if preferred is not None and preferred.is_dir():
+    if preferred is not None and folder_found(preferred):
         return preferred
     if project_path is not None:
         return project_path.parent
@@ -213,11 +214,10 @@ def default_output_base(project_path: Path | None, preferred: Path | None = None
 def folder_of_discs(disc_dir: Path, label: str) -> Path:
     """The folder that the star keeps for the next discs when the disc of volume ``label`` goes in
     ``disc_dir``: the one that holds it, or ``disc_dir`` itself when it is an empty folder that is
-    not named after the disc (one chosen to hold the discs).
+    not named after the disc (one chosen to hold the discs). The name of the disc is matched as
+    BDStyler writes it, in capitals: a folder "BDStyler" of one's own is not the disc "BDSTYLER".
     """
-    named_after_the_disc = re.fullmatch(
-        rf"{re.escape(label)}(_[0-9]+)?", disc_dir.name, re.IGNORECASE
-    )
+    named_after_the_disc = re.fullmatch(rf"{re.escape(label)}(_[0-9]+)?", disc_dir.name)
     if named_after_the_disc is None:
         try:
             if disc_dir.is_dir() and next(disc_dir.iterdir(), None) is None:
@@ -374,7 +374,7 @@ class CompileDialog(ShellDialog):
         preferences = settings_store.settings if settings_store is not None else None
         kept = preferences.output_dir if preferences is not None else None
         #: The folder chosen for the discs, when it cannot be reached: the checks say so.
-        self._missing_default = kept if kept is not None and not kept.is_dir() else None
+        self._missing_default = kept if kept is not None and not folder_found(kept) else None
         #: The person ticked or unticked "Create an ISO image": kept when the compilation starts.
         self._iso_chosen = False
 
@@ -443,6 +443,8 @@ class CompileDialog(ShellDialog):
         #: The star: the discs are proposed in the folder that holds this one.
         self.default_folder_button = dialog_button("", icon="star")
         self.default_folder_button.setCheckable(True)
+        # not the button that Enter presses once it was clicked: that would untick it
+        self.default_folder_button.setAutoDefault(False)
         self.default_folder_button.setAccessibleName(
             tr("Proposer les prochains disques dans ce dossier")
         )
@@ -971,6 +973,7 @@ class CompileDialog(ShellDialog):
         disc_dir, iso_path = suggest_outputs(base, disc_label(self._project))
         if self.iso_edit.text().strip() in (str(self._proposed_iso), previous + ".iso"):
             self.iso_edit.setText(str(iso_path))
+            self._proposed_iso = iso_path  # BDStyler's own: it follows the next move too
         self.folder_edit.setText(str(disc_dir))
 
     def _iso_ticked(self) -> None:
