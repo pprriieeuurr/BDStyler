@@ -111,7 +111,7 @@ from .burn import Burner
 from .burn_series import Series
 from .burn_workers import BurnWorker, Look, Sight, VerifyWorker, look_at
 from .design import icons
-from .design.dialog import ShellDialog
+from .design.dialog import SIDE_MARGIN, ShellDialog
 from .design.tokens import current
 from .design.widgets import separator, set_tone
 from .output_parts import (
@@ -449,7 +449,7 @@ class BurnDialog(ShellDialog):
         layout.addWidget(self.result_label)
         layout.addStretch(0)  # nothing spreads in a dialog made taller while idle
 
-        self.footer_layout.setContentsMargins(20, 10, 20, 10)
+        self.footer_layout.setContentsMargins(SIDE_MARGIN, 10, SIDE_MARGIN, 10)
         self.close_button = dialog_button(tr("Fermer"))
         self.cancel_button = dialog_button(tr("Arrêter la gravure"), "danger")
         self.cancel_button.setVisible(False)  # while it burns, or a series waits for its next disc

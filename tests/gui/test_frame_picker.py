@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox
 
 from bdstyler import i18n
 from bdstyler.core.frames import FrameSource, frame_source, snap
+from bdstyler.gui.design.dialog import SIDE_MARGIN
 from bdstyler.gui.frame_loader import running_jobs
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
@@ -100,7 +101,8 @@ class TestOpening:
         fake_frames.hold()
         dialog = make_picker(analysed_title(), 0)
         area = dialog.preview._picture
-        assert area.width() > dialog.width() - 40  # the area takes the width of the dialog
+        # the area takes the width of the dialog, between the margins that every dialog has
+        assert area.width() >= dialog.width() - 2 * SIDE_MARGIN - 2
         assert area.height() >= area.heightForWidth(area.width())
 
     def test_an_instant_past_the_video_opens_on_its_last_picture(

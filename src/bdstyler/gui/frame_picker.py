@@ -20,7 +20,7 @@ from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.i18n import tr
 from bdstyler.models import Title
 
-from .design.dialog import ShellDialog
+from .design.dialog import SIDE_MARGIN, ShellDialog
 from .design.style_dialogs import add_footer_box, size_to_content
 from .design.widgets import ElidedLabel, label
 from .frame_preview import FramePreview
@@ -79,7 +79,7 @@ class FramePickerDialog(ShellDialog):
         row.addWidget(label(tr("Instant"), "muted"))
         row.addWidget(self.time_input, 1)
         layout = self.body_layout
-        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setContentsMargins(SIDE_MARGIN, 12, SIDE_MARGIN, 12)
         layout.setSpacing(10)
         layout.addWidget(ElidedLabel(title.name, "name"))
         layout.addWidget(self.preview)

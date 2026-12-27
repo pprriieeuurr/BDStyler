@@ -29,9 +29,19 @@ from .chrome import ChromeMixin, custom_chrome_supported
 from .tokens import current
 from .widgets import ElidedLabel
 
-__all__ = ["DialogHeader", "ShellDialog", "WindowButton", "app_badge", "window_button"]
+__all__ = [
+    "SIDE_MARGIN",
+    "DialogHeader",
+    "ShellDialog",
+    "WindowButton",
+    "app_badge",
+    "window_button",
+]
 
 _HEADER_HEIGHT = 52
+
+#: Where the title, the content and the footer of a dialog start and end, from its sides.
+SIDE_MARGIN = 24
 #: Size of the close button of a header.
 _BUTTON = QSize(46, _HEADER_HEIGHT - 1)
 
@@ -111,7 +121,7 @@ class DialogHeader(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setFixedHeight(_HEADER_HEIGHT)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(16, 0, 0, 0)
+        layout.setContentsMargins(SIDE_MARGIN, 0, 0, 0)
         layout.setSpacing(10)
         self.badge = app_badge(22)
         layout.addWidget(self.badge)
@@ -153,13 +163,13 @@ class ShellDialog(ChromeMixin, FittedDialog):
         #: through its layouts (a widget that holds a layout gives its preferred height at that
         #: width instead), which is what :mod:`~bdstyler.gui.screen_fit` counts on.
         self.body_layout = QVBoxLayout()
-        self.body_layout.setContentsMargins(20, 16, 20, 16)
+        self.body_layout.setContentsMargins(SIDE_MARGIN, 16, SIDE_MARGIN, 16)
         outer.addLayout(self.body_layout, 1)
         self.footer = QWidget()
         self.footer.setObjectName("dialogFooter")
         self.footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.footer_layout = QHBoxLayout(self.footer)
-        self.footer_layout.setContentsMargins(20, 12, 20, 12)
+        self.footer_layout.setContentsMargins(SIDE_MARGIN, 12, SIDE_MARGIN, 12)
         self.footer_layout.setSpacing(10)
         outer.addWidget(self.footer)
         self.footer.hide()
