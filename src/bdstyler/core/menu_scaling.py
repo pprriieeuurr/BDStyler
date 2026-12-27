@@ -38,7 +38,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any
+from typing import Any, TypeVar
 
 from bdstyler.models import (
     Button,
@@ -71,8 +71,10 @@ __all__ = [
     "ratio",
     "scale_length",
     "scale_rect_by_edges",
+    "scaled_lengths",
     "scaled_menu",
     "scaling_changes",
+    "with_scaled_lengths",
 ]
 
 
@@ -213,14 +215,41 @@ def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
         label = _scaled_label(element, element.label_rect, rect, factor)
         if label != element.label_rect:
             changes.append(MenuChange(element.id, "label_rect", label))
+    for path, value in scaled_lengths(element, factor).items():
+        changes.append(MenuChange(element.id, path, value))
+    return changes
+
+
+def scaled_lengths(element: ElementBase, factor: Fraction) -> dict[str, int]:
+    """The lengths of ``element`` (:data:`LENGTHS`) multiplied by ``factor``, those that change:
+    dotted path to new value. Each is rounded half up (a length that was not zero keeps at least
+    one pixel, with its sign, even by a small factor) and held where the model, or for the effects
+    the editors, accept it.
+    """
+    changed: dict[str, int] = {}
     for path, high in LENGTHS.get(type(element), ()):
         old = _read(element, path)
         if path in _OFFERED:
             high = min(high, max(_OFFERED[path], abs(old)))
         new = _scaled_length(old, factor, high)
+        if old and not new:  # a factor small enough rounds it away
+            new = 1 if old > 0 else -1
         if new != old:
-            changes.append(MenuChange(element.id, path, new))
-    return changes
+            changed[path] = new
+    return changed
+
+
+_Element = TypeVar("_Element", bound=ElementBase)
+
+
+def with_scaled_lengths(element: _Element, factor: Fraction) -> _Element:
+    """A copy of ``element`` whose lengths are multiplied by ``factor``
+    (:func:`scaled_lengths`), its boxes as they were.
+    """
+    scaled = copy.deepcopy(element)
+    for path, value in scaled_lengths(element, factor).items():
+        _write(scaled, path, value)
+    return scaled
 
 
 def scaling_changes(menu: Menu, target: MenuResolution) -> list[MenuChange]:
