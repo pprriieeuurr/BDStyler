@@ -7,9 +7,10 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 repeat it.
 
 Everything here describes **BDStyler 2.4**, whose discs are those of 1.6.0, but for the effects of the menus,
-the pictures, frames and shapes of the buttons and, since 2.4.0, the pop-up menus. When a behavior comes from
-a trial on real hardware, the guide says so and names the hardware; when nothing was tried, it says that
-too.
+the pictures, frames and shapes of the buttons, since 2.4.0 the pop-up menus and, since 2.4.2, what Kodi
+needs (the menu clips, large button pictures and the first milliseconds of a sound), which no set-top player
+has tried. When a behavior comes from a trial on real hardware, the guide says so and names the hardware;
+when nothing was tried, it says that too.
 
 ## Contents
 

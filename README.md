@@ -16,8 +16,15 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.1.** It fixes a Redo that could close the application and values that came back after an
-> Undo ([CHANGELOG](CHANGELOG.md)). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
+> **Version 2.4.2, of the 2.4 line**, which only receives the fixes of the later versions, until
+> 2027-01-03 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.4.2 fixes three faults of the menus of a disc in **Kodi** 21: a disc could stay behind the
+> busy dialog, the buttons of a menu with music acted only after a minute or more, and a button with a large
+> picture could be missing. These fixes were checked with Kodi 21.3 on Windows on the development version,
+> not on this line, on no set-top player and not with Kodi for Android: **compile a disc again** to have
+> them ([CHANGELOG](CHANGELOG.md)). 2.4.1 fixed a Redo that could close the application and values that
+> came back after an Undo. New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
 > over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
 > player has shown it. The templates use it, with the shapes, the effects and the frames of the videos, and four
 > templates are new: no disc made from them has been played yet. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
@@ -36,7 +43,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, and for the movies with a pop-up menu, and what follows is about
+> frame of a video or a button of another shape, for the movies with a pop-up menu and for the changes of
+> 2.4.2 for Kodi, which no set-top player has tried, and what follows is about
 > them. **A project saved by this version no longer opens in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the project
 > file is at schema 11). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
