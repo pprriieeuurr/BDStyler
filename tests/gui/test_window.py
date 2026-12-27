@@ -54,6 +54,7 @@ from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore,
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
 from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
@@ -861,6 +862,53 @@ class TestPanels:
         assert row is not None
         order = [row.itemAt(i).widget() for i in range(row.count())]
         assert order == [window._selection_label, line, window._cursor_label]
+
+    def test_no_line_before_the_pointer_has_a_place(self, window: MainWindow) -> None:
+        """A selection made at the keyboard: nothing after the line yet, so no line."""
+        scene = window.current_scene()
+        assert scene is not None and window._cursor_label.text() == ""
+        scene.select_ids(["btn-play"])
+        assert window._selection_label.text() == "1 sélectionné"
+        assert not window._position_line.isVisible()
+
+    def test_the_status_bar_asks_for_videos_only_while_some_are_missing(
+        self, window: MainWindow
+    ) -> None:
+        titles = window.document.project.titles
+        hint = window._hint_label
+        assert hint.text() == ""  # both titles have their video
+        titles[1].source_path = None  # a slot, as a template makes them
+        window.update_size_gauge()
+        assert hint.text() == "1 emplacement vidéo à remplir  •  Glissez-déposez vos vidéos"
+        titles.clear()
+        window.update_size_gauge()
+        assert hint.text() == "Glissez-déposez vos vidéos"
+
+    def test_the_number_of_the_menu_is_told_where_there_are_several(
+        self, window: MainWindow
+    ) -> None:
+        """"Menu 1 sur 1" said nothing. A pop-up menu counts: it is one more menu to tell the
+        menu of the disc from, also once an undo brought its title back."""
+        doc, status = window.document, window.statusBar()
+        label = window._menu_label
+        film, chapters = doc.project.titles[0], doc.project.menus[1]
+        assert label.isVisible() and label.text() == "Menu 1 sur 2"
+        ops.delete_menu(doc, chapters.id)
+        assert label.isHidden()
+        status.showMessage("Un message")
+        status.clearMessage()  # the bar shows again what it had hidden for the message
+        assert label.isHidden()
+        ops.add_popup(doc, film.id)
+        window.open_menu(doc.project.menus[0].id)
+        assert label.isVisible() and label.text() == "Menu 1 sur 1"
+        status.showMessage("Un message")
+        assert label.isHidden()
+        status.clearMessage()
+        assert label.isVisible()
+        ops.delete_title(doc, film.id)
+        assert label.isHidden()
+        doc.undo_stack.undo()
+        assert label.isVisible()
 
     def test_the_panels_are_closed_and_shown_from_the_status_bar(self, window: MainWindow) -> None:
         listed = view_button(window).menu().actions()

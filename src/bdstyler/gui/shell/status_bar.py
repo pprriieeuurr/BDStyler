@@ -74,11 +74,13 @@ def template_name(project: Project) -> str:
 
 
 def editing_hint(project: Project) -> str:
-    """What to do next, in one line."""
-    parts = []
-    if name := template_name(project):
-        parts.append(tr("Modèle « {name} »").format(name=name))
+    """What to do next, in one line: the videos that the disc waits for. Nothing once each of its
+    titles has its video (the panel of the disc names the template).
+    """
     free = len(empty_slots(project))
+    if project.titles and not free:
+        return ""
+    parts = []
     if free:
         parts.append(
             trn(

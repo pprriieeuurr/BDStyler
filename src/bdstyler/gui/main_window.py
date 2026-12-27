@@ -495,6 +495,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._menu_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         self._menu_label.setMaximumWidth(_WIDEST_MENU_LABEL)
         status.addWidget(self._menu_label)
+        self._menu_told = False  # whether it says something (see _follow_current_menu)
+        # Qt hides the widgets on the left of the bar while a message is shown, then shows them
+        # again unless hidden on purpose: the label is taken out again when it says nothing.
+        status.messageChanged.connect(self._fit_menu_label)
         self._selection_label = QLabel()
         self._cursor_label = QLabel()
         self._cursor_label.setMinimumWidth(70)
@@ -743,7 +747,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._layers.set_document(doc)
         self._title_panel.set_context(doc, None)
         # Connected after the panel on the left, which has its new list by then.
-        for signal in (doc.menuAdded, doc.menuRemoved, doc.projectChanged):
+        for signal in (
+            doc.menuAdded,
+            doc.menuRemoved,
+            doc.titleAdded,
+            doc.titleRemoved,
+            doc.projectChanged,
+        ):
             signal.connect(self._follow_current_menu)
         main = doc.project.main_menu()
         if main is not None:
@@ -1040,6 +1050,19 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         label = self._menu_label
         label.setText(text)
         label.setMinimumWidth(min(label.sizeHint().width(), _NARROWEST_MENU_LABEL))
+        # "Menu 1 sur 1" says nothing: the number is shown where there is another menu to tell
+        # it apart from, the pop-up menus of the titles included.
+        self._menu_told = bool(text) and (
+            len(menus) > 1 or any(title.popup is not None for title in self._doc.project.titles)
+        )
+        self._fit_menu_label()
+
+    def _fit_menu_label(self, *_args: object) -> None:
+        """Shows the label of the menu where it says something, unless a message of the status
+        bar takes its place.
+        """
+        if self._alive():
+            self._menu_label.setVisible(self._menu_told and not self.statusBar().currentMessage())
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
@@ -1050,17 +1073,23 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if scene is None or self._doc is None:
             self._props.set_context(self._doc, None, [])
             self._selection_label.setText("")
-            self._position_line.hide()
+            self._fit_position_line()
             return
         selected = scene.selected_ids()
         self._props.set_context(self._doc, scene.menu_id, selected)
-        self._position_line.setVisible(bool(selected))
         self._selection_label.setText(
             trn("{count} sélectionné", "{count} sélectionnés", len(selected)).format(
                 count=len(selected)
             )
             if selected
             else ""
+        )
+        self._fit_position_line()
+
+    def _fit_position_line(self) -> None:
+        """The line between the selection and the place of the pointer: only between the two."""
+        self._position_line.setVisible(
+            bool(self._selection_label.text()) and bool(self._cursor_label.text())
         )
 
     def _on_scene_selection_changed(self) -> None:
@@ -1098,6 +1127,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
     def _on_cursor_moved(self, x: int, y: int) -> None:
         if self._alive():
             self._cursor_label.setText(f"{x}, {y}")
+            self._fit_position_line()
 
     def _update_window_title(self, *_args: object) -> None:
         if not self._alive():

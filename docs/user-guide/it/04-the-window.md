@@ -114,10 +114,11 @@ Finché il progetto non ha nessun titolo, dice soltanto **Verifica Blu-ray: ness
 
 ## La barra di stato
 
-A sinistra, che cosa fare dopo (per esempio **Modello «Film» • 1 slot video da riempire • Trascina e
-rilascia i tuoi video**), sostituito per un momento dai messaggi: ciò che un comando ha appena fatto, o ciò
-che un tasto ha fatto nella simulazione. Più a destra, quale menu è aperto (**Menu 1 di 2**, o
-**Menu a comparsa di «Film»**), quanti elementi sono selezionati e dove si trova il mouse sul menu. Poi il
+A sinistra, ciò che il disco aspetta ancora (per esempio **1 slot video da riempire • Trascina e rilascia i
+tuoi video**, e più nulla quando ogni video è al suo posto), sostituito per un momento dai messaggi: ciò che
+un comando ha appena fatto, o ciò che un tasto ha fatto nella simulazione. Più a destra, quale menu è aperto
+quando ce n'è più di uno (**Menu 1 di 2**, o **Menu a comparsa di «Film»**), quanti elementi sono
+selezionati e dove si trova il mouse sul menu. Poi il
 pulsante **Visualizza** e lo zoom (**−**, un cursore, **+**, la percentuale e il pulsante che adatta il menu
 alla finestra, **Ctrl+0**).
 

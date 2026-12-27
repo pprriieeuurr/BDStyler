@@ -115,10 +115,11 @@ pour l'instant**.
 
 ## La barre d'état
 
-À gauche, quoi faire ensuite (par exemple **Modèle « Film » • 1 emplacement vidéo à remplir •
-Glissez-déposez vos vidéos**), remplacé un instant par des messages : ce qu'une commande vient de faire, ou
-ce qu'a fait une touche dans la simulation. Plus à droite, quel menu est ouvert (**Menu 1 sur 2**, ou
-**Menu pop-up de « Film »**), combien d'éléments sont sélectionnés et où est la souris sur le menu. Puis le
+À gauche, ce que le disque attend encore (par exemple **1 emplacement vidéo à remplir • Glissez-déposez vos
+vidéos**, et plus rien quand chaque vidéo est en place), remplacé un instant par des messages : ce qu'une
+commande vient de faire, ou ce qu'a fait une touche dans la simulation. Plus à droite, quel menu est ouvert
+quand il y en a plusieurs (**Menu 1 sur 2**, ou **Menu pop-up de « Film »**), combien d'éléments sont
+sélectionnés et où est la souris sur le menu. Puis le
 bouton **Affichage** et le zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste le menu à la
 fenêtre, **Ctrl+0**).
 

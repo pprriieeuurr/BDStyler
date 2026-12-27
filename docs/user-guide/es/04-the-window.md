@@ -114,11 +114,11 @@ ahora**.
 
 ## La barra de estado
 
-A la izquierda, lo que toca hacer a continuación (por ejemplo **Plantilla «Película» • 1 hueco de vídeo por
-llenar • Arrastra y suelta tus vídeos**), sustituido un momento por los mensajes: lo que acaba de hacer un
-comando, o lo que ha hecho una tecla en la simulación. Más a la derecha, qué menú está abierto (**Menú 1 de
-2**, o **Menú emergente de «Película»**), cuántos elementos hay seleccionados y dónde está el ratón sobre el
-menú. Después, el botón **Ver** y el zoom (**−**, un control deslizante, **+**, el porcentaje y el botón
+A la izquierda, lo que al disco le falta todavía (por ejemplo **1 hueco de vídeo por llenar • Arrastra y
+suelta tus vídeos**, y nada cuando cada vídeo está en su sitio), sustituido un momento por los mensajes: lo
+que acaba de hacer un comando, o lo que ha hecho una tecla en la simulación. Más a la derecha, qué menú
+está abierto cuando hay varios (**Menú 1 de 2**, o **Menú emergente de «Película»**), cuántos elementos hay
+seleccionados y dónde está el ratón sobre el menú. Después, el botón **Ver** y el zoom (**−**, un control deslizante, **+**, el porcentaje y el botón
 que ajusta el menú a la ventana, **Ctrl+0**).
 
 **Ver** abre las opciones del editor:

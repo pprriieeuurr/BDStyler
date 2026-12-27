@@ -107,10 +107,10 @@ has no title, it only says **Blu-ray check: no title yet**.
 
 ## The status bar
 
-On the left, what to do next (for example **Template “Movie” • 1 video slot to fill • Drag and drop your
-videos**), replaced for a moment by messages: what a command just did, or what a key did in the simulation.
-Further right, which menu is open (**Menu 1 of 2**, or **Pop-up menu of “Film”**), how many items are
-selected and where the mouse is on the menu. Then the **View** button and the zoom (**−**, a slider, **+**,
+On the left, what the disc still waits for (for example **1 video slot to fill • Drag and drop your videos**,
+and nothing once every video is in place), replaced for a moment by messages: what a command just did, or
+what a key did in the simulation. Further right, which menu is open when there are several (**Menu 1 of 2**,
+or **Pop-up menu of “Film”**), how many items are selected and where the mouse is on the menu. Then the **View** button and the zoom (**−**, a slider, **+**,
 the percentage and the button that fits the menu to the window, **Ctrl+0**).
 
 **View** opens the options of the editor:

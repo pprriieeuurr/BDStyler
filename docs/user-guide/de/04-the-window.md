@@ -121,11 +121,11 @@ korrigieren ist, sowie die Warnungen. Solange das Projekt noch keinen Titel hat,
 
 ## Die Statusleiste
 
-Links steht, was als Nächstes zu tun ist (zum Beispiel **Vorlage „Film“ • 1 Videoplatzhalter zu füllen •
-Ziehen Sie Ihre Videos in das Fenster**), für einen Augenblick ersetzt durch Meldungen: was ein Befehl
-gerade getan hat oder was eine Taste in der Simulation bewirkt hat. Weiter rechts steht, welches Menü
-geöffnet ist (**Menü 1 von 2** oder **Pop-up-Menü von „Film“**), wie viele Elemente ausgewählt sind und wo
-sich die Maus auf dem Menü befindet. Dann kommen die Schaltfläche **Ansicht** und der Zoom (**−**, ein
+Links steht, worauf die Disc noch wartet (zum Beispiel **1 Videoplatzhalter zu füllen • Ziehen Sie Ihre
+Videos in das Fenster**, und nichts mehr, sobald jedes Video an seinem Platz ist), für einen Augenblick
+ersetzt durch Meldungen: was ein Befehl gerade getan hat oder was eine Taste in der Simulation bewirkt hat.
+Weiter rechts steht, welches Menü geöffnet ist, wenn es mehrere gibt (**Menü 1 von 2** oder
+**Pop-up-Menü von „Film“**), wie viele Elemente ausgewählt sind und wo sich die Maus auf dem Menü befindet. Dann kommen die Schaltfläche **Ansicht** und der Zoom (**−**, ein
 Schieberegler, **+**, der Prozentwert und die Schaltfläche, die das Menü ans Fenster anpasst,
 **Strg+0**).
 
