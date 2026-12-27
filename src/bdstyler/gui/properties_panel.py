@@ -32,6 +32,7 @@ from PySide6.QtGui import (
     QUndoCommand,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -1829,10 +1830,16 @@ class PropertiesPanel(QScrollArea):
             )
             if not chosen:
                 return
+            failure = ""
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)  # ffprobe reads the file
             try:
                 music = media_import.menu_music(Path(chosen))
             except ToolError as exc:
-                QMessageBox.warning(self, tr("Musique du menu"), str(exc))
+                failure = str(exc)
+            finally:
+                QApplication.restoreOverrideCursor()
+            if failure:
+                QMessageBox.warning(self, tr("Musique du menu"), failure)
                 return
             self._push_menu("music", music, tr("Musique du menu"))
             show_music()  # the panel ignores its own changes

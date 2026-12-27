@@ -128,6 +128,31 @@ def test_a_file_without_sound_is_refused_with_its_reason(
     assert window.document.undo_stack.count() == 0
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_pointer_waits_while_the_file_is_read(
+    window: MainWindow, choose: Path, monkeypatch: pytest.MonkeyPatch, fails: bool
+) -> None:
+    pointers: list[Qt.CursorShape | None] = []
+
+    def waiting() -> Qt.CursorShape | None:
+        cursor = QApplication.overrideCursor()
+        return None if cursor is None else cursor.shape()
+
+    def probe(found: Path) -> MediaInfo:
+        pointers.append(waiting())
+        if fails:
+            raise ProbeError("illisible")
+        return MediaInfo(path=found, duration_ms=1000, audio=[AudioStreamInfo(index=0)])
+
+    monkeypatch.setattr(media_import, "probe_sound", probe)
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *args: pointers.append(waiting()))
+    )
+    button(window, "Choisir…").click()
+    assert pointers == [Qt.CursorShape.WaitCursor] + ([None] if fails else [])
+    assert waiting() is None
+
+
 def test_the_music_of_another_menu_is_its_own(window: MainWindow, choose: Path) -> None:
     button(window, "Choisir…").click()
     other = window.document.project.menus[1]
