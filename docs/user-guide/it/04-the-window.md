@@ -68,8 +68,10 @@ spazio a una.
   [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
   convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che
   avvia il disco dice anche **avvia il disco** ([Riproduzione](05-videos-and-titles.md#riproduzione)), e
-  quello che ha un [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) dice **menu a comparsa**; in
-  uno slot senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a destra la scheda
+  quello che ha un [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) dice **menu a comparsa**, con
+  un piccolo segno di menu a fine riga; in uno slot senza video c'è scritto **(da scegliere)**. Una riga
+  troppo stretta per tutte le sue parole tralascia quelle che già dicono i segni alla fine o la forma del suo
+  punto. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
   comandi (scegliere il video, analizzarlo di nuovo, rinominarlo, eliminarlo, riprodurlo all'avvio del
   disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra l'elenco aggiunge video.

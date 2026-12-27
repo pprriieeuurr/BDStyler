@@ -99,7 +99,7 @@ def title_dot(window: MainWindow, row: int) -> str:
     area = listing.visualItemRect(listing.item(row))
     shot = listing.viewport().grab().toImage()
     ratio = shot.devicePixelRatio()
-    return shot.pixelColor(int((area.left() + 32) * ratio), int(area.center().y() * ratio)).name()
+    return shot.pixelColor(int((area.left() + 12) * ratio), int(area.center().y() * ratio)).name()
 
 
 def new_page(window: MainWindow) -> FileView:

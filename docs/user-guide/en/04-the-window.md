@@ -64,8 +64,9 @@ more room.
   [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), a few words when its video is to
   be converted, copied by force or unusable, its length and its number of chapters; the title that starts
   the disc also says **starts the disc** ([Playback](05-videos-and-titles.md#playback)), and one that has a
-  [pop-up menu](05-videos-and-titles.md#pop-up-menu) says **pop-up menu**; a slot without a video
-  says **(to choose)**. Click a title to see the **Title** tab on the right; double-click a slot to choose
+  [pop-up menu](05-videos-and-titles.md#pop-up-menu) says **pop-up menu**, with a small menu sign at the
+  end of its line; a slot without a video says **(to choose)**. A line too narrow for all of its words
+  leaves out those that the signs at its end or the shape of its dot already say. Click a title to see the **Title** tab on the right; double-click a slot to choose
   its video; right-click a title for its commands (choose its video, analyze it again, rename it, delete
   it, play it when the disc starts, create, edit or remove its pop-up menu). The button above the list adds
   videos.

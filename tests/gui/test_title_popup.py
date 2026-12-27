@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QTextDocument
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtGui import QColor, QFontMetrics, QImage, QPainter, QTextDocument
 from PySide6.QtGui import Qt as RichText
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QStyleOptionViewItem,
 )
 
 from bdstyler import i18n
@@ -1053,6 +1054,18 @@ def row(window: MainWindow, title: Title) -> tuple[str, str, str]:
     return str(item.data(_DETAIL)), item.toolTip(), told
 
 
+class Written(QPainter):
+    """A painter that keeps the texts that it draws."""
+
+    def __init__(self, image: QImage) -> None:
+        super().__init__(image)
+        self.texts: list[str] = []
+
+    def drawText(self, *args: Any) -> None:
+        self.texts.append(str(args[-1]))
+        super().drawText(*args)
+
+
 class TestTheRows:
     def test_a_title_that_has_one_says_so(self, window: MainWindow) -> None:
         doc = window.document
@@ -1080,6 +1093,41 @@ class TestTheRows:
         assert slot.source_path is None and described == "menu pop-up · (à choisir)"
         converted = Title(name="Film", source_path=Path("f.mkv"), popup=Menu())
         assert _title_detail(converted, "↻", "à convertir") == "menu pop-up · à convertir"
+
+    def test_a_narrow_row_leaves_out_what_its_signs_say(self, window: MainWindow) -> None:
+        """The words stay where there is room for them; a sign at the end of the row says that
+        the title has a pop-up menu, whatever room there is.
+        """
+        doc = window.document
+        film = doc.project.titles[0]
+        videos = window._navigation.video_list
+
+        def painted(width: int) -> tuple[list[str], QImage]:
+            option = QStyleOptionViewItem()
+            option.font = videos.font()
+            option.fontMetrics = QFontMetrics(videos.font())
+            option.rect = QRect(0, 0, width, 28)
+            image = QImage(width, 28, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(Qt.GlobalColor.black)
+            painter = Written(image)
+            index = videos.indexFromItem(videos.item(videos.row_of(film.id)))
+            videos.itemDelegate().paint(painter, option, index)
+            painter.end()
+            return painter.texts, image
+
+        def end_is_empty(image: QImage) -> bool:
+            return all(
+                image.pixelColor(x, y) == QColor("black")
+                for x in range(image.width() - 25, image.width() - 6)
+                for y in range(image.height())
+            )
+
+        assert end_is_empty(painted(400)[1])
+        ops.add_popup(doc, film.id)
+        texts, image = painted(400)
+        assert texts == ["Film", "menu pop-up · 2 chapitres"] and not end_is_empty(image)
+        texts, image = painted(180)
+        assert texts == ["Film", "2 chapitres"] and not end_is_empty(image)
 
 
 # --------------------------------------------------------------------------- #

@@ -42,16 +42,15 @@ from bdstyler.models import (
 
 Listing = Callable[[], Sidebar]
 
-#: A row is painted in an image of this size, which puts the mark of the title at (32, 14).
+#: A row is painted in an image of this size, which puts the mark of the title at (12, 14).
 ROW = QRect(0, 0, 300, 28)
-MARK = QPointF(32, 14)
-#: Where the mark is, with nothing else of the row in it (the icon of the video ends before, the
-#: name starts after).
-AROUND_THE_MARK = QRect(26, 8, 14, 12)
+MARK = QPointF(12, 14)
+#: Where the mark is, with nothing else of the row in it (the name starts after).
+AROUND_THE_MARK = QRect(6, 8, 14, 12)
 #: What the amber mark covers: a square of six pixels a side, centered on the mark and aligned
 #: on the pixels, so that none of them is half covered (a square one pixel too high or too
 #: small is another mark).
-AMBER_SQUARE = frozenset((x, y) for x in range(29, 35) for y in range(11, 17))
+AMBER_SQUARE = frozenset((x, y) for x in range(9, 15) for y in range(11, 17))
 
 
 @pytest.fixture

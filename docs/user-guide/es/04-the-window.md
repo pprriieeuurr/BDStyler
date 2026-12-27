@@ -67,8 +67,9 @@ para dar más sitio a una.
   se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos; el
   título que inicia el disco dice además **inicia el disco**
   ([Reproducción](05-videos-and-titles.md#reproducción)), y el que tiene un
-  [menú emergente](05-videos-and-titles.md#menú-emergente) dice **menú emergente**; un hueco sin vídeo pone
-  **(por elegir)**. Haz clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un
+  [menú emergente](05-videos-and-titles.md#menú-emergente) dice **menú emergente**, con un pequeño signo de
+  menú al final de la línea; un hueco sin vídeo pone **(por elegir)**. Una línea demasiado estrecha para todas
+  sus palabras deja fuera las que ya dicen los signos del final o la forma de su punto. Haz clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un
   hueco para elegir su vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, volver a
   analizarlo, renombrarlo, eliminarlo, reproducirlo al iniciar el disco, crear, editar o quitar su menú
   emergente). El botón de encima de la lista añade vídeos.

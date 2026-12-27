@@ -634,8 +634,18 @@ def _state_mark(symbol: str, center: QPointF) -> QPainterPath:
     return path
 
 
+def _without_signs(parts: list[str]) -> list[str]:
+    """The details of a title less what a sign of its row says: the start of the disc and the
+    pop-up menu (signs at its end), and the conversion and the forced copy (shapes of its mark).
+    """
+    shown = {start_mark(), tr("menu pop-up"), tr("à convertir"), tr("copie forcée")}
+    return [part for part in parts if part not in shown]
+
+
 class _TitleDelegate(QStyledItemDelegate):
-    """One line: the icon of a video, the state of the title, its name, its details."""
+    """One line: the state of the title, its name, its details, and the signs of a pop-up menu
+    and of the start of the disc.
+    """
 
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
@@ -661,8 +671,6 @@ class _TitleDelegate(QStyledItemDelegate):
             painter.drawRoundedRect(rect, 6, 6)
         slot = bool(index.data(_SLOT))
         ratio = painter.device().devicePixelRatioF()
-        film = icons.pixmap("video", colors.muted, 15, ratio)
-        painter.drawPixmap(int(rect.left()) + 8, int(rect.center().y()) - 7, film)
         symbol = str(index.data(_SYMBOL))
         dot = {
             "✓": colors.success,
@@ -675,10 +683,11 @@ class _TitleDelegate(QStyledItemDelegate):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(dot or colors.faint))
         painter.drawPath(
-            _state_mark("" if slot else symbol, QPointF(rect.left() + 32, rect.center().y()))
+            _state_mark("" if slot else symbol, QPointF(rect.left() + 12, rect.center().y()))
         )
-        left = int(rect.left()) + 42
+        left = int(rect.left()) + 22
         width = int(rect.right()) - left - 6
+        parts = str(index.data(_DETAIL)).split(" · ")
         if index.data(_STARTS):
             # The title that the disc starts with carries the mark of "play" at the end of its
             # row, as the card of a menu does, whatever room its name leaves: the words that say
@@ -689,8 +698,11 @@ class _TitleDelegate(QStyledItemDelegate):
             painter.drawEllipse(mark)
             sign = icons.pixmap("play", colors.accent_text, 11, ratio)
             painter.drawPixmap(QPointF(mark.left() + 3, mark.top() + 3), sign)
+        if tr("menu pop-up") in parts:
+            width -= 19
+            sign = icons.pixmap("menu", colors.muted, 15, ratio)
+            painter.drawPixmap(QPointF(left + width + 4, rect.center().y() - 7.5), sign)
         name = str(index.data(Qt.ItemDataRole.DisplayRole))
-        detail = str(index.data(_DETAIL))
         painter.setPen(QColor(colors.text if selected else colors.text_soft))
         shown = metrics.elidedText(name, Qt.TextElideMode.ElideRight, width)
         baseline = QRect(left, int(rect.top()), width, int(rect.height()))
@@ -699,12 +711,16 @@ class _TitleDelegate(QStyledItemDelegate):
         )
         used = metrics.horizontalAdvance(shown) + 10
         if width - used > 30:
+            # A row too narrow for all of its details leaves out what a sign of it says, so as
+            # to show what only words say.
+            if metrics.horizontalAdvance(" · ".join(parts)) > width - used:
+                parts = _without_signs(parts)
             # Words that are read (the duration, the state): not in the faint of the marks.
             painter.setPen(QColor(colors.muted if selected or hovered else colors.subtle))
             painter.drawText(
                 baseline.adjusted(used, 0, 0, 0),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                metrics.elidedText(detail, Qt.TextElideMode.ElideRight, width - used),
+                metrics.elidedText(" · ".join(parts), Qt.TextElideMode.ElideRight, width - used),
             )
         _ring_of_focus(painter, option, rect, 6)
         painter.restore()

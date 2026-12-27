@@ -71,7 +71,9 @@ mehr Platz zu geben.
   konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; der
   Titel, der die Disc startet, sagt außerdem **startet die Disc**
   ([Wiedergabe](05-videos-and-titles.md#wiedergabe)), und einer mit einem
-  [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü) sagt **Pop-up-Menü**; ein Platzhalter ohne Video zeigt
+  [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü) sagt **Pop-up-Menü**, mit einem kleinen Menüzeichen am
+  Ende der Zeile (eine Zeile, die für alle ihre Wörter zu schmal ist, lässt jene weg, die schon die Zeichen am
+  Ende oder die Form ihres Punkts ausdrücken); ein Platzhalter ohne Video zeigt
   **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte **Titel** zu sehen;
   doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick auf einen Titel öffnet
   seine Befehle (sein Video wählen, erneut analysieren, umbenennen, löschen, beim Start der Disc

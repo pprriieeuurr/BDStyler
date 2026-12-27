@@ -67,8 +67,9 @@ elles pour donner plus de place à l'une.
   [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), quelques mots quand sa vidéo est à
   convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; le titre qui démarre
   le disque dit aussi **démarre le disque** ([Lecture](05-videos-and-titles.md#lecture)), et celui qui a un
-  [menu pop-up](05-videos-and-titles.md#menu-pop-up) dit **menu pop-up** ; un emplacement
-  sans vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
+  [menu pop-up](05-videos-and-titles.md#menu-pop-up) dit **menu pop-up**, avec un petit signe de menu en
+  fin de ligne ; un emplacement sans vidéo indique **(à choisir)**. Une ligne trop étroite pour tous ses mots
+  laisse de côté ceux que disent déjà les signes de sa fin ou la forme de son point. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
   double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes
   (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au démarrage du disque, créer,
   modifier ou retirer son menu pop-up). Le bouton au-dessus de la liste ajoute des vidéos.
