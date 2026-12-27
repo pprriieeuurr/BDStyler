@@ -10,8 +10,8 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QColorDialog,
     QComboBox,
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -53,7 +54,7 @@ from .template_gallery import VARIANT_SIZE, Choice, VariantPicker, preview_icon
 
 __all__ = ["PaletteDialog", "describe_color"]
 
-#: Size of the preview of a menu.
+#: The least size of the preview of a menu (16:9, as the menus).
 _PREVIEW = QSize(480, 270)
 #: Height of the line above the colors and above the preview, so that both start level.
 _HEADING = 30
@@ -88,6 +89,40 @@ def describe_color(color: PaletteColor) -> str:
     return text[:1].upper() + text[1:]
 
 
+class _Preview(QLabel):
+    """The picture of a menu: as wide as the room that is left and 16:9, drawn again (by
+    :attr:`resized`) when that changes."""
+
+    resized = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setMinimumSize(_PREVIEW)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    # Not the size of the pixmap, which is drawn for the size of the label: the dialog would grow
+    # with each drawing, and could not be made smaller again.
+    def sizeHint(self) -> QSize:
+        return _PREVIEW
+
+    def minimumSizeHint(self) -> QSize:
+        return _PREVIEW
+
+    def heightForWidth(self, width: int) -> int:
+        return width * _PREVIEW.height() // _PREVIEW.width()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.resized.emit()
+
+    def picture_width(self) -> int:
+        """The width of the largest 16:9 picture that fits."""
+        return min(self.width(), self.height() * _PREVIEW.width() // _PREVIEW.height())
+
+
 class PaletteDialog(ShellDialog):
     """The palette of ``project``, previewed on the menu ``menu_id`` (the main one by default);
     ``coloring``: how its colors follow the variants of its template, if known.
@@ -108,6 +143,7 @@ class PaletteDialog(ShellDialog):
         self._original_coloring = coloring
         self._coloring = copy.deepcopy(coloring)
         self._refreshing = False
+        self._preview_width = 0  # of the picture drawn last
         #: Asks for the color that takes the place of another one, ``None`` to keep it; ``None``:
         #: the color dialog (extension point of the tests).
         self.pick_color: Callable[[str], str | None] | None = None
@@ -187,14 +223,14 @@ class PaletteDialog(ShellDialog):
         frame.setObjectName("palettePreview")
         frame_layout = QVBoxLayout(frame)
         frame_layout.setContentsMargins(8, 8, 8, 8)
-        self.preview = QLabel()
-        self.preview.setFixedSize(_PREVIEW)
+        self.preview = _Preview()
+        self.preview.resized.connect(self._preview_resized)
         frame_layout.addWidget(self.preview)
         side = QVBoxLayout()
         side.addWidget(heading)
         side.addWidget(frame)
         side.addStretch(1)
-        body.addLayout(side)
+        body.addLayout(side, 2)  # a wider window shows the menu larger
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
@@ -299,10 +335,15 @@ class PaletteDialog(ShellDialog):
             return
         ratio = self.devicePixelRatioF()
         popup = self._project.popup_owner(menu.id) is not None
-        width = round(_PREVIEW.width() * ratio)
+        self._preview_width = self.preview.picture_width()
+        width = round(self._preview_width * ratio)
         pixmap = QPixmap.fromImage(render_menu_preview(menu, width, popup=popup))
         pixmap.setDevicePixelRatio(ratio)
         self.preview.setPixmap(pixmap)
+
+    def _preview_resized(self) -> None:
+        if self.preview.picture_width() != self._preview_width:
+            self._show_preview()
 
     def _show_variants(self) -> None:
         coloring = self._coloring

@@ -146,6 +146,28 @@ class TestDialog:
         dialog.menu_combo.setCurrentIndex(1)
         assert dialog.preview.pixmap().toImage() != before
 
+    def test_a_wider_window_shows_the_menu_larger(self, qapp: QApplication) -> None:
+        dialog = dialog_for(series())
+        dialog.show()
+        qapp.processEvents()
+        size, hint = dialog.size(), dialog.sizeHint()
+        before = dialog.preview.pixmap().deviceIndependentSize()
+        assert before.width() >= 480
+        dialog.resize(size.width() + 500, size.height() + 300)
+        qapp.processEvents()
+        after = dialog.preview.pixmap().deviceIndependentSize()
+        assert after.width() > before.width() + 100
+        assert abs(after.width() * 9 / 16 - after.height()) <= 1
+        assert after.width() <= dialog.preview.width()
+        assert after.height() <= dialog.preview.height()
+        # the size of the picture does not count in that of the window: it can be made small again
+        assert dialog.sizeHint() == hint
+        dialog.resize(size)
+        qapp.processEvents()
+        assert dialog.size() == size
+        assert dialog.preview.pixmap().deviceIndependentSize() == before
+        dialog.close()
+
     def test_without_a_known_template_only_the_colors_are_offered(self, qapp: QApplication) -> None:
         project = Project(menus=[Menu(name="Accueil")])
         dialog = dialog_for(project)
