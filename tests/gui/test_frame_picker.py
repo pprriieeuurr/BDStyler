@@ -87,6 +87,14 @@ class TestOpening:
         assert dialog.time_input.text() == "00:00:20.020"
         assert dialog.minimumWidth() >= 560
 
+    def test_the_instant_is_shown_once(
+        self, make_picker: MakePicker, analysed_title: AnalysedTitle
+    ) -> None:
+        """The field under the picture shows the instant: the preview does not repeat it."""
+        dialog = make_picker(analysed_title(), 20_000)
+        assert dialog.time_input.isVisible()
+        assert not dialog.preview._time_label.isVisible()
+
     def test_it_opens_high_enough_for_the_whole_picture(
         self, make_picker: MakePicker, analysed_title: AnalysedTitle, fake_frames: FakeFrames
     ) -> None:

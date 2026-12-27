@@ -451,6 +451,10 @@ class FramePreview(QWidget):
         """Tells, or not, that a copied video starts its chapters at key pictures."""
         self.note_label.setVisible(shown)
 
+    def hide_instant(self) -> None:
+        """For a window that shows the instant in a field of its own, as the frame picker."""
+        self._time_label.hide()
+
     def seek(self, ms: int, *, now: bool = False) -> None:
         """Moves to ``ms``: the instant of the picture shown there, within the video (without a
         video, ``ms`` as it is, from 0 to ``MAX_MS``: the signal and the slider count in 32 bits).

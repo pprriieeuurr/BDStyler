@@ -53,6 +53,7 @@ class FramePickerDialog(ShellDialog):
         self.preview.set_source(title)
         self.preview.seek(time_ms, now=True)  # a hidden preview only keeps it: shown, it asks
         self.preview.timeChanged.connect(self._on_time_changed)
+        self.preview.hide_instant()  # the field below shows it, and takes a typed one
         for button in self.preview.step_buttons:
             button.setProperty("variant", "box")
 
