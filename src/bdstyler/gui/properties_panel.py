@@ -21,7 +21,16 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen, QUndoCommand
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QUndoCommand,
+)
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
@@ -108,6 +117,7 @@ from .qt_utils import (
 )
 from .screen_fit import WheelGuard
 from .shell.status_bar import template_name
+from .shell.title_bar import ActionButton
 
 # Labels translated when displayed (tr()), once the interface language is installed.
 _DIRECTION_LABELS = {
@@ -900,6 +910,8 @@ class PropertiesPanel(QScrollArea):
         self._sections: list[FormSection] = []
         self._folded: set[str] = set()  # the sections folded, kept from a form to the next
         self._nothing: QLabel | None = None  # what a tab with no section says
+        # the commands offered under the message of several elements
+        self._selection_tools: Sequence[Sequence[Sequence[tuple[QAction, str]]]] = ()
         self._disc_problem = ""
         self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
         self._background: FormSection | None = None  # of the form of a menu
@@ -943,6 +955,7 @@ class PropertiesPanel(QScrollArea):
             self._build_element_form(element)
         else:
             self._show_message(_several_selected(len(self._ids)))
+            self._build_selection_tools()
         if self._sections:
             # Each tab on its own: a long name on one would narrow the fields of the others.
             for tab in {section.tab for section in self._sections}:
@@ -955,6 +968,34 @@ class PropertiesPanel(QScrollArea):
             self._nothing = nothing
             self._show_tab()
         self._wheel.protect(self._host)
+
+    def set_selection_tools(self, rows: Sequence[Sequence[Sequence[tuple[QAction, str]]]]) -> None:
+        """The commands that the message of several elements offers under it, in rows of groups:
+        each an action and the name of its icon."""
+        self._selection_tools = rows
+
+    def _build_selection_tools(self) -> None:
+        """A button for each command on the elements selected, under the message."""
+        if not self._selection_tools:
+            return
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(16, 0, 16, 16)
+        rows.setSpacing(8)
+        for groups in self._selection_tools:
+            row = QHBoxLayout()
+            row.setSpacing(4)
+            for index, group in enumerate(groups):
+                if index:
+                    row.addSpacing(8)
+                for action, icon_name in group:
+                    button = ActionButton(action, icon_name, 16)
+                    button.setProperty("variant", "box")
+                    button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves the canvas
+                    row.addWidget(button)
+            row.addStretch(1)
+            rows.addLayout(row)
+        self._layout.insertWidget(self._layout.count() - 1, host)  # before the stretch
 
     def restyle(self) -> None:
         """The colors changed: what the form drew with them itself (the dot of the check of the

@@ -276,6 +276,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._navigation.add_layer_tools(
             [(self.act_duplicate, "duplicate"), (self.act_delete, "delete")]
         )
+        self._props.set_selection_tools(self._selection_commands())
         self._build_menus()
         self._build_window()
         self._build_statusbar()

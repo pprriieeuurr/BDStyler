@@ -545,6 +545,23 @@ class WindowActions(QMainWindow):
         for state, action in self.state_actions.items():
             action.setIcon(icons.themed_icon(_STATE_ICONS[state], theme))
 
+    def _selection_commands(self) -> list[list[list[tuple[QAction, str]]]]:
+        """The commands on several elements, with their icons, in rows of groups: what the panel
+        on the right offers under its message."""
+        window = cast("MainWindow", self)
+        aligns = [(action, _ALIGN_ICONS[mode]) for mode, action in self.align_actions.items()]
+        spread = [
+            (action, _DISTRIBUTE_ICONS[axis]) for axis, action in self.distribute_actions.items()
+        ]
+        return [
+            [aligns[:3], aligns[3:]],
+            [
+                spread,
+                [(window.act_group, "group"), (window.act_ungroup, "ungroup")],
+                [(self.act_duplicate, "duplicate"), (self.act_delete, "delete")],
+            ],
+        ]
+
     def _command_actions(self) -> list[QAction]:
         """Every command of the window, for the shortcuts and the search."""
         # The grid step comes last, so that a search for "grille" finds the check box first.

@@ -1083,6 +1083,33 @@ class TestPropertiesPanel:
             "pour les gérer ensemble."
         ]
 
+    def test_multiple_selection_offers_the_commands_on_the_elements(
+        self, window: MainWindow, qapp: QApplication
+    ) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play", "btn-extras"])
+        qapp.processEvents()
+        offered = {
+            button.defaultAction(): button
+            for button in window._props.findChildren(QToolButton)
+            if button.isVisible() and button.defaultAction() is not None
+        }
+        assert set(offered) == {
+            *window.align_actions.values(),
+            *window.distribute_actions.values(),
+            window.act_group,
+            window.act_ungroup,
+            window.act_duplicate,
+            window.act_delete,
+        }
+        assert offered[window.act_group].isEnabled()
+        assert not offered[window.distribute_actions["horizontal"]].isEnabled()  # three needed
+        assert offered[window.act_delete].toolTip().startswith("<b>Supprimer</b>")
+        buttons = len(window.document.project.menus[0].elements)
+        offered[window.act_duplicate].click()
+        assert len(window.document.project.menus[0].elements) == buttons + 2
+
     def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QPlainTextEdit
 
