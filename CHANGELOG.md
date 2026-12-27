@@ -28,6 +28,8 @@ the saved file. The project file and the `.bdtemplate` file do not change.
   gave a title its previous video back, what was typed on in a cell went to whatever had taken that row,
   and a redo that brought back the pop-up menu of another title moved the panel there while the cell kept
   the keys.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
 * **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
