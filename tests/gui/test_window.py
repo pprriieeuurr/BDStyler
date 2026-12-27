@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMenu,
     QMessageBox,
@@ -43,8 +44,11 @@ from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore, read_settings
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
+from bdstyler.gui import layer_ops
 from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
 from bdstyler.gui.document import ProjectDocument
@@ -1244,6 +1248,61 @@ class TestPanels:
         QTest.keyClick(edit, Qt.Key.Key_Escape)  # closes the filter, which gives every row back
         assert edit.isHidden() and not button.isChecked() and edit.text() == ""
         assert shown() == every
+
+    def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
+        self, window: MainWindow
+    ) -> None:
+        """What reads the row again writes it into the editor, but not over a name typed."""
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.text() == item.text(NAME)
+        item.setText(NAME, "Autre")  # nothing typed yet: the editor follows its row
+        assert editor.text() == "Autre"
+        QTest.keyClicks(editor, "Mon nom")
+        typed = editor.text()
+        item.setText(NAME, "English 5.1")  # what a refresh of the row does
+        assert editor.text() == typed and "Mon nom" in typed
+        QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
+
+    @pytest.mark.parametrize("change", ["element hidden", "pop-up menu remade"])
+    def test_the_undo_of_the_title_bar_keeps_a_name_typed_in_the_layers(
+        self, change: str, window: MainWindow
+    ) -> None:
+        """The Undo of the title bar takes no focus: the editor of a name stays open while its row
+        changes under it, its element shown again, or its pop-up button renamed back with a title.
+        """
+        doc = window.document
+        if change == "element hidden":
+            menu = doc.project.menus[0]
+            element_id = menu.elements[-1].id
+            layer_ops.set_flag(doc, menu.id, [element_id], "visible", False)
+        else:
+            film, bonus = doc.project.titles
+            ops.add_popup(doc, film.id)
+            rename = SetFieldCommand.for_title(doc, bonus.id, "name", "Making of", "Renommer")
+            doc.undo_stack.push(rename)  # the menu is made again, with the new name
+            assert film.popup is not None
+            window.open_menu(film.popup.id)
+            element_id = next(b.id for b in film.popup.buttons() if b.label == "Making of")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(element_id)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+
+        undone = doc.undo_stack.index()
+        QTest.mouseClick(window._header.undo_button, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        assert doc.undo_stack.index() == undone - 1
+        assert editor.text() == "Mon nom"
+        QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
 
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
