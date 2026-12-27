@@ -14,6 +14,8 @@
                      [--disc bd25|bd50|dvd5|dvd9] [--quality standard|high|fit]
                      [--video-format FORMAT] [--frame-rate RATE] [--subtitle-size SIZE]
                      [--subtitle-color COLOR] [--background [MENU=]IMAGE] [--music [MENU=]SOUND]
+                     [--menu-length [MENU=]SECONDS] [--fade-in [MENU=]SECONDS]
+                     [--fade-out [MENU=]SECONDS]
                      [--picture PICTURE=IMAGE] [--text TEXT=VALUE] [--subtitles VIDEO=FILE]
                      [--names FILE] [--keep-order] [--use-copies] [--overwrite]
                      [--language CODE] [--json]
@@ -91,8 +93,12 @@
   ``--music``, ``--picture``, ``--text`` and ``--subtitles`` put other files and texts in the place
   of those of the template, which its linked files (:mod:`bdstyler.core.template_links`) then fill;
   a linked file that cannot be used stops the command unless ``--use-copies`` accepts the copy
-  that the template holds. A project already there is only replaced with ``--overwrite``. Nothing
-  is written if a video cannot be analyzed.
+  that the template holds. A menu with music moves: ``--menu-length`` chooses how long its clip
+  lasts (1 to 3600 seconds, 0 for automatic, at least 5 minutes), ``--fade-in`` and ``--fade-out``
+  the fades of its music (0 to 60 seconds). Without ``MENU=``, they apply to every menu that they
+  can apply to (an error if there is none), and a menu named that they cannot apply to is an
+  error. A project already there is only replaced with ``--overwrite``. Nothing is written if a
+  video cannot be analyzed.
 
 TEMPLATE is the key of a template of BDStyler ("series"), or a template of the user: its key
 ("user:Series"), its name, or the path of a .bdtemplate file.
@@ -115,6 +121,7 @@ import contextlib
 import dataclasses
 import io
 import json
+import math
 import os
 import re
 import signal
@@ -226,6 +233,7 @@ from bdstyler.models import (
     VideoFormat,
     VideoQuality,
 )
+from bdstyler.models.menu import CLIP_MS_MAX, FADE_MS_MAX
 from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 
 __all__ = ["INTERRUPTED", "PROBLEMS", "PROGRAM", "SUCCESS", "UNUSABLE", "main"]
@@ -650,6 +658,27 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
         default=[],
         metavar=tr("[MENU=]SON"),
         help=tr("musique d'un menu (nom ou numéro), ou de tous"),
+    )
+    options.add_argument(
+        "--menu-length",
+        action="append",
+        default=[],
+        metavar=tr("[MENU=]SECONDES"),
+        help=tr("durée d'un menu avec musique (nom ou numéro), ou de tous ; 0 : automatique"),
+    )
+    options.add_argument(
+        "--fade-in",
+        action="append",
+        default=[],
+        metavar=tr("[MENU=]SECONDES"),
+        help=tr("fondu d'entrée de la musique d'un menu (nom ou numéro), ou de tous"),
+    )
+    options.add_argument(
+        "--fade-out",
+        action="append",
+        default=[],
+        metavar=tr("[MENU=]SECONDES"),
+        help=tr("fondu de sortie de la musique d'un menu (nom ou numéro), ou de tous"),
     )
     options.add_argument(
         "--picture",
@@ -1356,6 +1385,9 @@ def _check_writable(args: argparse.Namespace) -> None:
         *args.text,
         *args.background,
         *args.music,
+        *args.menu_length,
+        *args.fade_in,
+        *args.fade_out,
         *args.picture,
         *args.subtitles,
     ]
@@ -1442,6 +1474,9 @@ def _personalize(
         ],
         backgrounds=[_menu_file(project, value) for value in args.background],
         musics=[_menu_file(project, value) for value in args.music],
+        lengths=[_menu_seconds(project, value, "--menu-length") for value in args.menu_length],
+        fades_in=[_menu_seconds(project, value, "--fade-in") for value in args.fade_in],
+        fades_out=[_menu_seconds(project, value, "--fade-out") for value in args.fade_out],
     )
     changed = quick_disc.apply_changes(project, changes, linked=linked, readable=readable)
     if not isinstance(template, UserTemplate):
@@ -1491,6 +1526,35 @@ def _menu_file(project: Project, value: str) -> tuple[str, Path]:
             tr("aucun menu « {name} » : la commande templates les nomme").format(name=menu)
         )
     return "", _file(value)
+
+
+def _menu_seconds(project: Project, value: str, option: str) -> tuple[str, int]:
+    """``[MENU=]SECONDS`` of ``--menu-length``, ``--fade-in`` or ``--fade-out``, in ms. A number
+    holds no "=": what comes before the last one names the menu.
+    """
+    name, separator, number = value.rpartition("=")
+    if separator and not quick_disc.find_menus(project, name):
+        raise _Unusable(
+            tr("aucun menu « {name} » : la commande templates les nomme").format(name=name)
+        )
+    try:
+        seconds = float(number.replace(",", "."))
+    except ValueError:
+        seconds = math.nan
+    if option == "--menu-length":  # 0 is automatic
+        if not (seconds == 0 or 1 <= seconds <= CLIP_MS_MAX / 1000):
+            raise _Unusable(
+                tr(
+                    "--menu-length attend de 1 à 3600 secondes, ou 0 (automatique), pas « {value} »"
+                ).format(value=value)
+            )
+    elif not 0 <= seconds <= FADE_MS_MAX / 1000:  # NaN is out of every range
+        raise _Unusable(
+            tr("{option} attend de 0 à 60 secondes, pas « {value} »").format(
+                option=option, value=value
+            )
+        )
+    return name, round(seconds * 1000)
 
 
 def _subtitles(args: argparse.Namespace, videos: list[Path]) -> dict[Path, list[Path]]:

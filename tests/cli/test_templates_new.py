@@ -455,6 +455,17 @@ class TestNew:
         assert [len(title.subtitle_tracks) for title in project.titles] == [0, 1]
         assert project.titles[1].subtitle_tracks[0].path == folder / "sub.fr.srt"
 
+    def test_the_length_and_the_fades_of_a_menu_with_music(
+        self, run_cli: Run, folder: Path
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "movie", "--music", "1=song.mp3"]
+        args += ["--menu-length", "90", "--fade-in", "1,5", "--fade-out", "Menu principal=3"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        main, chapters = project_at(folder).menus
+        assert (main.clip_duration_ms, chapters.clip_duration_ms) == (90_000, None)
+        assert main.music is not None
+        assert (main.music.fade_in_ms, main.music.fade_out_ms) == (1_500, 3_000)
+
     def test_the_pop_up_menu_offers_the_subtitle_file(self, run_cli: Run, folder: Path) -> None:
         args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
         args += ["--subtitles", "Episode 1.mkv=sub.fr.srt"]
@@ -484,6 +495,43 @@ class TestNew:
         args = ["three.bdstyler", "Episode 1.mkv", "other/Episode 1.mkv", "--template", "series"]
         assert new(run_cli, *args, "--subtitles", "Episode 2.mkv=sub.fr.srt") == cli.UNUSABLE
         assert "--subtitles attend" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("options", "message"),
+        [
+            (["--menu-length", "90"], "aucun menu ne s'anime"),
+            (["--fade-in", "2"], "aucun menu n'a de musique : --fade-in ne peut rien changer"),
+            (["--music", "1=song.mp3", "--menu-length", "2=90"], "« Chapitres » ne s'anime pas"),
+            (
+                ["--music", "1=song.mp3", "--fade-out", "Chapitres=2"],
+                "le menu « Chapitres » n'a pas de musique : --fade-out ne peut pas s'y appliquer",
+            ),
+            (
+                ["--music", "1=song.mp3", "--menu-length", "0.5"],
+                "--menu-length attend de 1 à 3600 secondes, ou 0 (automatique), pas « 0.5 »",
+            ),
+            (["--music", "1=song.mp3", "--menu-length", "3601"], "pas « 3601 »"),
+            (
+                ["--music", "1=song.mp3", "--fade-in", "61"],
+                "--fade-in attend de 0 à 60 secondes, pas « 61 »",
+            ),
+            (["--music", "1=song.mp3", "--fade-out", "vite"], "--fade-out attend de 0 à 60"),
+            (["--music", "1=song.mp3", "--fade-in", "nan"], "pas « nan »"),
+            (["--menu-length", "Nulle part=30"], "aucun menu « Nulle part »"),
+        ],
+    )
+    def test_a_length_or_a_fade_that_cannot_be_given_writes_nothing(
+        self,
+        run_cli: Run,
+        folder: Path,
+        options: list[str],
+        message: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "movie", *options]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert message in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
 
     @pytest.mark.parametrize(
         ("options", "message"),

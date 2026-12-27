@@ -20,7 +20,7 @@ Default choices on import (can be changed afterwards):
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -84,6 +84,7 @@ __all__ = [
     "chapters_for",
     "describe_title",
     "disc_frame_rate",
+    "keeping_fades",
     "menu_music",
     "new_title",
     "refreshed_fields",
@@ -114,6 +115,15 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
         return Analysis(path, info=run(path))
     except ToolError as exc:
         return Analysis(path, error=str(exc))
+
+
+def keeping_fades(music: MenuMusic, previous: MenuMusic | None) -> MenuMusic:
+    """``music`` in the place of ``previous``: the fades are those of the menu, not of the file,
+    and stay (since 2.8.0).
+    """
+    if previous is None:
+        return music
+    return replace(music, fade_in_ms=previous.fade_in_ms, fade_out_ms=previous.fade_out_ms)
 
 
 def menu_music(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> MenuMusic:

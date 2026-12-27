@@ -17,6 +17,7 @@ from bdstyler.core.media_import import (
     audio_tracks_for,
     chapters_for,
     describe_title,
+    keeping_fades,
     menu_music,
     new_title,
     refreshed_fields,
@@ -943,6 +944,15 @@ class TestMenuMusic:
 
         monkeypatch.setattr(media_import, "probe_sound", probe)  # the one used by default
         assert menu_music(Path("theme.mp3")) == MenuMusic(path=Path("theme.mp3"))
+
+    def test_the_fades_stay_when_the_file_is_replaced(self) -> None:
+        """They are those of the menu, not of the file: the length is that of the new one."""
+        new = MenuMusic(path=Path("new.mp3"), duration_ms=20_000)
+        assert keeping_fades(new, None) == new
+        previous = MenuMusic(path=Path("old.mp3"), duration_ms=10_000, fade_out_ms=3_000)
+        assert keeping_fades(new, previous) == MenuMusic(
+            path=Path("new.mp3"), duration_ms=20_000, fade_out_ms=3_000
+        )
 
 
 #: A manifest of DASH: ffmpeg, given such a file, opens the sound that it names.

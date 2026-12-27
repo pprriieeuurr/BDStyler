@@ -31,6 +31,7 @@ from bdstyler.models import (
     FrameRate,
     ImageElement,
     MediaInfo,
+    MenuMusic,
     TextElement,
     VideoFormat,
     VideoStreamInfo,
@@ -223,6 +224,68 @@ class TestChanges:
         assert music is not None
         assert (music.path, music.duration_ms) == (files["song"], 42_000)
         assert project.menus[1].music is None
+
+    def test_the_length_of_a_menu_that_moves_and_the_fades_of_its_music(
+        self, files: dict[str, Path]
+    ) -> None:
+        project = build_template("movie")
+        main, chapters = project.menus
+        quick_disc.apply_changes(
+            project,
+            Changes(
+                musics=[("1", files["song"])],  # what makes a menu move
+                lengths=[("", 45_000)],  # every menu that moves
+                fades_in=[("", 1_000)],  # every menu with music
+                fades_out=[("1", 2_500), ("", 4_000)],  # the menu named wins
+            ),
+        )
+        assert (main.clip_duration_ms, chapters.clip_duration_ms) == (45_000, None)
+        assert main.music is not None
+        assert (main.music.fade_in_ms, main.music.fade_out_ms) == (1_000, 2_500)
+        assert chapters.music is None
+        quick_disc.apply_changes(project, Changes(lengths=[(main.name, 0)]))  # automatic
+        assert main.clip_duration_ms is None
+
+    def test_a_music_replaced_keeps_the_fades_of_the_menu(
+        self, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        other = tmp_path / "art" / "other.mp3"
+        other.write_bytes(MP3)
+        project = build_template("movie")
+        main, chapters = project.menus
+        main.music = MenuMusic(path=files["song"], fade_in_ms=1_500, fade_out_ms=2_000)
+        quick_disc.apply_changes(project, Changes(musics=[("", other)]))  # every menu
+        assert main.music is not None and chapters.music is not None
+        assert (main.music.path, chapters.music.path) == (other, other)
+        assert (main.music.fade_in_ms, main.music.fade_out_ms) == (1_500, 2_000)
+        assert (chapters.music.fade_in_ms, chapters.music.fade_out_ms) == (0, 0)
+
+    @pytest.mark.parametrize(
+        ("musics", "changes", "message"),
+        [
+            ((), {"lengths": [("", 45_000)]}, "aucun menu ne s'anime"),
+            ((), {"fades_in": [("", 1_000)]}, "aucun menu n'a de musique : --fade-in"),
+            ((), {"fades_out": [("1", 1_000)]}, "« Menu principal » n'a pas de musique"),
+            (("1",), {"lengths": [("2", 45_000)]}, "« Chapitres » ne s'anime pas"),
+            (("1",), {"lengths": [("9", 45_000)]}, "aucun menu « 9 »"),
+            (("1",), {"lengths": [("", 0), ("", 9_000)]}, "--menu-length est donné deux fois"),
+            (
+                ("1",),
+                {"fades_in": [("1", 0), ("menu principal", 2_000)]},
+                "--fade-in est donné deux fois pour le menu « Menu principal »",
+            ),
+        ],
+    )
+    def test_a_length_or_a_fade_that_cannot_be_given(
+        self,
+        musics: tuple[str, ...],
+        changes: dict[str, list[tuple[str, int]]],
+        message: str,
+        files: dict[str, Path],
+    ) -> None:
+        given = [(menu, files["song"]) for menu in musics]
+        with pytest.raises(QuickDiscError, match=message):
+            quick_disc.apply_changes(build_template("movie"), Changes(musics=given, **changes))
 
     def test_a_picture_by_the_name_of_the_file_that_its_copy_stands_for(
         self, files: dict[str, Path], tmp_path: Path

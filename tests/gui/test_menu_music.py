@@ -8,13 +8,24 @@ from pathlib import Path
 import pytest
 import shiboken6
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QDoubleSpinBox,
+    QFileDialog,
+    QGroupBox,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+)
 
 from bdstyler.core import media_import
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.properties_panel import PropertiesPanel
+from bdstyler.gui.properties_panel import PropertiesPanel, _ClipLengthSpin
 from bdstyler.models import AudioStreamInfo, MediaInfo, MenuMusic, Project
 
 
@@ -35,10 +46,14 @@ def music_group(window: MainWindow) -> QGroupBox:
     return next(box for box in window._props.findChildren(QGroupBox) if box.title() == "Musique")
 
 
+#: The names of the rows of the group of the music.
+ROWS = ("Fichier", "Fondu d'entrée", "Fondu de sortie")
+
+
 def shown(window: MainWindow) -> str:
     """What the group says of the music: the text beside "Fichier"."""
     texts = [label.text() for label in music_group(window).findChildren(QLabel)]
-    (text,) = [text for text in texts if text != "Fichier"]
+    (text,) = [text for text in texts if text not in ROWS]
     return text
 
 
@@ -135,6 +150,108 @@ def test_the_music_of_another_menu_is_its_own(window: MainWindow, choose: Path) 
     QApplication.processEvents()
     assert shown(window) == "Aucune : le menu est silencieux."
     assert other.music is None
+
+
+def fade_spins(window: MainWindow) -> list[QDoubleSpinBox]:
+    """The fade-in and the fade-out of the group of the music."""
+    return music_group(window).findChildren(QDoubleSpinBox)
+
+
+def length_spin(window: MainWindow) -> QSpinBox:
+    (spin,) = window._props.findChildren(_ClipLengthSpin)
+    return spin
+
+
+def shown_rows(window: MainWindow) -> tuple[bool, list[bool]]:
+    """Whether the length of the menu is offered, and each fade of its music."""
+    props = window._props
+    length = length_spin(window).isVisibleTo(props)
+    return length, [spin.isVisibleTo(props) for spin in fade_spins(window)]
+
+
+def typed(spin: QSpinBox | QDoubleSpinBox, text: str) -> None:
+    spin.selectAll()
+    QTest.keyClicks(spin, text)
+    QTest.keyClick(spin, Qt.Key.Key_Return)
+
+
+class TestALengthAndFades:
+    """The length of the clip of a menu that moves and the fades of its music (issue #45)."""
+
+    def test_a_still_menu_offers_neither(self, window: MainWindow) -> None:
+        assert shown_rows(window) == (False, [False, False])
+
+    def test_a_music_brings_them_and_its_removal_takes_them_away(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        assert shown_rows(window) == (True, [True, True])
+        assert length_spin(window).text() == "Automatique (≥ 5 min)"
+        assert [spin.value() for spin in fade_spins(window)] == [0.0, 0.0]
+        button(window, "Retirer").click()
+        assert shown_rows(window) == (False, [False, False])
+        window.document.undo_stack.undo()
+        assert shown_rows(window) == (True, [True, True])
+
+    def test_a_length_is_typed_in_seconds_and_undone(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        typed(length_spin(window), "90")
+        assert menu.clip_duration_ms == 90_000
+        assert window.document.undo_stack.undoText() == "Durée du menu"
+        window.document.undo_stack.undo()
+        assert menu.clip_duration_ms is None
+        assert length_spin(window).value() == 0
+        window.document.undo_stack.redo()
+        assert length_spin(window).value() == 90
+
+    def test_no_length_shorter_than_5_s_is_offered(self, window: MainWindow, choose: Path) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        spin = length_spin(window)
+        typed(spin, "3")
+        assert (spin.value(), menu.clip_duration_ms) == (5, 5_000)
+        spin.stepBy(-1)  # below the shortest: automatic
+        assert (spin.value(), menu.clip_duration_ms) == (0, None)
+        spin.stepBy(1)
+        assert (spin.value(), menu.clip_duration_ms) == (5, 5_000)
+
+    def test_the_fades_are_typed_in_seconds_and_stay_with_another_file(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        fade_in, fade_out = fade_spins(window)
+        fade_in.setValue(1.5)
+        fade_out.setValue(3.0)
+        menu = window.document.project.menus[0]
+        assert menu.music is not None
+        assert (menu.music.fade_in_ms, menu.music.fade_out_ms) == (1_500, 3_000)
+        assert window.document.undo_stack.undoText() == "Fondu de sortie"
+        button(window, "Choisir…").click()  # another file, or the same one again
+        assert menu.music is not None
+        assert (menu.music.fade_in_ms, menu.music.fade_out_ms) == (1_500, 3_000)
+        assert [spin.value() for spin in fade_spins(window)] == [1.5, 3.0]
+
+    def test_a_file_that_says_more_than_the_panel_offers_is_shown_as_it_is(
+        self, window: MainWindow
+    ) -> None:
+        menu = window.document.project.menus[0]
+        menu.music = MenuMusic(path=Path("theme.mp3"), fade_in_ms=250)
+        menu.clip_duration_ms = 2_000
+        window._props.refresh()
+        assert length_spin(window).value() == 2
+        assert fade_spins(window)[0].value() == pytest.approx(0.2, abs=0.11)
+        assert window.document.undo_stack.count() == 0  # shown, not changed
+
+    def test_a_pop_up_menu_has_no_length(self, window: MainWindow) -> None:
+        project = window.document.project
+        film = project.titles[0]
+        film.popup = standard_popup(project, film)
+        window.open_menu(film.popup.id)
+        QApplication.processEvents()
+        assert not window._props.findChildren(_ClipLengthSpin)
 
 
 class TestTheNameOfTheFile:

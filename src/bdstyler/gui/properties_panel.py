@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFontComboBox,
     QFormLayout,
@@ -80,6 +81,7 @@ from bdstyler.models import (
     Title,
 )
 from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
+from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
 from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
@@ -184,6 +186,20 @@ class _ValueEdit(QLineEdit):
             return None
         self._shown = entry
         return entry
+
+
+class _ClipLengthSpin(QSpinBox):
+    """The length of the clip of a menu that moves, in seconds: 0 is automatic, and the arrows go
+    from there to the shortest length offered (:data:`~bdstyler.models.menu.CLIP_OFFERED_S`) and
+    back.
+    """
+
+    def stepBy(self, steps: int) -> None:
+        value = self.value() + steps * self.singleStep()
+        if 0 < value < CLIP_OFFERED_S:
+            value = CLIP_OFFERED_S if steps > 0 else 0
+        self.setValue(value)  # kept in the range
+        self.selectAll()
 
 
 def _restyle(widget: QWidget) -> None:
@@ -1553,6 +1569,47 @@ class PropertiesPanel(QScrollArea):
         default.select_value(menu.default_button_id)
         default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
         form.addRow(tr("Bouton par défaut"), default)
+        if self._owner() is None:  # a pop-up menu has no clip of its own to last
+            self._add_clip_length(form)
+
+    def _add_clip_length(self, form: QFormLayout) -> None:
+        """The length of the clip of a menu that moves (:attr:`Menu.moves`); hidden for a still
+        menu, so what makes it move or stand still has to refresh the form.
+        """
+        spin = _ClipLengthSpin()
+        spin.setRange(0, CLIP_MS_MAX // 1000)
+        spin.setSingleStep(5)
+        spin.setSuffix(tr(" s"))
+        # short: the field must hold it in the inspector at its narrowest
+        spin.setSpecialValueText(tr("Automatique (≥ 5 min)"))
+        spin.setKeyboardTracking(False)  # "45" is one value, not 4 then 45
+        spin.setToolTip(
+            tr(
+                "À la fin de cette durée, la platine relance le menu après un court moment de "
+                "noir : plus elle est courte, plus cela arrive souvent. En automatique, le menu "
+                "dure au moins 5 minutes, sa musique jouée en entier."
+            )
+        )
+        form.addRow(tr("Durée du menu"), spin)
+
+        def show_length() -> None:
+            menu = self._menu()
+            if menu is None:
+                return
+            length = menu.clip_duration_ms
+            _quiet(spin, spin.setValue, 0 if length is None else max(1, round(length / 1000)))
+            form.setRowVisible(spin, menu.moves)
+
+        def choose_length(seconds: int) -> None:
+            if 0 < seconds < CLIP_OFFERED_S:  # typed
+                seconds = CLIP_OFFERED_S
+                _quiet(spin, spin.setValue, seconds)
+            length = seconds * 1000 if seconds else None
+            self._push_menu("clip_duration_ms", length, tr("Durée du menu"), mergeable=True)
+
+        show_length()
+        self._refreshers.append(show_length)
+        spin.valueChanged.connect(choose_length)
 
     def _add_popup_owner(self, form: QFormLayout) -> None:
         """What a pop-up menu has where the other menus have their name: the title that it is
@@ -1713,6 +1770,32 @@ class PropertiesPanel(QScrollArea):
         row.addStretch(1)
         form.addRow(tr("Fichier"), name)
         form.addRow(host)
+        fades = [
+            (
+                "fade_in_ms",
+                self._add_fade(
+                    form,
+                    tr("Fondu d'entrée"),
+                    "fade_in_ms",
+                    tr(
+                        "La musique monte peu à peu au début du menu, une seule fois : pas à "
+                        "chaque répétition du fichier. 0 : pas de fondu."
+                    ),
+                ),
+            ),
+            (
+                "fade_out_ms",
+                self._add_fade(
+                    form,
+                    tr("Fondu de sortie"),
+                    "fade_out_ms",
+                    tr(
+                        "La musique baisse peu à peu à la fin du menu, avant que la platine le "
+                        "relance. 0 : pas de fondu."
+                    ),
+                ),
+            ),
+        ]
 
         def show_music() -> None:
             menu = self._menu()
@@ -1720,6 +1803,10 @@ class PropertiesPanel(QScrollArea):
                 return
             music = menu.music
             remove.setEnabled(music is not None)
+            for field, spin in fades:  # of the music: none to set without it
+                if music is not None:
+                    _quiet(spin, spin.setValue, getattr(music, field) / 1000)
+                form.setRowVisible(spin, music is not None)
             if music is None:
                 name.setText(tr("Aucune : le menu est silencieux."))
                 name.setToolTip("")
@@ -1740,17 +1827,36 @@ class PropertiesPanel(QScrollArea):
             except ToolError as exc:
                 QMessageBox.warning(self, tr("Musique du menu"), str(exc))
                 return
+            current = self._menu()
+            music = media_import.keeping_fades(music, current.music if current else None)
             self._push_menu("music", music, tr("Musique du menu"))
-            show_music()  # the panel ignores its own changes
+            # the panel ignores its own changes: the music and the length of the menu are shown
+            self.refresh()
 
         def remove_music() -> None:
             self._push_menu("music", None, tr("Retirer la musique du menu"))
-            show_music()
+            self.refresh()
 
         show_music()
         self._refreshers.append(show_music)
         choose.clicked.connect(lambda _checked=False: choose_music())
         remove.clicked.connect(lambda _checked=False: remove_music())
+
+    def _add_fade(self, form: QFormLayout, label: str, field: str, tooltip: str) -> QDoubleSpinBox:
+        """A row for a fade of the music of the menu, in seconds."""
+        spin = QDoubleSpinBox()
+        spin.setRange(0, FADE_MS_MAX / 1000)
+        spin.setDecimals(1)
+        spin.setSingleStep(0.5)
+        spin.setSuffix(tr(" s"))
+        spin.setToolTip(tooltip)
+
+        def choose_fade(seconds: float) -> None:
+            self._push_menu(f"music.{field}", round(seconds * 1000), label, mergeable=True)
+
+        spin.valueChanged.connect(choose_fade)
+        form.addRow(label, spin)
+        return spin
 
     def _build_menu_information(self) -> None:
         """What the menu holds, the template of the project and what the check of the disc says."""
