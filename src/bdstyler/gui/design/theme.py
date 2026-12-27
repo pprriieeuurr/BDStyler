@@ -29,7 +29,7 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
 from . import icons, style_dialogs, style_editor, style_file_view, style_inspector, style_output
-from .tokens import Theme, set_current
+from .tokens import Theme, readable, set_current
 
 __all__ = [
     "apply",
@@ -132,9 +132,11 @@ def stylesheet(colors: Theme) -> str:
     the rules of the widgets, then those of each part of the application.
     """
     parts = (style_editor, style_inspector, style_file_view, style_output, style_dialogs)
-    return _TEMPLATE.format(**asdict(colors), **_marks(colors)) + "".join(
-        part.rules(colors) for part in parts
-    )
+    # the words of a warning on the ground of a dialog: the amber of the light mode is too pale
+    heading_warning = readable(colors.warning, colors.dialog, 4.5)
+    return _TEMPLATE.format(
+        **asdict(colors), **_marks(colors), heading_warning=heading_warning
+    ) + "".join(part.rules(colors) for part in parts)
 
 
 #: Property of the application: the colors it was last given.
@@ -246,7 +248,7 @@ QLabel[role="name"] {{ color: {text}; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}
 /* The title of a part of a dialog (widgets.SectionHeading); the font's capitals. */
 QLabel#sectionHeading {{ color: {link}; font-size: 11px; font-weight: 700; }}
-QLabel#sectionHeading[kind="warning"] {{ color: {warning}; }}
+QLabel#sectionHeading[kind="warning"] {{ color: {heading_warning}; }}
 /* The words of a status (widgets.set_tone). */
 QLabel[tone="error"] {{ color: {danger}; }}
 QLabel[tone="success"] {{ color: {success}; }}

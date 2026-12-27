@@ -26,7 +26,7 @@ QFrame#templateDock {{
 }}
 QLabel#templateName {{ font-size: 20px; font-weight: 700; }}
 QLabel#resolutionBadge {{
-    background: {colors.accent_soft}; color: {colors.link}; border: 1px solid {colors.accent};
+    background: {colors.accent_soft}; color: {colors.text}; border: 1px solid {colors.accent};
     border-radius: 8px; padding: 1px 9px; font-size: 11px; font-weight: 600;
 }}
 QLabel#templateSummary {{ color: {colors.text_soft}; }}

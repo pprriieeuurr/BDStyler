@@ -215,6 +215,24 @@ class TestPalettes:
         )
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("accent", [*ACCENT_COLORS, "#ffd400", "#7f7f7f"])
+    def test_the_small_words_in_color_read(
+        self, qapp: QApplication, accent: str, scheme: str
+    ) -> None:
+        """The orange title of the checks read at 3.4:1 on the light dialog, the badge of the
+        resolution at 3.7:1 with some main colors.
+        """
+        colors = tokens.theme(accent, scheme)
+        design_theme.apply(qapp, colors)
+        heading = SectionHeading("Vérifications", "warning")
+        badge = QLabel("1080p")
+        badge.setObjectName("resolutionBadge")
+        for words, ground in ((heading.label, colors.dialog), (badge, colors.accent_soft)):
+            words.ensurePolished()
+            ink_of_words = words.palette().color(QPalette.ColorRole.WindowText).name()
+            assert tokens.contrast(ink_of_words, ground) >= 4.5, ink_of_words
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize(
         "accent", [*ACCENT_COLORS, "#000000", "#ffffff", "#ffd400", "#00ff7f", "#7f7f7f"]
     )

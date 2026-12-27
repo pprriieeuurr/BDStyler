@@ -30,6 +30,7 @@ __all__ = [
     "is_warm",
     "metrics_for",
     "mix",
+    "readable",
     "set_current",
     "theme",
 ]
@@ -226,7 +227,7 @@ def mix(first: str, second: str, share: float) -> str:
     return QColor(*(round(x + (y - x) * share) for x, y in channels)).name()
 
 
-def _readable(color: str, background: str, ratio: float) -> str:
+def readable(color: str, background: str, ratio: float) -> str:
     """``color``, darkened or lightened until it reads on ``background`` with that contrast."""
     toward = "#000000" if _luminance(background) > 0.18 else "#ffffff"
     for step in range(21):
@@ -246,11 +247,11 @@ def theme(accent: str = DEFAULT_ACCENT, scheme: str = "dark") -> Theme:
         return ground
     base = ACCENT_COLORS.get(accent, accent)
     # A primary button carries white words, whatever the ground.
-    strong = _readable(base, "#ffffff", 4.6)
+    strong = readable(base, "#ffffff", 4.6)
     if not ground.dark:
         # The marks of the color (focus, selection) must stand out from a pale panel: the light
         # end of the primary buttons is darkened until they do, and white words still read on it.
-        light = _readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
+        light = readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
         return replace(
             ground,
             accent=light,
@@ -258,16 +259,16 @@ def theme(accent: str = DEFAULT_ACCENT, scheme: str = "dark") -> Theme:
             accent_pressed=mix(strong, "#000000", 0.18),
             accent_soft=mix(ground.panel, light, 0.18),
             card_selected=mix(ground.card, light, 0.1),
-            link=_readable(light, ground.panel, 4.6),
+            link=readable(light, ground.panel, 4.6),
         )
-    light = _readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
+    light = readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
     return replace(
         ground,
         accent=light,
         accent_strong=strong,
         accent_pressed=mix(strong, "#000000", 0.18),
         accent_soft=mix(ground.panel, light, 0.2),
-        link=_readable(mix(light, "#ffffff", 0.2), ground.panel, 4.6),
+        link=readable(mix(light, "#ffffff", 0.2), ground.panel, 4.6),
     )
 
 
