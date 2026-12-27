@@ -126,27 +126,33 @@ class TestTheSoundFile:
     def test_a_chosen_length_loops_the_music_and_cuts_it_there(
         self, fake_kit: SimpleNamespace, work: Path, length: float, loops: str
     ) -> None:
-        """One repetition more than the length needs, and the times counted from the samples:
-        a file that loops can leave gaps between its times (WMA: 92 ms at each repetition)."""
+        """One repetition more than the length needs, all written first: the gaps that a file
+        that loops can leave between its times (WMA: 92 ms at each repetition) are then gone,
+        and the cut is made on the samples."""
         file = sound_file(menu_plan(length_s=length), work)
         assert file == work / "menu01-music.flac"
-        (call,) = fake_kit.encodes
-        assert call["command"] == [
+        plays = work / "menu01-plays.flac"
+        first, second = fake_kit.encodes
+        assert first["command"] == [
             "ffmpeg", *COMMAND, "-stream_loop", loops, *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-af", "asetpts=N/SR/TB", "-t", f"{length:.3f}",
-            "-c:a", "flac", str(file),
+            "-map", "0:a:0", "-c:a", "flac", str(plays),
         ]  # fmt: skip
-        assert call["duration_s"] == length
+        assert first["duration_s"] == pytest.approx(95.0 * (int(loops) + 1))
+        assert second["command"] == [
+            "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", str(plays), "-map", "0:a:0",
+            "-t", f"{length:.3f}", "-c:a", "flac", str(file),
+        ]  # fmt: skip
+        assert second["duration_s"] == length
+        assert not plays.exists() and file.is_file()
 
     def test_the_fades_come_after_the_gain_once_for_the_clip(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
         menu = menu_plan(length_s=30.0, music_gain_db=11.24, fade_in_s=2.0, fade_out_s=3.0)
         sound_file(menu, work)
-        (call,) = fake_kit.encodes
-        assert filters(call["command"]) == [
-            "asetpts=N/SR/TB",
-            "volume=11.24dB",
+        first, second = fake_kit.encodes
+        assert filters(first["command"]) == ["volume=11.24dB"]
+        assert filters(second["command"]) == [
             "afade=t=in:st=0:d=2.000",
             "afade=t=out:st=27.000:d=3.000",
         ]
@@ -173,8 +179,9 @@ class TestTheSoundFile:
         expected: list[str],
     ) -> None:
         sound_file(menu_plan(length_s=30.0, **fades), work)
-        (call,) = fake_kit.encodes
-        assert filters(call["command"]) == ["asetpts=N/SR/TB", *expected]
+        first, second = fake_kit.encodes
+        assert not filters(first["command"])
+        assert filters(second["command"]) == expected
 
     def test_with_the_automatic_length_the_fades_are_made_on_the_whole_plays(
         self, fake_kit: SimpleNamespace, work: Path

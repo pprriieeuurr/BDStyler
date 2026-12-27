@@ -1971,15 +1971,21 @@ class BdmvkitWriter:
         level = [] if gain is None else [volume_filter(gain)]
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
         if menu.length_s is not None and length is not None:
-            # plays to spare, so that -t is always reached; the timestamps counted from the
-            # samples, a format such as WMA leaving gaps where it starts again
+            # Plays to spare, so that -t is always reached, written first with the gain: a sound
+            # whose format changes in the middle starts the filters again, and would start the
+            # fades again with them. Then, from one format, the cut and the fades.
+            loops = math.ceil(1.1 * menu.length_s / length) + 1
+            plays_file = work_dir / f"menu{menu.number:02d}-plays.flac"
             self._write_music(
-                ffmpeg, menu, music, looped, context,
-                loops=math.ceil(1.1 * menu.length_s / length) + 1,
-                filters=["asetpts=N/SR/TB", *level, *_fades(menu, menu.length_s)],
-                cut_s=menu.length_s,
+                ffmpeg, menu, music, plays_file, context,
+                loops=loops, filters=level, duration_s=length * (loops + 1),
+            )  # fmt: skip
+            self._write_music(
+                ffmpeg, menu, plays_file, looped, context,
+                filters=_fades(menu, menu.length_s), cut_s=menu.length_s,
                 duration_s=menu.length_s,
             )  # fmt: skip
+            plays_file.unlink(missing_ok=True)
             return looped
         fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
         total = _clip_length(menu)  # whole plays of the music

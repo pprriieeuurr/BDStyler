@@ -116,7 +116,8 @@ def test_a_chosen_length_is_filled_by_the_length_it_decodes_to(
     assert main["seconds"] == 600.0
     (repeat,) = repeats(fake_kit)
     assert option(repeat["command"], "-stream_loop") == str(math.ceil(1.1 * 600 / 180) + 1)
-    assert option(repeat["command"], "-t") == "600.000"
+    (cut,) = [job for job in fake_kit.encodes if job["out"].name == "menu01-music.flac"]
+    assert option(cut["command"], "-t") == "600.000"
 
 
 def test_the_loudness_is_measured_over_the_length_it_decodes_to(

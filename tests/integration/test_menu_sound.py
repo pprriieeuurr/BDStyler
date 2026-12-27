@@ -26,11 +26,13 @@ pytestmark = [
 ]
 
 
-def tone(path: Path, seconds: float = 3.0) -> Path:
+def tone(path: Path, seconds: float = 3.0, channels: int = 2) -> Path:
     assert FFMPEG is not None
     source = f"sine=frequency=660:sample_rate=48000:duration={seconds}"
     command = [FFMPEG, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", source]
-    done = subprocess.run([*command, "-ac", "2", str(path)], capture_output=True, timeout=60)
+    done = subprocess.run(
+        [*command, "-ac", str(channels), str(path)], capture_output=True, timeout=60
+    )
     if done.returncode != 0:
         pytest.skip(f"this ffmpeg writes no {path.suffix}")
     return path
@@ -102,6 +104,23 @@ def test_the_fades_are_heard_once_at_the_ends_of_the_clip(
     for start in (1.0, 2.95, 5.95, seconds - 1.5):
         middle = samples[round(start * 48000) : round(start * 48000) + 4800]
         assert level(middle) / full == pytest.approx(1, abs=0.05), start
+
+
+def test_a_format_changed_in_the_middle_keeps_one_fade_at_each_end(tmp_path: Path) -> None:
+    """Raw AAC, stereo then mono: ffmpeg starts its filters again at each change, which made the
+    fade-in play again there and no fade-out."""
+    stereo = tone(tmp_path / "stereo.aac")
+    mono = tone(tmp_path / "mono.aac", channels=1)
+    music = tmp_path / "theme.aac"
+    music.write_bytes(stereo.read_bytes() + mono.read_bytes())
+    full = level(decoded(stereo)[4800:-4800])
+    made = sound_file(tmp_path, music, music_s=6.0, length_s=20.0, fade_in_s=1.0, fade_out_s=1.0)
+    samples = decoded(made)
+    assert len(samples) == 20 * 48000
+    assert level(samples[:4800]) / full < 0.1 and level(samples[-4800:]) / full < 0.1
+    for start in (1.5, 3.2, 6.3, 12.4, 18.4):  # just after the changes of format
+        middle = samples[round(start * 48000) : round(start * 48000) + 4800]
+        assert level(middle) / full == pytest.approx(1, abs=0.1), start
 
 
 @pytest.mark.parametrize("extension", ["wma", "aac", "mp3", "opus"])
