@@ -164,7 +164,10 @@ class _HeldKeys(QObject):
             QEvent.Type.ShortcutOverride,
             QEvent.Type.KeyPress,
         ):
-            if event.modifiers() & _SHORTCUT_MODIFIERS:
+            if (
+                event.modifiers() & _SHORTCUT_MODIFIERS
+                or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35  # help, the simulation
+            ):
                 return False
             if self._table.currentIndex().isValid() or event.key() in _MOVES:
                 self._release()
@@ -187,7 +190,8 @@ class _HeldKeys(QObject):
 def hold_keys(table: QTableWidget) -> None:
     """For the keys still coming after the cell being typed in was taken away with its row, with
     no other cell current: until the user chooses a cell or leaves ``table``, plain keys and Delete
-    are not shortcuts of the window (Delete would remove an element of the menu).
+    are not shortcuts of the window (Delete would remove an element of the menu); the function keys
+    still are.
     """
     _HeldKeys(table)
 
