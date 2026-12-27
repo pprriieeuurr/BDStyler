@@ -83,16 +83,21 @@ def background_graph(
     """The filtergraph of the background of the clip of ``menu``, to ``[bg]``: the video that
     ``source`` (a label such as ``[0:0]``) reads, from its first picture, deinterlaced where it is
     interlaced, fitted into the frame ``size`` at ``fps``, over the color of the menu. ``hold``:
-    its last picture stays if it ends before what takes it.
+    its last picture stays if it ends before what takes it. A video shorter than a picture of the
+    disc gives its last one: ``fps`` would round a video shorter than half of it away, and the
+    color behind it, which has no end, would be all there is.
     """
     width, height = size
     rate = f"{fps[0]}/{fps[1]}"
+    pictures = f"fps={rate}"
+    if menu.video_s is not None and menu.video_s * fps[0] < fps[1]:
+        pictures += ":eof_action=pass"
     chain = [
         "setpts=PTS-STARTPTS",
         "bwdif=deint=interlaced",
         *_fit(menu.video_fit, width, height),
         "setsar=1",
-        f"fps={rate}",
+        pictures,
         "format=yuva420p",
     ]
     if hold:
@@ -118,16 +123,19 @@ def period_command(
     *,
     size: tuple[int, int],
     fps: tuple[int, int],
+    seconds: float,
 ) -> list[str]:
     """The command that makes one period of the background of ``menu`` into ``out``, without sound:
-    H.264 without B-frames, which loops exactly (``-stream_loop``).
+    H.264 without B-frames, which loops exactly (``-stream_loop``). ``seconds``: the length of the
+    clip, past which (and one second) nothing is encoded whatever the video holds. The color
+    behind the video has no end: a video that gives no picture would be encoded forever.
     """
     return [
         ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
         *VIDEO_INPUT, "-i", str(menu.video),
         "-filter_complex", background_graph(menu, _source(menu), size, fps), "-map", "[bg]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", str(_PERIOD_CRF), "-bf", "0",
-        "-pix_fmt", "yuv420p", *_COLORS, "-f", "matroska", str(out),
+        "-pix_fmt", "yuv420p", *_COLORS, "-t", f"{seconds + 1:.3f}", "-f", "matroska", str(out),
     ]  # fmt: skip
 
 
@@ -285,7 +293,7 @@ class VideoMenus:
         try:
             if period is not None:
                 run_ffmpeg(
-                    period_command(ffmpeg, plan, period, size=frame, fps=fps),
+                    period_command(ffmpeg, plan, period, size=frame, fps=fps, seconds=seconds),
                     duration_s=plan.video_s,
                     on_fraction=context.window(start, middle, message),
                     cancel=context.cancel,

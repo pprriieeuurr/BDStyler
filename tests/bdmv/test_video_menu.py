@@ -190,13 +190,15 @@ def test_the_background_fits_the_frame_as_the_menu_says(fit: FitMode) -> None:
 def test_the_period_is_made_clean_to_loop(tmp_path: Path) -> None:
     menu = menu_plan(video_stream=1)
     out = tmp_path / "period.mkv"
-    command = video_menu.period_command("ffmpeg", menu, out, size=(1920, 1080), fps=(25, 1))
+    command = video_menu.period_command(
+        "ffmpeg", menu, out, size=(1920, 1080), fps=(25, 1), seconds=9.0
+    )
     graph = video_menu.background_graph(menu, "[0:1]", (1920, 1080), (25, 1))
     assert command == [
         "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", *VIDEO_INPUT, "-i", "loop.ts",
         "-filter_complex", graph, "-map", "[bg]", "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "16", "-bf", "0", "-pix_fmt", "yuv420p", "-color_primaries", "bt709",
-        "-color_trc", "bt709", "-colorspace", "bt709", "-f", "matroska", str(out),
+        "-color_trc", "bt709", "-colorspace", "bt709", "-t", "10.000", "-f", "matroska", str(out),
     ]  # fmt: skip
 
 
