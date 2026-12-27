@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
+from bdstyler.core.label_placement import Placement
 from bdstyler.core.palette import palette_of
 from bdstyler.core.slots import picture_following_actions
 from bdstyler.core.title_names import name_following_actions
@@ -78,6 +79,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    label_after_resize,
 )
 from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
 from bdstyler.models.shapes import ROUNDED
@@ -85,7 +87,7 @@ from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .button_picture_rows import add_shared_rows, add_state_row, fit_options
-from .commands import SetFieldCommand, Target
+from .commands import SetFieldCommand, SetPlaceCommand, Target
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
@@ -859,6 +861,8 @@ class PropertiesPanel(QScrollArea):
         self._menu_id: str | None = None
         self._ids: list[str] = []
         self._refreshers: list[Callable[[], None]] = []
+        #: Those of the rows of the label of a video button, apart from its picture.
+        self._label_readers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
         # What writes the entry under way of each field written when its entry ends: run when
@@ -910,6 +914,7 @@ class PropertiesPanel(QScrollArea):
             self._build_element_form(element)
         else:
             self._show_message(_several_selected(len(self._ids)))
+            self._build_labels_of_several(menu)
         if self._sections:
             # Each tab on its own: a long name on one would narrow the fields of the others.
             for tab in {section.tab for section in self._sections}:
@@ -1059,7 +1064,7 @@ class PropertiesPanel(QScrollArea):
             )
         )
 
-    def _push(self, command: SetFieldCommand) -> None:
+    def _push(self, command: SetFieldCommand | SetPlaceCommand) -> None:
         assert self._doc is not None
         if command.changes_nothing:
             return  # the entry a list already shows, chosen again: not an undo step
@@ -1091,6 +1096,7 @@ class PropertiesPanel(QScrollArea):
                 widget.setParent(None)
                 widget.deleteLater()
         self._refreshers.clear()
+        self._label_readers.clear()
         self._primary_field = None
         self._sections.clear()
         self._nothing = None
@@ -1453,7 +1459,213 @@ class PropertiesPanel(QScrollArea):
         if element is None:
             return
         extent = dataclasses.replace(element.extent, **{attr: value})
-        self._push_element("rect", element.rect_of(extent), tr("Géométrie"))
+        rect = element.rect_of(extent)
+        if not isinstance(element, Button) or element.label_rect is None:
+            self._push_element("rect", rect, tr("Géométrie"))
+            return
+        if self._doc is None or self._menu_id is None:
+            return
+        # The label follows from where it was before the number being typed, not from the
+        # sizes that its first digits give.
+        before, label = SetPlaceCommand.base(self._doc, self._menu_id, element.id)
+        label = label_after_resize(before, rect, label or element.label_rect)
+        self._push(
+            SetPlaceCommand(
+                self._doc,
+                self._menu_id,
+                element.id,
+                rect,
+                label,
+                tr("Géométrie"),
+                mergeable=True,
+            )
+        )
+        for read in self._label_readers:  # the fields of the label show where it went
+            read()
+
+    # -- the label of a video button apart from its picture ------------------------
+    def _build_label_rows(self, form: QFormLayout) -> None:
+        """Where the label of the button selected is: inside it or apart from its picture, the
+        four places it can be put in, and its box, in the pixels of the menu, while it is apart.
+        """
+        menu = self._menu()
+        assert menu is not None
+        apart = QCheckBox(tr("Texte séparé de l'image"))
+        apart.setToolTip(
+            tr(
+                "Le texte est écrit sur une plaque à part, qu'on place autour de l'image : la "
+                "zone du bouton, sur le disque, réunit les deux."
+            )
+        )
+        form.addRow(apart)
+        places = self._placement_buttons(self._ids[:1])
+        form.addRow(places)
+        caption = QLabel(tr("Zone du texte"))
+        caption.setProperty("role", "muted")
+        form.addRow(caption)
+        width, height = menu.size
+        place = self._label_row(
+            (
+                ("x", "X ", tr("Position horizontale du texte"), 0, width),
+                ("y", "Y ", tr("Position verticale du texte"), 0, height),
+            )
+        )
+        form.addRow(place)
+        size = self._label_row(
+            (
+                ("width", "↔ ", tr("Largeur du texte"), 1, width),
+                ("height", "↕ ", tr("Hauteur du texte"), 1, height),
+            )
+        )
+        form.addRow(size)
+
+        def follow() -> None:
+            button = self._element()
+            if not isinstance(button, Button):
+                return
+            shown = button.thumbnail_title_id is not None
+            detached = button.active_label() is not None
+            _quiet(apart, apart.setChecked, detached)
+            apart.setEnabled(shown)
+            places.setEnabled(shown)
+            for row in (caption, place, size):
+                form.setRowVisible(row, detached)
+
+        def toggled(checked: bool) -> None:
+            self._place_labels(self._ids[:1], "below" if checked else "inside")
+
+        apart.toggled.connect(toggled)
+        follow()
+        self._label_readers.append(follow)
+        self._refreshers.append(follow)
+
+    def _placement_buttons(self, ids: Sequence[str]) -> QWidget:
+        """The four places around the picture that the label of the buttons ``ids`` can be put
+        in, two by two so that they fit the narrowest panel.
+        """
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(6)
+        chosen = list(ids)
+        for index, (placement, text) in enumerate(
+            (
+                ("below", tr("Dessous")),
+                ("right", tr("À droite")),
+                ("left", tr("À gauche")),
+                ("above", tr("Au-dessus")),
+            )
+        ):
+            button = QPushButton(text)
+            button.setObjectName(f"labelPlace-{placement}")
+            button.clicked.connect(
+                lambda _checked=False, p=placement: self._place_labels(chosen, p)
+            )
+            grid.addWidget(button, index // 2, index % 2)
+        return host
+
+    def _build_labels_of_several(self, menu: Menu) -> None:
+        """With several elements selected, the places of the labels of the buttons among them
+        that show a video: none for a pop-up menu, which shows no picture of a video.
+        """
+        chosen = set(self._ids)
+        videos = [
+            element.id
+            for element in menu.elements
+            if element.id in chosen
+            and isinstance(element, Button)
+            and element.thumbnail_title_id is not None
+            and not element.locked
+        ]
+        if not videos or self._owner() is not None:
+            return
+        stretch = self._layout.takeAt(self._layout.count() - 1)
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(16, 0, 16, 16)
+        rows.setSpacing(8)
+        caption = QLabel(tr("Texte des boutons vidéo"))
+        caption.setProperty("role", "muted")
+        caption.setWordWrap(True)
+        rows.addWidget(caption)
+        rows.addWidget(self._placement_buttons(videos))
+        inside = QPushButton(tr("Dans le bouton"))
+        inside.setObjectName("labelPlace-inside")
+        inside.clicked.connect(lambda _checked=False: self._place_labels(videos, "inside"))
+        rows.addWidget(inside)
+        self._layout.addWidget(host)
+        if stretch is not None:
+            self._layout.addItem(stretch)
+
+    def _place_labels(self, ids: Sequence[str], placement: Placement) -> None:
+        if self._doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            ops.place_labels(self._doc, self._menu_id, ids, placement)
+        finally:
+            self._pushing = False
+        self.refresh()
+
+    def _label_row(self, fields: Sequence[tuple[str, str, str, int, int]]) -> QWidget:
+        """Spin boxes of the place or of the size of the label apart, as :meth:`_geometry_row`
+        makes those of the element, in the coordinates of the menu.
+        """
+        shown = self._element()
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+
+        def entered(read: Callable[[], None]) -> None:
+            if shown is not None and self._element() is shown:
+                read()
+
+        for attr, mark, name, low, high in fields:
+            spin = QSpinBox()
+            spin.setRange(low, high)
+            spin.setPrefix(mark)
+            spin.setSuffix(tr(" px"))
+            spin.setToolTip(name)
+            spin.setAccessibleName(name)
+            read = partial(self._refresh_label_spin, spin, attr, low, high)
+            read()
+            spin.valueChanged.connect(lambda value, a=attr: self._set_label(a, value))
+            spin.editingFinished.connect(partial(entered, read))
+            self._label_readers.append(read)
+            self._refreshers.append(read)
+            row.addWidget(spin, 1)
+        return host
+
+    def _refresh_label_spin(self, spin: QSpinBox, attr: str, low: int, high: int) -> None:
+        element = self._element()
+        label = element.active_label() if isinstance(element, Button) else None
+        if label is None:
+            return
+        value: int = getattr(label, attr)
+        admitted = (min(low, value), max(high, value))
+        if (spin.minimum(), spin.maximum()) != admitted:
+            _quiet(spin, spin.setRange, *admitted)
+        _quiet(spin, spin.setValue, value)
+
+    def _set_label(self, attr: str, value: int) -> None:
+        element = self._element()
+        label = element.active_label() if isinstance(element, Button) else None
+        if element is None or label is None or self._doc is None or self._menu_id is None:
+            return
+        moved = dataclasses.replace(label, **{attr: value}).moved(-element.rect.x, -element.rect.y)
+        self._push(
+            SetPlaceCommand(
+                self._doc,
+                self._menu_id,
+                element.id,
+                element.rect,
+                moved,
+                tr("Géométrie du texte"),
+                kind="label",
+                mergeable=True,
+            )
+        )
 
     # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
@@ -2276,6 +2488,8 @@ class PropertiesPanel(QScrollArea):
         def choose_title(index: int) -> None:
             set_title(index)
             refresh_choose()  # the panel does not refresh itself for its own change
+            for read in self._label_readers:
+                read()
 
         title_combo.activated.connect(choose_title)
         choose.clicked.connect(lambda _checked=False: choose_on_picture())
@@ -2285,6 +2499,7 @@ class PropertiesPanel(QScrollArea):
         # on a line of its own: beside the field it would leave it narrower than its timecode
         # at the narrowest width of the panel (the field is 43 px wide in English, 60 in French)
         form.addRow(choose)
+        self._build_label_rows(form)
 
     def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:
         path = f"navigation.{direction.value}"

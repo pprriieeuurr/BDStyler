@@ -23,7 +23,7 @@ from bdstyler.core.disc_start import start_after_menu_removal, start_after_title
 from bdstyler.core.standard_popup import remade_popups, standard_titles
 from bdstyler.core.title_names import linked_elements, shown_field
 from bdstyler.i18n import tr
-from bdstyler.models import Action, Guide, Menu, MenuElement, Navigation, Title
+from bdstyler.models import Action, Button, Guide, Menu, MenuElement, Navigation, Rect, Title
 
 from .document import ProjectDocument, get_by_path
 
@@ -406,6 +406,97 @@ class SetFieldCommand(QUndoCommand):
             # and there is nothing left to undo.
             self._link(self._unlinked)
             self.setObsolete(True)
+        return True
+
+
+class SetPlaceCommand(QUndoCommand):
+    """The picture box of a button (``Button.rect``) and the box of its label apart from it
+    (``Button.label_rect``), changed as one step.
+
+    With ``mergeable=True``, consecutive changes of one ``kind`` to the same button make one step:
+    ``"picture"``, the button, its label following it (:meth:`base`), and ``"label"``, the label
+    alone.
+    """
+
+    def __init__(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        element_id: str,
+        rect: Rect,
+        label_rect: Rect | None,
+        text: str,
+        *,
+        kind: Literal["picture", "label"] = "picture",
+        mergeable: bool = False,
+    ) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._menu_id = menu_id
+        self._element_id = element_id
+        self._kind = kind
+        self._mergeable = mergeable
+        button = doc.require_element(menu_id, element_id)
+        assert isinstance(button, Button)
+        self._old = (button.rect, button.label_rect)
+        self._new = (rect, label_rect)
+
+    @staticmethod
+    def base(doc: ProjectDocument, menu_id: str, element_id: str) -> tuple[Rect, Rect | None]:
+        """The picture box and the label box of a button as they were before the changes that a
+        "picture" change would merge with: what the label follows. Followed change by change, a
+        number typed digit by digit would lose where the label was.
+        """
+        stack = doc.undo_stack
+        previous = stack.command(stack.index() - 1) if stack.index() > 0 else None
+        if (
+            not stack.busy
+            and stack.index() != stack.cleanIndex()  # Qt merges nothing into a saved step
+            and isinstance(previous, SetPlaceCommand)
+            and previous._mergeable
+            and previous._kind == "picture"
+            and (previous._menu_id, previous._element_id) == (menu_id, element_id)
+        ):
+            return previous._old
+        button = doc.require_element(menu_id, element_id)
+        assert isinstance(button, Button)
+        return button.rect, button.label_rect
+
+    @property
+    def changes_nothing(self) -> bool:
+        return self._old == self._new
+
+    def has_target(self) -> bool:
+        """Whether the button is still there (:meth:`SetFieldCommand.has_target`)."""
+        try:
+            self._doc.require_element(self._menu_id, self._element_id)
+        except KeyError:
+            return False
+        return True
+
+    def _write(self, rect: Rect, label_rect: Rect | None) -> None:
+        self._doc.apply_element_field(self._menu_id, self._element_id, "rect", rect)
+        self._doc.apply_element_field(self._menu_id, self._element_id, "label_rect", label_rect)
+
+    def redo(self) -> None:
+        self._write(*self._new)
+
+    def undo(self) -> None:
+        self._write(*self._old)
+
+    def id(self) -> int:
+        return MERGE_ID if self._mergeable else -1
+
+    def mergeWith(self, other: QUndoCommand) -> bool:
+        if (
+            not isinstance(other, SetPlaceCommand)
+            or not (self._mergeable and other._mergeable)
+            or (other._menu_id, other._element_id) != (self._menu_id, self._element_id)
+            or other._kind != self._kind
+        ):
+            return False
+        self._new = other._new  # the original old values are kept for undo
+        self.setText(other.text())
         return True
 
 

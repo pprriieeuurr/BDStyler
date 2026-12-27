@@ -19,7 +19,9 @@ pixels are judged as one, so that a move does not look at each of thousands of t
 
 The box of an element is the one by which it is placed in the menu: its rectangle, but the box
 that it fills for a shape turned a quarter turn (``ElementBase.extent``). The lines are those of
-these boxes, and a drag is given them (``ElementItem.placed_rect``).
+these boxes, and a drag is given them (``ElementItem.placed_rect``). A button whose label is apart
+from its picture covers that label too (``ElementBase.footprint``): the boxes snap, and what they
+cover stays in the frame.
 """
 
 from __future__ import annotations
@@ -40,11 +42,11 @@ from bdstyler.core.snapping import (
     snapped_origin,
     touching,
 )
-from bdstyler.models import Menu, MenuElement, Rect, ShapeElement, shapes
+from bdstyler.models import Button, Menu, MenuElement, Rect, ShapeElement, shapes
 
 from ..qt_utils import to_rect
 
-__all__ = ["SNAP_PX", "DragSession", "Placed", "Snapper", "menu_lines"]
+__all__ = ["SNAP_PX", "DragSession", "Placed", "Snapper", "margins_of", "menu_lines"]
 
 #: How near a line must be to attract a box, in pixels of the screen. The zoom turns it into
 #: pixels of the menu, so that the feel stays the same whatever the zoom.
@@ -54,6 +56,9 @@ SNAP_PX = 6.0
 _Places = tuple[int, int]
 #: Offsets, from and to, along one axis.
 _Offsets = tuple[float, float]
+#: How far what an element covers goes beyond the box that places it: left, top, right, bottom.
+_Margins = tuple[float, float, float, float]
+_NO_MARGINS: _Margins = (0.0, 0.0, 0.0, 0.0)
 
 
 def menu_lines(
@@ -74,6 +79,21 @@ def menu_lines(
     if guides:
         lines += guide_lines(menu.guides, width, height)
     return lines
+
+
+def margins_of(element: MenuElement) -> _Margins:
+    """How far what ``element`` covers goes beyond the box by which it is placed: 0 for all but a
+    button whose label is apart from its picture.
+    """
+    if not isinstance(element, Button) or element.active_label() is None:
+        return _NO_MARGINS
+    box, covered = element.extent, element.footprint()
+    return (
+        float(box.x - covered.x),
+        float(box.y - covered.y),
+        float(covered.right - box.right),
+        float(covered.bottom - box.bottom),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,9 +117,10 @@ class Snapper:
     frame: QRectF
     enabled: bool = True
 
-    def place(self, box: Box) -> Placed:
+    def place(self, box: Box, margins: _Margins = _NO_MARGINS) -> Placed:
         """The corner of ``box`` once snapped: in whole pixels, the exact position when not
-        ``enabled``. A box wider than the frame sits at its left edge.
+        ``enabled``. A box wider than the frame sits at its left edge. ``margins``: how far what
+        the box stands for goes beyond it (:func:`margins_of`), which stays in the frame too.
         """
         x: float
         y: float
@@ -109,8 +130,10 @@ class Snapper:
         else:
             x, y, met = box.x, box.y, ()
         frame = self.frame
-        x = min(max(x, frame.left()), max(frame.left(), frame.right() - box.width))
-        y = min(max(y, frame.top()), max(frame.top(), frame.bottom() - box.height))
+        left, top, right, bottom = margins
+        first_x, first_y = frame.left() + left, frame.top() + top
+        x = min(max(x, first_x), max(first_x, frame.right() - box.width - right))
+        y = min(max(y, first_y), max(first_y, frame.bottom() - box.height - bottom))
         # the lines it meets once clamped, which the clamping may have taken it off
         return Placed(x, y, touching(Box(x, y, box.width, box.height), met))
 
@@ -143,6 +166,18 @@ class DragSession:
         for rect in rects:
             box = box.united(rect)
         self._box = box
+        covered = QRectF(box)
+        for element_id, element in (elements or {}).items():
+            start = self._starts[element_id]
+            left, top, right, bottom = margins_of(element)
+            covered = covered.united(start.adjusted(-left, -top, right, bottom))
+        #: How far what the members cover goes beyond the box that they make.
+        self._margins: _Margins = (
+            box.left() - covered.left(),
+            box.top() - covered.top(),
+            covered.right() - box.right(),
+            covered.bottom() - box.bottom(),
+        )
         self._press = QPointF(press)
         self._snapper = snapper
         bounds = to_rect(snapper.frame)
@@ -168,7 +203,9 @@ class DragSession:
         they are not given.
         """
         box = self._box.translated(scene_pos - self._press)
-        placed = self._snapper.place(Box(box.x(), box.y(), box.width(), box.height()))
+        placed = self._snapper.place(
+            Box(box.x(), box.y(), box.width(), box.height()), self._margins
+        )
         snapped = (placed.x - self._box.x(), placed.y - self._box.y())
         offset = self._bounded(snapped)
         self.delta = QPointF(*offset)
@@ -364,9 +401,9 @@ def _kept(element: MenuElement, start: QRectF, bounds: Rect) -> _Kept | None:
     the frame: ``None`` too.
 
     What ``in_frame`` asks, in boxes that move with the box that places the element: a text, an
-    image or a button keeps its rectangle wholly inside the frame; a shape keeps a pixel in it of
-    its rectangle or of the box that its rectangle becomes at a quarter turn
-    (``ShapeElement.in_frame``).
+    image or a button keeps what it covers (its ``footprint``) wholly inside the frame; a shape
+    keeps a pixel in it of its rectangle or of the box that its rectangle becomes at a quarter
+    turn (``ShapeElement.in_frame``).
     """
     corner = (start.x(), start.y())
     width, height = max(1, round(start.width())), max(1, round(start.height()))
@@ -381,7 +418,7 @@ def _kept(element: MenuElement, start: QRectF, bounds: Rect) -> _Kept | None:
     if isinstance(element, ShapeElement):
         boxes, whole = (rect, shapes.extent(rect, 90)), False
     else:
-        boxes, whole = (rect,), True
+        boxes, whole = (element.footprint(rect),), True
     return _Kept(corner, tuple(_reach(box, placed, bounds, whole=whole) for box in boxes))
 
 

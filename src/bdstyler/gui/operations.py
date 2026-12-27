@@ -11,6 +11,8 @@ from collections.abc import Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from PySide6.QtGui import QUndoCommand
+
 from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
 from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
@@ -25,6 +27,7 @@ from bdstyler.core.chapters import (
 from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
+from bdstyler.core.label_placement import Placement, placed_label
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
@@ -85,6 +88,7 @@ from bdstyler.models import (
     TextElement,
     Title,
     VideoFormat,
+    label_after_resize,
     new_id,
 )
 
@@ -100,6 +104,7 @@ from .commands import (
     ReorderMenusCommand,
     SetFieldCommand,
     SetGuidesCommand,
+    SetPlaceCommand,
     SetTitlePopupCommand,
     following_popups,
 )
@@ -224,12 +229,13 @@ def _moved_together(
     outside the frame, or a block larger than the frame, is then brought back in on its own.
 
     An element is where its extent is: its rectangle, but the box it fills for a shape turned a
-    quarter turn. The block is the box of the extents, and an element brought back in on its own
-    is kept inside by its extent.
+    quarter turn; a button whose label is apart from its picture covers that label too (its
+    ``footprint``). The block is the box of what the elements cover, and an element brought back
+    in on its own is kept inside by what it covers.
     """
     if not elements:
         return []
-    box = enclosing(element.extent for element in elements)
+    box = enclosing(element.footprint() for element in elements)
     target = box.moved(*offset).clamped_into(bounds)
     shift = (target.x - box.x, target.y - box.y)
     return [element.kept_inside(element.rect.moved(*shift), bounds) for element in elements]
@@ -241,6 +247,28 @@ def _put(element: MenuElement, extent: Rect, bounds: Rect) -> Rect:
     """
     now = element.extent
     return element.kept_inside(element.rect.moved(extent.x - now.x, extent.y - now.y), bounds)
+
+
+def _block_inside(
+    elements: Mapping[str, MenuElement],
+    targets: Mapping[str, Rect],
+    across: bool,
+    bounds: Rect,
+) -> Mapping[str, Rect]:
+    """``targets``, the new extents of some ``elements`` after an alignment or a distribution
+    (``across``: along x, else along y), moved together along that axis as far as needed for what
+    they cover to stay inside ``bounds``: a label apart from its picture goes beyond the extent
+    of its button, and the elements stay aligned, or keep their gaps. Without such a label,
+    ``targets`` as they are.
+    """
+    if not any(element.footprint() != element.extent for element in elements.values()):
+        return targets
+    covered = enclosing(
+        elements[key].footprint(elements[key].rect_of(target)) for key, target in targets.items()
+    )
+    inside = covered.clamped_into(bounds)
+    dx, dy = (inside.x - covered.x, 0) if across else (0, inside.y - covered.y)
+    return {key: target.moved(dx, dy) for key, target in targets.items()}
 
 
 def _copies(
@@ -388,7 +416,10 @@ def set_geometries(
     text: str,
     mergeable: bool = False,
 ) -> int:
-    """Applies new rectangles (a single undo step); returns the number of real changes."""
+    """Applies new rectangles (a single undo step); returns the number of real changes. The label
+    that a button has apart from its picture follows the size of its new rectangle
+    (:func:`~bdstyler.models.button.label_after_resize`), in the same step.
+    """
     changes = {
         element_id: rect
         for element_id, rect in rects.items()
@@ -398,11 +429,17 @@ def set_geometries(
         return 0
 
     def push(element_id: str, rect: Rect) -> None:
-        doc.undo_stack.push(
-            SetFieldCommand.for_element(
+        element = doc.require_element(menu_id, element_id)
+        if isinstance(element, Button) and element.label_rect is not None:
+            label = label_after_resize(element.rect, rect, element.label_rect)
+            command: QUndoCommand = SetPlaceCommand(
+                doc, menu_id, element_id, rect, label, text, mergeable=mergeable
+            )
+        else:
+            command = SetFieldCommand.for_element(
                 doc, menu_id, element_id, "rect", rect, text, mergeable=mergeable
             )
-        )
+        doc.undo_stack.push(command)
 
     if len(changes) == 1:
         ((element_id, rect),) = changes.items()
@@ -412,6 +449,31 @@ def set_geometries(
             for element_id, rect in changes.items():
                 push(element_id, rect)
     return len(changes)
+
+
+def place_labels(
+    doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], placement: Placement
+) -> int:
+    """Puts the label of the buttons of ``element_ids`` that show a video, the locked ones left
+    alone, where ``placement`` says (:func:`~bdstyler.core.label_placement.placed_label`), in
+    one undo step; returns the number of buttons changed.
+    """
+    menu = doc.require_menu(menu_id)
+    text = tr("Texte dans le bouton") if placement == "inside" else tr("Placer le texte")
+    commands: list[SetPlaceCommand] = []
+    for element in _selected(menu, element_ids):
+        if isinstance(element, Button) and element.thumbnail_title_id and not element.locked:
+            rect, label = placed_label(element, placement, menu.bounds)
+            command = SetPlaceCommand(doc, menu_id, element.id, rect, label, text)
+            if not command.changes_nothing:
+                commands.append(command)
+    if len(commands) == 1:
+        doc.undo_stack.push(commands[0])
+    elif commands:
+        with doc.macro(text):
+            for command in commands:
+                doc.undo_stack.push(command)
+    return len(commands)
 
 
 def nudge_elements(
@@ -465,7 +527,10 @@ def align_elements(
     reference = menu.bounds if len(elements) == 1 else enclosing(e.extent for e in elements)
     movable = {element.id: element for element in elements if not element.locked}
     extents = {element_id: element.extent for element_id, element in movable.items()}
-    targets = aligned(extents, mode, reference)
+    targets: Mapping[str, Rect] = aligned(extents, mode, reference)
+    if targets:
+        across = mode in ("left", "hcenter", "right")
+        targets = _block_inside(movable, targets, across, menu.bounds)
     rects = {
         element_id: _put(movable[element_id], extent, menu.bounds)
         for element_id, extent in targets.items()
@@ -484,11 +549,14 @@ def distribute_elements(
     elements = _selected(menu, element_ids)
     if len(elements) < 3:
         return 0
-    targets = distributed({element.id: element.extent for element in elements}, axis)
+    placed = distributed({element.id: element.extent for element in elements}, axis)
+    movable = {element.id: element for element in elements if not element.locked}
+    targets: Mapping[str, Rect] = {key: placed[key] for key in movable}
+    if targets:
+        targets = _block_inside(movable, targets, axis == "horizontal", menu.bounds)
     rects = {
-        element.id: _put(element, targets[element.id], menu.bounds)
-        for element in elements
-        if not element.locked
+        element_id: _put(element, targets[element_id], menu.bounds)
+        for element_id, element in movable.items()
     }
     return set_geometries(doc, menu_id, rects, text=tr(DISTRIBUTE_LABELS[axis]))
 

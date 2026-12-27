@@ -1700,8 +1700,19 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def delete_selection(self) -> None:
         scene = self.current_scene()
-        if scene is not None:
+        if scene is not None and not self._on_label(scene):
             ops.delete_elements(self.document, scene.menu_id, scene.selected_ids())
+
+    def _on_label(self, scene: MenuScene) -> bool:
+        """Whether the label of a button apart from its picture is selected on ``scene``, which
+        neither Delete nor Cut takes: says so then.
+        """
+        if scene.label_selected() is None:
+            return False
+        self.statusBar().showMessage(
+            tr("Le texte d'un bouton ne se supprime pas seul : Échap revient au bouton."), 5000
+        )
+        return True
 
     def duplicate_selection(self) -> None:
         scene = self.current_scene()
@@ -1733,7 +1744,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def cut_selection(self) -> None:
         scene = self.current_scene()
-        if scene is not None and self._copy_selected():
+        if scene is not None and not self._on_label(scene) and self._copy_selected():
             ops.cut_elements(self.document, scene.menu_id, scene.selected_ids())
 
     def paste(self) -> list[str]:
@@ -1796,6 +1807,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         item = _element_item_at(view, pos)
         view.cancel_gesture()
         scene = view.menu_scene
+        scene.select_label(None)  # the commands are those of the button
         if item is None:
             scene.clearSelection()
         elif not item.isSelected():
@@ -1813,6 +1825,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         view = self.current_view()
         if view is not None:
             view.cancel_gesture()
+            view.menu_scene.select_label(None)
         return self._element_menu(self._navigation.layers_panel)
 
     def _on_layers_menu_requested(self, where: QPoint) -> None:
