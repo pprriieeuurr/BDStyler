@@ -10,9 +10,10 @@ The "Track" column takes the room that the others leave; the "Disc" column asks 
 its longest text, and no more than leaves the "Track" column its minimum: the table never scrolls
 sideways because of it (a text that is cut is whole in the tooltip of its cell). The first column,
 which holds a box, has no title: the word took the room of the names of the tracks; its tooltip
-says what the box does. A name too long for its column goes on to the next lines, and a row is as
-tall as its lines (a track with a look of its own has two in "Disc"). The table is as tall as its
-rows, and scrolls only past the height of ten single ones.
+says what the box does. A name too long for its column goes on to the next lines (the name of a
+file, which has no space, after its dots and underscores), and a row is as tall as its lines (a
+track with a look of its own has two in "Disc"). The table is as tall as its rows, and scrolls
+only past the height of ten single ones.
 """
 
 from __future__ import annotations
@@ -57,11 +58,20 @@ _READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 _LEAST_HEIGHT = 110  # of the table, with one track or none
 _NAME_LINES = 3  # of a name in "Track": a sound with its bit rate takes three in a narrow panel
 _UNIT = re.compile(r"(?<=\d) (?=kHz|kb/s)")  # the space between a number and its unit
+#: Where the name of a file, which has no space, may go on to the next line: after an underscore
+#: or a dot that a letter or a digit follows, but neither after the dot of a number ("5.1") nor in
+#: the name of a video codec ("H.264"). After a number, a year or a number of lines ("E02.2019",
+#: "2019.720p") still starts a line.
+_SEPARATOR = re.compile(
+    r"(?<=_)(?=[^\W_])|(?<=\.)(?=[^\W\d_])|(?<=[^\d\s]\.)(?<!\b[HhXx]\.)(?=\d)"
+    r"|(?<=\d\d\.)(?=(?:\d{4}|\d{3}[pi])(?!\d))"
+)
 
 
-def _unbroken(name: str) -> str:
-    """``name`` as it is wrapped and painted: a number stays on the line of its unit."""
-    return _UNIT.sub("\u00a0", name)
+def _painted(name: str) -> str:
+    """``name`` as it is wrapped and painted: a number stays on the line of its unit, and a file
+    name can go on after its separators (a space of no width, which shows nothing)."""
+    return _SEPARATOR.sub("\u200b", _UNIT.sub("\u00a0", name))
 
 
 class _NameDelegate(QStyledItemDelegate):
@@ -71,7 +81,7 @@ class _NameDelegate(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> None:
         super().initStyleOption(option, index)
-        option.text = _unbroken(option.text)
+        option.text = _painted(option.text)
 
 
 @dataclass(frozen=True)
@@ -238,7 +248,7 @@ class TrackTable(QWidget):
         margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self.table) + 1
         metrics = self.table.fontMetrics()
         area = QRect(0, 0, column - 2 * margin - 1, 10_000)  # one pixel for the grid
-        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, _unbroken(name)).height()
+        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, _painted(name)).height()
         return min(_NAME_LINES, max(1, round(height / metrics.lineSpacing())))
 
     def _fit_height(self) -> None:

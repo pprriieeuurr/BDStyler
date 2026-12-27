@@ -161,6 +161,60 @@ class TestALongName:
         panel.close()
 
 
+class TestTheNameOfAFile:
+    """The name of a subtitle file, words joined by dots or underscores, has no space to wrap at:
+    it goes on after its separators, and the dot of a number stays with its number."""
+
+    NAME = "Fichier · Holiday.in.Greece.2025.1080p.director's.commentary.fr.forced.srt"
+
+    @pytest.mark.parametrize(
+        "name",
+        [NAME, "Fichier · vacances_en_Grece_2025_version_longue_commentee_fr.ass"],
+        ids=["dots", "underscores"],
+    )
+    def test_it_is_read_on_the_lines_of_its_row(self, qapp: QApplication, name: str) -> None:
+        widget = TrackTable()
+        widget.set_rows([TrackRow(True, name, "fre", disc="1 · rendue")])
+        widget.resize(480, 400)
+        widget.show()
+        qapp.processEvents()
+        table = widget.table
+        margin = table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        area = QRect(0, 0, table.columnWidth(TRACK) - 2 * margin - 1, 10_000)
+        drawn = table.fontMetrics().boundingRect(
+            area, Qt.TextFlag.TextWordWrap, painted_name(widget, 0)
+        )
+        assert drawn.width() <= area.width()  # no word is wider than the column: none is cut
+        assert table.rowHeight(0) >= min(drawn.height(), 3 * table.fontMetrics().lineSpacing())
+        assert cell(widget, 0, TRACK) == name  # the text itself is not changed
+        widget.close()
+
+    @pytest.mark.parametrize(
+        ("name", "painted"),
+        [
+            (
+                "Fichier · Film.2.5.AC-3.5.1.fr_FR.srt",
+                "Fichier · Film.|2.5.|AC-3.5.1.|fr_|FR.|srt",
+            ),
+            ("#1 · AC-3 5.1 · DTS-HD MA 7.1", "#1 · AC-3 5.1 · DTS-HD MA 7.1"),
+            (
+                "Fichier · Serie.S01E02.2019.720p.fr.srt",
+                "Fichier · Serie.|S01E02.|2019.|720p.|fr.|srt",
+            ),
+            (
+                "Fichier · Film.2021.H.264.x.265.fr.23.976.srt",
+                "Fichier · Film.|2021.|H.264.|x.265.|fr.|23.976.|srt",
+            ),
+        ],
+        ids=["file", "sound", "episode", "codecs"],
+    )
+    def test_where_it_may_go_on(self, qapp: QApplication, name: str, painted: str) -> None:
+        widget = TrackTable()
+        widget.set_rows([TrackRow(True, name, "fre")])
+        assert painted_name(widget, 0).replace("\u200b", "|") == painted
+        widget.close()
+
+
 class TestRows:
     def test_each_row_says_what_the_track_becomes(self, tracks: TrackTable) -> None:
         assert tracks.table.rowCount() == 3
