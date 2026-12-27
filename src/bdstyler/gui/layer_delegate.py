@@ -167,6 +167,13 @@ class LayerDelegate(QStyledItemDelegate):
             return None  # type: ignore[return-value]
         return super().createEditor(parent, option, index)
 
+    def setEditorData(self, editor: QWidget, index: QModelIndex | QPersistentModelIndex) -> None:
+        # The row can change while its name is typed (an Undo or a Redo made with a button that
+        # takes no focus leaves the editor open): what was typed is kept.
+        if isinstance(editor, QLineEdit) and editor.isModified():
+            return
+        super().setEditorData(editor, index)
+
     def updateEditorGeometry(
         self,
         editor: QWidget,

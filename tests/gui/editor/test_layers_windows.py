@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QApplication, QDockWidget, QMenu
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDockWidget, QLineEdit, QMenu, QToolButton
 
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.document import ProjectDocument
@@ -27,7 +28,7 @@ from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Project
 
 from .conftest import BUTTONS, GROUP, shown
-from .layers_support import CTRL, EYE, LOCK, click, selected
+from .layers_support import CTRL, EYE, LOCK, click, row, selected
 
 #: The identifiers of the elements of the main menu of ``named_project``, front first.
 FRONT_FIRST = ["btn-extras", "btn-scenes", "btn-play", "logo", "titre", "bandeau"]
@@ -429,3 +430,33 @@ def test_the_two_windows_make_the_same_change_with_the_same_undo_text(
 
     assert window.document.undo_stack.undoText() == "Masquer"
     assert hidden_element(window, "logo")
+
+
+def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
+    window: MainWindow,
+) -> None:
+    """The Undo button takes no focus: the editor of the name stays open while it undoes."""
+    panel = window._layers
+    click(panel, "titre", EYE)  # one step to undo, which changes the row
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    row(panel, "titre").setText(0, "Autre")  # nothing typed yet: the editor follows its row
+    assert editor.text() == "Autre"
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon titre")
+    undo = next(
+        button
+        for button in window.findChildren(QToolButton)
+        if button.defaultAction() is window.act_undo and button.isVisible()
+    )
+
+    QTest.mouseClick(undo, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+
+    assert not hidden_element(window, "titre")  # the row did change
+    assert QApplication.focusWidget() is editor and editor.text() == "Mon titre"
+    QTest.keyClick(editor, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    element = window.document.project.menus[0].get_element("titre")
+    assert element is not None and element.name == "Mon titre"
