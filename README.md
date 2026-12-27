@@ -18,17 +18,20 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.7.0.** New since 2.6: a text or a button can **show the name of a video**, which it follows when the
-> video is renamed, and the names can come from **a list**, a text file with one name per line (on the **New**
-> page, in an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder
-> of your choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed
-> a video coded as field pictures and copied with **Force the copy**, which could play at twice its speed, and a
-> text that lost its no-break spaces when edited, and 2.6.1 what was typed in a field and not entered yet. New
-> since 2.5: a disc can
-> be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and
-> BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real DVD has been
-> burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that asked again
-> and again about a refused disc.
+> **Version 2.8.0.** New since 2.7: a menu with music can last **as long as you choose**, the music **faded in
+> and out**; a **video can play behind a menu** (**experimental**, tried on no player); the **text of a video
+> button** can be set **apart from its picture**, and **several elements resized at once** (on a computer). A
+> project saved by 2.8.0 does not open in any earlier version.
+> New since 2.6: a text or a button can **show the name of a video**, which it follows when the video is
+> renamed, and the names can come from **a list**, a text file with one name per line (on the **New** page, in
+> an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder of your
+> choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed a video
+> coded as field pictures and copied with **Force the copy**, which could play at twice its speed, and a text
+> that lost its no-break spaces when edited, and 2.6.1 what was typed in a field and not entered yet. New since
+> 2.5: a disc can be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read
+> AVCHD), and BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real
+> DVD has been burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that
+> asked again and again about a refused disc.
 > New since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer); a **1080p video
 > at 50 or 59.94 pictures a second** can be copied without re-encoding onto a Blu-ray disc (**experimental**,
 > outside the Blu-ray standard, tried on no player); and three faults of the menus of a disc in Kodi 21 are
@@ -52,11 +55,13 @@ burned with it.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD and,
+> frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD,
 > since 2.5.0, for what Kodi needs (the menu clips, large button pictures and the first milliseconds of a
-> sound, tried on no set-top player), and what follows is about them.
-> **A project saved by this version no longer opens in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
-> in 2.1, in 2.0 or in 1.x** (the project file is at schema 13). The whole pipeline works and its output is read back by independent software
+> sound, tried on no set-top player) and, since 2.8.0, for the menus with a video behind them or a chosen
+> length, and what follows is about them.
+> **A project saved by this version no longer opens in 2.7, in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
+> in 2.1, in 2.0 or in 1.x** (the project file is at schema 14). The whole pipeline works and its output is
+> read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
