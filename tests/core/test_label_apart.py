@@ -407,6 +407,38 @@ class TestARunOfPlacements:
         put(memory, button, side)
         assert (button.rect, button.label_rect) == put_there
 
+    @pytest.mark.parametrize(
+        ("side", "box", "move"),
+        [
+            ("below", Rect(760, 990, 400, 90), (-300, 0)),
+            ("above", Rect(760, 0, 400, 90), (300, 0)),
+            ("right", Rect(1600, 450, 320, 180), (0, -200)),
+            ("left", Rect(0, 450, 320, 180), (0, 200)),
+        ],
+    )
+    def test_a_move_along_the_other_axis_leaves_the_push_to_take_back(
+        self, side: Placement, box: Rect, move: tuple[int, int]
+    ) -> None:
+        """A row pushed up from the bottom edge, then spread out again, say."""
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, side)
+        button.rect = button.rect.moved(*move)
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box.moved(*move), None)
+
+    @pytest.mark.parametrize("side", APART)
+    def test_the_side_that_a_label_already_has_keeps_the_boxes(self, side: Placement) -> None:
+        """A button made with its label apart (a chapter menu, a project opened again): choosing
+        that side does not cut its picture again, nor after other sides."""
+        button, memory = video(Rect(800, 450, 320, 180), SIDES[side]), PlacementMemory()
+        made = (button.rect, button.label_rect)
+        put(memory, button, side)
+        assert (button.rect, button.label_rect) == made
+        for other in self.APART:
+            put(memory, button, other)
+        put(memory, button, side)
+        assert (button.rect, button.label_rect) == made
+
     def test_a_label_moved_alone_starts_from_what_the_button_covers(self) -> None:
         button, memory = video(self.SMALL["low"]), PlacementMemory()
         put(memory, button, "below")

@@ -15,8 +15,10 @@ to (the button, the size of its picture, the box of its label), the boxes that t
 computed from, and the next one is computed from them: placing the label on one side after another,
 then inside, gives back the box that the button had before the first of them, moved as far as the
 button if it was moved meanwhile. A plate may have pushed the button away from an edge of the menu:
-the push is taken back only while the button is where the placement left it, and one moved since
-keeps its picture where it was put. Choosing the place that the label has already changes nothing.
+along each axis, the push is taken back only while the button has not moved along it, and else
+the picture stays where it was put. Choosing the place that the label has already changes nothing,
+nor does choosing the side that the label of those first boxes is at: a button made with its
+label apart (a chapter menu, a project opened again) does not have its picture cut again.
 Undo and redo bring back states that it knows. A button that a resize, or a move of its label
 alone, has left in an unknown state starts from what it covers, as does one of a project saved and
 opened again, or a copy of a button.
@@ -104,7 +106,8 @@ class PlacementMemory:
         found = self._starts.get(key)
         if found is None:
             return rect, button.label_rect
-        dx, dy = found.back if (rect.x, rect.y) == found.at else found.moved
+        dx = found.back[0] if rect.x == found.at[0] else found.moved[0]
+        dy = found.back[1] if rect.y == found.at[1] else found.moved[1]
         return clamped_rect(rect.x + dx, rect.y + dy, *found.size), found.label
 
     def place(
@@ -115,6 +118,8 @@ class PlacementMemory:
         """
         rect, label = self.start(menu_id, button)
         began = replace(button, rect=rect, label_rect=label)
+        if label is not None and _is_at(rect, label, placement):
+            return began.kept_inside(rect, bounds), label  # the side it has already
         picture, placed = placed_label(began, placement, bounds)
         if placed is None:
             return picture, placed  # a box with its label inside is its own start
@@ -136,6 +141,23 @@ class PlacementMemory:
             label=label,
         )
         return picture, placed
+
+
+def _is_at(rect: Rect, label: Rect, placement: Placement) -> bool:
+    """Whether ``label``, from the corner of the picture box ``rect``, is beside it on the side
+    that ``placement`` names: level with it and at most :data:`ADJACENT` away (never "inside").
+    """
+    if placement == "inside":
+        return False
+    across = label.x < rect.width and label.right > 0
+    level = label.y < rect.height and label.bottom > 0
+    facing, gap = {
+        "below": (across, label.y - rect.height),
+        "above": (across, -label.bottom),
+        "right": (level, label.x - rect.width),
+        "left": (level, -label.right),
+    }[placement]
+    return facing and 0 <= gap <= ADJACENT
 
 
 def _area(button: Button) -> Rect:
