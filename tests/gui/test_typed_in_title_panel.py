@@ -29,10 +29,12 @@ from bdstyler.core import media_import
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.layer_delegate import NAME
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.track_table import LANGUAGE
 from bdstyler.models import (
     FPS_23_976,
+    ActionKind,
     AudioStreamInfo,
     MediaInfo,
     Project,
@@ -1016,4 +1018,77 @@ def test_what_is_typed_stays_while_the_other_value_of_its_chapter_is_undone(
     assert after is not None and after.text() == typed
     enter()
     assert (film.chapters[1].name, film.chapters[1].time_ms) == expected
+    assert raised == []
+
+
+@pytest.mark.parametrize("track", ["subtitle", "audio"])
+def test_duplicate_takes_the_buttons_that_a_typed_language_deselects(
+    track: str, window: MainWindow, raised: list[BaseException]
+) -> None:
+    """The pop-up menu is made again as the language is entered."""
+    film = film_of(window)
+    window.make_title_popup(film.id)
+    QApplication.processEvents()
+    popup = film.popup
+    assert popup is not None
+    kind = ActionKind.SET_SUBTITLE if track == "subtitle" else ActionKind.SET_AUDIO
+    english = next(
+        b for b in popup.buttons() if b.actions and b.actions[0].kind is kind
+        and b.actions[0].stream_number == 2
+    )  # fmt: skip
+    close = next(b for b in popup.buttons() if not b.actions)
+    scene = window.current_scene()
+    assert scene is not None and scene.menu_id == popup.id
+    scene.select_ids([english.id, close.id])
+    window.show_title(film.id)
+    QApplication.processEvents()
+    tables = window._title_panel
+    table = (tables.subtitle_tracks if track == "subtitle" else tables.audio_tracks).table
+    editor = type_in_cell(table, 1, LANGUAGE, "deu")
+    count = len(popup.elements)
+
+    QTest.keyClick(editor, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+    QApplication.processEvents()
+    tracks = film.subtitle_tracks if track == "subtitle" else film.audio_tracks
+    assert tracks[1].language == "deu"
+    assert len(popup.elements) == count + 2
+    assert len(scene.selected_ids()) == 2
+    assert raised == []
+
+
+@pytest.mark.parametrize(
+    "command", ["new menu", "menu duplicated", "pop-up menu made", "pop-up menu opened"]
+)
+def test_a_layer_name_typed_is_entered_before_the_menu_shown_changes(
+    command: str, window: MainWindow, raised: list[BaseException]
+) -> None:
+    """These commands take no focus: the rows of the layers go with the menu, and the name."""
+    film = film_of(window)
+    if command == "pop-up menu opened":
+        window.make_title_popup(film.id)
+        window.open_menu(window.document.project.menus[0].id)
+        QApplication.processEvents()
+    scene = window.current_scene()
+    assert scene is not None
+    menu = scene.menu()
+    assert menu is not None
+    element = menu.elements[0]
+    panel = window._navigation.layers_panel
+    item = panel.element_item(element.id)
+    panel.setFocus()
+    panel.setCurrentItem(item, NAME)
+    panel.editItem(item, NAME)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and editor.hasFocus()
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon nom")
+
+    if command == "new menu":
+        window.act_new_menu.trigger()
+    elif command == "menu duplicated":
+        window.act_duplicate_menu.trigger()
+    else:
+        window.edit_title_popup(film.id)
+    QApplication.processEvents()
+    assert element.name == "Mon nom"
     assert raised == []
