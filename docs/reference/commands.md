@@ -54,13 +54,13 @@ another menu, another project or another window of BDStyler.
 |---|---|---|
 | **Undo**, **Redo** | the two arrows of the title bar | Ctrl+Z; Ctrl+Y (Ctrl+Shift+Z on Linux and on a Mac) |
 | **Cut**, **Copy**, **Paste** | right-click on the menu | Ctrl+X, Ctrl+C, Ctrl+V, in the menu editor |
-| **Duplicate** | right-click | Ctrl+D |
-| **Delete** | right-click | Delete; Backspace in the menu editor |
+| **Duplicate** | right-click; the **Properties** tab, with several items selected | Ctrl+D |
+| **Delete** | right-click; the **Properties** tab, with several items selected | Delete; Backspace in the menu editor |
 | **Select all** | right-click | Ctrl+A |
-| **Align**: **Align left**, **Center horizontally**, **Align right**, **Align top**, **Center vertically**, **Align bottom**; a single item is aligned on the menu | **Align** in the toolbar; right-click | |
-| **Distribute horizontally**, **Distribute vertically**: equal spaces between three items or more, the two outer ones staying put | in the **Align** list | |
-| **Group**: two items or more, or a group and items, become one group (see [Grouping](../user-guide/en/06-menus.md#grouping)) | **Group** in the toolbar; right-click | Ctrl+G |
-| **Ungroup**: dissolves the groups of the selection | **Ungroup** in the toolbar; right-click | Ctrl+Shift+G |
+| **Align**: **Align left**, **Center horizontally**, **Align right**, **Align top**, **Center vertically**, **Align bottom**; a single item is aligned on the menu | **Align** in the toolbar; right-click; the **Properties** tab, with several items selected | |
+| **Distribute horizontally**, **Distribute vertically**: equal spaces between three items or more, the two outer ones staying put | in the **Align** list; the **Properties** tab, with several items selected | |
+| **Group**: two items or more, or a group and items, become one group (see [Grouping](../user-guide/en/06-menus.md#grouping)) | **Group** in the toolbar; right-click; the **Properties** tab, with several items selected | Ctrl+G |
+| **Ungroup**: dissolves the groups of the selection | **Ungroup** in the toolbar; right-click; the **Properties** tab, with several items selected | Ctrl+Shift+G |
 | **Bring to front** | **Front** in the toolbar; right-click | Ctrl+Shift+] |
 | **Bring forward** | **Forward** in the toolbar; right-click | Ctrl+] |
 | **Send backward** | **Backward** in the toolbar; right-click | Ctrl+[ |
@@ -86,8 +86,8 @@ panel. Each of its changes to the items is one step of **Undo**.
 | Command | How | Shortcut |
 |---|---|---|
 | Select an item on the menu | a click on its row; **Ctrl**+click adds or removes a row, **Shift**+click selects a range | |
-| **Hide** / **Show** an item (a hidden item cannot be selected on the menu) | the eye of its row; on a group row, every item of the group | |
-| **Lock** / **Unlock** an item | the lock of its row; on a group row, every item of the group | |
+| **Hide** / **Show** an item (a hidden item cannot be selected on the menu) | the eye of its row (on a group row, every item of the group); right-click on the menu or on the layers, for the items selected | |
+| **Lock** / **Unlock** an item | the lock of its row (on a group row, every item of the group); right-click on the menu or on the layers, for the items selected | |
 | **Rename** an item | a double-click on its name, or select its row; type; **Enter** keeps, **Esc** gives up | F2 |
 | **Reorder layers**: change the place of an item in the stack | drag its row (or the selected rows) between two others; at the bottom, to the back | |
 | **Filter layers**: show only those of a name or a kind | the button of the **LAYERS** heading | Esc closes the filter |
