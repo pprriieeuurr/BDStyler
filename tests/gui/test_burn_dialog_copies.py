@@ -393,8 +393,14 @@ class TestTheEndOfASeries:
 
 # --------------------------------------------------------------------------- #
 class TestARewritableDiscBetweenCopies:
+    @pytest.mark.parametrize(
+        "media_id", [("BDSTYL", "SIM", 0), ("CMCMAG", "BA5", 0)], ids=["same make", "other make"]
+    )
     def test_a_rewritable_disc_with_data_is_asked_about_and_refused_it_waits(
-        self, make_burn_dialog: Make, burning: SimpleNamespace
+        self,
+        make_burn_dialog: Make,
+        burning: SimpleNamespace,
+        media_id: tuple[str, str, int],
     ) -> None:
         asked: list[Disc] = []
         answers = [False, True]
@@ -405,7 +411,7 @@ class TestARewritableDiscBetweenCopies:
 
         dialog, machine, _ = first_copy(make_burn_dialog, burning, 2)
         dialog.confirm_overwrite = confirm
-        used = burning.used()
+        used = burning.used(media_id=media_id)
         put_in(dialog, machine, used)  # the question, and "no"
         assert [disc.state for disc in asked] == [DiscState.OVERWRITABLE]
         assert not dialog.is_running() and used.image == b"\x5a" * 2048 * 300
