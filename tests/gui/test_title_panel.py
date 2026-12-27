@@ -343,6 +343,18 @@ class TestTheExplanations:
 class TestWhatHasNothingToDo:
     """What a title cannot use yet gives its room up instead of staying greyed."""
 
+    def test_choosing_a_video_stands_out_only_for_a_title_without_one(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, qapp: QApplication
+    ) -> None:
+        button = panel.video_button
+        assert button.property("variant") != "primary"
+        button.ensurePolished()
+        usual = button.font().weight()
+        film.source_path = None
+        doc.titleChanged.emit(film.id)
+        assert button.property("variant") == "primary"
+        assert button.font().weight() > usual  # the style sheet was applied again
+
     def test_the_analysis_buttons_wait_for_a_file(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title
     ) -> None:

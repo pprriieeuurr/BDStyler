@@ -80,7 +80,7 @@ from .chapter_editor import ChapterEditor
 from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
-from .design.widgets import FocusRing
+from .design.widgets import FocusRing, repolish
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
@@ -487,6 +487,9 @@ class TitlePanel(QScrollArea):
             self.video_button.setText(
                 tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
             )
+            # the one thing to do with a title that has none: it stands out
+            self.video_button.setProperty("variant", "primary" if source is None else "")
+            repolish(self.video_button)
             self.video_button.setToolTip(
                 tr(
                     "Le titre garde son nom, sa fin de lecture et les boutons qui y mènent ; "
