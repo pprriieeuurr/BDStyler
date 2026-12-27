@@ -487,10 +487,17 @@ class ChapterEditor(QWidget):
             self._seek_to_selected()
 
     def _seek_to_selected(self) -> None:
-        """The preview goes to the chapter of the selected row, when exactly one is selected."""
-        rows, times = self._selected_rows(), self._chapter_times()
-        if len(rows) == 1 and rows[0] < len(times):
-            self.preview.seek(times[rows[0]])
+        """The preview goes to the chapter of the selected row, when exactly one is selected. A
+        time just typed may have moved the chapters before the table shows it: the chapter of
+        the row is found again.
+        """
+        rows, title = self._selected_rows(), self._title()
+        if len(rows) != 1 or title is None:
+            return
+        chapters = sorted(title.chapters, key=lambda c: c.time_ms)
+        row = _same_chapters(self._rows, [(c.time_ms, c.name) for c in chapters]).get(rows[0])
+        if row is not None:
+            self.preview.seek(chapters[row].time_ms)
 
     def _on_time_typed(self, text: str) -> None:
         """A timecode typed in the input moves the preview; text that is not (yet) one does not."""
