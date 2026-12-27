@@ -17,8 +17,8 @@ tables:
   of the title bar goes back to the project. Its pages are **Home**, **New**, **Open**, **Info** and
   **Help**; the commands of the project and of the disc are in the same column.
 
-Shortcuts are given for Windows and Linux; on a Mac, **Ctrl** is the **⌘ Command** key, and most commands
-are also in the menu bar at the top of the screen (**File**, **Edit**, **Menu**, **Titles**, **View**,
+Shortcuts are given for Windows and Linux; on a Mac, **Ctrl** is the **⌘ Command** key and **Alt** the
+**⌥ Option** key, and most commands are also in the menu bar at the top of the screen (**File**, **Edit**, **Menu**, **Titles**, **View**,
 **Help**). Most commands can also be found with **Search for a command** (**Alt+Q**, the box of the title
 bar), which offers those that can be used at that moment. The Android application has its own screens: see
 the [user guide](../user-guide/en/12-android.md).

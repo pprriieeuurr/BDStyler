@@ -28,9 +28,9 @@ Les projets, les modèles et les disques ont aussi une vue à eux, qui occupe to
   **Ctrl+Maj+Z** sous Linux et sur un Mac).
 * **Édition** et **Simulation** : essayer le disque à l'écran, puis revenir à l'édition (**F5** ; voir
   [Essayer le disque à l'écran](08-trying-the-disc.md)).
-* **Rechercher une commande** (**Alt+Q**) : tapez quelques lettres de ce que vous voulez faire
-  (« graver », « palette », « grille ») et appuyez sur **Entrée**. Presque toutes les commandes de BDStyler se
-  trouvent ainsi.
+* **Rechercher une commande** (**Alt+Q**, **⌥Q** sur un Mac) : tapez quelques lettres de ce que vous voulez
+  faire (« graver », « palette », « grille ») et appuyez sur **Entrée**. Presque toutes les commandes de
+  BDStyler se trouvent ainsi, et la liste montre les raccourcis clavier.
 
 Sous Windows, BDStyler dessine cette barre lui-même, avec les boutons qui réduisent, agrandissent et
 ferment la fenêtre : déplacez la fenêtre en faisant glisser une partie vide de la barre. Si vous préférez

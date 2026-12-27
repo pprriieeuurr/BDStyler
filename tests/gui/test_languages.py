@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
-from PySide6.QtGui import QAction, QClipboard, QKeyEvent
+from PySide6.QtGui import QAction, QClipboard, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -461,12 +461,18 @@ def window_texts(qapp: QApplication, project: Project) -> list[str]:
     return seen
 
 
+def search_prompt() -> str:
+    """The prompt of the command search, its keys as this system writes them (⌥Q on a Mac)."""
+    keys = QKeySequence("Alt+Q").toString(QKeySequence.SequenceFormat.NativeText)
+    return tr("Rechercher une commande (Alt+Q)").replace("Alt+Q", keys)
+
+
 def window_parts() -> set[str]:
     """One text of each part of the window, to tell that the walk reached it."""
     return {
         tr("AJOUTER"),  # a group of the toolbar
         tr("ORGANISER").capitalize(),  # another, folded once the window is narrow
-        tr("Rechercher une commande (Alt+Q)"),  # the title bar
+        search_prompt(),  # the title bar
         tr("TITRES & VIDÉOS ({count})").format(count=1),  # the side panel
         tr("Propriétés"),  # the tabs of the panel on the right
         tr("Affichage"),  # the status bar

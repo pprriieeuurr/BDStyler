@@ -28,8 +28,9 @@ Anche i progetti, i modelli e i dischi hanno una vista propria, che occupa tutta
   **Ctrl+Maiusc+Z** su Linux e su un Mac).
 * **Modifica** e **Simulazione**: provare il disco sullo schermo, poi tornare alla modifica (**F5**; vedi
   [Provare il disco sullo schermo](08-trying-the-disc.md)).
-* **Cerca un comando** (**Alt+Q**): digita qualche lettera di ciò che vuoi fare («masterizza»,
-  «tavolozza», «griglia») e premi **Invio**. Così si trova quasi ogni comando di BDStyler.
+* **Cerca un comando** (**Alt+Q**, **⌥Q** su un Mac): digita qualche lettera di ciò che vuoi fare
+  («masterizza», «tavolozza», «griglia») e premi **Invio**. Così si trova quasi ogni comando di BDStyler, e
+  l'elenco mostra le scorciatoie da tastiera.
 
 Su Windows, BDStyler disegna da sé questa barra, con i pulsanti che riducono a icona, ingrandiscono e
 chiudono la finestra: per spostare la finestra, trascina una parte vuota della barra. Se preferisci la barra

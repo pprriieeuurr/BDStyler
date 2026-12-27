@@ -29,9 +29,9 @@ Projekte, Vorlagen und Discs haben außerdem eine eigene Ansicht, die das ganze 
   (**Strg+Y**; **Strg+Umschalt+Z** unter Linux und auf einem Mac).
 * **Bearbeiten** und **Simulation**: die Disc am Bildschirm ausprobieren und dann zum Bearbeiten
   zurückkehren (**F5**; siehe [Die Disc ausprobieren](08-trying-the-disc.md)).
-* **Befehl suchen** (**Alt+Q**): Geben Sie ein paar Buchstaben dessen ein, was Sie tun möchten
-  („brennen“, „Palette“, „Raster“), und drücken Sie die **Eingabetaste**. So finden Sie fast jeden Befehl von
-  BDStyler.
+* **Befehl suchen** (**Alt+Q**, auf einem Mac **⌥Q**): Geben Sie ein paar Buchstaben dessen ein, was Sie tun
+  möchten („brennen“, „Palette“, „Raster“), und drücken Sie die **Eingabetaste**. So finden Sie fast jeden
+  Befehl von BDStyler, und die Liste zeigt die Tastenkürzel.
 
 Unter Windows zeichnet BDStyler diese Leiste selbst, mit den Schaltflächen zum Minimieren, Maximieren und
 Schließen des Fensters: Um das Fenster zu verschieben, ziehen Sie an einer leeren Stelle der Leiste. Wenn

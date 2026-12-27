@@ -7,9 +7,36 @@ import re
 import unicodedata
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence, QResizeEvent, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QCompleter, QLineEdit, QWidget
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QPoint,
+    QSize,
+    Qt,
+    QTimer,
+)
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QIcon,
+    QKeySequence,
+    QPainter,
+    QPalette,
+    QPixmap,
+    QResizeEvent,
+    QStandardItem,
+    QStandardItemModel,
+)
+from PySide6.QtWidgets import (
+    QCompleter,
+    QLineEdit,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from bdstyler.i18n import tr
 
@@ -22,6 +49,13 @@ __all__ = ["FIELD_MARGINS", "CommandSearch", "fold", "plain_text", "short_name",
 _MATCHES = 12
 #: The room of a search field beside its text: the magnifier, the padding and the border.
 FIELD_MARGINS = 56
+#: The shortcut of a command listed (item data), the room between its name and its shortcut, and
+#: after the shortcut.
+_KEYS = Qt.ItemDataRole.UserRole + 1
+_KEYS_GAP = 24
+_KEYS_MARGIN = 8
+#: The side of the icons of the list (px).
+_ICON = 16
 
 
 def plain_text(text: str) -> str:
@@ -50,6 +84,57 @@ def fold(text: str) -> str:
     return "".join(character for character in decomposed if not unicodedata.combining(character))
 
 
+def _with_keys(text: str) -> str:
+    """``text``, its "Alt+Q" written as this system writes the keys ("⌥Q" on a Mac)."""
+    keys = QKeySequence("Alt+Q").toString(QKeySequence.SequenceFormat.NativeText)
+    return text.replace("Alt+Q", keys)
+
+
+def _mark(action: QAction) -> QIcon:
+    """The icon of ``action`` in the results. One without has a check where it is on, else an
+    empty place of the same size: the names stay in line.
+    """
+    if not action.icon().isNull():
+        return action.icon()
+    if action.isChecked():
+        return icons.themed_icon("check", current())
+    blank = QPixmap(_ICON, _ICON)
+    blank.fill(Qt.GlobalColor.transparent)
+    return QIcon(blank)
+
+
+class _ResultDelegate(QStyledItemDelegate):
+    """A result of the search: the icon and the name of a command, its shortcut at the right."""
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        super().paint(painter, option, index)
+        if keys := index.data(_KEYS):
+            chosen = option.state & QStyle.StateFlag.State_Selected
+            role = QPalette.ColorRole.Text if chosen else QPalette.ColorRole.PlaceholderText
+            painter.save()
+            painter.setPen(option.palette.color(role))
+            painter.drawText(
+                option.rect.adjusted(0, 0, -_KEYS_MARGIN, 0),
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                str(keys),
+            )
+            painter.restore()
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        size = super().sizeHint(option, index)
+        if keys := index.data(_KEYS):
+            width = option.fontMetrics.horizontalAdvance(str(keys))
+            size.setWidth(size.width() + _KEYS_GAP + width + _KEYS_MARGIN)
+        return size
+
+
 class CommandSearch(QLineEdit):
     """Finds a command by its name, and runs it.
 
@@ -62,8 +147,8 @@ class CommandSearch(QLineEdit):
         super().__init__(parent)
         self.setObjectName("commandSearch")
         #: What the empty field says: the whole prompt, or a short one where it would be cut.
-        self.prompt = tr("Rechercher une commande (Alt+Q)")
-        self._short_prompt = tr("Rechercher (Alt+Q)")
+        self.prompt = _with_keys(tr("Rechercher une commande (Alt+Q)"))
+        self._short_prompt = _with_keys(tr("Rechercher (Alt+Q)"))
         self.setPlaceholderText(self.prompt)
         self.setClearButtonEnabled(True)
         self._search_icon = self.addAction(
@@ -78,6 +163,11 @@ class CommandSearch(QLineEdit):
         completer.setMaxVisibleItems(_MATCHES)
         completer.activated.connect(self.run)
         self.setCompleter(completer)
+        results = completer.popup()
+        assert results is not None  # the completer makes it
+        self._results = results
+        self._results.setItemDelegate(_ResultDelegate(self._results))
+        self._results.installEventFilter(self)
         self.textEdited.connect(self.search)
         self.returnPressed.connect(self._run_first)
 
@@ -111,10 +201,36 @@ class CommandSearch(QLineEdit):
         for name, action in (by_name + by_tip)[:_MATCHES]:
             label = name if name not in self._found else f"{name} ({len(self._found)})"
             self._found[label] = action
-            item = QStandardItem(action.icon(), label)
+            item = QStandardItem(_mark(action), label)
             item.setToolTip(action.statusTip())
+            item.setData(action.shortcut().toString(QKeySequence.SequenceFormat.NativeText), _KEYS)
             self._model.appendRow(item)
+        if words and not self._found:
+            nothing = QStandardItem(tr("Aucune commande disponible"))
+            nothing.setFlags(Qt.ItemFlag.NoItemFlags)  # said, never chosen
+            nothing.setForeground(QColor(current().muted))
+            self._model.appendRow(nothing)
+        # as wide as its longest line, the field being narrower than some
+        frame = 2 * self._results.frameWidth()
+        self._results.setMinimumWidth(self._results.sizeHintForColumn(0) + frame)
         return list(self._found)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        kinds = (QEvent.Type.Show, QEvent.Type.Move, QEvent.Type.Resize)
+        if watched is self._results and event.type() in kinds:
+            self._end_with_field()
+        return super().eventFilter(watched, event)
+
+    def _end_with_field(self) -> None:
+        """A list wider than the field ends where the field does: the field is at the right of
+        the window, which the list would else pass.
+        """
+        results = self._results
+        if results.width() > self.width():
+            area = results.screen().availableGeometry()
+            right = min(self.mapToGlobal(QPoint(self.width(), 0)).x(), area.x() + area.width())
+            if results.x() != right - results.width():
+                results.move(right - results.width(), results.y())
 
     def run(self, name: str) -> None:
         """Runs the command listed as ``name``, then empties the field.

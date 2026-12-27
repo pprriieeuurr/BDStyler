@@ -27,8 +27,9 @@ Projects, templates and discs also have a view of their own that takes the whole
   on Linux and on a Mac).
 * **Edit** and **Simulation**: try the disc on the screen, then go back to editing (**F5**; see
   [Trying your disc](08-trying-the-disc.md)).
-* **Search for a command** (**Alt+Q**): type a few letters of what you want to do ("burn", "palette",
-  "grid") and press **Enter**. Nearly every command of BDStyler can be found this way.
+* **Search for a command** (**Alt+Q**, **⌥Q** on a Mac): type a few letters of what you want to do ("burn",
+  "palette", "grid") and press **Enter**. Nearly every command of BDStyler can be found this way, and the
+  list shows the keyboard shortcuts.
 
 On Windows, BDStyler draws this bar itself, with the buttons that minimize, maximize and close the window:
 drag the window by an empty part of the bar. If you prefer the title bar of Windows, tick **Use the system

@@ -27,8 +27,9 @@ Los proyectos, las plantillas y los discos tienen además una vista propia que o
   **Ctrl+Mayús+Z** en Linux y en un Mac).
 * **Edición** y **Simulación**: probar el disco en la pantalla y volver a editar (**F5**; consulta
   [Probar el disco](08-trying-the-disc.md)).
-* **Buscar un comando** (**Alt+Q**): escribe unas letras de lo que quieres hacer («grabar», «paleta»,
-  «cuadrícula») y pulsa **Intro**. Así se encuentran casi todos los comandos de BDStyler.
+* **Buscar un comando** (**Alt+Q**, **⌥Q** en un Mac): escribe unas letras de lo que quieres hacer («grabar»,
+  «paleta», «cuadrícula») y pulsa **Intro**. Así se encuentran casi todos los comandos de BDStyler, y la
+  lista muestra los atajos de teclado.
 
 En Windows, BDStyler dibuja él mismo esta barra, con los botones que minimizan, maximizan y cierran la
 ventana: arrastra la ventana por una parte vacía de la barra. Si prefieres la barra de título de Windows,

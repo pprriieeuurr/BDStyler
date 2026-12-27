@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QActionGroup,
     QColor,
     QFont,
+    QIcon,
     QImage,
     QKeySequence,
     QPalette,
@@ -63,6 +64,8 @@ from bdstyler.gui.layer_delegate import NAME
 from bdstyler.gui.layer_rows import kind_name
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.shell import commands as commands_module
+from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
 from bdstyler.gui.shell.sidebar import _DETAIL
@@ -190,6 +193,12 @@ def usual_colors(qapp: QApplication) -> Iterator[None]:
     yield
     if tokens.current() != tokens.DARK:
         design_theme.ensure(qapp, tokens.DARK)
+
+
+def alt_q(text: str) -> str:
+    """``text``, its "Alt+Q" written as this system writes it (⌥Q on a Mac)."""
+    keys = QKeySequence("Alt+Q").toString(QKeySequence.SequenceFormat.NativeText)
+    return text.replace("Alt+Q", keys)
 
 
 def commands(window: MainWindow) -> dict[str, QAction]:
@@ -1438,14 +1447,14 @@ class TestStatusAndTitleBar:
         window.resize(1400, 850)
         QApplication.processEvents()
         assert header.modified_pill.isHidden() and header.state_label.isVisible()
-        assert header.search.placeholderText() == "Rechercher une commande (Alt+Q)"
+        assert header.search.placeholderText() == alt_q("Rechercher une commande (Alt+Q)")
         window.resize(960, 700)
         QApplication.processEvents()
         assert header.state_label.isHidden() and header.modified_pill.isVisible()
         assert header.modified_pill.accessibleName() == "Modifications non enregistrées"
         assert header.name_label.text() == name  # the whole of it, painted short
         assert QLabel.text(header.name_label).startswith("Les vac")
-        assert header.search.placeholderText() == "Rechercher (Alt+Q)"
+        assert header.search.placeholderText() == alt_q("Rechercher (Alt+Q)")
         assert window.save_to(tmp_path / "vacances.bdstyler")
         assert header.modified_pill.isHidden()
 
@@ -1505,6 +1514,84 @@ class TestStatusAndTitleBar:
         assert search.search("sécurite") == search.search("securité") != []  # accents ignored
         assert "Coller" not in search.search("coller")  # nothing to paste: left out
         assert search.search("   ") == []
+
+    def test_the_results_show_shortcuts_and_marks(self, window: MainWindow) -> None:
+        """The names stay in line: a command to check has a check where it is on, else an empty
+        place as wide, and the shortcut stands at the right of the line.
+        """
+        search = window._header.search
+        assert search.search("grille")[0] == "Grille"
+        results = search.completer().popup().model()
+        shortcuts = {
+            results.index(row, 0).data(): results.index(row, 0).data(commands_module._KEYS)
+            for row in range(results.rowCount())
+        }
+        keys = window.act_grid.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        assert shortcuts["Grille"] == keys != ""
+
+        def drawn(name: str) -> QImage:
+            search.search(name)
+            icon = results.index(0, 0).data(Qt.ItemDataRole.DecorationRole)
+            assert isinstance(icon, QIcon) and not icon.isNull()
+            return icon.pixmap(16, 16).toImage()
+
+        unchecked = drawn("grille")
+        assert not window.act_grid.isChecked()
+        assert all(unchecked.pixelColor(x, y).alpha() == 0 for x in range(16) for y in range(16))
+        assert window.act_snap.isChecked()
+        checked = drawn("magnétisme")
+        assert any(checked.pixelColor(x, y).alpha() for x in range(16) for y in range(16))
+
+    def test_a_search_that_finds_nothing_says_so(self, window: MainWindow) -> None:
+        search = window._header.search
+        search.setFocus()
+        QTest.keyClicks(search, "zzzz")
+        popup = search.completer().popup()
+        results = popup.model()
+        assert popup.isVisible() and results.rowCount() == 1
+        assert results.index(0, 0).data() == "Aucune commande disponible"
+        assert results.flags(results.index(0, 0)) == Qt.ItemFlag.NoItemFlags
+        assert search.search("zzzz") == []  # not a command: nothing to run
+        QTest.keyClick(popup, Qt.Key.Key_Down)
+        QTest.keyClick(popup, Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert search.text() == "zzzz"
+        assert search.search("") == [] and results.rowCount() == 0
+
+    def test_the_list_of_results_grows_and_ends_with_the_field(self, qapp: QApplication) -> None:
+        """A shortcut at the right of a long name needs more than the width of the field, which
+        is at the right of the window: the list grows to the left.
+        """
+        action = QAction("Une commande au nom bien plus long que ne l'est le champ de recherche")
+        action.setShortcut("Ctrl+Shift+Alt+F12")
+        search = CommandSearch(lambda: [action])
+        search.resize(200, 30)
+        search.move(300, 100)
+        search.show()
+        search.setFocus()
+        QTest.keyClicks(search, "commande")
+        popup = search.completer().popup()
+        qapp.processEvents()
+        assert popup.isVisible() and popup.width() > search.width()
+        screen = search.screen().availableGeometry()
+        right = search.mapToGlobal(QPoint(search.width(), 0)).x()
+        assert popup.geometry().right() + 1 == min(right, screen.x() + screen.width())
+        popup.hide()
+        search.close()
+
+    def test_the_prompt_writes_the_keys_as_the_system_does(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A Mac writes "Alt+Q" as "⌥Q", in the prompt as in its menu bar."""
+
+        class Mac(QKeySequence):
+            def toString(self, *_args: object) -> str:
+                return "⌥Q"
+
+        monkeypatch.setattr(commands_module, "QKeySequence", Mac)
+        search = CommandSearch(list)
+        assert search.prompt == "Rechercher une commande (⌥Q)"
+        assert search.placeholderText() == search.prompt
 
     @pytest.mark.parametrize("way", ["enter", "arrows and enter", "click"])
     def test_a_command_chosen_in_the_list_runs_once(self, window: MainWindow, way: str) -> None:
