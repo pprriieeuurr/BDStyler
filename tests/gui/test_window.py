@@ -1302,6 +1302,55 @@ class TestPanels:
         assert menu.get_element(play.id).name == ""
         assert doc.undo_stack.canRedo() and doc.undo_stack.index() == 0
 
+    def test_the_former_name_typed_again_after_an_undo_is_written(self, window: MainWindow) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, "Intro")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Other")
+        doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+        QApplication.processEvents()
+        assert titre.name == "titre" and editor.text() == "Other"
+        editor.selectAll()
+        QTest.keyClicks(editor, "Intro")
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert titre.name == "Intro"
+
+    def test_a_name_typed_is_written_when_the_last_redo_brings_another_menu(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        window.new_menu()
+        QApplication.processEvents()
+        doc.undo_stack.undo()
+        QApplication.processEvents()
+        play = next(e for e in menu.elements if getattr(e, "label", "") == "Lire le film")
+        panel = window._navigation.layers_panel
+        item = panel.element_item(play.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+
+        doc.undo_stack.redo()  # the Redo button takes no focus either
+        QApplication.processEvents()
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id != menu.id
+        assert play.name == "Mon nom" and len(doc.project.menus) > 1
+        assert not doc.undo_stack.canRedo()
+
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
     ) -> None:

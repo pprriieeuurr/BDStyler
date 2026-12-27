@@ -59,7 +59,8 @@ __all__ = [
 ]
 
 #: The property of a line for a name: the text that it was last given, or wrote. It holds another
-#: one while it is typed in.
+#: one while it is typed in, and False once its row has changed under what is typed: what the line
+#: holds is then written, whatever it is.
 _KNOWN = "knownName"
 
 #: The columns: name (with the kind), eye, lock.
@@ -243,6 +244,7 @@ class LayerDelegate(QStyledItemDelegate):
         # written follows the row again, so that an Undo of it shows.
         line = editor if isinstance(editor, QLineEdit) else None
         if line is not None and line.property(_KNOWN) not in (None, line.text()):
+            line.setProperty(_KNOWN, False)
             return
         super().setEditorData(editor, index)
         if line is not None:
