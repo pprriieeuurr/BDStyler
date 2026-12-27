@@ -11,6 +11,41 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.9 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
+
 ## 2.0.8 — 2026-12-27
 
 Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
