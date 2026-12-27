@@ -29,6 +29,14 @@ that the generator made:
   "Chapitre n" in the language of the interface that made it), and the moment of a thumbnail that
   falls inside its chapter. A label that was cut short stays as it was cut, wherever that was,
   unless nothing but "…" is left of it and some of the name fits.
+* **The series** (:mod:`bdstyler.core.chapter_series`): the links at the ends of the pages of a
+  title that cross to the pages of another title stay. The one of the last page moves with it: the
+  button itself, with its label and its look, goes to the page that is last once the update is done,
+  and the page that was last gets a link to the next page of the title. The links of the other
+  titles that led into these pages lead into them as they are then. Which buttons those links are
+  is what :class:`~bdstyler.core.chapter_series.SeriesLinks` says: every other button that leads
+  to another title is the user's, and stays as it is, as all of them do on pages with "Retour"
+  buttons. Pages that have no button that goes back get none.
 
 The label of a button is cut with the ``measure`` that the caller gives, as the generator does.
 """
@@ -37,7 +45,6 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from typing import Any
 
 from bdstyler.core.chapter_menus import (
     ELLIPSIS,
@@ -54,9 +61,10 @@ from bdstyler.core.chapter_menus import (
     refusal,
     room,
 )
+from bdstyler.core.chapter_series import SeriesLinks, crosses
 from bdstyler.core.disc_start import start_after_menu_removal
 from bdstyler.core.menu_scaling import scaled_menu
-from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.page_edit import FieldChange, PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.core.page_layout import finish
 from bdstyler.models import (
     ActionKind,
@@ -83,33 +91,7 @@ __all__ = [
     "plan_update",
 ]
 
-#: The fields of a button that an update changes.
-_FIELDS = ("label", "actions", "rect", "navigation", "thumbnail_title_id", "thumbnail_time_ms")
 _GRID = (Role.CHAPTER, Role.FROM_START)
-
-
-@dataclass(frozen=True, slots=True)
-class FieldChange:
-    """``element_id`` of a page gets ``value`` in its field ``field``."""
-
-    element_id: str
-    field: str
-    value: Any
-
-
-@dataclass(frozen=True, slots=True)
-class PageEdit:
-    """What changes in a page that stays: the buttons to take away (by id), the buttons to put in
-    (with their place among the elements of the page as it ends up, in increasing order), the
-    fields that change, and the default button if it is another one.
-    """
-
-    menu_id: str
-    remove: tuple[str, ...] = ()
-    add: tuple[tuple[int, Button], ...] = ()
-    changes: tuple[FieldChange, ...] = ()
-    set_default: bool = False
-    default_button_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,28 +145,7 @@ def apply_update(project: Project, plan: ChapterMenuUpdate) -> None:
         menu = project.get_menu(edit.menu_id)
         if menu is None:
             raise KeyError(edit.menu_id)
-        _apply(menu, edit)
-
-
-def _apply(menu: Menu, edit: PageEdit) -> None:
-    gone = set(edit.remove)
-    menu.elements = [element for element in menu.elements if element.id not in gone]
-    for button in menu.buttons():
-        for button_id in gone:
-            button.navigation.clear_target(button_id)
-    if menu.default_button_id in gone:
-        menu.default_button_id = None
-    for index, button in edit.add:
-        menu.elements.insert(index, copy.deepcopy(button))
-    for change in edit.changes:
-        element = menu.get_element(change.element_id)
-        if element is None:
-            raise KeyError(change.element_id)
-        setattr(element, change.field, copy.deepcopy(change.value))
-        if change.field == "label" and isinstance(element, Button):
-            element.name_title_id = None  # the text is the chapter's from now on
-    if edit.set_default:
-        menu.default_button_id = edit.default_button_id
+        apply_edit(menu, edit)
 
 
 class _Planner:
@@ -197,12 +158,33 @@ class _Planner:
         self.pages = reading_order(pages_of(project, title.id))
         marker = self.pages[0].chapter_pages
         assert marker is not None
+        #: Which buttons are the links of the chapter menus, on these pages and on the others.
+        self.series = SeriesLinks(project)
         self.role: dict[tuple[str, str], tuple[Role, int | None]] = {}
         for page in self.pages:
             for button in page.buttons():
                 found = button_role(project, page, button)
-                if found is not None:
-                    self.role[page.id, button.id] = found
+                if found is None:
+                    continue
+                if (
+                    found[0] in (Role.PREVIOUS, Role.NEXT)
+                    and self.series.role(page, button) is None
+                ):
+                    found = (Role.BACK, None)  # a button of the user's, which no link moves
+                self.role[page.id, button.id] = found
+        #: The pages of other titles that the first and the last page lead to, in a series.
+        self.before, self.after = self._neighbors()
+        #: The button of the last page that leads to another title: it goes to the page that is
+        #: last once the update is done.
+        last = self.pages[-1]
+        self.onward = next(
+            (
+                button
+                for button in last.buttons()
+                if crosses(project, last, button) and self._role(last, button) is Role.NEXT
+            ),
+            None,
+        )
         #: The chapter buttons of each page, in order: the n-th is the n-th cell of the grid.
         self.grid = [
             [button for button in page.buttons() if self._role(page, button) in _GRID]
@@ -212,12 +194,151 @@ class _Planner:
         #: The first chapter button shows a picture of the video: so do all the others.
         self.shows = first is not None and first.thumbnail_title_id is not None
         self.options = ChapterMenuOptions(
-            columns=marker.columns, rows=marker.rows, thumbnails=self.shows
+            columns=marker.columns,
+            rows=marker.rows,
+            thumbnails=self.shows,
+            standalone=self.series.is_standalone(title.id),
         )
         self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
         self.drafts: dict[MenuResolution, list[Draft]] = {}
-        self.added: set[str] = set()  # the buttons that the update puts in
         self.names = {menu.name for menu in project.menus}  # the names that the pages cannot take
+
+    # -- the series -----------------------------------------------------------------------
+    def _neighbors(self) -> tuple[str | None, str | None]:
+        """The pages of other titles that the first and the last page lead to: those that they
+        lead to now; else those whose links lead to them; else, for a title of the series, the
+        pages next to them that a page that was deleted left with a link that leads nowhere, and
+        that no third title led to; else those whose link led to a page that these pages have lost
+        too (the titles were put in another order since); else the pages next to them with such a
+        link. None of the last three is taken if it would close a loop of links.
+        """
+        first, last = self.pages[0], self.pages[-1]
+        before = self._leading_from(first, Role.PREVIOUS) or self._leading_to(first, Role.NEXT)
+        after = self._leading_from(last, Role.NEXT) or self._leading_to(last, Role.PREVIOUS)
+        if (before is None or after is None) and self.title.id in self.series.members:
+            earlier, later = self.series.neighbors(self.title.id)
+            if before is None and earlier is not None and self._dangles(earlier, Role.NEXT):
+                before = self._unlooped(earlier.id, Role.PREVIOUS, after)
+            if after is None and later is not None and self._dangles(later, Role.PREVIOUS):
+                after = self._unlooped(later.id, Role.NEXT, before)
+            lost = {target for page in self.pages for target in self._dead_links(page)}
+            before = before or self._led_into(lost, Role.NEXT, after)
+            after = after or self._led_into(lost, Role.PREVIOUS, before)
+            if before is None and earlier is not None and self._dead_links(earlier, Role.NEXT):
+                before = self._unlooped(earlier.id, Role.PREVIOUS, after)
+            if after is None and later is not None and self._dead_links(later, Role.PREVIOUS):
+                after = self._unlooped(later.id, Role.NEXT, before)
+        return before, after
+
+    def _leading_from(self, page: Menu, role: Role) -> str | None:
+        """The page of another title that the link of ``role`` of ``page`` leads to."""
+        return next(
+            (
+                button.actions[0].menu_id
+                for button in page.buttons()
+                if crosses(self.project, page, button) and self.series.role(page, button) is role
+            ),
+            None,
+        )
+
+    def _leading_to(self, page: Menu, role: Role) -> str | None:
+        """The end of the pages of another title whose link of ``role`` leads to ``page``."""
+        for pages in self.series.all_sets.values():
+            end = pages[-1] if role is Role.NEXT else pages[0]
+            for button in end.buttons():
+                if (
+                    button.actions
+                    and button.actions[0].menu_id == page.id
+                    and crosses(self.project, end, button)
+                    and self.series.role(end, button) is role
+                ):
+                    return end.id
+        return None
+
+    def _title_of(self, page_id: str) -> str:
+        page = self.project.get_menu(page_id)
+        assert page is not None and page.chapter_pages is not None
+        return page.chapter_pages.title_id
+
+    def _unlooped(self, page_id: str, role: Role, other: str | None) -> str | None:
+        """``page_id``, taken as the page before (``Role.PREVIOUS``) or after (``Role.NEXT``) with
+        the page ``other`` on the other side; ``None`` if that would close a loop of links.
+        """
+        found = self._title_of(page_id)
+        ends = [self.title.id] + ([self._title_of(other)] if other is not None else [])
+        if role is Role.PREVIOUS:
+            looped = any(self.series.leads(end, found) for end in ends)
+        else:
+            looped = any(self.series.leads(found, end) for end in ends)
+        return None if looped else page_id
+
+    def _dead_links(self, page: Menu, role: Role | None = None) -> set[str]:
+        """The deleted pages that the links of ``page`` (those of ``role``, if given) lead to."""
+        return {
+            target
+            for button in page.buttons()
+            if (found := self.series.role(page, button)) is not None
+            and (role is None or found is role)
+            and (target := button.actions[0].menu_id) is not None
+            and self.project.get_menu(target) is None
+        }
+
+    def _dangles(self, page: Menu, role: Role) -> bool:
+        """Whether the link of ``role`` of ``page`` leads to a deleted page, and no link of a
+        third title leads there: that page was then one of this title, or of the title of ``page``.
+        """
+        gone = self._dead_links(page, role)
+        assert page.chapter_pages is not None
+        two = (self.title.id, page.chapter_pages.title_id)
+        return bool(gone) and not any(
+            gone & self._dead_links(other)
+            for title_id, pages in self.series.sets.items()
+            if title_id not in two
+            for other in pages
+        )
+
+    def _led_into(self, lost: set[str], role: Role, other: str | None) -> str | None:
+        """The end of the pages of another title whose link of ``role`` leads to one of the deleted
+        pages ``lost``, with the page ``other`` on the other side (:meth:`_unlooped`).
+        """
+        side = Role.PREVIOUS if role is Role.NEXT else Role.NEXT
+        for title_id, pages in self.series.sets.items():
+            if title_id == self.title.id:
+                continue
+            end = pages[-1] if role is Role.NEXT else pages[0]
+            if lost & self._dead_links(end, role) and self._unlooped(end.id, side, other):
+                return end.id
+        return None
+
+    def _incoming(self, ids: list[str]) -> list[PageEdit]:
+        """The links of the pages of the other titles that led into these pages lead into them as
+        they will be: "Suivant" to the first page, "Précédent" to the last one (``ids``: all the
+        pages that there will be).
+        """
+        going = {page.id for page in self.pages[len(ids) :]}
+        edits = []
+        for title_id, pages in self.series.all_sets.items():
+            if title_id == self.title.id:
+                continue
+            changed: dict[str, Menu] = {}
+            for end, role, led_to, leads_to, neighbor in (
+                (pages[-1], Role.NEXT, self.pages[0].id, ids[0], self.before),
+                (pages[0], Role.PREVIOUS, self.pages[-1].id, ids[-1], self.after),
+            ):
+                for button in end.buttons():
+                    if self.series.role(end, button) is not role:
+                        continue
+                    target = button.actions[0].menu_id
+                    lost = neighbor == end.id and self.project.get_menu(target) is None
+                    if target == leads_to or not (target == led_to or target in going or lost):
+                        continue
+                    page = changed.setdefault(end.id, copy.deepcopy(end))
+                    self._existing(page, button.id).actions[0].menu_id = leads_to
+            for end in (pages[0], pages[-1]):
+                copied = changed.pop(end.id, None)
+                if copied is not None and (edit := edit_of(end, copied)) is not None:
+                    edits.append(edit)
+        return edits
 
     # -- what there is ------------------------------------------------------------------
     def _role(self, page: Menu, element: ElementBase) -> Role | None:
@@ -228,7 +349,13 @@ class _Planner:
         """The pages as the generator lays them out now, in the size ``resolution``."""
         if resolution not in self.drafts:
             self.drafts[resolution] = draft_pages(
-                self.title, self.look, self.options, resolution, self.measure
+                self.title,
+                self.look,
+                self.options,
+                resolution,
+                self.measure,
+                before=self.before,
+                after=self.after,
             )
         return self.drafts[resolution]
 
@@ -282,7 +409,6 @@ class _Planner:
         """The button ``made`` by the generator, new in the page ``menu``, with a look."""
         button = copy.deepcopy(made)
         button.id = new_id()
-        self.added.add(button.id)
         self._style(button, donor, menu)
         return button
 
@@ -374,10 +500,19 @@ class _Planner:
         it needs them, and they go where they should.
         """
         for role, target, made_id in (
-            (Role.PREVIOUS, ids[number - 1] if number > 0 else None, ideal.previous),
-            (Role.NEXT, ids[number + 1] if number + 1 < len(ids) else None, ideal.following),
+            (Role.PREVIOUS, ids[number - 1] if number > 0 else self.before, ideal.previous),
+            (Role.NEXT, ids[number + 1] if number + 1 < len(ids) else self.after, ideal.following),
         ):
             here = [b for b in page.buttons() if self._role(original, b) is role]
+            if role is Role.NEXT and self.onward is not None:
+                if number + 1 < len(ids):  # not the last page any more: the button leaves it
+                    here = [b for b in here if b.id != self.onward.id]
+                    page.elements = [e for e in page.elements if e.id != self.onward.id]
+                elif original.id != self.pages[-1].id:  # the page that is last now takes it
+                    gone = {button.id for button in here}
+                    page.elements = [e for e in page.elements if e.id not in gone]
+                    page.elements.append(self._onward(page, target))
+                    continue
             if target is None:
                 gone = {button.id for button in here}
                 page.elements = [e for e in page.elements if e.id not in gone]
@@ -391,34 +526,32 @@ class _Planner:
             button = self._arrival(made, self._look_of_role(role, number), page)
             button.actions[0].menu_id = target
             if role is Role.PREVIOUS:
-                page.elements.insert(self._before_navigation(original, page, Role.BACK), button)
+                index = self._before_navigation(original, page, Role.BACK, Role.NEXT)
+                page.elements.insert(index, button)
             else:
                 page.elements.append(button)
 
     def _arrows(self, original: Menu, page: Menu) -> None:
         """The arrows of the generated buttons of a page where a button was put in, taken away or
-        moved are computed again (those of the others are left as they are); nothing leads to a
-        button that is gone, and the first chapter is the default button if that one is gone.
+        moved are computed again; a default button that is gone gives way to the first chapter.
         """
-        before = {element.id: element for element in original.elements}
-        gone = set(before) - {element.id for element in page.elements}
-        for button in page.buttons():
-            for button_id in gone:
-                button.navigation.clear_target(button_id)
-        if (
-            gone
-            or self.added & {e.id for e in page.elements}
-            or any(b.id in before and before[b.id].rect != b.rect for b in page.buttons())
-        ):
-            arrows = auto_navigation(page.buttons())
-            for button in page.buttons():
-                if button.id in self.added or self._role(original, button) is not None:
-                    button.navigation = arrows[button.id]
-        if original.default_button_id in gone:
-            buttons = page.buttons()
-            chapters = [b for b in buttons if self._role(original, b) in _GRID]
-            first = chapters or buttons
-            page.default_button_id = first[0].id if first else None
+        buttons = original.buttons()
+        generated = {b.id for b in buttons if self._role(original, b) is not None}
+        grid = {b.id for b in buttons if self._role(original, b) in _GRID}
+        settle_arrows(original, page, generated=generated, grid=grid)
+
+    def _onward(self, page: Menu, target: str | None) -> Button:
+        """The link to the next title as ``page`` takes it from the page that was last: the same
+        button, under a new id.
+        """
+        assert self.onward is not None
+        source, button = self.pages[-1], self.onward
+        if source.resolution is not page.resolution:
+            button = scaled_menu(source, page.resolution).get_button(button.id) or button
+        moved = copy.deepcopy(button)
+        moved.id, moved.group_id = new_id(), None
+        moved.actions[0].menu_id = target
+        return moved
 
     # -- a page that comes ------------------------------------------------------------------
     def _new(self, number: int, ids: list[str]) -> Menu:
@@ -433,18 +566,22 @@ class _Planner:
             button = self._existing(page, grid_id)
             self._style(button, self._look_of_rank(rank, len(self.pages)), page)
             self._cut(button, item)
-        after = ids[number + 1] if number + 1 < len(ids) else None
+        after = ids[number + 1] if number + 1 < len(ids) else self.after
         links: list[tuple[Role, str | None, str | None]] = [
             (Role.PREVIOUS, ideal.previous, ids[number - 1]),
             (Role.NEXT, ideal.following, after),
         ]
         for role, button_id, target in links:
             if button_id is not None:
+                if role is Role.NEXT and self.onward is not None and number + 1 == len(ids):
+                    index = next(i for i, e in enumerate(page.elements) if e.id == button_id)
+                    page.elements[index] = self._onward(page, target)
+                    continue
                 button = self._existing(page, button_id)
                 self._style(button, self._look_of_role(role, number), page)
                 button.actions[0].menu_id = target
         back = self._back()
-        if back is not None:
+        if back is not None and ideal.back is not None:
             copied = copy.deepcopy(back)
             copied.id, copied.group_id = new_id(), None
             index = next(i for i, e in enumerate(page.elements) if e.id == ideal.back)
@@ -478,8 +615,9 @@ class _Planner:
         staying = min(len(wanted), len(self.pages))
         ids = [page.id for page in self.pages[:staying]] + [d.menu.id for d in wanted[staying:]]
         kept = [self._kept(number, ids) for number in range(staying)]
-        edits = [edit for edit in map(self._edit, self.pages, kept) if edit is not None]
+        edits = [edit for edit in map(edit_of, self.pages, kept) if edit is not None]
         new = [self._new(number, ids) for number in range(staying, len(wanted))]
+        edits += self._incoming(ids)
         last = next(i for i, menu in enumerate(self.project.menus) if menu.id == self.pages[-1].id)
         return ChapterMenuUpdate(
             self.title.id,
@@ -487,33 +625,3 @@ class _Planner:
             remove_pages=tuple(page.id for page in reversed(self.pages[staying:])),
             edits=tuple(edits),
         )
-
-    @staticmethod
-    def _edit(original: Menu, page: Menu) -> PageEdit | None:
-        """What turns ``original`` into ``page``; ``None`` if nothing."""
-        before = {element.id: element for element in original.elements}
-        now = {element.id for element in page.elements}
-        changes = []
-        for element in page.elements:
-            old = before.get(element.id)
-            if isinstance(element, Button) and isinstance(old, Button):
-                changes += [
-                    FieldChange(element.id, name, copy.deepcopy(getattr(element, name)))
-                    for name in _FIELDS
-                    if getattr(element, name) != getattr(old, name)
-                ]
-        edit = PageEdit(
-            original.id,
-            remove=tuple(element_id for element_id in before if element_id not in now),
-            add=tuple(
-                (index, element)
-                for index, element in enumerate(page.elements)
-                if element.id not in before and isinstance(element, Button)
-            ),
-            changes=tuple(changes),
-            set_default=page.default_button_id != original.default_button_id,
-            default_button_id=page.default_button_id,
-        )
-        if edit.remove or edit.add or edit.changes or edit.set_default:
-            return edit
-        return None

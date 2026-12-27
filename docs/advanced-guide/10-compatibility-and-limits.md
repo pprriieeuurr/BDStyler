@@ -160,8 +160,12 @@ start and when the size that it kept was made on a screen of another size; it wa
   disc, experimental); a video at another rate is
   converted by repeating or dropping pictures, with no interpolation between pictures
   ([how](02-video-and-audio.md#how-a-video-at-another-frame-rate-is-converted)): the checks and the
-  analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is.
-  **Not offered, on purpose:** a disc that mixes rates (23.976 films next to 25 or 29.97 fps videos): the
+  analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is,
+  but for one exception, outside the standard and experimental: a forced copy of 1080p at 50 or 59.94
+  ([how](02-video-and-audio.md#1080p-at-50-and-5994-beyond-the-standard-experimental)), declared at its own
+  rate on its title only.
+  **Not offered, on purpose:** videos encoded at different rates on one disc (23.976 films next to 25 or
+  29.97 fps videos): the
   library that writes the disc could declare a rate for each title among those three, but nothing says that a
   player changes its HDMI mode between a menu and a title without a black screen, and the one player that
   was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
@@ -207,12 +211,17 @@ start and when the size that it kept was made on a screen of another size; it wa
 * **The copy without re-encoding is experimental, and only 1080p at 23.976 has been played by a player.** Since
   1.3.0 it takes H.264 at 1920 × 1080 progressive at 23.976, at 1440 × 1080 progressive (pixels 4:3) at 23.976,
   at 1920 × 1080 interlaced at 25 or 29.97 on a disc at that rate, and at 1280 × 720 progressive on a 720p disc at
-  its rate, in the formats and at the rates of the disc only. Not copied, and encoded instead: 1080p at 24 frames
+  its rate, in the formats and at the rates of the disc only (one exception, forced: the next point). Not copied,
+  and encoded instead: 1080p at 24 frames
   per second (the library that writes the disc cannot declare it), 1440 × 1080 interlaced, a video coded as
   separate fields (field pictures), a video whose pictures are whole but flagged interlaced, and a video that does
   not follow every rule of its row ([the rules](02-video-and-audio.md#copy-without-re-encoding-experimental)).
   The rules come from x264's Blu-ray settings and from what BDStyler's own encodes write, not from the
   specification, and no format but the first has been tried on a player.
+* **A 1080p video at 50 or 59.94 is copied only when the copy is forced, outside the Blu-ray standard, and was
+  tried on no player.** Only the files of that title declare the format, which Blu-ray does not have; a player
+  may refuse the title, or the disc. Exactly 60 pictures a second is not possible, nor is it on a 720p disc
+  ([the rules](02-video-and-audio.md#1080p-at-50-and-5994-beyond-the-standard-experimental)).
 
 **The sound**
 
@@ -402,8 +411,9 @@ start and when the size that it kept was made on a screen of another size; it wa
   Every row of it says **not tried on a player yet**.
 * **A chapter menu made by BDStyler** (since 2.2.0), **not tried on a player yet**: **Generate the chapter menu…**
   makes the pages of a title, a grid of chapter buttons on each, with **Previous**, **Back** and **Next**
-  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). What is known of it, and
-  what is not:
+  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title); without **Back** when the
+  pages are [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu), which no player has shown
+  either). What is known of it, and what is not:
   * **No player was tried with it.** A page is an ordinary menu, so what was seen of the other menus applies to
     it, and nothing more: the largest page a player was tried with has **12 buttons** (the home menu of disc B on the
     LG BD350), and the largest disc 17 menus and 98 buttons in all
@@ -415,8 +425,9 @@ start and when the size that it kept was made on a screen of another size; it wa
     (`bdmvkit`) refuses a menu of more than 9999 buttons, which a page of 23 buttons at the most never comes near.
     A page is the clip of a menu without music: about 80 KB for a page of two chapter buttons on the
     qualification disc.
-  * **The music of a menu is not copied** to its pages, and **the first page is not linked**: nothing leads to it
-    until you place a button that goes to that menu.
+  * **The music of a menu is not copied** to its pages, and **the first page is not linked** when the pages have a
+    **Back** button: nothing leads to it until you place a button that goes to that menu (pages that are the disc's
+    menu start the disc).
   * **A page does not follow the chapters by itself.** **Update the chapter menu** brings it up to date when you ask,
     and the check `menu.chapters_stale` says when it is needed
     ([the checks](../reference/checks.md#menus-and-buttons)). The grid cannot be changed by an update: delete the
@@ -426,8 +437,8 @@ start and when the size that it kept was made on a screen of another size; it wa
   * **The picture of the video on the buttons** is the experiment of the thumbnails, off to start from, with all their
     limits above; the phone does not make it.
   * **The phone** makes the pages with a grid of 3 × 2, **Back** to the main menu and the look of the main menu; it has
-    no screen of options (a choice of the grid is for the computer), and the font that cuts the names is its own,
-    Liberation Sans ([Android in depth](11-android.md)).
+    no screen of options (a choice of the grid, or of pages that are the disc's menu, is for the computer), and the
+    font that cuts the names is its own, Liberation Sans ([Android in depth](11-android.md)).
 * **The qualification disc** made with `--chapter-menus` ([QUALIFICATION.md](../QUALIFICATION.md), checklist U) has
   the plain disc with its chapter menu replaced by two pages of two chapter buttons each, the four chapters of its
   movie named by their times: the buttons that play a chapter, the two arrows between the pages, the button that

@@ -73,6 +73,7 @@ __all__ = [
     "frame_pick",
     "report_line",
     "resample_note",
+    "steady",
     "timing_of",
 ]
 
@@ -186,6 +187,11 @@ def conversion(source: FrameRate | None, disc: FrameRate) -> Conversion | None:
     return Conversion(source, disc, kind, gap, every, regular, pick)
 
 
+def steady(average: float, rate: float) -> bool:
+    """Whether pictures that come ``average`` a second on average come at the constant ``rate``."""
+    return abs(average / rate - 1) <= _STEADY
+
+
 def timing_of(video: VideoStreamInfo) -> Timing:
     """Whether the pictures of ``video`` come at the rate that its analysis gives for it: its
     average rate (``average_frame_rate``) against that rate (``frame_rate``).
@@ -193,7 +199,7 @@ def timing_of(video: VideoStreamInfo) -> Timing:
     rate, average = video.frame_rate, video.average_frame_rate
     if rate is None or average is None:
         return Timing.UNKNOWN
-    return Timing.STEADY if abs(average.value / rate.value - 1) <= _STEADY else Timing.IRREGULAR
+    return Timing.STEADY if steady(average.value, rate.value) else Timing.IRREGULAR
 
 
 def effective_rate(video: VideoStreamInfo) -> FrameRate | None:

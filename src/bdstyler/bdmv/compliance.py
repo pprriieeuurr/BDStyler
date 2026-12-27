@@ -28,7 +28,14 @@ from bdstyler.bdmv.audio_chain import (
     is_dts_ma,
     layout_name,
 )
-from bdstyler.bdmv.copy_rules import CopyRule, admitted_formats, has_rule_at, rule_of
+from bdstyler.bdmv.copy_rules import (
+    CopyRule,
+    admitted_formats,
+    has_rule_at,
+    off_standard_rule,
+    rule_of,
+)
+from bdstyler.bdmv.rate_conversion import Timing, timing_of
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     FPS_23_976,
@@ -292,12 +299,19 @@ def check_copy(
     stream is then examined picture by picture (:mod:`bdstyler.bdmv.video_copy`), which can still
     refuse it. ``unchecked`` (a copy that the user forces): only what the disc declares counts,
     and it is all that is told, whatever else the analysis finds against the stream
-    (:func:`skipped_by_forcing`).
+    (:func:`skipped_by_forcing`). A forced copy may also take a video beyond the standard, 1080p
+    at 50 or 59.94 pictures a second (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): it
+    has a rate of its own, which is not the disc's, and keeps the checks of its level, its
+    profile, its sampling, its constant rate and its bit rate.
     """
     reasons = check_video(video).reasons
     rule = rule_of(video, video_format)
     if reasons and not (unchecked and video.codec == "h264"):
         return reasons
+    if rule is None and unchecked:
+        beyond = off_standard_rule(video, video_format)
+        if beyond is not None:
+            return _off_standard_problems(video, beyond)
     found: list[str] = []
     rate = video.frame_rate
     if rule is None:
@@ -320,9 +334,48 @@ def skipped_by_forcing(
     without: what the analysis finds against the stream, and the shape of its picture (a display
     ratio that is not the row's). Empty: the video would pass them all.
     """
-    rule = rule_of(video, video_format)
+    rule = rule_of(video, video_format) or off_standard_rule(video, video_format)
     shape = _shape_problems(video, rule) if rule is not None else []
     return (*check_video(video).reasons, *shape)
+
+
+def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str, ...]:
+    """What stops a forced copy beyond the standard (``rule``): a player reads of it declarations
+    that no disc has, so its profile, its level, its sampling and its constant rate are kept, and
+    the video has no more than :data:`MAX_VIDEO_BIT_RATE`, for the clip information declares
+    48 Mbit/s for its whole stream. A variable-rate video, as phones record them, is told by its
+    average rate. An analysis that gives no bit rate (a transport stream) leaves it to the
+    examination of the copied clip (:mod:`bdstyler.bdmv.video_copy`).
+    """
+    found: list[str] = []
+    if video.profile not in _VIDEO_PROFILES["h264"]:
+        profile = video.profile or tr("inconnu")
+        found.append(tr("profil {profile} non admis").format(profile=profile))
+    level = _level_number(video.level)
+    if level is None or level > rule.max_level_idc / 10:
+        found.append(
+            tr("niveau {level} ({maximum} au plus)").format(
+                level=video.level or tr("inconnu"), maximum=f"{rule.max_level_idc / 10:.1f}"
+            )
+        )
+    if video.pixel_format != "yuv420p":
+        found.append(
+            tr("échantillonnage {pixel_format} (yuv420p 8 bits attendu)").format(
+                pixel_format=video.pixel_format or tr("inconnu")
+            )
+        )
+    average = video.average_frame_rate
+    if average is not None and timing_of(video) is Timing.IRREGULAR:
+        found.append(
+            tr("cadence variable : {average} i/s en moyenne, {rate} annoncées").format(
+                average=average.label, rate=rule.rate.label
+            )
+        )
+    if video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
+        found.append(
+            tr("débit {rate:.1f} Mb/s (40 Mb/s au plus)").format(rate=video.bit_rate / 1_000_000)
+        )
+    return tuple(found)
 
 
 def _shape_problems(video: VideoStreamInfo, rule: CopyRule) -> list[str]:

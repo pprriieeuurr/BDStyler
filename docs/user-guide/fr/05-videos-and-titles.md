@@ -149,7 +149,8 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus. Le titre affiche alors **⚠ copie forcée** à côté d'**Analyse**,
+    la cadence de l'un des formats ci-dessus (avec une exception, hors norme, décrite plus bas). Le titre
+    affiche alors **⚠ copie forcée** à côté d'**Analyse**,
     et, dans la liste **Titres & vidéos**, il a un point ambre et les mêmes mots après son nom. Si le disque
     ne peut pas prendre la vidéo telle quelle (une vidéo 720p sur un disque 1080, par exemple) ou si le titre
     demande qu'elle soit convertie (**Toujours désentrelacer**), le titre affiche **✗ copie forcée
@@ -161,6 +162,22 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     même image clé, première image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet
     examen refuse est ré-encodée ; le rapport de la compilation le dit, et dit aussi quand cocher la case
     aurait gardé la copie. **Aucune copie forcée n'a été essayée sur une platine.**
+
+    **1080p à 50 ou 59,94 images par seconde (expérimental, hors de la norme Blu-ray).** Beaucoup de caméras
+    enregistrent du H.264 1920 × 1080 progressif à 50 ou 59,94 images par seconde (souvent en fichiers
+    `.MTS`). Le Blu-ray n'a pas de 1080p à ces cadences : une telle vidéo est donc normalement convertie.
+    Avec **Forcer la copie**, elle va telle quelle sur un disque **1080**, quelle que soit la cadence du
+    disque. La vidéo doit être en H.264 (profil Main ou High, 4:2:0 sur 8 bits, niveau 4.2 au plus), en
+    1920 × 1080, progressive, à une cadence constante de 50 ou 59,94 images par seconde (le 60 exact n'est
+    pas possible). Elle ne doit pas non plus dépasser 40 Mbit/s de vidéo en moyenne (les fichiers de
+    certains appareils en ont 50 et plus), ni être une vidéo que son fichier demande de tourner, comme celle
+    d'un téléphone tenu à la verticale : une copie ne redresse pas les images. Dans un cas comme dans
+    l'autre, la compilation s'arrête : laissez la case décochée et une telle vidéo est convertie. Seuls les
+    fichiers de ce titre le déclarent ; les menus et les autres titres gardent le
+    format et la cadence du disque. Les vérifications de la compilation le signalent, et le rapport du titre
+    dit que c'est hors norme. **Aucune platine n'a été essayée avec un tel disque, et la vôtre peut refuser de le lire** :
+    essayez-en un sur un disque réinscriptible (BD-RE) avant d'en graver plusieurs. Un disque 720p ne le
+    prend pas.
 
     Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un
     groupe d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle
@@ -285,18 +302,31 @@ lecteurs s'y attendent.
 Sous la liste, **Générer le menu de chapitres…** (depuis la 2.2.0) fabrique les pages d'un menu avec un bouton
 pour chaque chapitre, et des boutons **Précédent**, **Suivant** et **Retour** entre les pages, pour que vous
 n'ayez pas à placer les boutons un par un quand un titre a beaucoup de chapitres. Il demande combien de colonnes
-et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène, et, à titre
-d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées après votre dernier menu,
-en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Rien ne mène encore à elles** :
-ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où vous la voulez
-([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres, et un projet qui a
-un menu. Quand vous changez ensuite les chapitres, le même bouton devient **Mettre à jour le menu de chapitres** :
-il ajoute ou retire les boutons et les pages dont les chapitres ont besoin, et laisse en paix ce que vous avez
-changé dans les pages. Les vérifications avant la compilation avertissent quand les pages ne sont plus à jour, et
-la même commande se trouve dans le menu du clic droit du titre, dans la recherche de commande et, sur un Mac,
-dans le menu **Titres** de la barre de menus.
-Ces pages n'ont pas encore été essayées sur un lecteur
-([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
+et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène (ou aucun :
+voir juste après), et, à titre d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées
+après votre dernier menu, en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Avec un
+Retour, rien ne mène encore à elles** : ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où
+vous la voulez ([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres ; des pages
+avec **Retour** demandent aussi un projet qui a un menu. Quand vous changez ensuite les chapitres, le même bouton
+devient **Mettre à jour le menu de chapitres** : il ajoute ou retire les boutons et les pages dont les chapitres ont
+besoin, et laisse en paix ce que vous avez changé dans les pages. Les vérifications avant la compilation avertissent
+quand les pages ne sont plus à jour, et la même commande se trouve dans le menu du clic droit du titre, dans la
+recherche de commande et, sur un Mac, dans le menu **Titres** de la barre de menus. Ces pages n'ont pas encore été
+essayées sur un lecteur ([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
+
+**Des pages de chapitres comme menu du disque.** Sur un ordinateur, la liste **Retour mène à** propose aussi
+**Aucun : les pages sont le menu du disque** (déjà choisi quand votre menu principal est une page d'un menu de
+chapitres). Prenez-le quand le disque n'a pas besoin d'un autre menu : les pages n'ont alors pas de **Retour**, la
+première devient le menu principal, et il n'y a aucun bouton à placer. Faites de même pour d'autres titres et leurs
+pages forment une seule suite, dans l'ordre des titres : **Suivant**, sur la dernière page d'un titre, mène à la
+première page du titre qui suit, et **Précédent** en revient. Un titre qui a peu de chapitres fait une seule page ;
+elle n'a de **Précédent** ou de **Suivant** que si d'autres titres font partie de la suite. Un menu principal vide, comme celui
+d'un nouveau projet, est retiré ; un menu qui contient quelque chose reste, mais plus rien n'y mène. Un titre qui a
+déjà des pages de chapitres propose plutôt **Mettre à jour le menu de chapitres**, qui garde leur **Retour** :
+supprimez ces pages, refaites-les comme ci-dessus, et seulement ensuite supprimez votre ancien menu principal, dont
+les nouvelles pages copient l'allure. Si le réglage **À la fin** d'un titre, ou un bouton d'un menu gardé, menait à
+l'un des menus supprimés, choisissez à nouveau sa destination : les vérifications de **Compiler le disque** le
+signalent.
 
 #### Placer les chapitres sur l'image
 
@@ -623,7 +653,9 @@ infobulle dit pourquoi.
 * **Cadence** : un disque BDStyler a une seule cadence pour tous ses titres, 23,976 images par seconde (la
   cadence du cinéma), sauf si vous choisissez 25 ou 29,97 avec **Cadence** dans la boîte **Compiler le
   disque** ([Fabriquer le disque](09-making-the-disc.md#encodage)), qui propose aussi la cadence qui
-  convient à vos vidéos. Sur un disque **720p**, les cadences sont 23,976, 50 et 59,94 à la place (voir
+  convient à vos vidéos. Une exception : une vidéo 1080p à 50 ou 59,94 dont la copie est forcée, hors de la
+  norme, garde sa propre cadence (voir [Lecture](#lecture)). Sur un disque **720p**, les cadences sont
+  23,976, 50 et 59,94 à la place (voir
   plus bas). Les vidéos filmées à une autre cadence (la plupart des téléphones et des caméras filment à 25,
   30, 50 ou 60 images par seconde) sont converties : des images sont répétées ou sautées, ce qui peut
   rendre certains mouvements un peu saccadés. La vitesse ne change pas, et le son, les chapitres et les

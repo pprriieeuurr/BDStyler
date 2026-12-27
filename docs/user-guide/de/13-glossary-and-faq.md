@@ -28,7 +28,8 @@
 * **BDMV**: der Ordner, der eine Blu-ray-Disc enthält: ihre Videos, Menüs und Wiedergabelisten.
 * **Bildrate**: die Zahl der Bilder pro Sekunde eines Videos. Eine BDStyler-Disc hat eine Bildrate, 23,976,
   es sei denn, Sie wählen im Fenster **Disc kompilieren** 25 oder 29,97; ein Video mit einer anderen
-  Bildrate wird umgewandelt. Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
+  Bildrate wird umgewandelt, außer der erzwungenen Kopie eines 1080p mit 50 oder 59,94, außerhalb der Norm
+  ([Videos und Titel](05-videos-and-titles.md#wiedergabe)). Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Brennen**: ein ISO-Abbild auf eine leere Disc schreiben. **Brenner**: das Laufwerk, das das tut.
 * **CRF**: die Einstellung der Videoqualität: 19 für **Standardqualität**, 17 für **Hohe Qualität**.
   Niedriger ist feiner und größer.

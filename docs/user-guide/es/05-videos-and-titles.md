@@ -149,7 +149,7 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba. El título
+    de imagen de uno de los formatos de arriba (con una excepción fuera de la norma, descrita más abajo). El título
     muestra entonces **⚠ copia forzada** junto a **Análisis**, y en la lista **Títulos y vídeos**
     tiene un punto ámbar y las mismas palabras después de su nombre. Si el disco no puede aceptar el
     vídeo tal cual (un vídeo de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo
@@ -162,6 +162,22 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     misma imagen clave, una primera imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este
     examen rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la
     casilla habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+
+    **1080p a 50 o 59,94 imágenes por segundo (experimental, fuera de la norma Blu-ray).** Muchas cámaras
+    graban H.264 progresivo de 1920 × 1080 a 50 o 59,94 imágenes por segundo (a menudo como archivos `.MTS`).
+    Blu-ray no tiene 1080p a esas velocidades, así que un vídeo así normalmente se convierte. Con **Forzar
+    copia** pasa tal cual a un disco **1080**, sea cual sea la velocidad del disco. El vídeo debe ser H.264
+    (perfil Main o High, 4:2:0 de 8 bits, nivel 4.2 como máximo), de 1920 × 1080, progresivo, a una velocidad
+    constante de 50 o 59,94 imágenes por segundo (las 60 exactas no son posibles). Tampoco puede superar de
+    media los 40 Mbit/s de vídeo (los archivos de algunas cámaras llevan 50 o más) ni ser un vídeo que su
+    archivo pida girar, como el grabado con un teléfono sostenido en vertical: una copia no endereza las
+    imágenes. En ambos casos la compilación se detiene: deja la casilla sin marcar y ese vídeo se convierte.
+    Solo los archivos de ese
+    título lo declaran; los menús y los demás títulos conservan el formato y la velocidad del disco. Las
+    comprobaciones de la compilación lo avisan, y el informe del título dice que está fuera de la norma.
+    **Ningún reproductor se ha
+    probado con un disco así, y el tuyo puede negarse a reproducirlo**: prueba uno en un disco regrabable
+    (BD-RE) antes de grabar varios. Un disco 720p no lo admite.
 
     Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
     grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal
@@ -286,16 +302,30 @@ los reproductores.
 Bajo la lista, **Generar el menú de capítulos…** (desde la 2.2.0) crea las páginas de un menú con un botón por
 cada capítulo, con botones **Anterior**, **Siguiente** y **Volver** entre las páginas, para que no tengas que
 colocar los botones uno a uno cuando un título tiene muchos capítulos. Pregunta cuántas columnas y filas tiene una
-página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** y, como experimento, si cada
-botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú, en un solo paso de
-deshacer, con el aspecto de tu menú principal. **Todavía nada lleva a ellas**: añade un botón **Ir a un menú**
-hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)). El botón necesita un vídeo
-con al menos dos capítulos, y un proyecto que tenga un menú. Cuando cambias los capítulos después, el mismo botón
-dice **Actualizar el menú de capítulos**: añade o quita los botones y las páginas que los capítulos necesitan, y
-no toca lo que hayas cambiado en las páginas. Las comprobaciones previas a la compilación avisan cuando las
-páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título, en la búsqueda de
-comandos y, en un Mac, en el menú **Títulos** de la barra de menús. Estas páginas todavía no se han probado en un reproductor
+página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** (o ninguno: véase justo debajo)
+y, como experimento, si cada botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú,
+en un solo paso de deshacer, con el aspecto de tu menú principal. **Con Volver, todavía nada lleva a ellas**:
+añade un botón **Ir a un menú** hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)).
+El botón necesita un vídeo con al menos dos capítulos; las páginas con **Volver** necesitan además un proyecto que
+tenga un menú. Cuando cambias los capítulos después, el mismo botón dice **Actualizar el menú de capítulos**:
+añade o quita los botones y las páginas que los capítulos necesitan, y no toca lo que hayas cambiado en las
+páginas. Las comprobaciones previas a la compilación avisan cuando las páginas están desfasadas, y el mismo comando
+está en el menú del clic derecho del título, en la búsqueda de comandos y, en un Mac, en el menú **Títulos** de la
+barra de menús. Estas páginas todavía no se han probado en un reproductor
 ([Los menús](06-menus.md#gestionar-los-menús) explica qué son y qué hacer con ellas).
+
+**Páginas de capítulos como menú del disco.** En un ordenador, la lista **El botón Volver lleva a** ofrece también
+**Ninguno: las páginas son el menú del disco** (ya elegido cuando tu menú principal es una página de un menú de
+capítulos). Elígelo cuando el disco no necesite otro menú: las páginas no tienen entonces **Volver**, la primera
+pasa a ser el menú principal y no hay ningún botón que colocar. Haz lo mismo con otros títulos y sus páginas
+forman una sola serie, en el orden de los títulos: **Siguiente**, en la última página de un título, lleva a la
+primera página del título que sigue, y **Anterior** vuelve atrás. Un título con pocos capítulos da una sola página;
+solo tiene **Anterior** o **Siguiente** cuando hay otros títulos en la serie. Un menú principal vacío, como
+el de un proyecto nuevo, se elimina; uno con contenido se queda, pero ya nada lleva a él. Un título que ya tiene
+páginas de capítulos ofrece en su lugar **Actualizar el menú de capítulos**, que conserva su **Volver**: elimina
+esas páginas, genéralas de nuevo como arriba y solo después elimina tu antiguo menú principal, cuyo aspecto copian
+las páginas nuevas. Si el ajuste **Al final** de un título, o un botón de un menú conservado, llevaba a uno de los
+menús eliminados, elige de nuevo su destino: las comprobaciones de **Compilar el disco** lo señalan.
 
 #### Colocar los capítulos en la imagen
 
@@ -620,7 +650,9 @@ para otro tamaño de imagen. La tabla los marca como **ignorada**, y su informac
 * **Fotogramas por segundo**: un disco de BDStyler tiene una sola velocidad de imagen para todos sus
   títulos, 23,976 imágenes por segundo (la cadencia del cine), salvo que elijas 25 o 29,97 con
   **Fotogramas** en la ventana **Compilar el disco** ([Crear el disco](09-making-the-disc.md#codificación)),
-  que también sugiere la velocidad que conviene a tus vídeos. En un disco **720p** las velocidades son
+  que también sugiere la velocidad que conviene a tus vídeos. Una excepción: un vídeo 1080p a 50 o 59,94
+  cuya copia se fuerza, fuera de la norma, conserva su propia velocidad (ver [Reproducción](#reproducción)).
+  En un disco **720p** las velocidades son
   23,976, 50 y 59,94 (ver más abajo). Los vídeos grabados a otra velocidad (la mayoría de los teléfonos y
   cámaras graban a 25, 30, 50 o 60 imágenes por segundo) se convierten: se repiten o se saltan imágenes, lo
   que puede hacer que algunos movimientos se vean un poco entrecortados. La velocidad no cambia, y el

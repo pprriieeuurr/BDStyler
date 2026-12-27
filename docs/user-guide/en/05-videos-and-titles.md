@@ -138,7 +138,8 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above. The title then reads
+    rate of one of the formats above (with one exception, outside the standard, described below). The title then
+    reads
     **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber dot and the
     same words after its name. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
     example) or if the title asks for it to be converted (**Always deinterlace**), the title reads
@@ -150,6 +151,19 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     first picture that cannot be made an IDR one). Without the box, a video that this examination refuses is
     encoded; the report of the compilation says so, and says when ticking the box would have kept the copy.
     **No forced copy has been tried on a player.**
+
+    **1080p at 50 or 59.94 pictures a second (experimental, outside the Blu-ray standard).** Many cameras
+    record 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second (often as `.MTS` files). Blu-ray has
+    no 1080p at these rates, so such a video is normally converted. With **Force the copy** it goes as it is
+    onto a **1080** disc instead, whatever the frame rate of the disc. The video must be H.264 (Main or High
+    profile, 8-bit 4:2:0, level 4.2 at most), 1920 × 1080, progressive, at a constant 50 or 59.94 pictures a
+    second (exactly 60 is not possible). It must also take no more than 40 Mbit/s of video on average (the
+    files of some cameras take 50 and more) and must not be a video that its file says to turn, as one filmed
+    with a phone held upright is: a copy cannot turn the pictures. In both cases the compilation stops: leave
+    the box unticked and such a video is converted. Only the files of that title declare it; the menus and the other
+    titles keep the format and the frame rate of the disc. The checks of the compilation warn about it, and
+    the report of the title says that it is outside the standard. **No player has been tried with such a disc, and yours may refuse to
+    play it**: try one on a rewritable disc (BD-RE) before you burn several. A 720p disc does not take it.
 
     A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
     pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
@@ -268,15 +282,28 @@ why. Start the first chapter at `00:00:00.000`, the beginning of the video, as p
 Under the list, **Generate the chapter menu…** (since 2.2.0) makes the pages of a menu with one button for each
 chapter, with **Previous**, **Next** and **Back** buttons between the pages, so that you do not have to place the
 buttons one by one when a title has many chapters. It asks how many columns and rows a page has (3 by 2 to start from,
-at most 5 by 4), which menu **Back** leads to, and, as an experiment, whether each button shows a picture of the
-video; the pages are added after your last menu, in one undo step, with the look of your main menu. **Nothing leads
-to them yet**: add a **Go to a menu** button toward the first page, in the menu where you want it
-([Buttons](07-buttons.md)). The button needs a video with at least two chapters, and a project that has a menu. When
-you change the chapters afterwards, the same button reads **Update the chapter menu**: it adds or takes away the
-buttons and the pages that the chapters need, and leaves alone what you changed in the pages. The checks before the
-compilation warn when the pages are out of date, and the same command is in the right-click menu of the title, in the command
-search and, on a Mac, in the **Titles** menu of the menu bar. These pages have not been tried on a player yet
-([Menus](06-menus.md#managing-the-menus) tells what they are, and what to do with them).
+at most 5 by 4), which menu **Back** leads to (or none: see just below), and, as an experiment, whether each button
+shows a picture of the video; the pages are added after your last menu, in one undo step, with the look of your main
+menu. **With a Back button, nothing leads to them yet**: add a **Go to a menu** button toward the first page, in the
+menu where you want it ([Buttons](07-buttons.md)). The button needs a video with at least two chapters; pages with a
+**Back** button also need a project that has a menu. When you change the chapters afterwards, the same button reads
+**Update the chapter menu**: it adds or takes away the buttons and the pages that the chapters need, and leaves alone
+what you changed in the pages. The checks before the compilation warn when the pages are out of date, and the same
+command is in the right-click menu of the title, in the command search and, on a Mac, in the **Titles** menu of the
+menu bar. These pages have not been tried on a player yet ([Menus](06-menus.md#managing-the-menus) tells what they
+are, and what to do with them).
+
+**Chapter pages as the disc's menu.** On a computer, the list **Back button leads to** also offers
+**None: the pages are the disc's menu** (already chosen when your main menu is a page of a chapter menu). Choose it
+when the disc needs no other menu: the pages then have no **Back**, the first one becomes the main menu, and there is
+no button to place. Do the same for other titles and their pages join one series, in the order of the titles:
+**Next** on the last page of a title goes to the first page of the next one, and **Previous** comes back. A title
+with few chapters makes a single page; it has **Previous** or **Next** only when other titles are in the series.
+An empty main menu, like that of a new project, is removed; one with something on it stays, but nothing leads
+to it any more. A title that already has chapter pages offers **Update the chapter menu** instead, which keeps
+their **Back**: delete those pages, generate them again as above, and only then delete your old main menu, whose
+look the new pages copy. If a title's **At the end**, or a button of a menu you kept, led to one of the menus you
+deleted, choose its target again: the checks of **Compile disc** name it.
 
 #### Placing chapters on the picture
 
@@ -576,7 +603,9 @@ file that is not a subtitle file (SRT, ASS, SSA or WebVTT), and Blu-ray subtitle
 * **Frame rate**: a BDStyler disc has one frame rate for all its titles, 23.976 frames per second (the
   rate of cinema) unless you choose 25 or 29.97 with **Frame rate** in the **Compile disc** dialog
   ([Making the disc](09-making-the-disc.md#encoding)), which also suggests the rate that suits your
-  videos. On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see below). Videos filmed at
+  videos. One exception: a 1080p video at 50 or 59.94 whose copy is forced, outside the standard, keeps its
+  own rate (see [Playback](#playback)). On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see
+  below). Videos filmed at
   another rate (most phones and cameras shoot at 25, 30, 50 or 60 frames per second) are converted:
   frames are repeated or left out, which can make some movements slightly jerky. The speed does not
   change, and the sound, the chapters and the subtitles stay in place. The checks of the dialog say so

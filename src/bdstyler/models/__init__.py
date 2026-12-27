@@ -21,6 +21,7 @@ from .chapter_pages import (
     pages_of,
     reading_order,
     staleness,
+    written_as,
 )
 from .color import (
     BLACK,
@@ -183,4 +184,5 @@ __all__ = [
     "valid_subtitle_offset",
     "validate_project",
     "with_alpha",
+    "written_as",
 ]

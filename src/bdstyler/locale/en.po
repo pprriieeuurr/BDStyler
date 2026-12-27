@@ -468,6 +468,15 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, "
+"sur un disque 1080"
+msgstr ""
+"“{name}”: a video at {rate} fps is only written by a forced copy, onto a "
+"1080 disc"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -737,6 +746,11 @@ msgstr "Inconsistent numbering: title {planned} → {written}"
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr "Cannot correct the ATS of {name}: {error}"
 
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr "video rotated by {degrees}°, which a copy cannot turn upright"
+
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"
 msgstr "MP4 text"
@@ -804,6 +818,16 @@ msgstr "{scan} frame rate {rate} not allowed at {width}×{height}"
 #, python-brace-format
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "frame rate of {rate} fps, the disc's is {disc} fps"
+
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "level {level} ({maximum} at most)"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
+msgstr "variable frame rate: {average} fps on average, {rate} announced"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -899,6 +923,11 @@ msgstr "unknown duration"
 #, python-brace-format
 msgid "{shape} à {rates} i/s"
 msgstr "{shape} at {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, hors norme"
+msgstr "{format}, outside the standard"
 
 #: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
@@ -1641,6 +1670,21 @@ msgstr ""
 "two chapters on the same key picture will stop the compilation."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles des images de référence, du HRD, "
+"des tranches et des images clés sont ignorés, une platine peut la refuser. "
+"Ses chapitres iront sur les images clés les plus proches ; deux chapitres "
+"sur la même image clé arrêteront la compilation."
+msgstr ""
+"“{title}”: forced copy of the video, without re-encoding ({format}) — "
+"experimental, at your own risk: the checks of the reference frames, of the "
+"HRD, of the slices and of the key pictures are skipped, and a player may "
+"refuse it. Its chapters will go onto the nearest key pictures; two chapters "
+"on the same key picture will stop the compilation."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
 "image devient une image IDR sans ré-encodage (les images qui la précèdent à "
@@ -1659,6 +1703,19 @@ msgstr "The fields of the source are kept."
 #, python-brace-format
 msgid "Contrôles de l'analyse ignorés : {reasons}."
 msgstr "Checks of the analysis skipped: {reasons}."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. "
+"Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
+"titres gardent le format et la cadence du disque. Des platines peuvent "
+"refuser de le lire : expérimental, jamais essayé sur une platine."
+msgstr ""
+"“{title}”: outside the Blu-ray standard, which has no 1080p at {rate} fps. "
+"The files of this title declare it all the same; the menus and the other "
+"titles keep the format and the frame rate of the disc. Players may refuse to "
+"play it: experimental, never tried on a player."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1954,6 +2011,11 @@ msgstr ""
 #: bdstyler/bdmv/popup_stream.py
 msgid "trop de boutons pour un menu pop-up"
 msgstr "too many buttons for a pop-up menu"
+
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
+msgstr "{name}: the program table (PMT) cannot declare the menu"
 
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
@@ -2275,16 +2337,6 @@ msgstr "does not start with an IDR picture"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr "level {level} ({maximum} at most)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
-msgstr "{chroma} sampling in {bits} bits (4:2:0 in 8 bits expected)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
 msgid "{count} images de référence ({maximum} au plus)"
 msgstr "{count} reference frames ({maximum} at most)"
 
@@ -2339,6 +2391,25 @@ msgstr[1] ""
 msgid "elle diffère de la première par autre chose que les jeux de paramètres"
 msgstr ""
 "it differs from the first one by something other than the parameter sets"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr "{chroma} sampling in {bits} bits (4:2:0 in 8 bits expected)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
+msgstr ""
+"variable frame rate: {average} fps on average in the copy, {rate} announced"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de {rate:.1f} Mbit/s en moyenne dans la copie ({limit:.1f} au plus)"
+msgstr ""
+"bit rate of {rate:.1f} Mbit/s on average in the copy ({limit:.1f} at most)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -4218,10 +4289,6 @@ msgstr "Chapters"
 msgid "Page {number} — {title}"
 msgstr "Page {number} — {title}"
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Back"
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr "Previous"
@@ -4229,6 +4296,10 @@ msgstr "Previous"
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
 msgstr "Next"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Back"
 
 #: bdstyler/core/chapter_menus.py
 msgid "Le menu vers lequel « Retour » mène n'existe pas."
@@ -8326,6 +8397,15 @@ msgstr[1] ""
 "to “{name}”"
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] "Chapter menu created: {count} page. The disc's main menu: “{name}”"
+msgstr[1] "Chapter menu created: {count} pages. The disc's main menu: “{name}”"
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr "The chapter menu is already up to date"
 
@@ -8358,6 +8438,10 @@ msgstr[1] "{count} buttons changed"
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
 msgstr "Generate the chapter menu"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
+msgstr "None: the pages are the disc's menu"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
@@ -8397,6 +8481,16 @@ msgstr "&Generate"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+"The first page, in the order of the titles, becomes the disc's main menu: "
+"there is no button to place. The pages of several titles lead on from one "
+"another with “Previous” and “Next”."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -8426,6 +8520,15 @@ msgstr ""
 "Up to {count} buttons on a page: the largest number tried on a player is "
 "{played}; beyond that nothing is guaranteed."
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+"The current main menu, “{name}”, is kept, but nothing will lead to it any "
+"more."
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr "Update the chapter menu"
@@ -8447,10 +8550,12 @@ msgstr "The chapters changed since the pages were made."
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 "Creates the pages of the chapter menu of the title: one button per chapter, "
-"with “Previous”, “Next” and “Back” between the pages."
+"with “Previous” and “Next” between the pages and “Back” to a menu, unless "
+"the pages are the disc's menu."
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -8487,7 +8592,7 @@ msgstr "Delete menu"
 msgid "Ajouter un titre"
 msgstr "Add title"
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr "Delete title"
 
@@ -11751,10 +11856,14 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
-"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+"1080, hors de la norme Blu-ray."
 msgstr ""
 "Copies the video even if it fails the checks: a player may refuse it. Codec, "
-"size, scan type and rate must still be those of the disc."
+"size, scan type and rate must still be those of the disc, except for a "
+"progressive 1920×1080 video at 50 or 59.94 fps on a 1080 disc, which is "
+"outside the Blu-ray standard."
 
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
@@ -12521,6 +12630,20 @@ msgstr "“{name}” contains no readable SRT subtitles."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan not supported: {problems}"
+
+#~ msgid ""
+#~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+#~ "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+#~ msgstr ""
+#~ "Copies the video even if it fails the checks: a player may refuse it. Codec, "
+#~ "size, scan type and rate must still be those of the disc."
+
+#~ msgid ""
+#~ "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+#~ "« Précédent », « Suivant » et « Retour » entre les pages."
+#~ msgstr ""
+#~ "Creates the pages of the chapter menu of the title: one button per chapter, "
+#~ "with “Previous”, “Next” and “Back” between the pages."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "the pop-up menu is not supported yet on a 720p disc"

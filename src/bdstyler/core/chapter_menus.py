@@ -24,8 +24,11 @@ interactive page in a clip of its own.
   measures with the font that it draws with, Android with the font that it bundles; there is no
   font in the core, so that without one an estimate of the width is used.
 
-A generated page cannot be the first menu of a project (it would become its main menu): there must
-be a menu to go back to, and that is where "Retour" leads, unless the caller chooses another.
+A page with a "Retour" button cannot be the first menu of a project (it would become its main
+menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
+chooses another. Pages generated to be the disc's menu (``ChapterMenuOptions.standalone``) have
+no "Retour" and need no menu: the first one becomes the main menu, and the pages of several titles
+are joined into one series, which :mod:`bdstyler.core.chapter_series` plans.
 """
 
 from __future__ import annotations
@@ -34,10 +37,10 @@ import copy
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from bdstyler.core.menu_scaling import scaled_menu
+from bdstyler.core.menu_scaling import ratio, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
 from bdstyler.core.thumbnail_area import fitting_size, label_room, thumbnail_layout
-from bdstyler.i18n import tr
+from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     ELLIPSIS,
     MAX_COLUMNS,
@@ -53,12 +56,14 @@ from bdstyler.models import (
     MenuResolution,
     Project,
     Rect,
+    Role,
     TextAlign,
     TextElement,
     Title,
     chapter_labels,
     needs_from_start,
     pages_of,
+    written_as,
 )
 from bdstyler.models.base import check_range
 
@@ -75,6 +80,9 @@ __all__ = [
     "draft_pages",
     "elide_label",
     "estimated_width",
+    "link_button",
+    "link_rect",
+    "link_words",
     "look_of",
     "page_name",
     "refusal",
@@ -133,7 +141,11 @@ class ChapterMenuOptions:
     that "Retour" leads to (``None``: the main menu); ``style_from``: the id of the menu whose
     background, buttons and font the pages take (``None``: the main menu); ``thumbnails``: each
     chapter button shows a picture of the video at the start of its chapter (experimental, not
-    tried on a player yet).
+    tried on a player yet); ``standalone``: the pages are the disc's menu, so they have no
+    "Retour" button (``back_menu_id`` is not used then), no menu is needed before them, and the
+    pages of the other titles made that way are joined to them
+    (:mod:`bdstyler.core.chapter_series`). It is a choice of the generation: the project does not
+    record it, the buttons say it.
     """
 
     columns: int = 3
@@ -141,6 +153,7 @@ class ChapterMenuOptions:
     back_menu_id: str | None = None
     style_from: str | None = None
     thumbnails: bool = False
+    standalone: bool = False
 
     def __post_init__(self) -> None:
         check_range("ChapterMenuOptions.columns", self.columns, 1, MAX_COLUMNS)
@@ -181,14 +194,16 @@ def room(button: Button) -> float:
 # --------------------------------------------------------------------------- #
 # What can be refused
 # --------------------------------------------------------------------------- #
-def refusal(project: Project, title_id: str, *, replacing: bool = False) -> str | None:
+def refusal(
+    project: Project, title_id: str, *, replacing: bool = False, standalone: bool = False
+) -> str | None:
     """Why the chapter menu of the title cannot be generated, in French; ``None`` if it can.
 
     A title without its video (a slot of a template), a file without video, a title with fewer
     than two chapters and a title that has pages already (the update is what is offered then) are
-    refused, and so is a project without a menu to go back to. ``replacing``: the question is
-    about updating the pages that exist: they must exist, and nothing else about the project is
-    asked.
+    refused, and so is a project without a menu to go back to, unless ``standalone`` (the pages
+    are then the disc's menu). ``replacing``: the question is about updating the pages that
+    exist: they must exist, and nothing else about the project is asked.
     """
     title = project.get_title(title_id)
     if title is None:
@@ -220,7 +235,7 @@ def refusal(project: Project, title_id: str, *, replacing: bool = False) -> str 
             "« {title} » a déjà un menu de chapitres : mettez-le à jour plutôt que d'en créer un "
             "autre."
         ).format(title=title.name)
-    if project.main_menu() is None:
+    if not standalone and project.main_menu() is None:
         return tr(
             "Le projet n'a aucun menu : créez-en un avant de générer le menu de chapitres, qui "
             "doit pouvoir renvoyer vers un menu."
@@ -342,7 +357,8 @@ class _Built:
     #: the label of its button is cut from).
     items: list[Item]
     grid: list[Button]
-    back: Button
+    #: ``None`` for pages that are the disc's menu.
+    back: Button | None
     #: The buttons that lead to the page before and the page after, once the pages are known.
     previous: Button | None = None
     following: Button | None = None
@@ -355,13 +371,14 @@ class Draft:
     texts and the links of the buttons from. The buttons are named by their id in ``menu``: the
     chapter buttons in the order of the grid, ``items`` saying what each stands for, then the
     buttons of navigation (``previous`` and ``following`` are ``None`` on the first and the last
-    page).
+    page, unless they lead to the pages of another title; ``back`` is ``None`` on pages that are
+    the disc's menu).
     """
 
     menu: Menu
     items: tuple[Item, ...]
     grid: tuple[str, ...]
-    back: str
+    back: str | None = None
     previous: str | None = None
     following: str | None = None
 
@@ -388,6 +405,38 @@ def _navigation_button(look: Look, label: str, x: int, action: Action) -> Button
     )
 
 
+#: The words of the two arrows, marked apart so that those of a project made in another language
+#: are still known (:func:`link_words`).
+_PREVIOUS_WORDS = tr_noop("Précédent")
+_NEXT_WORDS = tr_noop("Suivant")
+
+
+def link_button(look: Look, role: Role, target: str | None) -> Button:
+    """The button "Précédent" (``Role.PREVIOUS``) or "Suivant" (``Role.NEXT``) of a page, in 1080
+    coordinates, as the generator makes it; it leads to the menu ``target``.
+    """
+    action = Action(kind=ActionKind.JUMP_MENU, menu_id=target)
+    if role is Role.PREVIOUS:
+        return _navigation_button(look, tr(_PREVIOUS_WORDS), _PREVIOUS_X, action)
+    return _navigation_button(look, tr(_NEXT_WORDS), _NEXT_X, action)
+
+
+def link_rect(role: Role, resolution: MenuResolution) -> Rect:
+    """Where the generator puts "Précédent" (``Role.PREVIOUS``) or "Suivant" (``Role.NEXT``) on a
+    page of the size ``resolution``.
+    """
+    x = _PREVIOUS_X if role is Role.PREVIOUS else _NEXT_X
+    rect = Rect(x, _NAV_Y, _NAV_WIDTH, _NAV_HEIGHT)
+    return scale_rect_by_edges(rect, ratio(MenuResolution.HD_1080, resolution))
+
+
+def link_words(role: Role) -> frozenset[str]:
+    """What the generator writes on "Précédent" (``Role.PREVIOUS``) or "Suivant"
+    (``Role.NEXT``), in any language of the interface.
+    """
+    return frozenset(written_as(_PREVIOUS_WORDS if role is Role.PREVIOUS else _NEXT_WORDS))
+
+
 def _page(
     title: Title,
     look: Look,
@@ -395,9 +444,13 @@ def _page(
     number: int,
     count: int,
     options: ChapterMenuOptions,
+    *,
+    before: bool = False,
+    after: bool = False,
 ) -> _Built:
     """Page ``number`` of ``count`` listing ``chunk``, in 1080 coordinates; its links to the other
-    pages are made by the caller, who knows them.
+    pages are made by the caller, who knows them. ``before`` and ``after``: there is a page of
+    another title before the first page, after the last one.
     """
     name = title.name.strip() or tr("Chapitres")
     cells = _cells(options.columns, options.rows)
@@ -417,10 +470,11 @@ def _page(
         elements=[heading],
         chapter_pages=ChapterPages(title_id=title.id, columns=options.columns, rows=options.rows),
     )
-    back = Action(kind=ActionKind.JUMP_MENU, menu_id=options.back_menu_id)
-    built = _Built(
-        menu, heading, list(chunk), [], _navigation_button(look, tr("Retour"), _BACK_X, back)
-    )
+    back = None
+    if not options.standalone:
+        action = Action(kind=ActionKind.JUMP_MENU, menu_id=options.back_menu_id)
+        back = _navigation_button(look, tr("Retour"), _BACK_X, action)
+    built = _Built(menu, heading, list(chunk), [], back)
     for item, cell in zip(chunk, cells, strict=False):
         font = copy.deepcopy(look.font)
         font.size = size
@@ -436,16 +490,13 @@ def _page(
             button.thumbnail_time_ms = item.instant_ms
         built.grid.append(button)
         menu.elements.append(button)
-    if number > 1:
-        built.previous = _navigation_button(
-            look, tr("Précédent"), _PREVIOUS_X, Action(kind=ActionKind.JUMP_MENU)
-        )
+    if number > 1 or before:
+        built.previous = link_button(look, Role.PREVIOUS, None)
         menu.elements.append(built.previous)
-    menu.elements.append(built.back)
-    if number < count:
-        built.following = _navigation_button(
-            look, tr("Suivant"), _NEXT_X, Action(kind=ActionKind.JUMP_MENU)
-        )
+    if built.back is not None:
+        menu.elements.append(built.back)
+    if number < count or after:
+        built.following = link_button(look, Role.NEXT, None)
         menu.elements.append(built.following)
     finish(menu)
     return built
@@ -473,24 +524,38 @@ def draft_pages(
     options: ChapterMenuOptions,
     resolution: MenuResolution,
     measure: TextMeasure,
+    *,
+    before: str | None = None,
+    after: str | None = None,
 ) -> list[Draft]:
     """The pages that the chapters of ``title`` make in a grid of ``options.columns`` by
     ``options.rows``, taken from the look ``look`` to the size ``resolution``: the buttons of
-    navigation lead from page to page; the one that goes back leads to ``options.back_menu_id``.
-    ``title`` has the chapters that a menu needs: :func:`refusal` says it, and is not asked again.
+    navigation lead from page to page; the one that goes back, unless ``options.standalone``,
+    leads to ``options.back_menu_id``. ``before`` and ``after``: the pages of other titles that
+    the first page leads to with "Précédent" and the last one with "Suivant". ``title`` has the
+    chapters that a menu needs: :func:`refusal` says it, and is not asked again.
     """
     items = _items(title)
     size = options.columns * options.rows
     chunks = [items[start : start + size] for start in range(0, len(items), size)]
     built = [
-        _page(title, look, chunk, number, len(chunks), options)
+        _page(
+            title,
+            look,
+            chunk,
+            number,
+            len(chunks),
+            options,
+            before=number == 1 and before is not None,
+            after=number == len(chunks) and after is not None,
+        )
         for number, chunk in enumerate(chunks, 1)
     ]
-    for page, before, after in zip(built, [None, *built[:-1]], [*built[1:], None], strict=True):
-        if page.previous is not None and before is not None:
-            page.previous.actions[0].menu_id = before.menu.id
-        if page.following is not None and after is not None:
-            page.following.actions[0].menu_id = after.menu.id
+    for page, earlier, later in zip(built, [None, *built[:-1]], [*built[1:], None], strict=True):
+        if page.previous is not None:
+            page.previous.actions[0].menu_id = earlier.menu.id if earlier is not None else before
+        if page.following is not None:
+            page.following.actions[0].menu_id = later.menu.id if later is not None else after
     drafts = []
     for page in built:
         menu = scaled_menu(page.menu, resolution)
@@ -500,7 +565,7 @@ def draft_pages(
                 menu,
                 tuple(page.items),
                 tuple(button.id for button in page.grid),
-                page.back.id,
+                page.back.id if page.back is not None else None,
                 page.previous.id if page.previous is not None else None,
                 page.following.id if page.following is not None else None,
             )
@@ -514,26 +579,40 @@ def chapter_pages(
     options: ChapterMenuOptions | None = None,
     *,
     measure: TextMeasure | None = None,
+    before: str | None = None,
+    after: str | None = None,
 ) -> list[Menu]:
     """The pages of the chapter menu of the title ``title_id``: new menus, in order, which are not
     in the project yet (the caller adds them after its last menu); ``project`` is not changed.
 
+    ``before`` and ``after``: the pages of other titles that the first and the last page lead to,
+    in a series (:func:`~bdstyler.core.chapter_series.plan_generation` chooses them and also makes
+    what the pages of those titles, the main menu and the start of the disc become).
     ``ChapterMenuError`` if the title cannot have a chapter menu (:func:`refusal`) or a menu that
     ``options`` names does not exist. ``measure``: see the module.
     """
-    reason = refusal(project, title_id)
+    options = options or ChapterMenuOptions()
+    reason = refusal(project, title_id, standalone=options.standalone)
     if reason is not None:
         raise ChapterMenuError(reason)
     title = project.get_title(title_id)
     assert title is not None
-    options = options or ChapterMenuOptions()
-    if options.back_menu_id is not None and project.get_menu(options.back_menu_id) is None:
+    back = None if options.standalone else options.back_menu_id
+    if back is not None and project.get_menu(back) is None:
         raise ChapterMenuError(tr("Le menu vers lequel « Retour » mène n'existe pas."))
     source = project.get_menu(options.style_from) if options.style_from else project.main_menu()
     if source is None:
-        raise ChapterMenuError(tr("Le menu dont les pages reprennent le style n'existe pas."))
+        if options.style_from or not options.standalone:
+            raise ChapterMenuError(tr("Le menu dont les pages reprennent le style n'existe pas."))
+        source = Menu()  # pages that are the disc's menu, on a disc that has none: the default look
     look = look_of(scaled_menu(source, MenuResolution.HD_1080))
     drafts = draft_pages(
-        title, look, options, project.disc.menu_resolution, measure or estimated_width
+        title,
+        look,
+        options,
+        project.disc.menu_resolution,
+        measure or estimated_width,
+        before=before,
+        after=after,
     )
     return [draft.menu for draft in drafts]

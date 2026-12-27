@@ -31,6 +31,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from bdstyler.bdmv.popup_stream import Segment
+from bdstyler.bdmv.psi import with_crc
 
 __all__ = ["IG_PID", "PopupClip", "clip_information", "clip_of", "movie_start", "with_popup"]
 
@@ -74,16 +75,6 @@ class PopupClip:
 # --------------------------------------------------------------------------- #
 # The transport stream
 # --------------------------------------------------------------------------- #
-def _crc(section: bytes) -> bytes:
-    """``section`` followed by its CRC (MPEG-2: polynomial 0x04C11DB7, not reflected)."""
-    crc = 0xFFFFFFFF
-    for byte in section:
-        crc ^= byte << 24
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else crc << 1
-    return section + crc.to_bytes(4, "big")
-
-
 def _tables() -> tuple[tuple[int, bytes], ...]:
     """The PID and the section of each table, as the clips of the discs have them."""
     # program 0: the SIT; program 1: the PMT
@@ -101,7 +92,7 @@ def _tables() -> tuple[tuple[int, bytes], ...]:
     partial = b"\x63\x08" + (0xC00000 | peak).to_bytes(3, "big") + b"\xff" * 5
     inner = b"\xff\xff\xc1\x00\x00\xf0" + bytes([len(partial)]) + partial + b"\x00\x01\x80\x00"
     sit = b"\x7f\xf0" + bytes([len(inner) + 4]) + inner
-    return (0, _crc(pat)), (_PMT_PID, _crc(pmt)), (_SIT_PID, _crc(sit))
+    return (0, with_crc(pat)), (_PMT_PID, with_crc(pmt)), (_SIT_PID, with_crc(sit))
 
 
 class _Mux:

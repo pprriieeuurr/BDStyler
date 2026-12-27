@@ -299,6 +299,47 @@ class TestGenerating:
         room = min(child.x() for child in widgets if child.isVisible() and child.x() > 0)
         assert needed <= room, (message, needed, room)
 
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it"])
+    def test_pages_that_are_the_disc_menu_say_which_page_is_the_main_menu(
+        self, make_window: Callable[..., Window], code: str
+    ) -> None:
+        """Nothing is left to do: the message names the main menu, which the status bar must
+        not cut off (see the test before).
+        """
+        i18n.install(code)
+        w = make_window(13)
+        w.options = ChapterMenuOptions(standalone=True)
+        w.window.request_chapter_menu(w.title.id)
+        bar = w.window.statusBar()
+        message, name = bar.currentMessage(), w.pages()[0].name
+        assert w.doc.project.main_menu() is w.pages()[0]
+        assert "3" in message and name in message
+        needed = bar.fontMetrics().horizontalAdvance(message[: message.index(name) + len(name)])
+        widgets = bar.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+        room = min(child.x() for child in widgets if child.isVisible() and child.x() > 0)
+        assert needed <= room, (message, needed, room)
+
+    def test_the_empty_menu_of_a_new_project_goes_with_its_tab(
+        self, qapp: QApplication, tmp_path: Path
+    ) -> None:
+        title = film(13, duration_ms=2_000_000)
+        project = Project.new()
+        project.add_title(title)
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        window = MainWindow(ProjectDocument(project), restore_state=False, settings=store)
+        window.show()
+        qapp.processEvents()
+        empty = project.menus[0].id
+        assert window.open_menu_ids() == [empty]
+        window.ask_chapter_menu = lambda _project, _title: ChapterMenuOptions(standalone=True)
+        window.request_chapter_menu(title.id)
+        first = pages_of(window.document.project, title.id)[0].id
+        assert window.open_menu_ids() == [first]
+        window.document.undo_stack.undo()
+        assert [menu.id for menu in window.document.project.menus] == [empty]
+        assert window.open_menu_ids() == [empty]
+
     def test_giving_up_pushes_nothing(self, make_window: Callable[..., Window]) -> None:
         w = make_window(13)
         w.window.ask_chapter_menu = lambda project, title: None
@@ -498,16 +539,13 @@ class TestTheEntryPoints:
         assert seen(w) == [(GENERATE, False)] * 3
         assert "au moins deux chapitres" in w.window._title_panel.chapter_menu_button.toolTip()
 
-    def test_a_project_without_a_menu_cannot_have_one(
+    def test_a_project_without_a_menu_can_have_one(
         self, make_window: Callable[..., Window]
     ) -> None:
         w = make_window(13)
         for menu in list(w.doc.project.menus):
             ops.delete_menu(w.doc, menu.id)
-        assert seen(w) == [(GENERATE, False)] * 3
-        assert "aucun menu" in w.window._title_panel.chapter_menu_button.toolTip()
-        w.doc.undo_stack.undo()
-        assert seen(w) == [(GENERATE, True)] * 3
+        assert seen(w) == [(GENERATE, True)] * 3  # pages that are the disc's menu
 
     def test_a_single_menu_is_enough(self, make_window: Callable[..., Window]) -> None:
         w = make_window(13)

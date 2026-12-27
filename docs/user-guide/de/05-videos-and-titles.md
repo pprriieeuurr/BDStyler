@@ -148,7 +148,8 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben. Der Titel zeigt dann **⚠ erzwungene Kopie** neben
+    Größe, Abtastart und Bildrate eines der Formate oben (mit einer Ausnahme außerhalb der Norm, siehe
+    unten). Der Titel zeigt dann **⚠ erzwungene Kopie** neben
     **Analyse**, und in der Liste **Titel & Videos** hat er einen bernsteinfarbenen Punkt und dieselben
     Worte hinter seinem Namen. Kann die Disc das Video nicht so übernehmen (ein 720p-Video auf einer
     1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer Deinterlacing**), zeigt der
@@ -161,6 +162,22 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das diese Prüfung ablehnt,
     kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des Kästchens die Kopie
     behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+
+    **1080p mit 50 oder 59,94 Bildern pro Sekunde (experimentell, außerhalb der Blu-ray-Norm).** Viele Kameras
+    zeichnen progressives H.264 in 1920 × 1080 mit 50 oder 59,94 Bildern pro Sekunde auf (oft als
+    `.MTS`-Dateien). Blu-ray kennt bei diesen Bildraten kein 1080p, ein solches Video wird deshalb normalerweise
+    umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Disc, egal welche Bildrate
+    die Disc hat. Das Video muss H.264 sein (Profil Main oder High, 4:2:0 mit 8 Bit, höchstens Level 4.2),
+    1920 × 1080, progressiv, mit konstant 50 oder 59,94 Bildern pro Sekunde (genau 60 ist nicht möglich).
+    Es darf außerdem im Schnitt nicht mehr als 40 Mbit/s Video haben (die Dateien mancher Kameras haben 50 und
+    mehr) und darf kein Video sein, das laut seiner Datei gedreht gezeigt werden soll, wie ein mit dem
+    hochkant gehaltenen Telefon gefilmtes: Eine Kopie dreht die Bilder nicht. In beiden Fällen bricht die
+    Kompilierung ab: Lassen Sie den Haken weg, und ein solches Video wird umgewandelt.
+    Nur die Dateien dieses Titels deklarieren das; die Menüs und die anderen Titel behalten Format und
+    Bildrate der Disc. Die Prüfungen der Kompilierung weisen darauf hin, und der Bericht des Titels sagt,
+    dass es außerhalb der Norm liegt. **Kein Player wurde mit einer solchen Disc ausprobiert, und Ihrer könnte die Wiedergabe verweigern**:
+    Probieren Sie eine auf einer wiederbeschreibbaren Disc (BD-RE), bevor Sie mehrere brennen. Eine
+    720p-Disc nimmt es nicht.
 
     Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
     geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so
@@ -290,16 +307,32 @@ Unter der Liste erstellt **Kapitelmenü erzeugen…** (seit 2.2.0) die Seiten ei
 Schaltfläche für jedes Kapitel, mit den Schaltflächen **Vorherige**, **Nächste** und **Zurück** zwischen den
 Seiten, damit Sie bei einem Titel mit vielen Kapiteln die Schaltflächen nicht einzeln platzieren müssen. Es
 fragt, wie viele Spalten und Zeilen eine Seite hat (zum Einstieg 3 mal 2, höchstens 5 mal 4), zu welchem
-Menü **Zurück** führt und, als Experiment, ob jede Schaltfläche ein Bild des Videos zeigt; die Seiten werden
-nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum Rückgängigmachen, im Aussehen Ihres Hauptmenüs.
-**Noch führt nichts zu ihnen**: Fügen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu
-einem Menü wechseln** zur ersten Seite hinzu ([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein
-Video mit mindestens zwei Kapiteln und ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern,
-heißt dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu
-oder nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
+Menü **Zurück** führt (oder zu keinem: siehe gleich unten) und, als Experiment, ob jede Schaltfläche ein Bild
+des Videos zeigt; die Seiten werden nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum
+Rückgängigmachen, im Aussehen Ihres Hauptmenüs. **Mit Zurück führt noch nichts zu ihnen**: Fügen Sie in dem
+Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu einem Menü wechseln** zur ersten Seite hinzu
+([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein Video mit mindestens zwei Kapiteln; Seiten mit
+**Zurück** brauchen außerdem ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern, heißt
+dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu oder
+nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
 Prüfungen vor der Kompilierung warnen, wenn die Seiten nicht mehr aktuell sind, und derselbe Befehl steht
 im Rechtsklickmenü des Titels, über **Befehl suchen** und auf einem Mac im Menü **Titel** der Menüleiste.
-Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
+Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie
+sind und was man mit ihnen tut).
+
+**Kapitelseiten als Menü der Disc.** Auf einem Computer bietet die Liste **Zurück führt zu** auch **Keines:
+Die Seiten sind das Menü der Disc** an (schon ausgewählt, wenn Ihr Hauptmenü eine Seite eines Kapitelmenüs
+ist). Wählen Sie das, wenn die Disc kein anderes Menü braucht: Die Seiten haben dann kein **Zurück**, die
+erste wird das Hauptmenü, und es ist keine Schaltfläche zu platzieren. Machen Sie dasselbe für weitere Titel,
+und ihre Seiten bilden eine einzige Folge in der Reihenfolge der Titel: **Nächste** auf der letzten Seite
+eines Titels führt zur ersten Seite des folgenden Titels, und **Vorherige** führt zurück. Ein Titel mit
+wenigen Kapiteln ergibt eine einzige Seite; **Vorherige** oder **Nächste** hat sie nur, wenn die Folge noch
+andere Titel enthält. Ein leeres Hauptmenü, wie das eines neuen Projekts, wird entfernt; eines mit
+Inhalt bleibt, aber nichts führt mehr dorthin. Ein Titel, der schon Kapitelseiten hat, bietet stattdessen
+**Kapitelmenü aktualisieren** an, das ihr **Zurück** behält: Löschen Sie diese Seiten, erzeugen Sie sie wie
+oben neu, und löschen Sie erst danach Ihr altes Hauptmenü, dessen Aussehen die neuen Seiten übernehmen.
+Führte **Am Ende** eines Titels oder eine Schaltfläche eines behaltenen Menüs zu einem der gelöschten Menüs,
+wählen Sie das Ziel neu: Die Prüfungen von **Disc kompilieren** nennen es.
 
 #### Kapitel im Bild setzen
 
@@ -635,7 +668,9 @@ Bildgröße. Die Tabelle markiert sie mit **ignoriert**, und ihr Tooltip sagt, w
 * **Bildrate**: Eine BDStyler-Disc hat eine Bildrate für alle ihre Titel, 23,976 Bilder pro Sekunde (die
   Bildrate des Kinos), es sei denn, Sie wählen mit **Bildrate** im Fenster **Disc kompilieren** 25 oder
   29,97 ([Die Disc erstellen](09-making-the-disc.md#kodierung)); das Fenster schlägt auch die Bildrate
-  vor, die zu Ihren Videos passt. Auf einer **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
+  vor, die zu Ihren Videos passt. Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie erzwungen
+  wird, außerhalb der Norm, behält seine eigene Bildrate (siehe [Wiedergabe](#wiedergabe)). Auf einer
+  **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
   59,94 (siehe unten). Videos mit einer anderen Bildrate (die meisten Telefone und Kameras filmen mit 25,
   30, 50 oder 60 Bildern pro Sekunde) werden umgewandelt: Bilder werden wiederholt oder ausgelassen, was
   manche Bewegungen etwas ruckeln lassen kann. Die Geschwindigkeit ändert sich nicht, und der Ton, die

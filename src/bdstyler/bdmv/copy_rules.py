@@ -38,6 +38,16 @@ cost a disc that does not play.
 
 The rest of what the copy asks of a stream does not depend on the format and stays in
 ``video_copy``: the profile, the 4:2:0 chroma in 8 bits, the B pictures, the HRD.
+
+**Beyond the standard** (:data:`OFF_STANDARD_RULES`): 1080p at 50 and 59.94 pictures a second,
+level 4.2 at most, which cameras and phones record and the standard has no place for (it has 720p
+at those rates, and 1080i at 25 and 29.97). Only a copy that the user forces may take them: they
+are not rows of :data:`COPY_RULES`, so no check lists them among the formats of a disc (a forced
+copy of one onto a 720 disc is told that a 1080 disc takes it,
+:func:`~bdstyler.bdmv.plan.copy_refusals`). Their clip and their PlayList declare 1080p and their
+own rate; the other
+titles, the menus and the index of the disc keep the disc's (:mod:`bdstyler.bdmv.off_standard`).
+Nothing was tried on a player.
 """
 
 from __future__ import annotations
@@ -61,6 +71,7 @@ from bdstyler.models import (
 
 __all__ = [
     "COPY_RULES",
+    "OFF_STANDARD_RULES",
     "CopyRule",
     "admitted_formats",
     "describe",
@@ -68,6 +79,8 @@ __all__ = [
     "describe_disc",
     "describe_sizes",
     "has_rule_at",
+    "off_standard_rule",
+    "off_standard_rules",
     "rule_for",
     "rule_of",
     "rule_on_some_disc",
@@ -130,6 +143,20 @@ COPY_RULES: tuple[CopyRule, ...] = (
     CopyRule(VideoFormat.HD_720, (1280, 720), FPS_59_94, ScanType.PROGRESSIVE, _SQUARE),
 )
 
+#: What a forced copy may put on a 1080 disc beyond the standard (see the module's docstring): the
+#: rows are not the disc's rate, and the level is the one that the pictures need, 4.2.
+OFF_STANDARD_RULES: tuple[CopyRule, ...] = tuple(
+    CopyRule(
+        VideoFormat.HD_1080,
+        (1920, 1080),
+        rate,
+        ScanType.PROGRESSIVE,
+        _SQUARE,
+        max_level_idc=42,
+    )
+    for rate in (FPS_50, FPS_59_94)
+)
+
 
 def rules_for(video_format: VideoFormat, rate: FrameRate | None = None) -> tuple[CopyRule, ...]:
     """The rows of a disc of ``video_format`` (at ``rate``, if it is given)."""
@@ -168,6 +195,38 @@ def rule_of(video: VideoStreamInfo, video_format: VideoFormat) -> CopyRule | Non
         return None
     size = (video.width, video.height)
     return rule_for(video_format, video.frame_rate, size, video.scan_type)
+
+
+def off_standard_rules(
+    video_format: VideoFormat, rate: FrameRate | None = None
+) -> tuple[CopyRule, ...]:
+    """The rows of :data:`OFF_STANDARD_RULES` of a disc of ``video_format`` (at ``rate``, the rate
+    of the title, if it is given): none for a 720 disc.
+    """
+    return tuple(
+        rule
+        for rule in OFF_STANDARD_RULES
+        if rule.video_format is video_format and (rate is None or rule.rate == rate)
+    )
+
+
+def off_standard_rule(video: VideoStreamInfo, video_format: VideoFormat) -> CopyRule | None:
+    """The row of :data:`OFF_STANDARD_RULES` that ``video``, as the analysis describes it, is on a
+    disc of ``video_format``: H.264 of the size, the scan type and the rate of one; ``None``: none.
+    Only a copy that the user forces may take it, the analysis judging the rest
+    (:func:`~bdstyler.bdmv.compliance.check_copy`).
+    """
+    if video.codec != "h264" or video.frame_rate is None:
+        return None
+    size = (video.width, video.height)
+    return next(
+        (
+            rule
+            for rule in off_standard_rules(video_format, video.frame_rate)
+            if rule.size == size and rule.scan is video.scan_type
+        ),
+        None,
+    )
 
 
 def rule_on_some_disc(video: VideoStreamInfo) -> CopyRule | None:
@@ -211,10 +270,16 @@ def describe(rule: CopyRule) -> str:
 
 def describe_copy(video: VideoStreamInfo, video_format: VideoFormat) -> str:
     """The format in which ``video`` is copied onto a disc of ``video_format`` (:func:`describe`
-    of its row); its size alone if it has none, for a video that a check let through all the same.
+    of its row, said to be beyond the standard for one of :data:`OFF_STANDARD_RULES`); its size
+    alone if it has none, for a video that a check let through all the same.
     """
     rule = rule_of(video, video_format)
-    return describe(rule) if rule is not None else f"{video.width}×{video.height}"
+    if rule is not None:
+        return describe(rule)
+    beyond = off_standard_rule(video, video_format)
+    if beyond is not None:
+        return tr("{format}, hors norme").format(format=describe(beyond))
+    return f"{video.width}×{video.height}"
 
 
 def admitted_formats(video_format: VideoFormat) -> str:

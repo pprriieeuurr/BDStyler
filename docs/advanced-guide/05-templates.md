@@ -65,7 +65,9 @@ list.
   longer be reached without it, or a menu would be left without any button. A button that showed such a
   page and also chooses a sound or subtitle track stays, and shows the main menu instead. The pop-up menus,
   changed or not, lose the buttons that led to what was removed; one left without any button is not put on the
-  disc (the checks say so).
+  disc (the checks say so). The chapter pages of a slot that are
+  [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) go whatever happens, and a menu that had
+  nothing but buttons to them goes with them (the main menu stays: its buttons then play the first video kept).
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Names of the videos
@@ -160,7 +162,7 @@ several places, by several buttons for instance, is stored once.
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.4.1",
+  "app_version": "2.5.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 12,

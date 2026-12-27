@@ -137,15 +137,12 @@ class TestWhenItCannotBeUsed:
         doc.undo_stack.undo()
         assert panel.chapter_menu_button.isEnabled()
 
-    def test_a_project_without_any_menu(
+    def test_a_project_without_any_menu_can_have_one(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title
     ) -> None:
         for menu in list(doc.project.menus):
             ops.delete_menu(doc, menu.id)
-        assert "aucun menu" in self.disabled(panel)
-        doc.undo_stack.undo()
-        doc.undo_stack.undo()
-        assert panel.chapter_menu_button.isEnabled()
+        assert panel.chapter_menu_button.isEnabled()  # pages that are the disc's menu
 
     def test_a_single_menu_is_enough(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title

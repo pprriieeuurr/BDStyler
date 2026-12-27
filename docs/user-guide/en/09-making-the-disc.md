@@ -51,7 +51,8 @@ These settings are saved with the project.
   rate of cinema), **25** or **29.97**; on a 720p disc, **23.976**, **50** or **59.94**. The list
   follows the video format. Choose the rate of most of your videos: a video at another rate is converted,
   which repeats or leaves out pictures, and the checks say how many for each title (on a 720p disc, a
-  video at 25 or 29.97 goes at 50 or 59.94, each picture twice). Under the list, BDStyler names the rate
+  video at 25 or 29.97 goes at 50 or 59.94, each picture twice). One exception: a 1080p video at 50 or 59.94
+  whose copy you force ([Videos and titles](05-videos-and-titles.md#playback)) is not converted. Under the list, BDStyler names the rate
   that suits your videos when it is not the one chosen (a video at 50 or 60 pictures per second counts as
   one at 25 or 30), with a button to use it. BDStyler never changes the rate by itself, except when you
   change the video format of the disc: then it takes the rate of the same cadence. A disc at 25 or 29.97

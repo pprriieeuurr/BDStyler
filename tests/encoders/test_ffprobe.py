@@ -15,8 +15,10 @@ from bdstyler.encoders.ffprobe import (
     ProbeError,
     find_ffprobe,
     parse_probe,
+    parse_rotation,
     probe_command,
     probe_media,
+    probe_rotation,
     probe_sound,
     run_probe,
 )
@@ -474,6 +476,58 @@ class TestParse:
             parse_probe('{"format": {"size": ' + "9" * 5000 + "}}", Path("x.mkv"))
         with pytest.raises(ProbeError, match="illisible"):
             parse_probe("[" * 200_000, Path("x.mkv"))
+
+
+class TestRotation:
+    """What a phone writes in a video recorded upright or upside down."""
+
+    @staticmethod
+    def answer(**video: object) -> str:
+        streams = [
+            {"index": 0, "codec_type": "video", **video},
+            {"index": 1, "codec_type": "audio", "side_data_list": [{"rotation": 45}]},
+        ]
+        return json.dumps({"streams": streams})
+
+    @pytest.mark.parametrize(
+        ("video", "degrees"),
+        [
+            ({}, 0),
+            ({"side_data_list": [{"side_data_type": "Display Matrix", "rotation": -90}]}, -90),
+            ({"side_data_list": [{"side_data_type": "Display Matrix", "rotation": 90}]}, 90),
+            ({"side_data_list": [{"rotation": 180}]}, -180),
+            ({"side_data_list": [{"rotation": -180}]}, -180),
+            ({"side_data_list": [{"rotation": 360}]}, 0),
+            ({"side_data_list": [{"rotation": 270}]}, -90),
+            ({"side_data_list": [{"side_data_type": "Content light level"}]}, 0),
+            ({"side_data_list": [None, {"rotation": "N/A"}]}, 0),
+            ({"tags": {"rotate": "90"}}, 90),  # as older FFmpeg wrote it
+            ({"tags": {"ROTATE": "270"}}, -90),
+            ({"side_data_list": [{"rotation": 0}], "tags": {"rotate": "90"}}, 0),
+        ],
+    )
+    def test_the_rotation_of_the_stream(self, video: dict[str, Any], degrees: int) -> None:
+        assert parse_rotation(self.answer(**video), 0, Path("a.mp4")) == degrees
+
+    def test_a_stream_that_is_not_there_is_not_turned(self) -> None:
+        assert parse_rotation(self.answer(), 7, Path("a.mp4")) == 0
+        assert parse_rotation({}, 0, Path("a.mp4")) == 0
+
+    def test_an_answer_that_is_not_one_is_a_probe_error(self) -> None:
+        with pytest.raises(ProbeError):
+            parse_rotation("not json", 0, Path("a.mp4"))
+
+    def test_the_file_is_asked(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        source = tmp_path / "a.mp4"
+        source.write_bytes(b"x")
+        turned = self.answer(side_data_list=[{"rotation": 90}])
+
+        def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+            assert command[-1] == str(source)
+            return subprocess.CompletedProcess(command, 0, turned, "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        assert probe_rotation(source, 0, ffprobe="ffprobe") == 90
 
 
 class TestRun:

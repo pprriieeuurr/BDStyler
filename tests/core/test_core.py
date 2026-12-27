@@ -167,6 +167,45 @@ class TestAutoNavigation:
         diagonal = _button("diag", 300, 150)
         assert auto_navigation([source, aligned, diagonal])["s"].right == "aligned"
 
+    def test_left_and_right_stay_on_the_row(self) -> None:
+        # a chapter page without "Retour": "Suivant" at the other end of the row of "Précédent",
+        # a chapter button nearer, above them
+        card = _button("card", 160, 330, 480, 150)
+        previous = _button("previous", 160, 830, 300, 90)
+        following = _button("next", 1460, 830, 300, 90)
+        nav = auto_navigation([card, previous, following])
+        assert nav["previous"].right == "next"
+        assert nav["next"].left == "previous"
+        assert nav["previous"].up == "card"
+        assert nav["card"].right == "next"  # nothing is beside it: the nearest one that way
+
+    def test_a_row_is_taken_within_half_the_height_of_the_button(self) -> None:
+        source = _button("s", 0, 100, h=100)
+        beside = _button("beside", 900, 149, h=100)  # centers 49 apart
+        below = _button("below", 300, 151, h=100)  # 51 apart
+        assert auto_navigation([source, beside, below])["s"].right == "beside"
+        assert auto_navigation([source, below])["s"].right == "below"
+
+    def test_the_rows_leave_no_button_out_of_the_arrows(self) -> None:
+        # "chapters" between two rows of two buttons: on the rows, left and right would pass it
+        # by, and no other arrow leads there
+        buttons = [
+            _button("a", 160, 350, 300, 96),
+            _button("b", 1460, 350, 300, 96),
+            _button("all", 160, 800, 300, 96),
+            _button("bonus", 1460, 800, 300, 96),
+            _button("chapters", 810, 650, 300, 96),
+        ]
+        nav = auto_navigation(buttons)
+        assert nav["all"].right == "chapters"  # geometry alone, for the whole menu
+        for button in buttons:
+            seen, todo = {button.id}, [button.id]
+            while todo:
+                new = [target for target in nav[todo.pop()].targets() if target not in seen]
+                seen.update(new)
+                todo.extend(new)
+            assert seen == {"a", "b", "all", "bonus", "chapters"}
+
     def test_result_covers_every_button_and_is_deterministic(self) -> None:
         buttons = [_button(str(i), 100 * (i % 3), 150 * (i // 3)) for i in range(7)]
         first = auto_navigation(buttons)

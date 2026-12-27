@@ -146,7 +146,8 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
     ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
-    frequenza di fotogrammi di uno dei formati sopra. Il titolo mostra allora **⚠ copia forzata** accanto ad
+    frequenza di fotogrammi di uno dei formati sopra (con un'eccezione fuori standard, descritta più sotto). Il
+    titolo mostra allora **⚠ copia forzata** accanto ad
     **Analisi**, e nell'elenco **Titoli & video** ha un pallino ambra e le stesse parole dopo il suo nome. Se
     il disco non può accettare il video così com'è (un video 720p su un disco 1080, per esempio) o il titolo
     chiede di convertirlo (**Deinterlacciare sempre**), il titolo mostra **✗ copia forzata impossibile** negli
@@ -159,6 +160,21 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     questo esame rifiuta viene ricodificato; il rapporto della compilazione lo dice, e dice anche quando
     selezionare la casella avrebbe mantenuto la copia. **Nessuna copia forzata è stata provata su un
     lettore.**
+
+    **1080p a 50 o 59,94 fotogrammi al secondo (sperimentale, fuori dallo standard Blu-ray).** Molte
+    videocamere registrano H.264 progressivo 1920 × 1080 a 50 o 59,94 fotogrammi al secondo (spesso come file
+    `.MTS`). Il Blu-ray non prevede il 1080p a queste frequenze, perciò un video del genere viene normalmente
+    convertito. Con **Forza la copia** va così com'è su un disco **1080**, qualunque sia la frequenza del
+    disco. Il video deve essere H.264 (profilo Main o High, 4:2:0 a 8 bit, livello 4.2 al massimo),
+    1920 × 1080, progressivo, a una frequenza costante di 50 o 59,94 fotogrammi al secondo (i 60 esatti non
+    sono possibili). Inoltre non deve superare in media i 40 Mbit/s di video (i file di alcune fotocamere ne
+    hanno 50 e più) né essere un video che il suo file chiede di ruotare, come quello girato con un telefono
+    tenuto in verticale: una copia non raddrizza le immagini. In entrambi i casi la compilazione si
+    interrompe: lascia la casella non spuntata e un video del genere viene convertito. Solo i file di quel titolo lo
+    dichiarano; i menu e gli altri titoli mantengono il formato
+    e la frequenza del disco. Le verifiche della compilazione lo segnalano, e il rapporto del titolo dice
+    che è fuori standard. **Nessun lettore è stato provato con un disco così, e il tuo può rifiutarsi di riprodurlo**: provane uno
+    su un disco riscrivibile (BD-RE) prima di masterizzarne diversi. Un disco 720p non lo accetta.
 
     Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un
     gruppo di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco
@@ -283,17 +299,31 @@ lettori.
 Sotto l'elenco, **Genera il menu dei capitoli…** (dalla 2.2.0) crea le pagine di un menu con un pulsante per
 ogni capitolo, con i pulsanti **Precedente**, **Successivo** e **Indietro** tra le pagine, così non devi
 posizionare i pulsanti uno per uno quando un titolo ha molti capitoli. Chiede quante colonne e quante righe ha
-una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** e, in via
-sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte dopo il tuo ultimo
-menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Per ora niente porta a
-esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in cui lo vuoi
-([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli e un progetto che abbia un
-menu. Quando in seguito cambi i capitoli, lo stesso pulsante diventa **Aggiorna il menu dei capitoli**:
-aggiunge o toglie i pulsanti e le pagine che i capitoli richiedono e lascia stare ciò che hai modificato nelle
-pagine. I controlli prima della compilazione avvisano quando le pagine non sono aggiornate, e lo stesso
-comando si trova nel menu del clic destro del titolo, in **Cerca un comando** e, su un Mac, nel menu **Titoli**
-della barra dei menu. Queste pagine non sono ancora state provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che
-cosa farne).
+una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** (o nessuno: vedi
+subito sotto) e, in via sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte
+dopo il tuo ultimo menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Con
+Indietro, per ora niente porta a esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in
+cui lo vuoi ([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli; le pagine con
+**Indietro** richiedono anche un progetto che abbia un menu. Quando in seguito cambi i capitoli, lo stesso
+pulsante diventa **Aggiorna il menu dei capitoli**: aggiunge o toglie i pulsanti e le pagine che i capitoli
+richiedono e lascia stare ciò che hai modificato nelle pagine. I controlli prima della compilazione avvisano
+quando le pagine non sono aggiornate, e lo stesso comando si trova nel menu del clic destro del titolo, in
+**Cerca un comando** e, su un Mac, nel menu **Titoli** della barra dei menu. Queste pagine non sono ancora state
+provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che cosa farne).
+
+**Pagine dei capitoli come menu del disco.** Su un computer, l'elenco **Indietro porta a** offre anche
+**Nessuno: le pagine sono il menu del disco** (già scelto quando il tuo menu principale è una pagina di un menu
+dei capitoli). Sceglilo quando il disco non ha bisogno di un altro menu: le pagine non hanno allora **Indietro**,
+la prima diventa il menu principale e non c'è nessun pulsante da mettere. Fai lo stesso con altri titoli e le
+loro pagine formano un'unica serie, nell'ordine dei titoli: **Successivo**, sull'ultima pagina di un titolo,
+porta alla prima pagina del titolo che segue, e **Precedente** torna indietro. Un titolo con pochi capitoli dà
+una sola pagina; ha **Precedente** o **Successivo** solo quando la serie comprende altri titoli. Un menu
+principale vuoto, come quello di un progetto nuovo, viene tolto; uno che contiene qualcosa resta, ma niente vi
+porta più. Un titolo che ha già delle pagine dei capitoli propone invece **Aggiorna il menu dei capitoli**, che
+mantiene il loro **Indietro**: elimina quelle pagine, generale di nuovo come sopra e solo dopo elimina il tuo
+vecchio menu principale, di cui le nuove pagine copiano l'aspetto. Se l'impostazione **Alla fine** di un titolo, o
+un pulsante di un menu conservato, portava a uno dei menu eliminati, scegli di nuovo la sua destinazione: le
+verifiche di **Compila il disco** lo segnalano.
 
 #### Collocare i capitoli sull'immagine
 
@@ -623,7 +653,9 @@ perché.
 * **Fotogrammi al secondo**: un disco di BDStyler ha una sola frequenza per tutti i suoi titoli, 23,976
   fotogrammi al secondo (la cadenza del cinema), a meno che tu non scelga 25 o 29,97 con **Fotogrammi**
   nella finestra **Compila il disco** ([Creare il disco](09-making-the-disc.md#codifica)), che propone
-  anche la frequenza che si adatta ai tuoi video. Su un disco **720p** le frequenze sono invece 23,976, 50
+  anche la frequenza che si adatta ai tuoi video. Un'eccezione: un video 1080p a 50 o 59,94 la cui copia è
+  forzata, fuori dallo standard, conserva la sua frequenza (vedi [Riproduzione](#riproduzione)). Su un
+  disco **720p** le frequenze sono invece 23,976, 50
   e 59,94 (vedi sotto). I video registrati a un'altra frequenza (la maggior parte dei telefoni e delle
   videocamere gira a 25, 30, 50 o 60 fotogrammi al secondo) vengono convertiti: alcuni fotogrammi vengono
   ripetuti o saltati, il che può rendere certi movimenti un po' a scatti. La velocità non cambia, e

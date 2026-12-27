@@ -408,6 +408,13 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, "
+"sur un disque 1080"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -646,6 +653,11 @@ msgstr ""
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr ""
 
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr ""
+
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"
 msgstr ""
@@ -712,6 +724,16 @@ msgstr ""
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
@@ -805,6 +827,11 @@ msgstr ""
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
 msgid "{shape} à {rates} i/s"
+msgstr ""
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, hors norme"
 msgstr ""
 
 #: bdstyler/bdmv/copy_rules.py
@@ -1489,6 +1516,16 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles des images de référence, du HRD, "
+"des tranches et des images clés sont ignorés, une platine peut la refuser. "
+"Ses chapitres iront sur les images clés les plus proches ; deux chapitres "
+"sur la même image clé arrêteront la compilation."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
 "image devient une image IDR sans ré-encodage (les images qui la précèdent à "
@@ -1502,6 +1539,15 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "Contrôles de l'analyse ignorés : {reasons}."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. "
+"Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
+"titres gardent le format et la cadence du disque. Des platines peuvent "
+"refuser de le lire : expérimental, jamais essayé sur une platine."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -1737,6 +1783,11 @@ msgstr ""
 
 #: bdstyler/bdmv/popup_stream.py
 msgid "trop de boutons pour un menu pop-up"
+msgstr ""
+
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
 msgstr ""
 
 #: bdstyler/bdmv/rate_conversion.py
@@ -1984,16 +2035,6 @@ msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr ""
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
-msgstr ""
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
 msgid "{count} images de référence ({maximum} au plus)"
 msgstr ""
 
@@ -2044,6 +2085,23 @@ msgstr[1] ""
 
 #: bdstyler/bdmv/video_copy.py
 msgid "elle diffère de la première par autre chose que les jeux de paramètres"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de {rate:.1f} Mbit/s en moyenne dans la copie ({limit:.1f} au plus)"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
@@ -3737,16 +3795,16 @@ msgstr ""
 msgid "Page {number} — {title}"
 msgstr ""
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr ""
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr ""
 
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
+msgstr ""
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
 msgstr ""
 
 #: bdstyler/core/chapter_menus.py
@@ -7562,6 +7620,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr ""
 
@@ -7593,6 +7660,10 @@ msgstr[1] ""
 
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
 msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
@@ -7629,6 +7700,13 @@ msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -7651,6 +7729,13 @@ msgid ""
 "lecteur est {played}, au-delà rien n'est garanti."
 msgstr ""
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr ""
@@ -7669,7 +7754,8 @@ msgstr ""
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 
 #: bdstyler/gui/chapter_slider.py
@@ -7704,7 +7790,7 @@ msgstr ""
 msgid "Ajouter un titre"
 msgstr ""
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr ""
 
@@ -10803,7 +10889,9 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
-"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+"1080, hors de la norme Blu-ray."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

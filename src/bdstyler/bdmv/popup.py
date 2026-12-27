@@ -47,6 +47,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.off_standard import VIDEO_CODES
 from bdstyler.bdmv.plan import ButtonPlan, Destination, DestinationKind, DiscPlan, TitlePlan
 from bdstyler.bdmv.popup_clip import clip_information, clip_of, movie_start, with_popup
 from bdstyler.bdmv.popup_stream import (
@@ -270,13 +271,15 @@ def popup_files(
     ``navigation``: a ``bdmvkit.nav.Navigation`` of the program that :func:`declare_buttons` has
     completed, within the contexts that complete its commands; ``relisted``: the copies of PlayLists
     (:func:`~bdstyler.bdmv.stream_memory.remembered_streams`), once the disc is written;
-    ``frame_rate``: the code of the rate of the disc.
+    ``frame_rate``: the code of the rate of the disc, which the menu of a movie that is declared at
+    a rate of its own (``TitlePlan.video_rate``, a copy beyond the standard) replaces with its own.
     """
     found: list[PopupFiles] = []
     for title in plan.titles:
         popup, page = title.popup, pages.get(title.number)
         if popup is None or page is None:
             continue
+        code = frame_rate if title.video_rate is None else VIDEO_CODES[title.video_rate][1]
         declared = navigation.program.title(str(title.number)).popup_buttons
         # a movie of the disc has the PlayList of its number; then those that copy it
         lists: dict[int, tuple[Sequence[int], Sequence[int]]] = {title.number: ((), ())}
@@ -293,7 +296,7 @@ def popup_files(
         for runs, numbers in alike.items():
             programs = {button.id: run for button, run in zip(popup.buttons, runs, strict=True)}
             try:
-                stream = tuple(segments(page, programs, frame_rate))
+                stream = tuple(segments(page, programs, code))
             except PopupError as exc:
                 raise BackendError(
                     tr("{popup} : {error}.").format(popup=popup.name, error=exc)

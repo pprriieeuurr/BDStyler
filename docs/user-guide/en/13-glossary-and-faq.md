@@ -44,8 +44,9 @@
   lines of a foreign language in a film, for example). BDStyler can mark a track as forced (experimental): every
   picture of it carries the Blu-ray flag for it. Whether a player shows it with the subtitles off is not known.
 * **Frame rate**: the number of pictures per second of a video. A BDStyler disc has one frame rate, 23.976
-  unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted. See
-  [Making the disc](09-making-the-disc.md#encoding).
+  unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted, except a
+  forced copy of 1080p at 50 or 59.94, outside the standard ([Videos and titles](05-videos-and-titles.md#playback)).
+  See [Making the disc](09-making-the-disc.md#encoding).
 * **Full HD**: a picture of 1920 × 1080 pixels.
 * **Guide**: a line across a menu that you drag out of a ruler, to line items up: they snap to it. It is
   only a help of the editor and is not burned. See [Rulers and guides](06-menus.md#rulers-and-guides).

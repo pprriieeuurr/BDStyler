@@ -15,6 +15,15 @@ its start (:attr:`Role.FROM_START`), a jump to the page before (:attr:`Role.PREV
 (:attr:`Role.NEXT`) in the set, or any other jump to a menu (:attr:`Role.BACK`). A button made by
 hand with such an action, on such a page, counts as generated.
 
+The pages of several titles can be joined into one series, the disc's menu
+(:mod:`bdstyler.core.chapter_series`): "Précédent" and "Suivant" then also cross to the pages of
+another title. Nothing records it either: a jump to a page of another title counts as a link to
+the page before or after by its place, at the left or the right of the page, and as the button
+that goes back in the middle. Which of these buttons are the links of the series, and so may be
+moved or taken away by an update, is narrower
+(:class:`~bdstyler.core.chapter_series.SeriesLinks`): the other buttons that lead to another
+title are the user's.
+
 A page of the set that the user deleted by hand (the ordinary command that deletes a menu) leaves
 the buttons that led to it aimed at a menu that is not there. Such a button is the link to the page
 before or the page after, as far as its place on the page says (the links are at the left and the
@@ -58,6 +67,7 @@ __all__ = [
     "pages_of",
     "reading_order",
     "staleness",
+    "written_as",
 ]
 
 #: The widest and the tallest grid of chapter buttons that a page holds.
@@ -114,11 +124,11 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
 
     A jump to a menu is :attr:`Role.PREVIOUS` or :attr:`Role.NEXT` when it aims at another page
     of the same set, before or after this one in :func:`reading_order`; at anything else that
-    exists (a jump without a target, which is the main menu, a menu of the user's, this very
-    page) it is :attr:`Role.BACK`.
-    A jump to a menu that is not in the project any more (a page deleted by hand) is told by where
-    the button is on the page: at the left a link to the page before, at the right a link to the
-    page after, in the middle the button that goes back.
+    exists and is not a page of another title (a jump without a target, which is the main menu, a
+    menu of the user's, this very page) it is :attr:`Role.BACK`.
+    A jump to a page of another title, or to a menu that is not in the project any more (a page
+    deleted by hand), is told by where the button is on the page: at the left a link to the page
+    before, at the right a link to the page after, in the middle the button that goes back.
     """
     marker = menu.chapter_pages
     if marker is None or len(button.actions) != 1:
@@ -135,8 +145,13 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
         if menu.id in order and action.menu_id in order and action.menu_id != menu.id:
             earlier = _comes_before(pages[order.index(action.menu_id)], menu, pages)
             return (Role.PREVIOUS if earlier else Role.NEXT), None
-        if action.menu_id is not None and project.get_menu(action.menu_id) is None:
-            return _gone_link(menu, button), None
+        if action.menu_id is not None:
+            target = project.get_menu(action.menu_id)
+            if target is None or (
+                target.chapter_pages is not None
+                and target.chapter_pages.title_id != marker.title_id
+            ):
+                return _by_place(menu, button), None
         return Role.BACK, None
     return None
 
@@ -190,12 +205,12 @@ def _middle_chapter(page: Menu) -> int | None:
     return sorted(numbers)[len(numbers) // 2] if numbers else None
 
 
-def _gone_link(menu: Menu, button: Button) -> Role:
-    """What a button of the generated page ``menu`` that leads to a menu that is no longer in the
-    project (a page that the user deleted) is: the link to the page before when it is in the left
-    third of the page, the link to the page after in the right third, where the generator puts
-    them; in the middle, where the button that goes back is, it is that one (its target is not
-    the update's to choose: the check of the project reports it).
+def _by_place(menu: Menu, button: Button) -> Role:
+    """What a button of the generated page ``menu`` that leads to a page of another title, or to
+    a menu that is no longer in the project (a page that the user deleted), is: the link to the
+    page before when it is in the left third of the page, the link to the page after in the right
+    third, where the generator puts them; in the middle, where the button that goes back is, it is
+    that one (its target is not the update's to choose: the check of the project reports it).
     """
     width = menu.resolution.size[0]
     middle = button.rect.x + button.rect.width / 2
@@ -238,33 +253,41 @@ def chapter_labels(title: Title) -> list[str]:
 
 
 @functools.cache
-def _other_unnamed() -> tuple[str, ...]:
-    """The text of the label of an unnamed chapter in every language that has a catalog: read
-    once, from the catalogs that ship with the package, when a label is not in the language of the
-    interface.
+def _in_other_languages(message: str) -> tuple[str, ...]:
+    """``message`` in every language that has a catalog: read once, from the catalogs that ship
+    with the package, when a text is not in the language of the interface.
     """
     texts = []
     for language in available_languages():
         if language == SOURCE_LANGUAGE:
             continue
         try:
-            texts.append(load_catalog(language).gettext(_UNNAMED))
+            texts.append(load_catalog(language).gettext(message))
         except (OSError, ValueError):  # a catalog that cannot be read says nothing
             continue
     return tuple(texts)
 
 
+def written_as(message: str) -> Iterator[str]:
+    """What an interface may have written for the source text ``message``: the text as the
+    interface writes it now, then as the source has it, then in every other language (a project
+    made in one language is opened in another).
+    """
+    yield tr(message)
+    yield message
+    yield from _in_other_languages(message)
+
+
 def _whole_labels(name: str, number: int) -> Iterator[str]:
     """What the button of chapter ``number``, whose name is ``name``, may show, whole: the name;
     for a chapter without one, "Chapitre n" as the interface writes it, then in every other
-    language (a project made in one language is opened in another: its buttons are no older for
-    that).
+    language (its buttons are no older for having been made in another).
     """
     if name:
         yield name
         return
     seen = set()
-    for text in (tr(_UNNAMED), _UNNAMED, *_other_unnamed()):
+    for text in written_as(_UNNAMED):
         label = text.format(number=number)
         if label not in seen:
             seen.add(label)

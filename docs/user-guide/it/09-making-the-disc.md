@@ -54,7 +54,9 @@ Queste impostazioni vengono salvate con il progetto.
   cadenza del cinema), **25** o **29,97**; su un disco 720p, **23,976**, **50** o **59,94**. L'elenco segue
   il formato video. Scegli la frequenza della maggior parte dei tuoi video: un video a un'altra frequenza
   viene convertito, il che ripete o salta dei fotogrammi, e le verifiche dicono quanti per ogni titolo (su
-  un disco 720p, un video a 25 o 29,97 passa a 50 o 59,94, con ogni fotogramma due volte). Sotto l'elenco,
+  un disco 720p, un video a 25 o 29,97 passa a 50 o 59,94, con ogni fotogramma due volte). Un'eccezione: un
+  video 1080p a 50 o 59,94 di cui forzi la copia ([Video e titoli](05-videos-and-titles.md#riproduzione))
+  non viene convertito. Sotto l'elenco,
   BDStyler indica la frequenza che si adatta ai tuoi video quando non è quella scelta (un video a 50 o 60
   fotogrammi al secondo conta come uno a 25 o 30), con un pulsante per usarla. BDStyler non cambia mai la
   frequenza da solo, tranne quando cambi il formato video del disco: allora prende la frequenza della

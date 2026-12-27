@@ -547,7 +547,8 @@ can be ticked while the title is set to **Copy without re-encoding**), copies a 
 described below (level, reference frames, announced bit rate, slices, key pictures and the others). Only what
 the disc declares still counts: the video must be H.264 with the size, scan type and frame rate of a row of
 the table, its frame rate is the disc's, whatever the stream announces of its own (for a 1280×720 video at 50
-pictures a second, choose a 720p disc), and the clip must start on an IDR picture, where the first mark of its
+pictures a second, choose a 720p disc; the one exception is a [1080p video at 50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental),
+which is outside the standard), and the clip must start on an IDR picture, where the first mark of its
 chapters is (a video that starts on an I picture that is not an IDR picture is made to start on one,
 [below](#a-film-cut-in-an-open-gop)). A forced copy is made or the compilation stops, with the reason and what
 to do about it: BDStyler does not encode a video that you asked to be copied. Two things can stop it. The
@@ -638,7 +639,8 @@ read. Since 1.3.0 it has seven rows:
 A disc has **one** format and **one** rate for every title (its index declares them once), so a video is
 copied only onto the disc of its own format and rate: a 25 fps interlaced video on a 25 disc, a 50 fps 720p
 video on a 720p disc at 50. A 720p video on a 1080 disc, a 1080 video on a 720p disc and a video at another
-rate than the disc's are not mixed in: they are encoded, and the checks say why. The library that writes the
+rate than the disc's are not mixed in: they are encoded, and the checks say why (except a forced copy of a
+[1080p video at 50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)). The library that writes the
 disc declares the format and the rate from the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its
 clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture 16:9: 1440 × 4/3 =
 1920). These codes were read back, for each row, from a disc written for real.
@@ -676,7 +678,7 @@ every row, because x264 does not clamp it: a stricter rule costs a re-encode and
 that does not play). **Left out**: 1080p at **24** frames per second (the library that writes the disc has no
 format for it: it would need a (24, 1) entry that declares video format 6 and rate code 2; a test keeps every row
 of the table to a rate the library declares); 1440 × 1080 interlaced; field pictures; a video that is not the
-format and the rate of the disc.
+format and the rate of the disc (apart from [1080p at 50 and 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental), forced).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest key picture that a player can start from (the first stays at the start of the clip,
@@ -751,6 +753,41 @@ format has been tried on any player**: each is written to the rules above and re
 pictures of the clip are those of the source, the files declare the codes above), nothing more. The
 qualification disc makes one for each row (`--copy FORMAT`,
 [QUALIFICATION.md](../QUALIFICATION.md)); check such a disc on yours before you burn several.
+
+### 1080p at 50 and 59.94: beyond the standard (experimental)
+
+The cameras of the AVCHD 2.0 kind write 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second, level
+4.2, often as `.MTS` files. Blu-ray has no 1080p at these rates, so such a video is encoded: at the rate of the
+disc (which leaves out pictures), or as fields with **Native 1080i** on a disc at 25 or 29.97. With **Copy without
+re-encoding** and **Force the copy (at your own risk)**, BDStyler copies it instead onto a **1080** disc, whatever
+the rate of the disc (`bdmv/copy_rules.py`, `OFF_STANDARD_RULES`; `bdmv/off_standard.py`). A video that is not
+forced is never copied this way, and a 720p disc does not take it.
+
+* What the files of the title declare is checked, although the copy is forced: H.264, 1920 × 1080, progressive
+  (a video that the analysis reads as interlaced is not copied this way, nor one whose stream allows field
+  coding), Main or High profile, level 4.2 at most, 4:2:0 in 8 bits, and a constant rate of 50 or 59.94 (the
+  analysis compares the average rate with the announced one, the examination of the clip the times of its
+  pictures, within 2 %). Exactly 60 is refused: the format has no rate code for it.
+  The other checks of a copy (reference frames, the peak rate and buffer that the stream announces, slices, key
+  pictures) are skipped, as for any forced copy, and the warning of the writer lists what the clip went without.
+* The video takes on average no more than what the stream of a disc leaves it: 40 Mbit/s, less beside a heavy
+  sound that is kept (the clip information declares 48 Mbit/s for the whole stream). The analysis refuses a
+  video whose bit rate it knows to be higher; the clip that is copied is measured too, for a `.MTS` file says
+  no rate.
+* A video that its file says to turn (a phone held upright, or upside down) is refused when the disc is
+  written: a copy cannot turn its pictures, encoding does.
+* The clip information file and the PlayList of the title declare 1080p (format 6) and rate 6 (50) or 7
+  (59.94), and so does the video of its pop-up menu. `index.bdmv` keeps the codes of the disc, as the other
+  titles and the menus do; the library that writes the disc would otherwise take those of the first title, so
+  `bdmv/off_standard.py` writes the codes of the disc back into it, and into its copy in `BDMV/BACKUP`.
+* The suggestion of a frame rate for the disc (the **Compile disc** dialog) leaves such a title out: its copy
+  is at its own rate whatever the disc's.
+* The plan warns of each such title (`title.video_off_standard`), and the analysis report says "outside the
+  standard" after the format.
+
+**Nothing of this was tried on a player**, and a player may refuse the title, or the disc: the Blu-ray standard
+does not have these formats. The software checks of the disc read it back (the codes above, the pictures of the
+source), nothing more.
 
 ## Detecting chapters in the picture and the sound
 

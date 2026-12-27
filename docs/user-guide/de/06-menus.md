@@ -43,14 +43,17 @@ den Kapiteln auf der Registerkarte **Titel**, [Videos und Titel](05-videos-and-t
 für Sie, seit 2.2.0: Jede ist ein eigenes Menü mit dem Namen „Seite 1 — *Titel*“, „Seite 2 — *Titel*“ … (die
 Nummer steht vorn, damit der linke Bereich, der einen langen Namen an seinem Ende abschneidet, die Seiten
 trotzdem unterscheidet), mit einer Schaltfläche für jedes Kapitel und darunter
-**Vorherige**, **Zurück** und **Nächste**. Es sind Menüs wie die anderen, und Sie können sie öffnen und nach
-Belieben ändern. Was man über sie wissen sollte (noch auf keinem Player ausprobiert):
+**Vorherige**, **Zurück** und **Nächste** (kein **Zurück**, wenn die Seiten das Menü der Disc sind). Es sind
+Menüs wie die anderen, und Sie können sie öffnen und nach Belieben ändern. Was man über sie wissen sollte (noch
+auf keinem Player ausprobiert):
 
 * Sie werden nach Ihrem letzten Menü hinzugefügt, im Aussehen des Hauptmenüs: sein Hintergrund, seine
   Schaltflächen und seine Schrift werden kopiert. **Die Musik eines Menüs wird nicht kopiert**, denn jede
   Seite ist ein eigener Clip.
-* **Nichts führt zur ersten Seite**: Setzen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche
-  mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)).
+* **Mit Zurück führt nichts zur ersten Seite**: Setzen Sie in dem Menü, in dem Sie sie haben möchten, eine
+  Schaltfläche mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)). Bei Seiten, die
+  das Menü der Disc sind, ist nichts zu platzieren: Die erste ist das Hauptmenü
+  ([Videos und Titel](05-videos-and-titles.md#kapitel)).
 * Wenn sich die Kapitel ändern, bringt **Kapitelmenü aktualisieren** die Schaltflächen, die BDStyler
   erstellt hat, auf den neuen Stand, fügt am Ende Seiten hinzu oder nimmt sie weg und lässt Ihre Änderungen
   in Ruhe: Dekorationen, Texte, Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu
@@ -63,8 +66,10 @@ Belieben ändern. Was man über sie wissen sollte (noch auf keinem Player auspro
   Ihnen, die zu einer Seite führte, die eine Aktualisierung wegnimmt, zeigt danach auf nichts: Richten Sie
   sie auf eine andere Seite.
 * Wenn Sie den Titel löschen, bleiben seine Seiten, mit Schaltflächen, die ins Leere führen: Löschen Sie sie
-  wie jedes Menü. Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem
-  Platz ein Video ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
+  wie jedes Menü. Seiten, die das Menü der Disc sind, verschwinden dagegen mit ihrem Titel, und die Seiten davor
+  und danach werden verbunden (eine Seite, auf die Sie eine Schaltfläche gesetzt haben, die woandershin führt,
+  bleibt). Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem Platz ein Video
+  ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
 * Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein
   Kästchen dafür); eine Schaltfläche einer Seite ist für die **Farbpalette** wie jede andere und ändert ihre
   Farben mit denen der anderen Menüs.

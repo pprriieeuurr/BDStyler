@@ -29,8 +29,9 @@ from bdstyler.gui.chapter_menu_ops import (
     update_chapter_menu,
 )
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.gui.operations import delete_menu
+from bdstyler.gui.operations import delete_menu, delete_title, remove_empty_slots
 from bdstyler.models import (
+    Action,
     ActionKind,
     Chapter,
     FontStyle,
@@ -441,3 +442,134 @@ class TestUpdateRefused:
         doc, title = generated(13)
         title.source_path = None
         assert "pas encore de vidéo" in self.refused(doc, title.id)
+
+
+# --------------------------------------------------------------------------- #
+# Pages that are the disc's menu
+# --------------------------------------------------------------------------- #
+ALONE = ChapterMenuOptions(standalone=True)
+
+
+def films(*chapters: int) -> tuple[ProjectDocument, list[Title]]:
+    """A document on a new project (its main menu is empty) of films "A", "B"…"""
+    project = Project.new("Disque")
+    titles = [
+        film(count, name=chr(ord("A") + number), duration_ms=1_000_000)
+        for number, count in enumerate(chapters)
+    ]
+    for title in titles:
+        project.add_title(title)
+    return ProjectDocument(project), titles
+
+
+def series(*chapters: int) -> tuple[ProjectDocument, list[Title]]:
+    """Films whose pages make the disc's menu, in the history of nothing."""
+    doc, titles = films(*chapters)
+    for title in titles:
+        generate_chapter_menu(doc, title.id, ALONE, narrow)
+    doc.undo_stack.clear()
+    return doc, titles
+
+
+def leads(doc: ProjectDocument, title: Title) -> list[list[str]]:
+    """For each page of the title, the names of the pages that its links go to."""
+    project = doc.project
+    found = []
+    for page in pages_of(project, title.id):
+        targets = [
+            project.get_menu(b.actions[0].menu_id)
+            for b in page.buttons()
+            if b.actions[0].kind is ActionKind.JUMP_MENU
+        ]
+        found.append([target.name for target in targets if target is not None])
+    return found
+
+
+class TestTheDiscsMenu:
+    def test_generating_is_one_step_that_sets_the_main_menu_and_drops_the_empty_one(self) -> None:
+        doc, [a] = films(9)
+        before = state(doc)
+        empty = doc.project.menus[0].id
+        [first, second] = generate_chapter_menu(doc, a.id, ALONE, narrow)
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == GENERATED
+        assert doc.project.top_menu_id == first
+        assert [menu.id for menu in doc.project.menus] == [first, second]
+        after = state(doc)
+        doc.undo_stack.undo()
+        assert state(doc) == before and doc.project.top_menu_id == empty
+        doc.undo_stack.redo()
+        assert state(doc) == after
+
+    def test_a_project_without_a_menu_gets_its_main_menu(self) -> None:
+        doc, [a] = films(4)
+        doc.project.menus.clear()
+        doc.project.top_menu_id = None
+        [page] = generate_chapter_menu(doc, a.id, ALONE, narrow)
+        assert doc.project.top_menu_id == page
+        assert broken_links(doc.project) == []
+        doc.undo_stack.undo()
+        assert doc.project.menus == [] and doc.project.top_menu_id is None
+
+    def test_a_second_title_joins_the_series_in_the_same_step(self) -> None:
+        doc, [a, b] = films(9, 3)
+        generate_chapter_menu(doc, b.id, ALONE, narrow)
+        before = state(doc)
+        generate_chapter_menu(doc, a.id, ALONE, narrow)
+        assert doc.undo_stack.count() == 2
+        assert leads(doc, a) == [["Page 2 — A"], ["Page 1 — A", "Page 1 — B"]]
+        assert leads(doc, b) == [["Page 2 — A"]]
+        assert doc.project.main_menu() is pages_of(doc.project, a.id)[0]
+        after = state(doc)
+        doc.undo_stack.undo()
+        assert state(doc) == before
+        doc.undo_stack.redo()
+        assert state(doc) == after
+        assert broken_links(doc.project) == []
+
+    def test_deleting_a_title_joins_its_neighbors_and_moves_the_main_menu(self) -> None:
+        doc, [a, b, c] = series(9, 3, 3)
+        gone = [page.id for page in pages_of(doc.project, a.id)]
+        doc.project.first_play = Action(kind=ActionKind.JUMP_MENU, menu_id=gone[1])
+        before = state(doc)
+        delete_title(doc, a.id)
+        assert doc.undo_stack.count() == 1
+        assert all(doc.project.get_menu(menu_id) is None for menu_id in gone)
+        assert doc.project.main_menu() is pages_of(doc.project, b.id)[0]
+        assert doc.project.first_play == Action(kind=ActionKind.JUMP_MENU)
+        assert leads(doc, b) == [["Page 1 — C"]] and leads(doc, c) == [["Page 1 — B"]]
+        assert broken_links(doc.project) == []
+        doc.undo_stack.undo()
+        assert state(doc) == before
+        doc.undo_stack.redo()
+        assert doc.project.get_title(a.id) is None and broken_links(doc.project) == []
+
+    def test_deleting_the_title_that_starts_the_disc_with_no_menu_left(self) -> None:
+        doc, [a, b] = films(3, 3)
+        generate_chapter_menu(doc, a.id, ALONE, narrow)
+        doc.project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=a.id)
+        before = state(doc)
+        delete_title(doc, a.id)
+        assert doc.project.menus == [] and doc.project.top_menu_id is None
+        assert doc.project.first_play == Action(kind=ActionKind.JUMP_TITLE, title_id=b.id)
+        doc.undo_stack.undo()
+        assert state(doc) == before
+
+    def test_deleting_a_title_leaves_pages_with_retour_as_before(self) -> None:
+        doc, title = generated(13)
+        pages = [page.id for page in pages_of(doc.project, title.id)]
+        delete_title(doc, title.id)
+        assert doc.undo_stack.count() == 1
+        assert [m.id for m in doc.project.menus if m.chapter_pages is not None] == pages
+
+    def test_removing_the_empty_slots_joins_the_series(self) -> None:
+        doc, [a, b, c] = series(9, 9, 3)
+        b.source_path = None  # as in a template saved from the project
+        before = state(doc)
+        removal = remove_empty_slots(doc)
+        assert removal.titles == [b.id] and len(removal.menus) == 2
+        assert doc.undo_stack.count() == 1
+        assert leads(doc, a) == [["Page 2 — A"], ["Page 1 — A", "Page 1 — C"]]
+        assert leads(doc, c) == [["Page 2 — A"]]
+        assert broken_links(doc.project) == []
+        doc.undo_stack.undo()
+        assert state(doc) == before

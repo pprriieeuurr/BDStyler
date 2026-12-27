@@ -42,13 +42,15 @@ appartient à son titre ([plus bas](#le-menu-pop-up-dun-titre)).
 (sous les chapitres, dans l'onglet **Titre**, [Vidéos et titres](05-videos-and-titles.md#chapitres)) fabrique les pages
 pour vous, depuis la 2.2.0 : chacune est un menu à part, nommé « Page 1 — *Titre* », « Page 2 — *Titre* »… (le numéro
 vient en premier, pour que le volet de gauche, qui coupe un long nom à sa fin, distingue encore les pages), avec un
-bouton par chapitre et, dessous, **Précédent**, **Retour** et **Suivant**. Ce sont des menus comme les autres, que vous
-pouvez ouvrir et changer à votre guise. Ce qu'il faut savoir d'eux (pas encore essayés sur un lecteur) :
+bouton par chapitre et, dessous, **Précédent**, **Retour** et **Suivant** (pas de **Retour** quand les pages sont le
+menu du disque). Ce sont des menus comme les autres, que vous pouvez ouvrir et changer à votre guise. Ce qu'il faut
+savoir d'eux (pas encore essayés sur un lecteur) :
 
 * Ils sont ajoutés après votre dernier menu, avec l'aspect du menu principal : son fond, ses boutons et sa police,
   copiés. **La musique d'un menu n'est pas copiée**, car chaque page est un clip à part.
-* **Rien ne mène à la première page** : placez un bouton d'action **Aller à un menu** vers elle dans le menu où vous la
-  voulez ([Les boutons](07-buttons.md)).
+* **Avec un Retour, rien ne mène à la première page** : placez un bouton d'action **Aller à un menu** vers elle dans le
+  menu où vous la voulez ([Les boutons](07-buttons.md)). Des pages qui sont le menu du disque n'ont rien à placer : la
+  première est le menu principal ([Vidéos et titres](05-videos-and-titles.md#chapitres)).
 * Quand les chapitres changent, **Mettre à jour le menu de chapitres** remet à jour les boutons que BDStyler a faits,
   ajoute ou retire des pages à la fin, et laisse vos changements : décorations, textes, fonds, boutons que vous avez
   faits et menu vers lequel **Retour** ramène. Un bouton qui lit un chapitre du titre, ou va à la page d'avant ou d'après,
@@ -59,8 +61,10 @@ pouvez ouvrir et changer à votre guise. Ce qu'il faut savoir d'eux (pas encore 
   à elle sont dirigés vers les pages qui restent. Un bouton à vous qui menait à une page qu'une mise à jour retire ne
   mène ensuite à rien : dirigez-le vers une autre page.
 * Si vous supprimez le titre, ses pages restent, avec des boutons qui ne mènent nulle part : supprimez-les comme
-  n'importe quel menu. Un modèle que vous faites à partir d'un projet garde ses pages : une fois une vidéo dans chaque
-  emplacement, remettez-les à jour avec **Mettre à jour le menu de chapitres**.
+  n'importe quel menu. Les pages qui sont le menu du disque partent au contraire avec leur titre, et les pages autour
+  sont raccordées (une page où vous avez ajouté un bouton qui mène ailleurs reste). Un modèle que vous faites à partir
+  d'un projet garde ses pages : une fois une vidéo dans chaque emplacement, remettez-les à jour avec **Mettre à jour
+  le menu de chapitres**.
 * Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles) ; un bouton
   d'une page est un bouton comme un autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des
   autres menus.

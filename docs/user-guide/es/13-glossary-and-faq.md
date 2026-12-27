@@ -60,7 +60,8 @@
   en el proyecto.
 * **Fotogramas por segundo**: el número de imágenes por segundo de un vídeo. Un disco de BDStyler tiene
   una sola velocidad de imagen, 23,976 salvo que elijas 25 o 29,97 en la ventana **Compilar el disco**;
-  un vídeo a otra velocidad se convierte. Consulta [Crear el disco](09-making-the-disc.md#codificación).
+  un vídeo a otra velocidad se convierte, salvo la copia forzada de un 1080p a 50 o 59,94, fuera de la norma
+  ([Vídeos y títulos](05-videos-and-titles.md#reproducción)). Consulta [Crear el disco](09-making-the-disc.md#codificación).
 * **Full HD**: una imagen de 1920 × 1080 píxeles.
 * **Grabar**: escribir una imagen ISO en un disco virgen. **Grabadora**: la unidad que lo hace.
 * **Guía**: una línea que cruza un menú, que arrastras fuera de una regla para alinear elementos: se

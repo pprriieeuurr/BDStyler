@@ -15,7 +15,14 @@ from typing import Any
 import pytest
 
 from bdstyler import i18n
-from bdstyler.core.chapter_menus import ELLIPSIS, estimated_width, refusal, room
+from bdstyler.core.chapter_menus import (
+    ELLIPSIS,
+    ChapterMenuOptions,
+    estimated_width,
+    refusal,
+    room,
+)
+from bdstyler.core.chapter_series import apply_generation, link_role, plan_generation
 from bdstyler.models import (
     Action,
     ActionKind,
@@ -24,7 +31,9 @@ from bdstyler.models import (
     FontStyle,
     Project,
     Rect,
+    Role,
     TextElement,
+    button_role,
     pages_of,
     validate_project,
 )
@@ -466,6 +475,35 @@ def test_a_copy_of_a_page_is_not_one_more_page(editor: ModuleType) -> None:
         third.id,
     ]
     assert chapter_state(session, title_id)["chapter_menu_pages"] == 3
+
+
+def test_an_update_keeps_the_links_across_titles_of_pages_made_on_a_computer(
+    editor: ModuleType,
+) -> None:
+    one, two = film(6, name="One"), film(6, name="Two")
+    project = project_of(one, two)
+    for title in (one, two):
+        options = ChapterMenuOptions(standalone=True)
+        apply_generation(project, plan_generation(project, title.id, options, measure=narrow))
+    session = editor.Editor(project)
+    session.apply("add_chapter", {"title_id": one.id, "time": "00:10:00.000"})
+
+    session.apply("update_chapter_menu", {"title_id": one.id})
+
+    [first, second] = pages_of(session.project, one.id)
+    [other] = pages_of(session.project, two.id)
+    for page, role, target in (
+        (first, Role.NEXT, second),
+        (second, Role.PREVIOUS, first),
+        (second, Role.NEXT, other),
+        (other, Role.PREVIOUS, second),
+    ):
+        [button] = [b for b in page.buttons() if link_role(session.project, page, b) is role]
+        assert button.actions[0].menu_id == target.id
+    for page in (first, second, other):
+        roles = [button_role(session.project, page, b) for b in page.buttons()]
+        assert Role.BACK not in [found[0] for found in roles if found is not None]
+    assert validate_project(session.project) == []
 
 
 def test_an_update_leaves_the_copy_of_a_page_as_it_is(editor: ModuleType) -> None:

@@ -53,7 +53,9 @@ Ces réglages sont enregistrés avec le projet.
   du cinéma), **25** ou **29,97** ; sur un disque 720p, **23,976**, **50** ou **59,94**. La liste suit le
   format vidéo. Choisissez la cadence de la plupart de vos vidéos : une vidéo à une autre cadence est
   convertie, ce qui répète ou saute des images, et les vérifications disent combien pour chaque titre (sur
-  un disque 720p, une vidéo à 25 ou 29,97 passe à 50 ou 59,94, chaque image deux fois). Sous la liste,
+  un disque 720p, une vidéo à 25 ou 29,97 passe à 50 ou 59,94, chaque image deux fois). Une exception : une
+  vidéo 1080p à 50 ou 59,94 dont vous forcez la copie ([Vidéos et titres](05-videos-and-titles.md#lecture))
+  n'est pas convertie. Sous la liste,
   BDStyler nomme la cadence qui convient à vos vidéos quand ce n'est pas celle qui est choisie (une vidéo
   à 50 ou 60 images par seconde compte comme une vidéo à 25 ou 30), avec un bouton pour l'employer.
   BDStyler ne change jamais la cadence tout seul, sauf quand vous changez le format vidéo du disque : il

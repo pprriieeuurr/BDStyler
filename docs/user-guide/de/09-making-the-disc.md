@@ -56,7 +56,9 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   Liste folgt dem Videoformat. Wählen Sie die Bildrate der meisten Ihrer Videos: Ein Video mit einer
   anderen Bildrate wird umgewandelt, wobei Bilder wiederholt oder ausgelassen werden, und die Prüfungen
   sagen, wie viele es bei jedem Titel sind (auf einer 720p-Disc läuft ein Video mit 25 oder 29,97 mit 50
-  oder 59,94, jedes Bild doppelt). Unter der Liste nennt BDStyler die Bildrate, die zu Ihren Videos
+  oder 59,94, jedes Bild doppelt). Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie Sie
+  erzwingen ([Videos und Titel](05-videos-and-titles.md#wiedergabe)), wird nicht umgewandelt. Unter der
+  Liste nennt BDStyler die Bildrate, die zu Ihren Videos
   passt, wenn sie nicht die gewählte ist (ein Video mit 50 oder 60 Bildern pro Sekunde zählt als eines
   mit 25 oder 30), mit einer Schaltfläche, sie zu verwenden. BDStyler ändert die Bildrate nie von selbst,
   außer wenn Sie das Videoformat der Disc ändern: Dann nimmt es die Bildrate derselben Taktung. Eine Disc

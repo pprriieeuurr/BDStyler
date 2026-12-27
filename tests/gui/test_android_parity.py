@@ -1594,5 +1594,10 @@ def test_the_titles_screen_and_the_title_panel_offer_the_same_chapter_menu(
     assert entry is not None
     assert shown["chapter_menu_pages"] == len(pages_of(project, title.id))
     assert (shown["chapter_menu_pages"] > 0) is entry.updating
+    if scenario == "no menu":
+        # only the desktop makes pages that are the disc's menu, which need no menu
+        assert entry.enabled
+        assert "aucun menu" in shown["chapter_menu_reason"]
+        return
     assert shown["chapter_menu_reason"] == (entry.reason or "")
     assert (shown["chapter_menu_reason"] == "") is entry.enabled

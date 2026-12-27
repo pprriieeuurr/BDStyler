@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
+from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
     ChapterError,
     auto_chapters,
@@ -87,6 +88,7 @@ from bdstyler.models import (
     new_id,
 )
 
+from .chapter_menu_ops import push_series_removal
 from .commands import (
     AddElementCommand,
     AddMenuCommand,
@@ -742,7 +744,21 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
 
 
 def delete_title(doc: ProjectDocument, title_id: str) -> None:
-    doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+    """Removes the title, in one undo step. Its chapter pages go with it when they are part of a
+    series (the disc's menu, :mod:`bdstyler.core.chapter_series`): the pages of the titles before
+    and after are joined, and the main menu and the start of the disc move to menus that stay.
+    Other chapter pages stay, with buttons that lead nowhere.
+    """
+    removal = plan_series_removal(doc.project, {title_id})
+    if not removal.pages:
+        doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+        return
+    text = tr("Supprimer le titre")
+    with doc.macro(text), following_popups(doc):
+        push_series_removal(doc, removal, text)
+        doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+        for menu_id in removal.pages:
+            doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))
 
 
 def set_disc_start(doc: ProjectDocument, title_id: str, on: bool) -> None:
@@ -849,11 +865,16 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
     instead), and the navigation of the menus that lost buttons is computed again from their layout.
     Returns what was removed (nothing if no empty slot).
     """
-    removal = plan_slot_removal(doc.project)
+    removal = plan_slot_removal(doc.project, relink_series=True)
     if not removal.titles:
         return removal
     text = tr("Retirer les emplacements vides")
     with doc.macro(text), following_popups(doc):
+        push_series_removal(
+            doc,
+            SeriesRemoval(edits=tuple(removal.relinks), top_menu_id=removal.top_menu_id),
+            text,
+        )
         for menu_id, button_ids in removal.buttons.items():
             doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, button_ids, text))
         for menu_id, button_id in removal.thumbnails:

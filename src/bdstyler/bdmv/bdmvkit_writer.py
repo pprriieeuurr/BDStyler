@@ -14,9 +14,13 @@ Steps of :meth:`BdmvkitWriter.write`:
 2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat"),
    or copy of its video as it is, examined then (see below);
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
-   clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
+   clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus, their pictures cut
+   to fit packets: :mod:`bdstyler.bdmv.bounded_graphics`);
 4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
-   stamps unrelated to time.
+   stamps unrelated to time. In the same pass, a sound that starts just before the first picture
+   is delayed to start with it (:mod:`bdstyler.bdmv.early_sound`), or libbluray drops its start;
+   then the clips of the menus have their IG stream declared as data in their PMT
+   (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never comes.
 
 Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run``, without
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
@@ -118,6 +122,13 @@ the only one that knows its 720 side — writes the folder from there: the menus
 progress, unlike the façade) and the files. Everything else, the hooks and the correction of the
 arrival times included, is what a 1080 disc goes through.
 
+A forced copy beyond the standard (``TitlePlan.video_rate``, **experimental**, never tried on a
+player): 1080p at 50 or 59.94 pictures a second on a 1080 disc. Its clip is examined at its own
+rate (:meth:`DiscPlan.rate_of`), its title is added to the façade at that rate
+(:mod:`bdstyler.bdmv.off_standard` lets ``bdmvkit`` take it while the disc is written) and so are
+its clip information, its PlayList and the video of its pop-up menu; the other titles and the menus
+keep the disc's, and so does ``index.bdmv``, which would take the first title's.
+
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
 1280×720 menus, no video background (it copies a 1280×720 video as a 1080 disc copies its own
@@ -131,6 +142,7 @@ import math
 import shutil
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -146,6 +158,8 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_args,
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
+from bdstyler.bdmv.bounded_graphics import bounded_graphics
+from bdstyler.bdmv.early_sound import delay_sound, early_sound
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     IdrStartResult,
@@ -154,6 +168,7 @@ from bdstyler.bdmv.idr_start import (
 )
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.loudness import volume_filter
+from bdstyler.bdmv.off_standard import VIDEO_CODES, declare_in_index, declared_rates
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
@@ -177,6 +192,7 @@ from bdstyler.bdmv.popup import (
     write_popups,
 )
 from bdstyler.bdmv.popup_stream import PopupPage
+from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
@@ -191,7 +207,7 @@ from bdstyler.bdmv.video_copy import (
 )
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_sound
+from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_rotation, probe_sound
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
@@ -325,6 +341,18 @@ def _button_arguments(
             None,
         )
     return None, None, None
+
+
+def _own_rate_allowed(plan: DiscPlan, title: TitlePlan) -> bool:
+    """A title declares a rate of its own (``TitlePlan.video_rate``) only as a copy that the user
+    forces, onto a 1080 disc, at one of the two rates beyond the standard.
+    """
+    return (
+        plan.video_format is VideoFormat.HD_1080
+        and title.video_rate in VIDEO_CODES
+        and title.copy_video
+        and title.copy_unchecked
+    )
 
 
 def _popup_files(
@@ -1069,6 +1097,14 @@ class BdmvkitWriter:
         )
         problems.extend(
             tr(
+                "« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, sur "
+                "un disque 1080"
+            ).format(name=title.name, rate=title.video_rate.label)
+            for title in plan.titles
+            if title.video_rate is not None and not _own_rate_allowed(plan, title)
+        )
+        problems.extend(
+            tr(
                 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
                 "d'un disque en porte {total:g})"
             ).format(
@@ -1090,7 +1126,8 @@ class BdmvkitWriter:
         a copy too: its examination holds it to it), or at its average rate when the video is
         fitted to the disc (the reserve of the disc takes the encoder missing it; a copy at its
         own), its sound at the rate of its codec, plus room for the menus (with music: for as
-        long as it lasts) and the navigation files.
+        long as it lasts) and the navigation files. A forced copy, which the examination does not
+        hold to the peak, counts at the rate that the analysis gives it when that is more.
         """
         if _durations(plan) is None:
             return None
@@ -1100,7 +1137,12 @@ class BdmvkitWriter:
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
-            video = _max_video_bps(title) if rates is None else rates[number]
+            if rates is not None:
+                video = rates[number]
+            else:
+                video = _max_video_bps(title)
+                if title.copy_unchecked:  # its video keeps the rate of its source
+                    video = max(video, title.copy_bps or 0)
             bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
             total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
         return total
@@ -1157,39 +1199,50 @@ class BdmvkitWriter:
         work_dir = options.work_dir or Path(tempfile.mkdtemp(prefix=".bdstyler-work-", dir=out_dir))
         work_dir.mkdir(parents=True, exist_ok=True)
         work_left = False
+        # the titles that are declared beyond the standard: bdmvkit takes their rates while the
+        # disc is made, and its index is given the disc's afterwards
+        own_rates = any(title.video_rate is not None for title in plan.titles)
         try:
-            disc, notes, clips_end = self._build_disc(
-                kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context,
-                lead,
-            )  # fmt: skip
-            # the writing and the correction have the bar that the clips leave: the last fifth of
-            # it, or less when the encoding of a refused copy has taken a part of that fifth
-            later = _after_the_clips(context, clips_end)
-            # bdmvkit encodes the menus here, without progress: a music takes its time
-            writing = (
-                tr(
-                    "Écriture du disque : menus et leur musique (cette étape peut durer "
-                    "plusieurs minutes), listes de lecture, index…"
-                )
-                if any(menu.music is not None for menu in plan.menus)
-                else tr("Écriture du disque : listes de lecture, menus, index…")
-            )
-            later.report(writing, _ENCODE_SHARE)
-            try:
-                # bdmvkit's navigation, completed; the PlayLists it adds come after it
-                with kept_selection(), remembered_streams(out_dir) as relisted:
-                    disc_720.write_disc(
-                        disc,
-                        plan,
-                        out_dir,
-                        draft=options.draft,
-                        work_dir=work_dir,
-                        context=later.scaled(_ENCODE_SHARE, _DISC_SHARE),
-                        message=writing,
+            with declared_rates() if own_rates else nullcontext():
+                disc, notes, clips_end = self._build_disc(
+                    kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options,
+                    context, lead,
+                )  # fmt: skip
+                # the writing and the correction have the bar that the clips leave: the last fifth
+                # of it, or less when the encoding of a refused copy has taken a part of that fifth
+                later = _after_the_clips(context, clips_end)
+                # bdmvkit encodes the menus here, without progress: a music takes its time
+                writing = (
+                    tr(
+                        "Écriture du disque : menus et leur musique (cette étape peut durer "
+                        "plusieurs minutes), listes de lecture, index…"
                     )
-                    popups = _popup_files(disc, formats, plan, pages, relisted)
-            except kit.BdmvError as exc:
-                raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
+                    if any(menu.music is not None for menu in plan.menus)
+                    else tr("Écriture du disque : listes de lecture, menus, index…")
+                )
+                later.report(writing, _ENCODE_SHARE)
+                try:
+                    # bdmvkit's navigation and graphics, completed; the PlayLists it adds come after
+                    with (
+                        kept_selection(),
+                        bounded_graphics(),
+                        remembered_streams(out_dir) as relisted,
+                    ):
+                        disc_720.write_disc(
+                            disc,
+                            plan,
+                            out_dir,
+                            draft=options.draft,
+                            work_dir=work_dir,
+                            context=later.scaled(_ENCODE_SHARE, _DISC_SHARE),
+                            message=writing,
+                        )
+                        if own_rates:  # the index says what the first title is: the disc's here
+                            rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+                            declare_in_index(out_dir, formats.video_codes(rate))
+                        popups = _popup_files(disc, formats, plan, pages, relisted)
+                except kit.BdmvError as exc:
+                    raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
             clips += write_popups(out_dir, popups)  # their arrival times are right already
         finally:
@@ -1277,6 +1330,8 @@ class BdmvkitWriter:
                 )
             _check_chapters(title, duration_ms / 1000)
             _check_sound(title, info)
+            if title.video_rate is not None:  # a copy beyond the standard cannot turn pictures
+                self._check_upright(title, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
             jobs.append(
                 _ClipJob(
@@ -1387,7 +1442,9 @@ class BdmvkitWriter:
             while waiting and waiting[0].title.number in made:
                 job = waiting.pop(0)
                 clip, chapters = made[job.title.number]
-                self._add_title(kit, disc, job, clip, chapters, fps, slugs)
+                own = job.title.video_rate  # a copy declared beyond the standard: its own
+                rate = fps if own is None else (own.numerator, own.denominator)
+                self._add_title(kit, disc, job, clip, chapters, rate, slugs)
 
         # each movie takes a share of the progress proportional to its duration, a copy less
         copies = [job for job in jobs if job.copy]
@@ -1723,13 +1780,25 @@ class BdmvkitWriter:
             # of them, a video cut before its first IDR picture having none at all)
             not scan.parameter_sets
             or not copy_problems(
-                scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+                scan,
+                plan.rate_of(title),
+                peak,
+                plan.video_format,
+                True,
+                idr_start=True,
+                off_standard=title.video_rate is not None,
             )
         ):
             # Not forced, and refused by what a forced copy skips: the second pass cannot change
             # that (it must find the same of the new clip), the title is encoded after it.
             encoded = not forced and bool(
-                copy_problems(scan, plan.frame_rate, peak, plan.video_format)
+                copy_problems(
+                    scan,
+                    plan.rate_of(title),
+                    peak,
+                    plan.video_format,
+                    off_standard=title.video_rate is not None,
+                )
             )
             second, why_not = self._repeat_parameter_sets(
                 encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), first
@@ -1745,7 +1814,13 @@ class BdmvkitWriter:
                 scan = head.scan
                 aligned = align(scan, head)
         problems = copy_problems(
-            scan, plan.frame_rate, peak, plan.video_format, forced, idr_start=head.why is not None
+            scan,
+            plan.rate_of(title),
+            peak,
+            plan.video_format,
+            forced,
+            idr_start=head.why is not None,
+            off_standard=title.video_rate is not None,
         )
         if head.already_idr:
             problems.append(
@@ -1779,11 +1854,27 @@ class BdmvkitWriter:
                 and head.why is None
                 and not head.unprobed
                 and not copy_problems(
-                    scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+                    scan,
+                    plan.rate_of(title),
+                    peak,
+                    plan.video_format,
+                    True,
+                    idr_start=True,
+                    off_standard=title.video_rate is not None,
                 )
             )
             return _Refused(tuple(problems), forceable, aligned.merged is not None)
-        skipped = copy_problems(scan, plan.frame_rate, peak, plan.video_format) if forced else []
+        skipped = (
+            copy_problems(
+                scan,
+                plan.rate_of(title),
+                peak,
+                plan.video_format,
+                off_standard=title.video_rate is not None,
+            )
+            if forced
+            else []
+        )
         rate = round(scan.video_bytes * 8 / job.duration_s)
         return _Copy(
             aligned.times,
@@ -1845,7 +1936,13 @@ class BdmvkitWriter:
         if refusal is not None and (repeated or not refusal.parameters):
             return None
         problems = copy_problems(
-            scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+            scan,
+            plan.rate_of(title),
+            peak,
+            plan.video_format,
+            True,
+            idr_start=True,
+            off_standard=title.video_rate is not None,
         )
         problems += _merged_problems(aligned, after, None)
         clip.unlink(missing_ok=True)
@@ -2110,13 +2207,18 @@ class BdmvkitWriter:
                 _DISC_SHARE + span * (position + 1) / len(clips),
             )
             try:
-                rewrite_ats(clip, context=sub)
+                delays = early_sound(clip)  # or libbluray drops the start of the sound
+                patch = partial(delay_sound, delays=delays) if delays else None
+                rewrite_ats(clip, context=sub, patch=patch)
+                declare_menu_streams(clip)  # or FFmpeg, in Kodi, takes a menu for a sound
             except AtsError as exc:
                 raise BackendError(
                     tr("Correction des ATS impossible pour {name} : {error}").format(
                         name=clip.name, error=exc
                     )
                 ) from exc
+            except PsiError as exc:
+                raise BackendError(str(exc)) from exc
         return clips
 
     # ------------------------------------------------------------------ analysis
@@ -2130,5 +2232,22 @@ class BdmvkitWriter:
         """:meth:`_probe` of the music of a menu: ``probe_sound``."""
         try:
             return probe_sound(music)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
+
+    def _check_upright(self, title: TitlePlan, stream: int) -> None:
+        """Refuses a copy of a video that its file says to turn, as a phone records upright or
+        upside down: encoding it turns the pictures, a copy would show them as they are stored.
+        """
+        degrees = self._rotation(title.source, stream)
+        if degrees:
+            reason = tr("vidéo tournée de {degrees}°, qu'une copie ne redresse pas")
+            raise BackendError(
+                forced_copy_impossible(title.name, [reason.format(degrees=abs(degrees))])
+            )
+
+    def _rotation(self, source: Path, stream: int) -> int:
+        try:
+            return probe_rotation(source, stream)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc

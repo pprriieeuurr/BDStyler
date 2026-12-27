@@ -38,13 +38,14 @@ The menu that the **Pop-up** key of the remote opens over a film is not one of t
 **The pages of a chapter menu.** When a title has many chapters, **Generate the chapter menu…** (under the chapters
 in the **Title** tab, [Videos and titles](05-videos-and-titles.md#chapters)) makes the pages for you, since 2.2.0: each
 one is a menu of its own, named “Page 1 — *Title*”, “Page 2 — *Title*”… (the number comes first, so that the panel on the left, which cuts a long name at its end, still tells the pages apart), with a button for each chapter and, under them,
-**Previous**, **Back** and **Next**. They are menus like the others, and you can open and change them as you
-like. What to know about them (not tried on a player yet):
+**Previous**, **Back** and **Next** (no **Back** when the pages are the disc's menu). They are menus like the
+others, and you can open and change them as you like. What to know about them (not tried on a player yet):
 
 * They are added after your last menu, with the look of the main menu: its background, its buttons and its font,
   copied. **The music of a menu is not copied**, because each page is a clip of its own.
-* **Nothing leads to the first page**: put a button with the action **Go to a menu** toward it in the menu where you
-  want it ([Buttons](07-buttons.md)).
+* **With a Back button, nothing leads to the first page**: put a button with the action **Go to a menu** toward it
+  in the menu where you want it ([Buttons](07-buttons.md)). Pages that are the disc's menu have nothing to place: the
+  first one is the main menu ([Videos and titles](05-videos-and-titles.md#chapters)).
 * When the chapters change, **Update the chapter menu** brings the buttons that BDStyler made up to date, adds or takes
   away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu that
   **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as made by BDStyler even if
@@ -53,9 +54,10 @@ like. What to know about them (not tried on a player yet):
 * If you delete a page by hand, **Update the chapter menu** makes it again, and the buttons that led to it are aimed
   at the pages that stay. A button of yours that led to a page that an update takes away points at nothing afterwards:
   aim it at another page.
-* If you delete the title, its pages stay, with buttons that lead nowhere: delete them as any menu. A template that you
-  make from a project keeps its pages: once a video is in each slot, bring them up to date with **Update the
-  chapter menu**.
+* If you delete the title, its pages stay, with buttons that lead nowhere: delete them as any menu. Pages that are
+  the disc's menu go with their title instead, and the pages around them are joined (a page to which you added a
+  button that leads elsewhere stays). A template that you make from a project keeps its pages: once a video is in each
+  slot, bring them up to date with **Update the chapter menu**.
 * Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them); a button of a page
   is like any other for the **Color palette**, which changes its colors with those of the other menus.
 

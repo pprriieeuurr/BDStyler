@@ -16,8 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.1.** It fixes a Redo that could close the application and values that came back after an
-> Undo ([CHANGELOG](CHANGELOG.md)). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
+> **Version 2.5.0.** It fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the
+> busy wheel, the buttons of a menu with music acted only after a minute or more, and a button with a large
+> picture could be missing ([CHANGELOG](CHANGELOG.md)). New
+> since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer), and a **1080p video
+> at 50 or 59.94 pictures a second** can be copied without re-encoding (**experimental**, outside the Blu-ray
+> standard, tried on no player). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
 > over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
 > player has shown it. The templates use it, with the shapes, the effects and the frames of the videos, and four
 > templates are new: no disc made from them has been played yet. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
@@ -156,7 +160,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
-* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md).
+* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md). On a computer, they can also be the disc's only menu, without a main menu: **Previous** and **Next** then cross from title to title.
 * **A pop-up menu for a title** (new in 2.4.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of
@@ -239,7 +243,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   copied if **Force the copy (at your own risk)** is ticked in the **Title** pane, and a film that starts in the
   middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
   picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
-  player.
+  player. A forced copy also takes a 1920×1080 progressive video at 50 or 59.94 pictures a second (level 4.2 and
+  40 Mbit/s of video at most) onto a 1080 disc: this is **outside the Blu-ray standard**, was tried on no player
+  either, and a player may refuse to play it.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
