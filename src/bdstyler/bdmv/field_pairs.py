@@ -4,9 +4,9 @@ A video coded as field pictures (PAFF, as some 1080i recordings are) that ffmpeg
 transport stream keeps each field in a PES packet of its own, with its own time stamp, half a frame
 after the other: ffmpeg's parser splits a pair even when the source carried both fields in one
 packet (a Matroska or MP4 file that holds a pair in one block is copied as one packet, and needs no
-join). A disc has one PES packet a frame, both fields in it — what tsMuxeR writes — and a player
-(the Xbox One) was seen to play a clip of one field a packet at twice its speed, its sound at the
-right one.
+join). A disc has one PES packet a frame, both fields in it — what tsMuxeR writes — and a player may
+play a clip of one field a packet at twice its speed, its sound at the right one: most likely what
+an Xbox One was reported to do (issue 41).
 
 :func:`join_field_pairs` rewrites such a clip in place: the second field of each frame goes on in
 the PES packet of the first one. No transport packet is added, removed or moved, so the arrival
