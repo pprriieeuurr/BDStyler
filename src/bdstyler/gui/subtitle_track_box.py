@@ -22,7 +22,7 @@ so the list of colors is shown disabled, with a sentence that says where the col
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QCheckBox, QFormLayout, QLabel, QSpinBox, QVBoxLayout, QWidget
 
 from bdstyler.core.subtitle_choices import (
@@ -163,6 +163,17 @@ class SubtitleTrackBox(QWidget):
     def _show_settings(self, shown: bool) -> None:
         self.settings.setVisible(shown)
         self.none_label.setVisible(not shown)
+
+    def event(self, event: QEvent) -> bool:
+        handled = super().event(event)
+        # sentences came, went or wrapped anew: the box takes the height of all its lines at its
+        # width (the form that holds it kept a row height from before, and its controls were
+        # drawn over each other)
+        layout = self.layout()
+        if event.type() == QEvent.Type.LayoutRequest and layout is not None and self.width() > 0:
+            # -1 without a sentence that wraps: the layout needs no height for this width
+            self.setMinimumHeight(max(0, layout.totalHeightForWidth(self.width())))
+        return handled
 
     @staticmethod
     def _show(

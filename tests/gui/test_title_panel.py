@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -35,9 +36,12 @@ from bdstyler.models import (
     Project,
     SourceChapter,
     SubtitleStreamInfo,
+    SubtitleTrack,
     Title,
     VideoStreamInfo,
 )
+
+from .title_subtitle_support import analysed_film, written_srt
 
 
 def film_media(path: Path = Path("films/demo.mkv")) -> MediaInfo:
@@ -1028,6 +1032,53 @@ class TestWindow:
         pane.show_page(PROPERTIES)
         QApplication.processEvents()
         assert window._props.width() <= pane.width()
+
+    @pytest.mark.parametrize("language_name", ["de", "it", "fr"])
+    def test_the_settings_of_a_subtitle_track_have_the_room_of_their_sentences(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        language: None,
+        language_name: str,
+        tmp_path: Path,
+    ) -> None:
+        """A copied or converted track says so in a sentence that wraps: the box under the table
+        takes the height of all its lines, and nothing in it is drawn over anything else.
+        """
+        assert i18n.install(language_name) == language_name
+        film = analysed_film(
+            sample_project,
+            SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="dvd_subtitle", language="fre"),
+        )
+        film.subtitle_tracks = [
+            SubtitleTrack(path=written_srt(tmp_path), language="fre"),
+            *media_import.subtitle_tracks_for(film.media),
+        ]
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.resize(1280, 800)
+        window.show()
+        qapp.processEvents()
+        window.show_title(film.id)
+        qapp.processEvents()
+        panel = window._title_panel
+        table = panel.subtitle_tracks.table
+        box = panel.subtitle_track_box
+        for row in (1, 2, 1, 0):  # PGS, DVD, PGS again, then SRT: the box shrinks back
+            panel.ensureWidgetVisible(table)
+            place = table.visualRect(table.model().index(row, 1)).center()
+            QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=place)
+            for _ in range(6):
+                qapp.processEvents()
+            assert panel.subtitle_tracks.selected_row() == row
+            assert box.height() >= box.heightForWidth(box.width()), row
+            shown = [
+                child
+                for child in box.settings.children()
+                if isinstance(child, QWidget) and child.isVisible()
+            ]
+            for one, other in itertools.combinations(shown, 2):
+                assert not one.geometry().intersects(other.geometry()), (row, one, other)
 
     def test_removing_the_shown_title_clears_the_panel(
         self, window: MainWindow, doc: ProjectDocument, film: Title
