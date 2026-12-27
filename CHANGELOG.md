@@ -10,6 +10,33 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.10 — 2026-12-27
+
+Fixes of 2.5.0: the menus of a disc in Kodi, and the room of a forced copy. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large buttons with much text.** A very large button full of text could be missing in Kodi: its graphics
+  were written in packets too long to announce their length, which libbluray drops, and which a set-top
+  player may refuse too. They are now cut to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that the
+  viewer's report described, a chapter page with the buttons of the main menu left on it, was not
+  reproduced. **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
 ## 1.6.9 — 2026-12-26
 
 Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
@@ -1479,7 +1506,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-169)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1610)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1798,7 +1825,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-169)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1610)).
 
 ## 1.1.3 — 2026-12-11
 

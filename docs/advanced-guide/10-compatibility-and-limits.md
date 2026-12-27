@@ -10,8 +10,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.9 writes them in the same way, but for the menus with music (last line) and the PGS tracks
-that come from a video (see the Panasonic):
+BDStyler 1.6.10 writes them in the same way, but for the menus with music (last line), the PGS tracks
+that come from a video (see the Panasonic) and what 1.6.10 changes for Kodi ([In software](#in-software)):
 
 | What | Result |
 |---|---|
@@ -83,6 +83,13 @@ Other players were not tried: if you try yours, tell the project how it went
 libbluray (and so VLC) opened every disc of the trials, and the trials compared its behavior with the
 player's. **Diagnose a disc…** runs it on any disc, when your ffprobe was built with it
 ([Checks and diagnosis](08-checks-and-diagnosis.md)).
+
+**Kodi 21** reads discs with libbluray and FFmpeg. 1.6.10 fixes three faults of the discs that Kodi met in
+their menus: FFmpeg took the menu of a clip for a sound track, a sound started 5 ms before the pictures,
+and the pictures of large buttons were written in packets that libbluray drops. The faults were found, and
+their fixes checked, with Kodi 21.3 on Windows on the development version, not with this line;
+nothing was checked with Kodi on Android, and no set-top player has played a disc made with these fixes.
+Compile a disc again to have them.
 
 ### Burning
 
@@ -320,7 +327,7 @@ window is taller than the 536 points that the screen leaves it. The other window
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.6.9
+## Known problems of 1.6.10
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
