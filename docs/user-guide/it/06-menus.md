@@ -356,7 +356,8 @@ pulsante a forma di imbuto sopra l'elenco tiene solo le righe il cui nome o tipo
 * **Duplicare ed eliminare**: i due pulsanti nell'intestazione dell'elenco, prima dell'imbuto, duplicano o
   eliminano gli elementi selezionati, come **Ctrl+D** e **Canc** sul menu. Un clic destro sull'elenco apre
   i comandi del menu: taglia, copia, incolla, duplica, elimina, seleziona tutto, allinea, raggruppa,
-  separa e la posizione nella pila.
+  separa, la posizione nella pila, nascondi o mostra, e blocca o sblocca. Anche così si mostra di nuovo un
+  elemento nascosto: seleziona prima la sua riga.
 
 Ogni modifica fatta nell'elenco è un passo di **Annulla** a sé, come la stessa modifica fatta sul menu.
 

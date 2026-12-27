@@ -1688,6 +1688,52 @@ class TestTheRightClickMenu:
         window._view_settings.simulation = True  # played, not edited: no menu
         assert window.layers_context_menu() is None
 
+    def test_the_right_click_hides_and_locks_and_brings_back(self, window: MainWindow) -> None:
+        """A hidden element cannot be chosen on the canvas: showing it again took the eye of
+        its layer, or Undo.
+        """
+        scene = window.current_scene()
+        assert scene is not None
+        shown = scene.menu()
+        assert shown is not None
+        element_id = shown.elements[-1].id
+        words = ("Masquer", "Afficher", "Verrouiller", "Déverrouiller")
+
+        def entries() -> dict[str, QAction]:
+            menu = window.layers_context_menu()
+            assert menu is not None
+            offered = [a for a in menu.actions() if a.text() in words and a.isVisible()]
+            return {action.text(): action for action in offered if action.isEnabled()}
+
+        def flags() -> tuple[bool, bool]:
+            menu = window.document.project.get_menu(shown.id)
+            element = menu.get_element(element_id)
+            assert element is not None
+            return element.visible, element.locked
+
+        scene.select_ids([])
+        window._navigation.layers_panel.flush()
+        assert entries() == {}  # nothing chosen
+        scene.select_ids([element_id])
+        assert list(entries()) == ["Masquer", "Verrouiller"]
+        entries()["Masquer"].trigger()
+        panel = window._navigation.layers_panel
+        panel.flush()
+        assert flags() == (False, False) and scene.selected_ids() == []
+        row = panel.element_item(element_id)
+        assert row is not None
+        panel.setCurrentItem(row)  # as a click on its layer does
+        assert list(entries()) == ["Afficher", "Verrouiller"]
+        entries()["Verrouiller"].trigger()
+        panel.flush()
+        row = panel.element_item(element_id)
+        assert row is not None and row.isSelected()
+        entries()["Afficher"].trigger()
+        assert flags() == (True, True) and scene.selected_ids() == [element_id]
+        assert list(entries()) == ["Masquer", "Déverrouiller"]
+        entries()["Déverrouiller"].trigger()
+        assert flags() == (True, False)
+
     def test_the_heading_of_the_layers_holds_the_buttons_that_duplicate_and_delete(
         self, window: MainWindow
     ) -> None:

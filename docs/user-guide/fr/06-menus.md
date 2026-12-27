@@ -361,7 +361,8 @@ ferme le champ). La dernière ligne, **Fond**, ouvre les [réglages du fond](#le
 * **Dupliquer et supprimer** : les deux boutons de l'en-tête de la liste, avant l'entonnoir, dupliquent ou
   suppriment les éléments sélectionnés, comme **Ctrl+D** et **Suppr** sur le menu. Un clic droit sur la
   liste ouvre les commandes du menu : couper, copier, coller, dupliquer, supprimer, tout sélectionner,
-  aligner, grouper, dissocier et la place dans la pile.
+  aligner, grouper, dissocier, la place dans la pile, masquer ou afficher, verrouiller ou déverrouiller.
+  Un élément masqué se réaffiche aussi de cette façon : sélectionnez d'abord sa ligne.
 
 Chaque changement fait dans la liste est une étape d'**Annuler** à part, comme le même changement fait sur
 le menu.

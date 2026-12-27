@@ -330,8 +330,9 @@ the [settings of the background](#the-background).
   to move them together; they keep their order. Dropped at the very bottom, an item goes to the back.
 * **Duplicate and delete**: the two buttons in the heading of the list, before the funnel, duplicate or
   delete the selected items, as **Ctrl+D** and **Del** do on the menu. A right click on the list opens the
-  commands of the menu: cut, copy, paste, duplicate, delete, select all, align, group, ungroup and the
-  place in the stack.
+  commands of the menu: cut, copy, paste, duplicate, delete, select all, align, group, ungroup, the place in
+  the stack, hide or show, and lock or unlock. A hidden item is shown again this way too: select its row
+  first.
 
 Every change made in the list is a step of **Undo** of its own, like the same change made on the menu.
 

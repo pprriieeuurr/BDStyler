@@ -1849,6 +1849,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         menu.addActions([self.act_group, self.act_ungroup])
         menu.addSeparator()
         menu.addActions([self.act_front, self.act_forward, self.act_backward, self.act_back])
+        menu.addSeparator()
+        menu.addActions(self.flag_entries())
         return menu
 
     def _on_context_menu_requested(self, pos: QPoint) -> None:

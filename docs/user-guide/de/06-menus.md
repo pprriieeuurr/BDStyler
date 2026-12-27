@@ -377,7 +377,9 @@ enthält, was Sie eingeben (**Esc** schließt das Feld). Die letzte Zeile, **Hin
 * **Duplizieren und löschen**: Die zwei Schaltflächen in der Kopfzeile der Liste, vor dem Trichter,
   duplizieren oder löschen die ausgewählten Elemente, wie **Strg+D** und **Entf** im Menü. Ein Rechtsklick
   auf die Liste öffnet die Befehle des Menüs: ausschneiden, kopieren, einfügen, duplizieren, löschen, alles
-  auswählen, ausrichten, gruppieren, Gruppe lösen und die Stelle im Stapel.
+  auswählen, ausrichten, gruppieren, Gruppe lösen, die Stelle im Stapel, ausblenden oder anzeigen und
+  sperren oder entsperren. Auch so wird ein ausgeblendetes Element wieder angezeigt: Wählen Sie zuerst seine
+  Zeile aus.
 
 Jede Änderung in der Liste ist ein eigener Schritt von **Rückgängig**, wie dieselbe Änderung im Menü.
 

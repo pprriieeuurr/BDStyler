@@ -355,7 +355,8 @@ campo). La última fila, **Fondo**, abre los [ajustes del fondo](#el-fondo).
 * **Duplicar y eliminar**: los dos botones de la cabecera de la lista, antes del embudo, duplican o
   eliminan los elementos seleccionados, como **Ctrl+D** y **Supr** en el menú. Un clic derecho en la lista
   abre los comandos del menú: cortar, copiar, pegar, duplicar, eliminar, seleccionar todo, alinear,
-  agrupar, desagrupar y el lugar en la pila.
+  agrupar, desagrupar, el lugar en la pila, ocultar o mostrar, y bloquear o desbloquear. Un elemento oculto
+  también se vuelve a mostrar así: selecciona antes su fila.
 
 Cada cambio hecho en la lista es un paso de **Deshacer** propio, como el mismo cambio hecho en el menú.
 
