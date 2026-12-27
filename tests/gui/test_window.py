@@ -1329,6 +1329,30 @@ class TestPanels:
         QApplication.processEvents()
         assert titre.name == "Intro"
 
+    def test_typing_taken_back_in_the_line_after_an_undo_writes_nothing(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, "Intro")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Other")
+        doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+        QApplication.processEvents()
+        QTest.keyClick(editor, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        assert editor.text() == "Intro"  # the line's own undo
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert titre.name == "titre" and doc.undo_stack.canRedo()
+
     def test_a_name_typed_is_written_when_the_last_redo_brings_another_menu(
         self, window: MainWindow
     ) -> None:
