@@ -102,6 +102,7 @@ class CheckList(Shrinkable, QListWidget):
         QListWidget.__init__(self, parent)
         self._natural = natural
         self._shrunk_to: int | None = None
+        self._most: int | None = None  # set by ``show_whole_rows``
         self.setMinimumHeight(natural)
 
     def set_minimums(self, natural: int, shrunk: int) -> None:
@@ -123,22 +124,49 @@ class CheckList(Shrinkable, QListWidget):
         self.setMinimumHeight(self.current_minimum())
         ask_again(self)
 
-    def one_row(self) -> int:
-        """A row of the list, its frame included: what it keeps on a short screen."""
-        row = self.sizeHintForRow(0) if self.count() else self.fontMetrics().lineSpacing() + 18
-        return row + 2 * self.frameWidth()
-
     def height_for(self, width: int) -> int:
         """The height that shows every row whole where the list is ``width`` px wide."""
         self.ensurePolished()  # the frame of the style sheet
+        return sum(self._row_heights(width - 2 * self.frameWidth())) + 2 * self.frameWidth()
+
+    def show_whole_rows(self, most: int) -> None:
+        """From now on, the list is as high as its first rows that hold whole in ``most`` px (the
+        first one at least), never a row cut in its middle, and as its rows change where it is
+        made narrower; one row is what it keeps where the screen is short."""
+        self._most = most
+        self._fit_rows()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self._most is not None and event.size().width() != event.oldSize().width():
+            self._fit_rows()
+
+    def _fit_rows(self) -> None:
+        most = self._most
+        if most is None or not self.count():
+            return
+        frame = 2 * self.frameWidth()
+        heights = self._row_heights(self.width() - frame)
+        if sum(heights) + frame > most:  # a scroll bar takes its room beside the rows
+            bar = self.verticalScrollBar().sizeHint().width()
+            heights = self._row_heights(self.width() - frame - bar)
+        height = first = heights[0] + frame
+        for row in heights[1:]:
+            if height + row > most:
+                break
+            height += row
+        self.setMaximumHeight(max(height, self.maximumHeight()))  # never below the minimum
+        self.set_minimums(height, first)
+        self.setMaximumHeight(height)
+
+    def _row_heights(self, inside: int) -> list[int]:
+        """The height of each row in a viewport ``inside`` px wide."""
         delegate = self.itemDelegate()
         assert isinstance(delegate, CheckDelegate)
-        inside = width - 2 * self.frameWidth()
-        rows = sum(
+        return [
             delegate.row_height(self.font(), delegate.parts(self.item(row).text())[2], inside)
             for row in range(self.count())
-        )
-        return rows + 2 * self.frameWidth()
+        ]
 
 
 def settings_form(holder: QWidget) -> QFormLayout:

@@ -318,6 +318,33 @@ def test_every_check_is_in_view_where_the_screen_has_the_room(
     assert view.verticalScrollBar().maximum() == 0
 
 
+def test_no_check_is_cut_in_its_middle_while_it_compiles(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+) -> None:
+    """Once it has started, the checks are a few rows that scroll: whole ones, whatever the
+    lines that each one takes, at the width that the dialog has."""
+    on_screen(QRect(0, 0, 1920, 1040))
+    dialog = make_dialog(writer=SlowWriter(block=True))
+    view = dialog.checks_list
+
+    def cut() -> bool:
+        for _ in range(3):
+            qapp.processEvents()
+        assert view.verticalScrollBar().value() == 0
+        bottoms = [view.visualItemRect(view.item(row)).bottom() + 1 for row in range(view.count())]
+        return view.viewport().height() not in bottoms
+
+    assert dialog.start()
+    assert not cut() and view.height() <= 96
+    dialog.resize(dialog.minimumWidth(), dialog.height())  # narrower: the rows take more lines
+    assert not cut()
+    dialog.request_cancel()
+    assert dialog.wait()
+    assert not cut()
+
+
 def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
     make_dialog: Callable[..., CompileDialog], qapp: QApplication
 ) -> None:

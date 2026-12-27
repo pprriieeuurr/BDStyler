@@ -172,8 +172,9 @@ __all__ = [
 MIN_WIDTH = 1000
 #: Steps of the progress bar (0.1 %: a long encode visibly advances).
 _STEPS = 1000
-#: How high the list of the checks is at least while the compilation runs: two or three lines.
-_RUNNING_CHECKS_HEIGHT = 64
+#: How high the list of the checks is at most while the compilation runs: two or three lines,
+#: whole ones.
+_RUNNING_CHECKS_HEIGHT = 96
 #: The lines of the log that stay in view where the screen is short and the result is shown: the
 #: message of the result is the last line of the log, and the rest of it scrolls.
 _LOG_LINES_AT_THE_END = 2
@@ -887,20 +888,17 @@ class CompileDialog(ShellDialog):
         self._draft = settings.draft
         self._started = time.monotonic()
         self._fraction, self._message = 0.0, ""
+        # The checks were made: while it works, their list is a few rows that scroll, which leaves
+        # more of the screen to the progress and the messages.
+        self.checks_list.show_whole_rows(_RUNNING_CHECKS_HEIGHT)
+        self._layout.setStretchFactor(self._checks_box, 0)
         # The settings are locked now: where the screen holds no more, they give their room to the
         # messages. First: showing a part makes the window as high as its layout asks, at once.
-        # The checks were made: while it works, their list is a few lines that scroll, which
-        # leaves more of the screen to the progress and the messages; what the dialog asks for in
-        # addition is worked out with it (the layout asks for it only once the events are handled).
-        gives_back = max(0, self.checks_list.natural_minimum() - _RUNNING_CHECKS_HEIGHT)
         extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
-        if too_high(self, extra - gives_back):
+        if too_high(self, extra):
             self._settings_area.setVisible(False)
-        # ... and where the screen is short, a row is all that they keep: the rest of the room
-        # goes to the progress and to the result, which the dialog is for now
-        self.checks_list.set_minimums(_RUNNING_CHECKS_HEIGHT, self.checks_list.one_row())
-        self.checks_list.setMaximumHeight(96)
-        self._layout.setStretchFactor(self._checks_box, 0)
+            if too_high(self, extra):
+                self.checks_list.show_whole_rows(0)  # one row, before the messages give way
         self.progress_box.setVisible(True)
         self.make_room()
         self._log(tr("Compilation lancée : {folder}").format(folder=settings.disc_dir))
