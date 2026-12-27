@@ -335,7 +335,7 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
+BDStyler 2.0 makes the same discs, but for what 2.0.8 changes for Kodi, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
 as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
 measured on the windows of 1.6.0, not measured again on those of 2.0.
 

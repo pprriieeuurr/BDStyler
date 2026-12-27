@@ -17,9 +17,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > **Version 2.0.8, of the 2.0 line**, which only receives the fixes of the later versions, until
 > 2026-12-30 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
-> 2.0.8 fixes the menus of a disc in Kodi, where a disc could stay behind the busy wheel and the buttons of a
-> menu with music acted only after a minute or more (checked with Kodi 21.3 on Windows on the development
-> version, not on this line): compile a disc again to have the correction ([CHANGELOG](CHANGELOG.md)).
+> 2.0.8 fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the busy wheel, the
+> buttons of a menu with music acted only after a minute or more, and a large button full of text could be
+> missing (checked with Kodi 21.3 on Windows on the development version, not on this line): compile a disc
+> again to have the corrections ([CHANGELOG](CHANGELOG.md)).
 > 2.0 brought a new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
@@ -270,7 +271,8 @@ Python and Qt included:
 
 **Earlier versions keep receiving fixes for a week.** Each minor version (1.4, 1.5…) receives the fixes of
 the later ones that apply to it, in patch releases, for one week after the publication of the version that
-follows it: [SECURITY](SECURITY.md#supported-versions) lists the lines and their dates. It was one month
+follows it: the
+[policy of the project](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) lists the lines and their dates. It was one month
 until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only come with the latest release.
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can

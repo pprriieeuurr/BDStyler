@@ -2143,3 +2143,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `bdmv/psi.py`, `bdmv/early_sound.py`, `bdmv/bounded_graphics.py`), checked with Kodi 21.3 on Windows
    on the development version only, and for the room of a forced copy, counted above 40 Mbit/s at the
    rate that the analysis gives it.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).

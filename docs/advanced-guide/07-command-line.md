@@ -89,7 +89,7 @@ With `--json`:
 | `errors` | what blocks the compilation |
 | `iso_errors` | what blocks the ISO image only (blocking with `--iso`) |
 | `warnings` | what will be degraded or deserves a look |
-| `size_bound` | the most bytes the disc can take (every movie at the peak rate); `null` when it cannot be computed |
+| `size_bound` | the most bytes the disc can take (every movie at the peak rate, a forced copy above it at its own); `null` when it cannot be computed |
 | `size` | that bound in words, compared with the disc chosen |
 | `video` | how the movies will be encoded, in words |
 | `video_rates` | with **Fitted to the disc**, the average video rate of each movie in bit/s; `null` otherwise, or while a length is unknown |

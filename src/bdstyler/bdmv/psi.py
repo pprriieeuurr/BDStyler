@@ -25,7 +25,7 @@ from bdstyler.i18n import tr
 
 __all__ = ["PsiError", "declare_menu_streams", "with_crc"]
 
-#: The PID of the PMT of the clips of a disc (that of bdmvkit's clips, and of the pop-up menus).
+#: The PID of the PMT of the clips of a disc (that of bdmvkit's clips).
 _PMT_PID = 0x0100
 #: The stream type of a menu (IG).
 _IG = 0x91

@@ -13,8 +13,8 @@ warning of the [README](README.md)).
 
 ## 2.0.8 — 2026-12-27
 
-Fixes of 2.5.0: the menus of a disc in Kodi, and the room of a forced copy. The project file and the
-`.bdtemplate` file do not change.
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
@@ -27,16 +27,21 @@ Fixes of 2.5.0: the menus of a disc in Kodi, and the room of a forced copy. The 
   reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
   far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
 * **Large buttons with much text.** A very large button full of text could be missing in Kodi: its graphics
-  were written in packets too long to announce their length, which libbluray drops, and which a set-top
-  player may refuse too. They are now cut to fit.
+  were written in packets too long to announce their length, which libbluray drops (a button with a large
+  picture was seen missing so in the development of 2.5.0), and which a set-top player may refuse too. They
+  are now cut to fit.
 
   These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
-  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that the
-  viewer's report described, a chapter page with the buttons of the main menu left on it, was not
-  reproduced. **Compile the disc again** to have them: the project does not change.
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
-  the disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
 
 ## 2.0.7 — 2026-12-26
 
