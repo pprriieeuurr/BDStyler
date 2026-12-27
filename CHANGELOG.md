@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written, as a forced copy at 1080p 50 or 59.94 did already.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+
 ## 2.8.0 — 2026-12-28
 
 **Menus: a chosen length with fades, a video behind the menu, the text of a video button apart from its

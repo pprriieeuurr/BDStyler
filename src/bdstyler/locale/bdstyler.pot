@@ -253,6 +253,11 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "« {title} » : le flux {stream} n'est pas une piste audio de {file}"
 msgstr ""
 
@@ -686,11 +691,6 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "Correction des ATS impossible pour {name} : {error}"
-msgstr ""
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
