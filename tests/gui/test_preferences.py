@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel
 
 from bdstyler.core.settings import (
     LEGACY_INTERFACE,
@@ -61,6 +61,17 @@ def test_the_tools_are_shown_at_opening(qapp: QApplication, inspector: FakeInspe
         f"✓ ffmpeg 7.1, avec libx264 — {Path('outils') / 'ffmpeg'}\n✗ ffprobe : introuvable"
     )
     assert dialog.folder_edit.text() == "" and ok_button(dialog)
+
+
+def test_the_field_comes_after_one_sentence_the_rest_is_in_the_tooltips(
+    qapp: QApplication, inspector: FakeInspector
+) -> None:
+    dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=inspector)
+    texts = [label.text() for label in dialog.findChildren(QLabel)]
+    (explanation,) = [text for text in texts if "libx264" in text and "PATH" in text]
+    assert explanation.startswith("Indiquez le dossier de ffmpeg")
+    assert "sous-dossier « bin »" in dialog.folder_edit.toolTip()
+    assert "bin" not in explanation
 
 
 def test_a_folder_that_does_not_exist_blocks_ok(

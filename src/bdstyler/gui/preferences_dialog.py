@@ -62,6 +62,7 @@ from .design.style_dialogs import (
 )
 from .design.tokens import current
 from .design.widgets import label, separator
+from .qt_utils import plain_tooltip
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -69,10 +70,13 @@ __all__ = ["PreferencesDialog", "describe_tool"]
 Inspector = Callable[[Path | None], Sequence[ToolInfo]]
 
 _EXPLANATION = tr_noop(  # translated when displayed
-    "BDStyler emploie ffmpeg et ffprobe pour analyser et encoder les vidéos ; ffmpeg doit avoir "
-    "l'encodeur libx264. Indiquez le dossier qui les contient (celui d'une archive décompressée "
-    "suffit : son sous-dossier « bin » est trouvé d'office), ou laissez vide pour employer ceux du "
-    "PATH."
+    "Indiquez le dossier de ffmpeg (avec libx264) et de ffprobe, ou laissez vide pour employer "
+    "ceux du PATH."
+)
+#: The rest of it, in the tooltip of the sentence and of the field.
+_EXPLANATION_MORE = tr_noop(
+    "BDStyler les emploie pour analyser et encoder les vidéos. Le dossier d'une archive "
+    "décompressée suffit : son sous-dossier « bin » est trouvé d'office."
 )
 _MIN_WIDTH = 660
 #: Width of the box of a check box and of the room after it: its note starts under its text.
@@ -125,6 +129,9 @@ class PreferencesDialog(ShellDialog):
         self.folder_edit.setPlaceholderText(tr("Vide : ffmpeg et ffprobe du PATH"))
         self.folder_edit.setClearButtonEnabled(True)
         self.folder_edit.editingFinished.connect(self.refresh)
+        more = plain_tooltip(tr(_EXPLANATION_MORE))
+        explanation.setToolTip(more)
+        self.folder_edit.setToolTip(more)
         browse = self._secondary_button(tr("Parcourir…"), "folder")
         browse.clicked.connect(self.browse)
         check = self._secondary_button(tr("Vérifier"), "analyze")
