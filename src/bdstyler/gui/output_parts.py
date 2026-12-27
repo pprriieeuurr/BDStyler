@@ -97,6 +97,8 @@ class CheckList(Shrinkable, QListWidget):
     holds the dialog, ``shrunk`` where it does not (:class:`~bdstyler.gui.screen_fit.Shrinkable`:
     a row, which the list scrolls). It gives way only once the dialog says so with
     :meth:`set_minimums`: until then the list keeps its ``natural`` minimum on a short screen too.
+    Whatever its height, what it shows at its top ends with a row: the room that would show a part
+    of the next one is left empty there. Once scrolled, it shows all the room that it has.
     """
 
     def __init__(self, natural: int, parent: QWidget | None = None) -> None:
@@ -104,6 +106,7 @@ class CheckList(Shrinkable, QListWidget):
         self._natural = natural
         self._shrunk_to: int | None = None
         self._most: int | None = None  # set by ``show_whole_rows``
+        self.verticalScrollBar().valueChanged.connect(lambda _value: self._end_with_a_row())
         self.setMinimumHeight(natural)
 
     def set_minimums(self, natural: int, shrunk: int) -> None:
@@ -141,6 +144,27 @@ class CheckList(Shrinkable, QListWidget):
         super().resizeEvent(event)
         if self._most is not None and event.size().width() != event.oldSize().width():
             self._fit_rows()
+        self._end_with_a_row()
+
+    def updateGeometries(self) -> None:
+        super().updateGeometries()  # the rows are laid out: they are others, maybe
+        self._end_with_a_row()
+
+    def _end_with_a_row(self) -> None:
+        """Keeps the viewport of the top of the list, under its margin, to the rows that hold
+        whole in it; a first row that is taller than the list has all of it, and scrolls."""
+        below = self.viewportMargins().bottom()
+        room = self.viewport().height() + below
+        shown = 0
+        for height in self._row_heights(self.viewport().width()) if self.count() else []:
+            if shown + height > room:
+                break
+            shown += height
+        else:
+            shown = room  # they all hold: nothing to leave out
+        rest = room - shown if shown and not self.verticalScrollBar().value() else 0
+        if rest != below:
+            self.setViewportMargins(0, 0, 0, rest)
 
     def _fit_rows(self) -> None:
         most = self._most

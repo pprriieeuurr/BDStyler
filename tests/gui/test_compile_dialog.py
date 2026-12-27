@@ -18,7 +18,7 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QPushButton
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QListWidget, QPushButton
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
@@ -385,6 +385,70 @@ def test_the_checks_keep_two_rows_where_the_screen_still_holds_them(
     assert sum(bottom <= view.viewport().height() for bottom in rows) >= 2
     dialog.request_cancel()
     assert dialog.wait()
+
+
+def cut_rows(view: QListWidget) -> list[int]:
+    """The rows of which a part only is shown at the bottom of the list, read at its top."""
+    assert view.verticalScrollBar().value() == 0
+    end = view.viewport().height()
+    rects = [view.visualItemRect(view.item(row)) for row in range(view.count())]
+    return [row for row, rect in enumerate(rects) if rect.top() < end <= rect.bottom()]
+
+
+def whole_rows(view: QListWidget) -> int:
+    end = view.viewport().height()
+    return sum(view.visualItemRect(view.item(row)).bottom() < end for row in range(view.count()))
+
+
+@pytest.mark.parametrize("height", [700, 728, 768, 800])
+def test_no_check_is_cut_in_its_middle_before_it_compiles(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+    sample_project: Project,
+    height: int,
+) -> None:
+    """On the screen of a laptop, the list of checks has the room that is left, whatever it is:
+    it ends with a row, and the next one is reached by scrolling."""
+    for number in range(12):  # more checks than the list can show
+        sample_project.add_title(Title(name=f"Titre {number} encore sans sa vidéo, au nom long"))
+    on_screen(QRect(0, 0, 1366, height))
+    dialog = make_dialog()
+    view = dialog.checks_list
+    for room in range(view.height(), view.height() + 70, 5):  # every height of a row, and more
+        dialog.resize(dialog.width(), dialog.height() + 5)
+        for _ in range(3):
+            qapp.processEvents()
+        assert view.verticalScrollBar().maximum() > 0 and whole_rows(view) >= 1
+        assert not cut_rows(view), room
+
+
+def test_a_scrolled_list_of_checks_is_shown_down_to_its_frame(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+    sample_project: Project,
+) -> None:
+    """The room left empty under the last whole row is that of the top of the list: kept while
+    scrolled, it cut the bottom row through its text above a blank band.
+    """
+    for number in range(12):
+        sample_project.add_title(Title(name=f"Titre {number} encore sans sa vidéo, au nom long"))
+    on_screen(QRect(0, 0, 1366, 728))
+    view = make_dialog().checks_list
+    bar = view.verticalScrollBar()
+    for _ in range(3):
+        qapp.processEvents()
+    held = view.viewportMargins().bottom()
+    assert held > 0 and not cut_rows(view)
+    bar.setValue(bar.singleStep())
+    for _ in range(3):
+        qapp.processEvents()
+    assert bar.value() > 0 and view.viewportMargins().bottom() == 0
+    bar.setValue(0)
+    for _ in range(3):
+        qapp.processEvents()
+    assert view.viewportMargins().bottom() == held and not cut_rows(view)
 
 
 def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
