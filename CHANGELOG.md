@@ -112,6 +112,38 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
 
+## 2.4.2 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus (not those of the pop-up menus)
+  now declare it as data, which changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, or a very
+  large button full of text could be missing in Kodi: its graphics were written in packets too long to
+  announce their length, which libbluray drops, and which a set-top player may refuse too. They are now cut
+  to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
+
 ## 2.4.1 — 2026-12-26
 
 Fixes of 2.4.0. The project file and the `.bdtemplate` file do not change.
@@ -265,6 +297,38 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.2 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, or a very
+  large button full of text could be missing in Kodi: its graphics were written in packets too long to
+  announce their length, which libbluray drops, and which a set-top player may refuse too. They are now cut
+  to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
+
 ## 2.3.1 — 2026-12-26
 
 Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
@@ -366,6 +430,38 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.4 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, or a very
+  large button full of text could be missing in Kodi: its graphics were written in packets too long to
+  announce their length, which libbluray drops, and which a set-top player may refuse too. They are now cut
+  to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
 
 ## 2.2.3 — 2026-12-26
 
@@ -730,6 +826,38 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.7 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large buttons with much text.** A very large button full of text could be missing in Kodi: its graphics
+  were written in packets too long to announce their length, which libbluray drops (a button with a large
+  picture was seen missing so in the development of 2.5.0), and which a set-top player may refuse too. They
+  are now cut to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
+
 ## 2.1.6 — 2026-12-26
 
 Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
@@ -929,6 +1057,38 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.8 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large buttons with much text.** A very large button full of text could be missing in Kodi: its graphics
+  were written in packets too long to announce their length, which libbluray drops (a button with a large
+  picture was seen missing so in the development of 2.5.0), and which a set-top player may refuse too. They
+  are now cut to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
 
 ## 2.0.7 — 2026-12-26
 
@@ -1566,6 +1726,38 @@ and 1.4).
 * **A command chosen in the search of commands with the arrow keys and Enter ran twice** ("New menu"
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
+
+## 1.6.10 — 2026-12-27
+
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
+  menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
+  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
+  changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
+  BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read
+  far ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+* **Large buttons with much text.** A very large button full of text could be missing in Kodi: its graphics
+  were written in packets too long to announce their length, which libbluray drops (a button with a large
+  picture was seen missing so in the development of 2.5.0), and which a set-top player may refuse too. They
+  are now cut to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
 
 ## 1.6.9 — 2026-12-26
 
