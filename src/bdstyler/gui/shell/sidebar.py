@@ -947,6 +947,9 @@ class Sidebar(QWidget):
         self.empty_titles.setContentsMargins(6, 0, 6, 0)
         self.empty_titles_button = QPushButton(tr("Ajouter des vidéos…"))
         self.empty_titles_button.clicked.connect(self.addTitleRequested)
+        # Shown only without titles: visible now, it would widen their section for good, at the
+        # expense of the layers, as the splitter keeps the first sizes it computes.
+        self.empty_titles_button.hide()
 
         # -- the layers --------------------------------------------------------
         #: The elements of the menu shown, front first; the window feeds it (``follow``).
