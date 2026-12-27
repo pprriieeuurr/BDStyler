@@ -30,7 +30,7 @@ from __future__ import annotations
 from collections.abc import Hashable
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, QTimer
-from PySide6.QtGui import QFontMetrics
+from PySide6.QtGui import QFocusEvent, QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -74,6 +74,8 @@ from .properties_panel import ValueCombo
 from .qt_utils import breakable, literal_tooltip, tone
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
+#: The focus lent to a menu or to another window, and given back to the same field.
+_PASSING_FOCUS = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
 
 
 class _Message(QLabel):
@@ -466,7 +468,12 @@ class ChapterEditor(QWidget):
 
     # ---------------------------------------------------------------- actions
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if watched is self.time_input and event.type() == QEvent.Type.FocusOut:
+        if (
+            watched is self.time_input
+            and isinstance(event, QFocusEvent)
+            and event.lostFocus()
+            and event.reason() not in _PASSING_FOCUS
+        ):
             self._instant_dropped = False  # an Enter later is one of its own
         return False
 
