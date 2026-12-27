@@ -54,7 +54,8 @@ chapters. The result shows as a colored dot before the title, in the left pane, 
 * **✗ forced copy impossible** (red dot): the disc cannot take that video as it is, so the compilation would
   stop.
 * **? not analyzed** (gray dot): ffprobe could not read the file, or ffmpeg was not found. The title is
-  added all the same, and the status bar says what went wrong.
+  added all the same, and the status bar says what went wrong. Without ffprobe (ffmpeg not installed, or
+  its folder not set), a box says so and offers to open the **Preferences**.
 
 The dot is round for ✓ and ○ and has a shape of its own for the others, so that the color is not the only
 sign: a diamond for ↻, a square for ⚠, a triangle for ✗ and a short bar for ?. A title marked ↻, ⚠ or ✗

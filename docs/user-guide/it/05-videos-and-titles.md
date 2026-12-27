@@ -56,7 +56,9 @@ parole accanto ad **Analisi** nella scheda **Titolo**:
 * **✗ copia forzata impossibile** (pallino rosso): il disco non può accettare quel video così com'è, la
   compilazione si interromperebbe.
 * **? non analizzato** (pallino grigio): ffprobe non è riuscito a leggere il file, oppure ffmpeg non viene
-  trovato. Il titolo viene aggiunto comunque, e la barra di stato dice che cosa non ha funzionato.
+  trovato. Il titolo viene aggiunto comunque, e la barra di stato dice che cosa non ha funzionato. Senza
+  ffprobe (ffmpeg non installato, o la sua cartella non indicata), una finestra lo dice e propone di aprire
+  le **Preferenze**.
 
 Il pallino è rotondo per ✓ e ○ e ha una forma propria per gli altri, così che il colore non sia l'unico
 segno: un rombo per ↻, un quadrato per ⚠, un triangolo per ✗ e un trattino per ?. Un titolo contrassegnato

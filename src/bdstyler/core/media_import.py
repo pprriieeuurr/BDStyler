@@ -96,11 +96,14 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class Analysis:
-    """Result of the analysis of a file: ``info`` if it succeeded, ``error`` otherwise."""
+    """Result of the analysis of a file: ``info`` if it succeeded, ``error`` otherwise.
+    ``tool_missing``: ffprobe is missing or cannot be run, whatever the file.
+    """
 
     path: Path
     info: MediaInfo | None = None
     error: str | None = None
+    tool_missing: bool = False
 
     @property
     def report(self) -> ComplianceReport | None:
@@ -112,6 +115,8 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
     run = probe or probe_media  # resolved at call time: the tests can replace ``probe_media``
     try:
         return Analysis(path, info=run(path))
+    except BackendUnavailableError as exc:
+        return Analysis(path, error=str(exc), tool_missing=True)
     except ToolError as exc:
         return Analysis(path, error=str(exc))
 

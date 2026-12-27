@@ -97,11 +97,13 @@ class TestAnalyze:
 
         analysis = analyze(FILM, probe=broken)
         assert (analysis.info, analysis.error, analysis.report) == (None, "fichier abîmé", None)
+        assert not analysis.tool_missing
 
         def missing(path: Path) -> MediaInfo:
             raise BackendUnavailableError("ffprobe introuvable")
 
-        assert analyze(FILM, probe=missing).error == "ffprobe introuvable"
+        analysis = analyze(FILM, probe=missing)
+        assert analysis.error == "ffprobe introuvable" and analysis.tool_missing
 
     def test_programming_errors_are_not_hidden(self) -> None:
         def bug(path: Path) -> MediaInfo:

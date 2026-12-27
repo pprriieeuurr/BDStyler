@@ -57,7 +57,9 @@ und in Worten neben **Analyse** auf der Registerkarte **Titel**:
 * **✗ erzwungene Kopie unmöglich** (roter Punkt): Die Disc kann dieses Video nicht so übernehmen, die
   Kompilierung würde abbrechen.
 * **? nicht analysiert** (grauer Punkt): ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht
-  gefunden. Der Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
+  gefunden. Der Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging. Ohne ffprobe
+  (ffmpeg nicht installiert oder sein Ordner nicht angegeben) meldet das ein Fenster und bietet an, die
+  **Einstellungen** zu öffnen.
 
 Der Punkt ist bei ✓ und ○ rund und hat bei den anderen eine eigene Form, damit die Farbe nicht das einzige
 Zeichen ist: eine Raute für ↻, ein Quadrat für ⚠, ein Dreieck für ✗ und ein kurzer Balken für ?. Ein mit

@@ -188,6 +188,14 @@ def delete_parentless_windows() -> Iterator[None]:
     delete_leftover_windows()
 
 
+@pytest.fixture(autouse=True)
+def preferences_not_offered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A machine without ffprobe: after an analysis, the window would open the box that offers
+    the Preferences, and wait there.
+    """
+    monkeypatch.setattr(main_window.MainWindow, "_ask_open_preferences_box", lambda *_: False)
+
+
 def release_modifiers() -> None:
     """Puts the keyboard state of the application back to "no modifier pressed".
 

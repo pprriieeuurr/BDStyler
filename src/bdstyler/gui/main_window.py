@@ -211,6 +211,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         # Extension points: replaced by the tests to avoid modal dialogs.
         self.report_error: Callable[[str, str], None] = self._show_error_box
         self.show_information: Callable[[str, str], None] = self._show_information_box
+        #: After an analysis without ffprobe (its message is given): whether to open the
+        #: Preferences, where its folder is set.
+        self.ask_open_preferences: Callable[[str], bool] = self._ask_open_preferences_box
         self.ask_save_changes: Callable[[], QMessageBox.StandardButton] = self._ask_save_changes_box
         #: Missing files on opening: folder to look for them in, or ``None`` (without them).
         self.ask_missing_folder: Callable[[list[Path], str], Path | None] = (
@@ -2111,6 +2114,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         avchd = self.document.project.disc.disc_type.avchd
         summary = media_import.summarize(analyses, len(filled), avchd)
         self.statusBar().showMessage(summary, 10000)
+        self._offer_preferences(analyses)
 
     def choose_title_video(self, title_id: str) -> None:
         """Chooses the video of a title: a free slot, or one whose video is replaced. The title
@@ -2147,6 +2151,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             message += f". {analysis.error}"
         self.statusBar().showMessage(message, 15000)
         self.show_title(title_id)
+        self._offer_preferences(analyses)
 
     def _choose_video_box(self, name: str) -> Path | None:
         chosen, _ = QFileDialog.getOpenFileName(
@@ -2185,6 +2190,27 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         keys = self.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
         return tr("{message} ({keys} pour revenir en arrière).").format(message=message, keys=keys)
 
+    def _offer_preferences(self, analyses: list[media_import.Analysis]) -> None:
+        """Without ffprobe nothing is known of the videos, which the status bar says only for a
+        while: a box says it once, with the way to the folder of ffmpeg.
+        """
+        missing = next((each for each in analyses if each.tool_missing), None)
+        if missing is not None and self.ask_open_preferences(missing.error or ""):
+            self.edit_preferences()
+
+    def _ask_open_preferences_box(self, text: str) -> bool:
+        box = QMessageBox(
+            QMessageBox.Icon.Warning, tr("Analyse impossible"), text, parent=self._dialog_parent()
+        )
+        box.setTextFormat(Qt.TextFormat.PlainText)  # a path shown as it is
+        preferences = box.addButton(tr("&Préférences…"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("Fermer"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(preferences)
+        box.exec()
+        chosen = box.clickedButton() is preferences
+        box.deleteLater()
+        return chosen
+
     def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis] | None:
         """Analyzes ``paths`` with ffprobe, outside the interface thread; None if the user
         stopped it (nothing changes then).
@@ -2207,6 +2233,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if analyses is None:
             return
         (analysis,) = analyses
+        if analysis.tool_missing:
+            self._offer_preferences(analyses)
+            return
         if analysis.info is None:
             self.report_error(tr("Analyse impossible"), analysis.error or tr("Erreur inconnue"))
             return

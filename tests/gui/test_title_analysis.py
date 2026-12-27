@@ -28,7 +28,7 @@ from bdstyler.models import (
     SourceChapter,
     VideoStreamInfo,
 )
-from bdstyler.tasks import OperationCancelled
+from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
 
 def conformant(path: Path) -> MediaInfo:
@@ -158,6 +158,37 @@ class TestImport:
         assert len(window.document.project.titles) == count + 2
         window.document.undo_stack.undo()
         assert len(window.document.project.titles) == count
+
+
+def no_ffprobe(path: Path) -> MediaInfo:
+    raise BackendUnavailableError("« ffprobe » est introuvable.")
+
+
+class TestWithoutFfprobe:
+    def test_the_preferences_are_offered_once_and_the_titles_added(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(media_import, "probe_media", no_ffprobe)
+        offered: list[str] = []
+        opened: list[bool] = []
+        window.ask_open_preferences = lambda text: offered.append(text) is None
+        monkeypatch.setattr(window, "edit_preferences", lambda: opened.append(True))
+        count = len(window.document.project.titles)
+        window.add_title_paths([Path("a.mkv"), Path("b.mkv")])
+        assert len(window.document.project.titles) == count + 2
+        assert offered == ["« ffprobe » est introuvable."] and opened == [True]
+        assert "2 non analysés" in window.statusBar().currentMessage()
+
+    def test_a_reanalysis_offers_them_too(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(media_import, "probe_media", no_ffprobe)
+        offered: list[str] = []
+        window.ask_open_preferences = lambda text: offered.append(text) is not None
+        steps = window.document.undo_stack.count()
+        window.reanalyze_title(window.document.project.titles[0].id)
+        assert offered == ["« ffprobe » est introuvable."]
+        assert window.document.undo_stack.count() == steps
 
 
 class TestReanalysis:

@@ -59,7 +59,8 @@ de gauche, et en mots à côté d'**Analyse** dans l'onglet **Titre** :
 * **✗ copie forcée impossible** (point rouge) : le disque ne peut pas prendre cette vidéo telle quelle, la
   compilation s'arrêterait.
 * **? non analysé** (point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre
-  est ajouté quand même, et la barre d'état dit ce qui n'a pas marché.
+  est ajouté quand même, et la barre d'état dit ce qui n'a pas marché. Sans ffprobe (ffmpeg non installé,
+  ou son dossier non indiqué), une boîte le dit et propose d'ouvrir les **Préférences**.
 
 Le point est rond pour ✓ et ○ et a sa propre forme pour les autres, afin que la couleur ne soit pas
 le seul signe : un losange pour ↻, un carré pour ⚠, un triangle pour ✗ et une barre courte pour ?.
