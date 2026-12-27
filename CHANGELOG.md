@@ -40,6 +40,8 @@ the saved file. The project file and the `.bdtemplate` file do not change.
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
 * **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
   an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added or duplicated, the pop-up menu of a title made or opened.
 * **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
   and choosing that file with **…** or removing it with **×** then did nothing.
 * **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
