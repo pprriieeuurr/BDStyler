@@ -885,6 +885,39 @@ class TestBurn:
         assert "mode brouillon" in dialog.burn_button.toolTip()
         assert not dialog.burn() and burned == []
 
+    def test_after_a_failure_the_settings_are_taken_up_again(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(crash=True))
+        assert not dialog.retry_button.isVisible()
+        dialog.folder_edit.setText(str(tmp_path / "mien"))
+        dialog.draft_check.setChecked(True)
+        dialog.start()
+        assert dialog.wait()
+        assert dialog.retry_button.isVisible() and dialog.retry_button.text()
+        asked: list[object] = []
+        dialog.retry_requested.connect(asked.append)
+        dialog.retry_button.click()
+        assert asked == [dialog] and not dialog.isVisible()
+        again = make_dialog()
+        again.take_over(dialog)
+        assert again.folder_edit.text() == str(tmp_path / "mien")
+        assert again.iso_check.isChecked() and again.draft_check.isChecked()
+        (tmp_path / "mien").mkdir(exist_ok=True)
+        (tmp_path / "mien" / "notes.txt").write_text("à moi")  # written to since
+        later = make_dialog()
+        own = later.folder_edit.text()
+        later.take_over(dialog)
+        assert later.folder_edit.text() == own and later.compile_button.isEnabled()
+
+    def test_a_success_offers_no_way_back(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog()
+        dialog.start()
+        assert dialog.wait()
+        assert not dialog.retry_button.isVisible()
+
     def test_a_compilation_that_failed_offers_no_burn(
         self, make_dialog: Callable[..., CompileDialog]
     ) -> None:
@@ -1198,6 +1231,20 @@ class TestMainWindow:
         window.recovery.save_now = lambda: bool(asked.append(window.compile_dialog is None))  # type: ignore[method-assign]
         window.compile_disc().reject()
         assert asked == [True]
+
+    def test_after_a_cancellation_the_window_opens_the_settings_again(
+        self, window: MainWindow
+    ) -> None:
+        dialog = window.compile_disc()
+        folder = dialog.folder_edit.text()
+        dialog.start()
+        dialog.request_cancel()
+        assert dialog.wait()
+        dialog.retry_button.click()
+        again = window.compile_dialog
+        assert again is not None and again is not dialog and again.isVisible()
+        assert again.phase is Phase.SETUP and again.folder_edit.text() == folder
+        again.reject()
 
     def test_adding_videos_is_asked_of_the_window(self, window: MainWindow) -> None:
         window.document.project.add_title(Title(name="Free"))  # a title that waits for one

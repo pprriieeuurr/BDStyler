@@ -238,7 +238,8 @@ masterizzarlo su un disco a due strati (BD-50, DVD-9).
   cancella dopo ([Masterizzare una cartella](10-burning.md#masterizzare-una-cartella)).
 
 Se qualcosa non va, la finestra indica **Non riuscito.** e il motivo, nel registro; non viene tenuto
-niente di scritto a metà. Se è fallita solo l'immagine ISO, la cartella del disco viene conservata.
+niente di scritto a metà. Se è fallita solo l'immagine ISO, la cartella del disco viene conservata. Dopo un errore o un
+annullamento, **Torna alle impostazioni** riapre la finestra con le stesse scelte.
 
 ## Verificare il disco
 

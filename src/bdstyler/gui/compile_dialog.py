@@ -276,7 +276,7 @@ class CompileWorker(QThread):
 class Phase(Enum):
     SETUP = auto()  # editable settings
     RUNNING = auto()  # compilation in progress
-    FINISHED = auto()  # finished, canceled or failed: only closing is left
+    FINISHED = auto()  # finished, canceled or failed: it makes no other disc
 
 
 class CompileDialog(ShellDialog):
@@ -299,6 +299,9 @@ class CompileDialog(ShellDialog):
     diagnosis_requested = Signal(object)
     #: "Add videos", offered while titles wait for one; the dialog is closed.
     videos_requested = Signal()
+    #: "Back to the settings", after a failure or a cancellation: the dialog, closed, whose
+    #: choices a new one takes over (:meth:`take_over`).
+    retry_requested = Signal(object)
 
     def __init__(
         self,
@@ -562,6 +565,8 @@ class CompileDialog(ShellDialog):
         self.preparing_label.setVisible(False)
         self.cancel_button = dialog_button(tr("Annuler la compilation"), "danger")
         self.cancel_button.setVisible(False)
+        self.retry_button = dialog_button(tr("Revenir aux réglages"), "primary")
+        self.retry_button.setVisible(False)
         self.close_button = dialog_button(tr("Fermer"))
         self.compile_button = dialog_button(tr("Compiler"), "primary", "bolt")
         self.compile_button.setDefault(True)
@@ -571,7 +576,11 @@ class CompileDialog(ShellDialog):
             self.footer_layout.addWidget(part)
         self.footer_layout.addStretch(1)
         self.add_footer(
-            self.cancel_button, self.close_button, self.compile_button, self.burn_button
+            self.cancel_button,
+            self.close_button,
+            self.retry_button,
+            self.compile_button,
+            self.burn_button,
         )
 
         self.folder_edit.textChanged.connect(self._refresh)
@@ -597,6 +606,7 @@ class CompileDialog(ShellDialog):
         self.open_button.clicked.connect(self._open_result)
         self.diagnose_button.clicked.connect(self._request_diagnosis)
         self.videos_button.clicked.connect(self._request_videos)
+        self.retry_button.clicked.connect(self._request_retry)
         self.burn_button.clicked.connect(self.burn)
 
     # ------------------------------------------------------------------ state
@@ -1060,6 +1070,7 @@ class CompileDialog(ShellDialog):
         self.open_button.setVisible(report.disc_dir is not None)
         succeeded = report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
         self.diagnose_button.setVisible(succeeded)
+        self.retry_button.setVisible(report.outcome is not Outcome.SUCCEEDED)
         obstacle = self._burn_obstacle()
         self.burn_button.setVisible(succeeded)
         self.burn_button.setEnabled(not obstacle)
@@ -1216,6 +1227,25 @@ class CompileDialog(ShellDialog):
     def _request_videos(self) -> None:
         self.accept()
         self.videos_requested.emit()
+
+    def _request_retry(self) -> None:
+        self.accept()
+        self.retry_requested.emit(self)
+
+    def take_over(self, earlier: CompileDialog) -> None:
+        """The outputs and the boxes chosen in ``earlier``, which this dialog tries again; the
+        rest is in the project. Where the outputs have been written to since, this dialog's own
+        stay.
+        """
+        self.draft_check.setChecked(earlier.draft_check.isChecked())
+        self.iso_check.setChecked(earlier.iso_check.isChecked())
+        self.burn_check.setChecked(earlier.burn_check.isChecked())
+        own = self.folder_edit.text(), self.iso_edit.text()
+        self.folder_edit.setText(earlier.folder_edit.text())
+        self.iso_edit.setText(earlier.iso_edit.text())
+        if check_outputs(self.settings()):
+            self.folder_edit.setText(own[0])
+            self.iso_edit.setText(own[1])
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(

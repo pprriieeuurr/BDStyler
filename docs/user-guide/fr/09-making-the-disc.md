@@ -236,7 +236,8 @@ disque de deux couches (BD-50, DVD-9).
   ([Graver un dossier](10-burning.md#graver-un-dossier)).
 
 Si quelque chose échoue, la boîte indique **Échec.** et pourquoi, dans le journal ; rien d'écrit à moitié
-n'est gardé. Si seule l'image ISO a échoué, le dossier du disque est gardé.
+n'est gardé. Si seule l'image ISO a échoué, le dossier du disque est gardé. Après un échec ou une annulation,
+**Revenir aux réglages** rouvre la boîte avec les mêmes choix.
 
 ## Vérifier le disque
 

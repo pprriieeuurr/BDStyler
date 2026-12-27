@@ -1405,11 +1405,16 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         dialog.compiled.connect(self._on_compiled)
         dialog.diagnosis_requested.connect(self._diagnose_compiled)
         dialog.videos_requested.connect(self.add_titles)
+        dialog.retry_requested.connect(self._compile_again)
         self.compile_dialog = dialog
         dialog.finished.connect(self._refresh_gauge_lock)
         dialog.open()
         self._refresh_gauge_lock()
         return dialog
+
+    def _compile_again(self, earlier: CompileDialog) -> None:
+        """Back to the settings after a compilation that did not succeed."""
+        self.compile_disc().take_over(earlier)
 
     def _set_disc_field(self, name: str, value: DiscChoice) -> None:
         """A choice of the disc or of the encoding (a value of a list, that of a box, or a text):
