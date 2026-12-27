@@ -1534,12 +1534,14 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             ops.delete_elements(self.document, scene.menu_id, scene.selected_ids())
 
     def duplicate_selection(self) -> None:
+        scene = self.current_scene()
+        # read first: a track's language typed makes the pop-up menu again, which deselects the
+        # buttons that it changes
+        ids = scene.selected_ids() if scene is not None else []
         enter_typed_field(self)  # first, as its own step: the copy takes it too
         scene = self.current_scene()
-        if scene is not None and scene.selected_ids():
-            scene.select_ids(
-                ops.duplicate_elements(self.document, scene.menu_id, scene.selected_ids())
-            )
+        if scene is not None and ids:
+            scene.select_ids(ops.duplicate_elements(self.document, scene.menu_id, ids))
 
     def _copy_selected(self) -> int:
         scene = self.current_scene()
@@ -1778,6 +1780,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
 
     # ================================================================ menus and titles
     def new_menu(self) -> None:
+        enter_typed_field(self)  # first: the name of a layer goes with the menu shown
         ops.add_menu(self.document)  # the menuAdded signal opens the tab
 
     def _menu_id_or_current(self, menu_id: str | None) -> str | None:
