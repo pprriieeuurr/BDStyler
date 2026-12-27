@@ -5,6 +5,7 @@ dragged images, and nothing of the editor in simulation.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -153,6 +154,33 @@ def test_the_number_of_a_button_is_beside_its_label_or_in_its_corner(
     else:
         assert place.x() == place.y()  # the top-left corner
         assert radius <= 11
+
+
+def test_the_number_of_a_small_button_stands_astride_its_corner(qapp: QApplication) -> None:
+    """Inside the corner, it hid the button; on the corner of a selected one, its handle hid it."""
+    button = Button(rect=Rect(0, 0, 90, 90), label="1")
+    size = QSizeF(90, 90)
+    place, radius = items.badge_place(button, size, 0.35)  # 31 px on screen
+    assert place == QPointF(0, 0)
+    place, radius = items.badge_place(button, size, 0.35, handled=True)
+    assert place.x() == place.y() < 0
+    handle_corner = -4.5  # the handle is a square of 9 px on the corner of the button
+    assert math.hypot(place.x() * 0.35 - handle_corner, place.y() * 0.35 - handle_corner) > radius
+    place, radius = items.badge_place(button, size, 1.0)  # large enough: inside, as it was
+    assert place.x() - radius == 3
+
+
+def test_a_button_too_small_on_screen_has_no_number(view: MenuView) -> None:
+    scene = view.menu_scene
+    view.set_zoom(0.2)  # the buttons of the sample menu are 18 px high
+    without = grabbed(view)
+    scene.set_show_badges(False)
+    assert grabbed(view) == without
+    view.set_zoom(0.3)  # 27 px
+    scene.set_show_badges(True)
+    numbered = grabbed(view)
+    scene.set_show_badges(False)
+    assert grabbed(view) != numbered
 
 
 def test_a_warm_main_color_keeps_the_number_of_the_default_button_apart(

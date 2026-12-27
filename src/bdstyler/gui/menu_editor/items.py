@@ -17,6 +17,7 @@ box, and a shape turned a quarter turn is moved and resized by the box that it f
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt
@@ -76,6 +77,10 @@ _OUTLINE_HALO = QColor(0, 0, 0, 40)
 #: label of a wide button, and in the corner of any other.
 _BADGE_BESIDE = (7.0, 14.0)
 _BADGE_IN_CORNER = (6.5, 11.0)
+#: A button shown shorter than this (pixels of the screen) has no number, which would hide it; one
+#: shown smaller than the second on its shorter side has its number astride its corner.
+_BADGE_FROM_HEIGHT = 20
+_BADGE_ASTRIDE_BELOW = 48
 #: The number of the button selected by default: orange, apart from the main color of the others
 #: (which are gray when that main color is orange or red).
 _DEFAULT_BADGE = QColor("#d96b27")
@@ -590,7 +595,10 @@ class ButtonItem(ElementItem):
         # The number of the button (orange: the one selected by default), of constant size on
         # screen: drawn in the pixels of the screen.
         lod = max(option.levelOfDetailFromTransform(painter.worldTransform()), 0.01)
-        place, radius = badge_place(element, self._size, lod)
+        if self._size.height() * lod < _BADGE_FROM_HEIGHT:
+            return
+        handled = any(handle.isVisible() for handle in self._handles)
+        place, radius = badge_place(element, self._size, lod, handled=handled)
         center = painter.worldTransform().map(place)
         default = scene.is_default_button(self.element_id)
         painter.save()
@@ -632,11 +640,15 @@ def _badge_color(default: bool) -> QColor:
     return _PLAIN_BADGE if is_warm(accent) else QColor(accent)
 
 
-def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, float]:
+def badge_place(
+    button: Button, size: QSizeF, zoom: float, *, handled: bool = False
+) -> tuple[QPointF, float]:
     """Where the number of ``button`` (of ``size`` menu pixels, seen at ``zoom``) goes, in its own
     coordinates, and its radius in pixels of the screen. At the left of a wide button, half-way
     up, as long as its label leaves room there; else in its top-left corner, smaller on a button
-    that is small on screen so as to hide less of it.
+    that is small on screen, and there astride the corner so as to hide less of it. A button that
+    is ``handled`` (it has its resize handles) and small has its number outside, clear of the
+    handle of the corner.
     """
     width, height = size.width() * zoom, size.height() * zoom  # on screen
     if button.thumbnail_title_id is None and width >= 2 * height:
@@ -648,7 +660,12 @@ def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, flo
             return QPointF(x / zoom, size.height() / 2), radius
     least, most = _BADGE_IN_CORNER
     radius = min(max(height * 0.22, least), most)
-    inset = (radius + (3 if height >= 44 else 1)) / zoom
+    if min(width, height) < _BADGE_ASTRIDE_BELOW:
+        # just clear of the square of the handle, on the diagonal
+        clear = _ResizeHandle.SIZE / 2 + (radius + 1) / math.sqrt(2)
+        offset = -clear / zoom if handled else 0.0
+        return QPointF(offset, offset), radius
+    inset = (radius + 3) / zoom
     return QPointF(inset, inset), radius
 
 
