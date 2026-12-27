@@ -296,10 +296,17 @@ QPushButton:default:disabled, QPushButton[variant="primary"]:disabled {{
 QPushButton[variant="ghost"] {{ background: transparent; border-color: transparent; }}
 QPushButton[variant="ghost"]:hover {{ background: {hover}; }}
 QPushButton[variant="link"] {{
-    background: transparent; border: none; color: {link}; padding: 2px 4px;
+    background: transparent; border: 1px solid transparent; color: {link}; padding: 1px 3px;
 }}
 QPushButton[variant="link"]:hover {{ color: {text}; }}
 QPushButton[variant="danger"] {{ color: {danger}; }}
+/* Where the keyboard is: the edge in the main color, or a thicker one in the color of the text on
+   a button filled with the main color, with a pixel less of padding so that nothing moves. The
+   other buttons and controls below say it the same way. */
+QPushButton[variant="ghost"]:focus, QPushButton[variant="link"]:focus {{ border-color: {accent}; }}
+QPushButton:default:focus, QPushButton[variant="primary"]:focus {{
+    border: 2px solid {text}; padding: 4px 13px;
+}}
 
 /* ==== tool buttons ========================================================= */
 QToolButton {{
@@ -311,6 +318,7 @@ QToolButton:pressed {{ background: {pressed}; }}
 QToolButton:checked {{ background: {accent_soft}; border-color: {accent}; }}
 QToolButton:disabled {{ color: {disabled}; }}
 QToolButton:focus {{ border-color: {accent}; }}
+QToolButton:checked:focus {{ border-color: {text}; }}
 QToolButton::menu-indicator {{ image: none; width: 0; }}
 QToolButton[popupMode="1"] {{ padding-right: 16px; }}
 QToolButton[popupMode="1"]::menu-button {{
@@ -320,6 +328,7 @@ QToolButton[variant="tool"] {{ padding: 6px 6px 4px 6px; font-size: 12px; }}
 QToolButton[variant="step"] {{ padding: 4px 2px; }}
 QToolButton[variant="box"] {{ background: {control}; border-color: {field_border}; }}
 QToolButton[variant="box"]:hover {{ background: {hover}; }}
+QToolButton[variant="box"]:focus {{ border-color: {accent}; }}
 
 /* ==== fields =============================================================== */
 QLineEdit, QSpinBox, QDoubleSpinBox, QTimeEdit, QComboBox, QPlainTextEdit, QTextEdit,
@@ -350,6 +359,8 @@ QComboBox QAbstractItemView {{
     background: {control}; border: 1px solid {field_border}; border-radius: 8px; padding: 4px;
     selection-background-color: {accent_soft}; selection-color: {text}; outline: none;
 }}
+/* The list of a combo box, open, is where the keyboard is: it says it enough itself. */
+QComboBox QAbstractItemView:focus {{ border-color: {field_border}; }}
 QSpinBox, QDoubleSpinBox, QTimeEdit {{ padding-right: 18px; }}
 QSpinBox::up-button, QDoubleSpinBox::up-button, QTimeEdit::up-button {{
     subcontrol-origin: border; subcontrol-position: top right; background: transparent;
@@ -401,8 +412,17 @@ QCheckBox::indicator:checked:disabled, QTableView::indicator:checked:disabled {{
 QRadioButton::indicator {{
     background: {field}; border: 1px solid {faint}; border-radius: 8px;
 }}
+/* As large as the others, a round one in its thick ring: the width is that inside the ring. */
 QRadioButton::indicator:checked {{
-    background: {field}; border: 5px solid {accent_strong};
+    width: 8px; height: 8px; background: {field}; border: 5px solid {accent_strong};
+    border-radius: 9px;
+}}
+QCheckBox::indicator:focus, QRadioButton::indicator:focus {{
+    width: 14px; height: 14px; border: 2px solid {accent};
+}}
+QCheckBox::indicator:checked:focus {{ border-color: {text}; }}
+QRadioButton::indicator:checked:focus {{
+    width: 8px; height: 8px; background: {accent_strong}; border: 5px solid {text};
 }}
 QSlider::groove:horizontal {{ height: 4px; background: {control}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {accent}; border-radius: 2px; }}
@@ -411,6 +431,9 @@ QSlider::handle:horizontal {{
     border: 1px solid {accent};
 }}
 QSlider::handle:horizontal:hover {{ background: {handle_hover}; }}
+QSlider::handle:horizontal:focus {{
+    width: 10px; height: 10px; border: 2px solid {text}; background: {accent};
+}}
 QSlider::groove:horizontal:disabled {{ background: {panel}; }}
 QSlider::sub-page:horizontal:disabled {{ background: {disabled}; }}
 QSlider::handle:horizontal:disabled {{ background: {disabled}; border-color: {disabled}; }}
@@ -425,6 +448,7 @@ QListView, QTreeView, QTableView {{
     background: {field}; border: 1px solid {border}; border-radius: 8px; outline: none;
     alternate-background-color: {card};
 }}
+QListView:focus, QTreeView:focus, QTableView:focus {{ border-color: {accent}; }}
 QListView::item, QTreeView::item {{ padding: 3px 4px; border-radius: 5px; }}
 QListView::item:hover, QTreeView::item:hover, QTableView::item:hover {{ background: {hover}; }}
 QListView::item:selected, QTreeView::item:selected, QTableView::item:selected {{
@@ -457,6 +481,9 @@ QTabBar::tab {{
 }}
 QTabBar::tab:hover {{ color: {text}; }}
 QTabBar::tab:selected {{ color: {text}; font-weight: 600; border-bottom: 2px solid {accent}; }}
+QTabBar::tab:selected:focus {{
+    border: 1px solid {accent}; border-bottom-width: 2px; padding: 6px 11px 7px 11px;
+}}
 QTabWidget::pane {{ border: none; }}
 QGroupBox {{
     border: 1px solid transparent; border-top-color: {border}; margin-top: 22px; padding-top: 6px;
@@ -488,6 +515,7 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
     background: {control}; border: 1px solid {field_border}; border-radius: 15px;
 }}
 #titleBar #backButton:hover {{ background: {hover}; }}
+#titleBar #backButton:focus {{ border-color: {accent}; }}
 #titleBar #historyBox {{
     background: {control}; border: 1px solid {field_border}; border-radius: 7px;
 }}
@@ -496,12 +524,16 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 /* The choice of the mode: editing or simulation (widgets.SegmentedControl). */
 #segmented {{ background: {canvas}; border: 1px solid {border}; border-radius: 9px; }}
 #segmented #segmentButton {{
-    background: transparent; border: none; border-radius: 6px; padding: 4px 18px; color: {muted};
-    font-weight: 600;
+    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 17px;
+    color: {muted}; font-weight: 600;
 }}
 #segmented #segmentButton:hover {{ color: {text}; }}
-#segmented #segmentButton:checked {{ background: {accent_strong}; color: {accent_text}; }}
+#segmented #segmentButton:checked {{
+    background: {accent_strong}; border-color: {accent_strong}; color: {accent_text};
+}}
 #segmented #segmentButton:disabled {{ color: {disabled}; }}
+#segmented #segmentButton:focus {{ border-color: {accent}; }}
+#segmented #segmentButton:checked:focus {{ border-color: {text}; }}
 /* No min-height: it would replace the fixed height window_button() gives these buttons. */
 #windowButton {{
     background: transparent; border: none; border-radius: 0; padding: 0;
@@ -510,12 +542,14 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #windowButton:pressed {{ background: {pressed}; }}
 #windowButton[close="true"]:hover {{ background: {danger_strong}; }}
 #commandSearch {{ background: {canvas}; border-color: {border}; padding: 6px 10px; }}
+#commandSearch:focus {{ border-color: {accent}; }}
 #toolbar {{ background: {toolbar}; border-bottom: 1px solid {border}; }}
 #toolbarCaption {{ color: {subtle}; font-size: 10px; font-weight: 700; }}
 /* The two buttons that make the disc: the words in bold and farther from the edges. */
 #toolbar QPushButton#compileButton, #toolbar QPushButton#burnButton {{
     font-weight: 600; padding: 6px 16px;
 }}
+#toolbar QPushButton#compileButton[variant="primary"]:focus {{ padding: 5px 15px; }}
 #sidebar, #inspector, #fileRail {{ background: {panel}; }}
 #sidebar {{ border-right: 1px solid {border}; }}
 #inspector {{ border-left: 1px solid {border}; }}
@@ -528,7 +562,10 @@ QToolButton#inspectorTab:hover {{ color: {text}; }}
 QToolButton#inspectorTab:checked {{
     color: {text}; font-weight: 600; border-bottom: 2px solid {accent};
 }}
-QToolButton#inspectorTab:focus {{ color: {text}; }}
+QToolButton#inspectorTab:focus {{
+    background: {hover}; color: {text}; border: 1px solid {accent}; padding: 7px 1px 9px 1px;
+}}
+QToolButton#inspectorTab:checked:focus {{ border-bottom: 2px solid {accent}; padding-bottom: 8px; }}
 #fileRail {{ border-right: 1px solid {border}; }}
 #inspector QScrollArea, #inspector QScrollArea > QWidget > QWidget,
 #sidebar QScrollArea, #sidebar QScrollArea > QWidget > QWidget {{ background: {panel}; }}

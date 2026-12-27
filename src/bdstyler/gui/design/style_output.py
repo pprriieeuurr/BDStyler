@@ -41,6 +41,7 @@ _RULES = """
 #headerPill {{ background: {canvas}; border: 1px solid {field_border}; border-radius: 12px; }}
 #headerPill QLabel {{ color: {text_soft}; font-size: 12px; font-weight: 600; }}
 #checkList {{ background: {canvas}; border: 1px solid {border}; border-radius: 8px; padding: 4px; }}
+#checkList:focus {{ border-color: {accent}; }}
 
 #progressCard, #imageCard {{
     background: {card}; border: 1px solid {border}; border-radius: 10px;
@@ -51,6 +52,7 @@ QLabel#timeLabel {{ color: {muted}; font-size: 12px; }}
 QPlainTextEdit#runLog {{
     background: {canvas}; color: {text_soft}; border-color: {border}; font-size: 12px;
 }}
+QPlainTextEdit#runLog:focus {{ border-color: {accent}; }}
 QProgressBar[outcome="succeeded"]::chunk {{ background: {success}; }}
 QProgressBar[outcome="failed"]::chunk {{ background: {danger}; }}
 QProgressBar[outcome="cancelled"]::chunk {{ background: {subtle}; }}
@@ -71,4 +73,5 @@ QLabel#burnNote {{ color: {muted}; font-size: 12px; }}
     color: transparent; width: 0; height: 0; margin: 0; padding: 0; top: 0;
 }}
 QTextBrowser#reportView {{ background: {canvas}; border-color: {border}; }}
+QTextBrowser#reportView:focus {{ border-color: {accent}; }}
 """

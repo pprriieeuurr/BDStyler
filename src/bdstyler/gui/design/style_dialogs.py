@@ -75,13 +75,13 @@ QLabel[role="dialogWarning"] {{ color: {colors.warning_text}; }}
    has the focus): a border of the main color says it, not the look of the primary button. */
 QPushButton[variant="secondary"]:default {{
     background: {colors.control}; color: {colors.text}; border: 1px solid {colors.accent};
-    font-weight: 400;
+    padding: 5px 14px; font-weight: 400;
 }}
 QPushButton[variant="secondary"]:default:hover {{ background: {colors.hover}; }}
 QPushButton[variant="secondary"]:default:pressed {{ background: {colors.pressed}; }}
 QPushButton[variant="danger"]:default {{
     background: {colors.control}; color: {colors.danger}; border: 1px solid {colors.danger};
-    font-weight: 400;
+    padding: 5px 14px; font-weight: 400;
 }}
 QPushButton[variant="danger"]:default:hover {{ background: {colors.hover}; }}
 QPushButton[variant="danger"]:default:pressed {{ background: {colors.pressed}; }}

@@ -21,6 +21,7 @@ QListWidget#templateGallery, QListWidget#recentList {{
 QListWidget#variantPicker {{
     background: transparent; border: 1px solid transparent; border-radius: 0; padding: 0;
 }}
+QListWidget#variantPicker:focus {{ border-color: {colors.accent}; }}
 QFrame#templateDock {{
     background: {colors.header}; border: none; border-top: 1px solid {colors.border};
 }}
@@ -35,7 +36,10 @@ QFrame#templateChip {{
 }}
 QFrame#templateChip QLabel {{ color: {colors.text_soft}; font-size: 12px; font-weight: 500; }}
 QPushButton#fileButton {{ padding: 6px 14px; }}
+QPushButton#fileButton[variant="link"] {{ padding: 5px 13px; }}
+QPushButton#fileButton[variant="primary"]:focus {{ padding: 5px 13px; }}
 QPushButton#createButton {{
     padding: 8px 22px; border-radius: 10px; font-size: 15px; min-height: 24px;
 }}
+QPushButton#createButton:focus {{ padding: 7px 21px; }}
 """

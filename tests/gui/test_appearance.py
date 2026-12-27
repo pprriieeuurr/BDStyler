@@ -7,7 +7,7 @@ from __future__ import annotations
 import dataclasses
 import gc
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,16 +32,23 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QCheckBox,
+    QDialog,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QMenu,
+    QPlainTextEdit,
     QPushButton,
     QRadioButton,
+    QSlider,
     QStyle,
     QStyleOptionViewItem,
+    QTabBar,
     QTableWidget,
     QTableWidgetItem,
+    QTextBrowser,
+    QToolButton,
     QWidget,
 )
 
@@ -54,6 +61,7 @@ from bdstyler.core.settings import (
 )
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.audio_mode_box import AudioModeBox
+from bdstyler.gui.chapter_slider import ChapterSlider
 from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
 from bdstyler.gui.design.appearance import (
@@ -64,6 +72,7 @@ from bdstyler.gui.design.appearance import (
 )
 from bdstyler.gui.design.dialog import window_button
 from bdstyler.gui.design.style_dialogs import section_title
+from bdstyler.gui.design.widgets import SegmentedControl
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.output_parts import SectionHeading
@@ -308,6 +317,176 @@ class TestPalettes:
 
     def test_an_unknown_mode_is_the_dark_one(self) -> None:
         assert tokens.theme("green", "sepia") == tokens.theme("green")
+
+
+# --------------------------------------------------------------------------- #
+# Where the keyboard is
+# --------------------------------------------------------------------------- #
+def push(text: str = "Bouton", variant: str = "", name: str = "") -> QPushButton:
+    button = QPushButton(text)
+    button.setObjectName(name)
+    button.setProperty("variant", variant or None)
+    button.setAutoDefault(False)
+    return button
+
+
+def tool(name: str = "", variant: str = "", checked: bool = False) -> QToolButton:
+    button = QToolButton()
+    button.setText("Outil")
+    button.setObjectName(name)
+    button.setProperty("variant", variant or None)
+    button.setCheckable(checked)
+    button.setChecked(checked)
+    return button
+
+
+def ticked(box: QAbstractButton) -> QAbstractButton:
+    box.setChecked(True)
+    return box
+
+
+def default(button: QPushButton) -> QPushButton:
+    button.setDefault(True)
+    return button
+
+
+def asked_size(widget: QWidget) -> QSize:
+    """The size that ``widget`` asks for in its state of now: a button keeps the one it first
+    computed until its text changes, and would not show that a rule of a state moves it.
+    """
+    if isinstance(widget, QAbstractButton):
+        text = widget.text()
+        widget.setText(text + " ")
+        widget.setText(text)
+    return widget.sizeHint()
+
+
+def entered(button: QPushButton) -> QPushButton:
+    button.setAutoDefault(True)  # in a dialog, the one that Enter presses while it has the focus
+    return button
+
+
+def segment(key: str) -> tuple[QWidget, QWidget]:
+    """A segment of the choice of the mode: (the control, the segment)."""
+    control = SegmentedControl()
+    for name, chosen in (("edit", True), ("simulation", False)):
+        action = QAction(name, control)
+        action.setCheckable(True)
+        action.setChecked(chosen)
+        control.add_action(name, action)
+    return control, control.buttons[key]
+
+
+def named(widget: QWidget, name: str) -> QWidget:
+    widget.setObjectName(name)
+    return widget
+
+
+def chapter_slider() -> ChapterSlider:
+    slider = ChapterSlider()
+    slider.set_span(60_000)
+    slider.set_chapters([0, 20_000, 40_000], selected=0)  # its mark is on the handle
+    return slider
+
+
+def tab_bar() -> QTabBar:
+    bar = QTabBar()
+    bar.addTab("Normal")
+    bar.addTab("Sélectionné")
+    return bar
+
+
+def rows(widget: QListWidget | QTableWidget) -> QWidget:
+    if isinstance(widget, QListWidget):
+        widget.addItems(["un", "deux"])
+    else:
+        widget.setItem(0, 0, QTableWidgetItem("un"))
+    return widget
+
+
+#: Each control that takes the focus, and the object name of the part of the window it is in
+#: (a part whose name ends with "Dialog" is a dialog).
+CONTROLS: dict[str, tuple[Callable[[], QWidget | tuple[QWidget, QWidget]], str]] = {
+    "button": (push, ""),
+    "primary": (lambda: push(variant="primary"), ""),
+    "default": (lambda: default(push()), ""),
+    "ghost": (lambda: push(variant="ghost"), ""),
+    "link": (lambda: push(variant="link"), ""),
+    "compile": (lambda: push(variant="primary", name="compileButton"), "toolbar"),
+    "create": (lambda: push(variant="primary", name="createButton"), ""),
+    "file view": (lambda: push(variant="primary", name="fileButton"), ""),
+    "inspector primary": (lambda: push(variant="primary"), "inspector"),
+    "inspector link": (lambda: push(variant="link"), "inspector"),
+    "footer secondary": (lambda: entered(push(variant="secondary")), "compileDialog"),
+    "footer danger": (lambda: entered(push(variant="danger")), "compileDialog"),
+    "dialog secondary": (lambda: entered(push(variant="secondary")), "paletteDialog"),
+    "dialog danger": (lambda: entered(push(variant="danger")), "paletteDialog"),
+    "tool": (tool, ""),
+    "checked tool": (lambda: tool(checked=True), ""),
+    "box tool": (lambda: tool(variant="box"), ""),
+    "inspector tab": (lambda: tool("inspectorTab"), ""),
+    "checked inspector tab": (lambda: tool("inspectorTab", checked=True), ""),
+    "swatch": (lambda: tool("paletteSwatch"), ""),
+    "back": (lambda: tool("backButton"), "titleBar"),
+    "segment": (lambda: segment("simulation"), ""),
+    "chosen segment": (lambda: segment("edit"), ""),
+    "check box": (lambda: QCheckBox("Visible"), ""),
+    "ticked box": (lambda: ticked(QCheckBox("Visible")), ""),
+    "radio": (lambda: QRadioButton("Choix"), ""),
+    "ticked radio": (lambda: ticked(QRadioButton("Choix")), ""),
+    "slider": (lambda: QSlider(Qt.Orientation.Horizontal), ""),
+    "chapter slider": (chapter_slider, ""),
+    "tabs": (tab_bar, ""),
+    "list": (lambda: rows(QListWidget()), ""),
+    "table": (lambda: rows(QTableWidget(1, 1)), ""),
+    "actions": (lambda: rows(named(QListWidget(), "actionList")), ""),
+    "checks": (lambda: rows(named(QListWidget(), "checkList")), ""),
+    "variants": (lambda: rows(named(QListWidget(), "variantPicker")), ""),
+    "log": (lambda: named(QPlainTextEdit(), "runLog"), ""),
+    "report": (lambda: named(QTextBrowser(), "reportView"), ""),
+    "search": (lambda: named(QLineEdit(), "commandSearch"), ""),
+}
+
+
+class TestFocus:
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("name", CONTROLS)
+    def test_the_keyboard_is_seen_on_every_control(
+        self, qapp: QApplication, name: str, scheme: str
+    ) -> None:
+        """A primary button, a check box, a slider or a list showed nothing with the focus."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        make, part = CONTROLS[name]
+        made = make()
+        frame, control = made if isinstance(made, tuple) else (made, made)
+        host = named(QDialog() if part.endswith("Dialog") else QWidget(), part)
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        row.addWidget(elsewhere)
+        if part.endswith("Dialog"):
+            row.addWidget(default(push("OK", "primary")))  # or Qt takes the button tested
+        row.addWidget(frame)
+        host.show()
+        host.activateWindow()
+        elsewhere.setFocus()
+        QApplication.processEvents()
+        before, hint = control.grab().toImage(), asked_size(control)
+
+        control.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        assert control.hasFocus()
+        after = control.grab().toImage()
+        said = (colors.accent, colors.text) + ((colors.danger,) if "danger" in name else ())
+        ring = sum(
+            after.pixelColor(x, y).name() in said and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert ring >= 20
+        assert (asked_size(control), after.size()) == (hint, before.size())  # nothing moves
+        host.close()
 
 
 # --------------------------------------------------------------------------- #

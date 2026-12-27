@@ -39,15 +39,19 @@ QFrame#discCheck[state="warning"] {{
 }}
 QFrame#discCheck[state="warning"] QLabel#discCheckText {{ color: {colors.warning_text}; }}
 QToolButton#paletteSwatch {{ padding: 3px; border-color: {colors.field_border}; }}
-QToolButton#paletteSwatch:hover {{ border-color: {colors.accent}; }}
+QToolButton#paletteSwatch:hover, QToolButton#paletteSwatch:focus {{
+    border-color: {colors.accent};
+}}
 #actionList {{ border-color: {colors.field_border}; }}
+#actionList:focus {{ border-color: {colors.accent}; }}
 /* The panel of the layers paints the background of its rows itself, one shape per row. */
 QTreeView#layersPanel::item, QTreeView#layersPanel::item:hover,
 QTreeView#layersPanel::item:selected {{ background: transparent; border: none; padding: 0; }}
 QTreeView#layersPanel QLineEdit {{ min-height: 0; padding: 1px 4px; }}
 /* ==== narrower buttons and tables in the panel on the right ================ */
 #inspector QPushButton {{ padding-left: 10px; padding-right: 10px; }}
-#inspector QPushButton[variant="link"] {{ padding: 2px 4px; }}
+#inspector QPushButton[variant="link"] {{ padding: 1px 3px; }}
+#inspector QPushButton[variant="primary"]:focus {{ padding-left: 9px; padding-right: 9px; }}
 QTableWidget#trackTable QHeaderView::section, QTableWidget#chapterTable QHeaderView::section {{
     padding: 4px;
 }}
