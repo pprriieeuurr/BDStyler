@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.6.2 — 2026-12-27
+## 2.6.2 — 2026-12-28
 
 A fix of **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
 pictures. The project file and the `.bdtemplate` file do not change.
