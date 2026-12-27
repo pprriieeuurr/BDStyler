@@ -1,7 +1,7 @@
 """Makes the BDStyler qualification disc: test media → project → BDMV → ISO.
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
-        [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
+        [--copy [FORMAT]] [--music] [--video-menu] [--interlaced | --fields | --cadence {25,29.97} |
         --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
         --bitmap-subtitles | --subtitle-formats | --popup [--video-format 720] |
         --image-buttons | --thumbnails | --chapter-menus]
@@ -35,7 +35,10 @@ that format that is tried alone (``qualification_copy.py``, rows of checklist G)
 notes then a silence, so that the moment it starts again is heard, played as many times in a row
 as the clip of the menu takes (5 minutes; 3 times only with ``--quick``, a clip of 5 minutes being
 long to encode); five more checks listen to the clip of that menu and make sure that the other
-menus stay silent. ``--interlaced``: a third title, a source coded with fields (23.976 pictures
+menus stay silent. ``--video-menu``: a video plays behind the main menu, again and again (since
+2.8.0, experimental, not tried on a player yet; ``qualification_video_menu.py``, checklist X),
+alone or with ``--music``. ``--interlaced``: a third title, a source coded with fields (23.976
+pictures
 of two fields, top field first, a white bar crossing the picture) that BDStyler deinterlaces by
 default (experimental, not tried on a player yet); its button is the last one of the "Langues
 (essais)" menu, and more checks make sure that the source does comb and that its clip on the disc
@@ -118,6 +121,7 @@ import qualification_loudness as loudness_tool
 import qualification_popup as popup_tool
 import qualification_subtitles as subtitles_tool
 import qualification_thumbnails as thumbnails_tool
+import qualification_video_menu as video_menu_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
     BAR_HEIGHT,
@@ -918,6 +922,7 @@ def write_sheet(
     stamp: str,
     copy: CopyVariant | None = None,
     music: bool = False,
+    video_menu: bool = False,
     interlaced: bool = False,
     fields: bool = False,
     cadence: cadence_tool.Cadence | None = None,
@@ -959,6 +964,8 @@ def write_sheet(
             " menu, which then starts again — checklist H at the end.",
             "",
         ]
+    if video_menu:
+        lines += video_menu_tool.banner(spec, music)
     if fields:
         lines += [
             "> **1080i title** (`--fields`, experimental, not tried on a player yet): the disc is"
@@ -1030,6 +1037,8 @@ def write_sheet(
         lines += [copy_tool.checklist(grid(copy_tool.START, copy_tool.END), copy), ""]
     if music:
         lines += [grid(MUSIC_START, MUSIC_END), ""]
+    if video_menu:
+        lines += [grid(video_menu_tool.START, video_menu_tool.END), ""]
     if fields:
         lines += [grid(FIELDS_START, FIELDS_END), ""]
     elif interlaced:
@@ -1094,6 +1103,7 @@ def main(argv: list[str] | None = None) -> int:
     buttons_tool.add_arguments(parser)
     thumbnails_tool.add_arguments(parser)
     chapters_tool.add_arguments(parser)
+    video_menu_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1107,6 +1117,7 @@ def main(argv: list[str] | None = None) -> int:
     image_buttons = buttons_tool.selected(args)
     thumbnails = thumbnails_tool.selected(args)
     chapter_menus = chapters_tool.selected(args)
+    video_menu = video_menu_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1120,6 +1131,7 @@ def main(argv: list[str] | None = None) -> int:
         or buttons_tool.refusal(args)
         or thumbnails_tool.refusal(args)
         or chapters_tool.refusal(args)
+        or video_menu_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1209,6 +1221,9 @@ def main(argv: list[str] | None = None) -> int:
             thumbnails_tool.configure(project)
         if chapter_menus:
             chapters_tool.configure(project)
+        if video_menu:
+            source = video_menu_tool.make_source(out / "medias", font, spec)
+            video_menu_tool.configure(project, source)
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
         iso = None if args.no_iso else out / f"{q.VOLUME_LABEL}.iso"
@@ -1294,6 +1309,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += copy_tool.checks(copy, job.plan, bonus_clip, sources.bonus, steps, disc)
         if args.music:
             checks += check_music(job.plan, stream_dir, spec)
+        if video_menu:
+            checks += video_menu_tool.checks(job.plan, stream_dir, project, spec)
         film_languages = audio_tool.FILM_LANGUAGES if keep_audio else more_languages
         checks += check_languages(disc, {**LANGUAGES, "00001.mpls": film_languages})
         image = report.iso.path if report.iso is not None else None
@@ -1330,6 +1347,7 @@ def main(argv: list[str] | None = None) -> int:
             stamp=stamp,
             copy=copy,
             music=args.music,
+            video_menu=video_menu,
             interlaced=args.interlaced,
             fields=args.fields,
             cadence=cadence,

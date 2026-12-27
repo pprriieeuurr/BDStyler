@@ -67,10 +67,11 @@ REFUSED = [
 #: The options that need no refusal here: the plain ones, this one, and the one of the chapter menus
 #: (#16), which is the newer variant and refuses this option itself (``qualification_chapters.py``).
 #: ``--popup`` came after it: ``qualification_popup.py`` refuses the two together itself, with its
-#: own sentence (``test_qualification_popup_sheet.py``).
+#: own sentence (``test_qualification_popup_sheet.py``); ``--video-menu`` too, after both
+#: (``test_qualification_video_menu.py``).
 NEUTRAL = {
     "--help", "--out", "--quick", "--draft", "--no-iso",
-    "--thumbnails", "--chapter-menus", "--popup",
+    "--thumbnails", "--chapter-menus", "--popup", "--video-menu",
 }  # fmt: skip
 
 
