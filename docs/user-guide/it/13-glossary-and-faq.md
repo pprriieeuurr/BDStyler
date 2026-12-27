@@ -41,6 +41,8 @@
   BDStyler lo converte in AC-3 a meno che tu non gli chieda di copiarlo ([Video e
   titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale), sperimentale).
   **DTS-HD High Resolution** e **DTS-HD Master Audio** ne sono forme più ricche, la seconda senza perdita.
+* **Durata del menu**: quanto dura il clip di un menu con musica o con un video prima che il lettore lo faccia
+  ripartire (dalla 2.8.0). Vedi [La durata di un menu](06-menus.md#la-durata-di-un-menu).
 * **DVD-5**, **DVD-9**: le due dimensioni di DVD per cui BDStyler crea dischi AVCHD, 4,7 GB (uno strato) e
   8,5 GB (due strati). I DVD registrabili si scrivono una volta (**DVD+R**, **DVD-R**, **DVD+R DL**) oppure
   si possono cancellare e riscrivere (**DVD+RW**, **DVD-RW**).
@@ -159,7 +161,7 @@ Dipende dai video. Con **Qualità standard**, BDStyler stima la dimensione prima
 alla fine; l'**indicatore delle dimensioni** mostra la stima mentre lavori. Con **Adattato al disco**, la
 qualità si adatta perché tutto stia sul disco, e le verifiche ti avvisano quando l'immagine ne
 risentirebbe. Un DVD contiene molto meno: al bitrate massimo di un disco AVCHD, su un DVD-5 stanno circa 35
-minuti di video.
+minuti di video. Anche un menu con un [video dietro](06-menus.md#un-video-dietro-un-menu) occupa spazio.
 
 ### Perché l'indicatore delle dimensioni è tratteggiato, ambra o senza una dimensione?
 
@@ -224,7 +226,10 @@ ancora un'impostazione per questo. L'editor Android ce l'ha (**Etichetta del vol
 
 ### Un menu può mostrare un video di sfondo?
 
-Non ancora: un menu ha uno sfondo fisso (un colore o un'immagine), e può riprodurre musica.
+Sì, dalla 2.8.0: scegli **Video in loop** come sfondo del menu. È **sperimentale e non è mai stato provato
+su un lettore**. L'audio del video non viene usato: il menu riproduce solo la sua musica. Un menu così occupa
+spazio sul disco, e ci vogliono alcuni minuti per crearlo. Vedi
+[Un video dietro un menu](06-menus.md#un-video-dietro-un-menu).
 
 ### Il tasto Pop-up non fa niente sul mio lettore
 

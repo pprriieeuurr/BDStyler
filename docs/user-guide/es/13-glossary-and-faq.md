@@ -53,6 +53,8 @@
   los archivos de vídeo. BDStyler lo convierte a AC-3 salvo que le pidas copiarlo ([Vídeos y
   títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original), experimental).
   **DTS-HD High Resolution** y **DTS-HD Master Audio** son formas más ricas de él, la segunda sin pérdida.
+* **Duración del menú**: cuánto dura el clip de un menú con música o con un vídeo antes de que el reproductor lo
+  vuelva a empezar (desde la 2.8.0). Consulta [La duración de un menú](06-menus.md#la-duración-de-un-menú).
 * **DVD-5**, **DVD-9**: las dos capacidades de DVD para las que BDStyler crea discos AVCHD, 4,7 GB (una
   capa) y 8,5 GB (dos capas). Los DVD grabables se escriben una vez (**DVD+R**, **DVD-R**, **DVD+R DL**) o se
   pueden borrar y volver a escribir (**DVD+RW**, **DVD-RW**).
@@ -158,7 +160,8 @@ en DVD no se ha probado en ningún reproductor.
 Depende de los vídeos. Con **Calidad estándar**, BDStyler estima el tamaño antes de compilar y lo mide al
 final; el **medidor de tamaño** muestra la estimación mientras trabajas. Con **Ajustado al disco**, la
 calidad se adapta para que todo quepa, y las comprobaciones te avisan cuando la imagen se resentiría. En un
-DVD cabe mucho menos: a la tasa más alta de un disco AVCHD, en un DVD-5 caben unos 35 minutos de vídeo.
+DVD cabe mucho menos: a la tasa más alta de un disco AVCHD, en un DVD-5 caben unos 35 minutos de vídeo. Un menú
+con un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) también ocupa espacio.
 
 ### ¿Por qué el medidor de tamaño está rayado, en ámbar o sin tamaño?
 
@@ -222,7 +225,9 @@ tiene ningún ajuste para ello. El editor de Android sí lo tiene (**Etiqueta de
 
 ### ¿Puede un menú mostrar un vídeo de fondo?
 
-Todavía no: un menú tiene un fondo fijo (un color o una imagen), y puede reproducir música.
+Sí, desde la 2.8.0: elige **Vídeo en bucle** como fondo del menú. Es **experimental y nunca se ha probado en un
+reproductor**. El sonido del vídeo no se usa: el menú solo reproduce su música. Un menú así ocupa espacio en el
+disco y tarda unos minutos en crearse. Consulta [Un vídeo de fondo](06-menus.md#un-vídeo-de-fondo).
 
 ### La tecla Pop-up no hace nada en mi reproductor
 

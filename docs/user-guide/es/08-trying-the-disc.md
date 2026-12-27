@@ -59,9 +59,10 @@ Una buena prueba, antes de cada disco:
 7. Durante cada título que tiene un menú emergente, **P** lo abre, sus botones hacen lo que dicen, y uno de
    ellos lleva de vuelta al menú principal.
 
-La simulación no reproduce los vídeos, ni la música de los menús, ni los subtítulos, y no puede saber cómo
-se comportará un reproductor concreto. Parte del menú abierto, así que tampoco reproduce el título que
-inicia el disco ([Vídeos y títulos](05-videos-and-titles.md#reproducción)). Ver el disco grabado en tu
-reproductor sigue siendo la prueba final.
+La simulación no reproduce los vídeos (un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) muestra su primera
+imagen), ni la música de los menús, ni los subtítulos, y no puede saber cómo se comportará un reproductor
+concreto. Parte del menú abierto, así que tampoco reproduce el título que inicia el disco
+([Vídeos y títulos](05-videos-and-titles.md#reproducción)). Ver el disco grabado en tu reproductor sigue siendo
+la prueba final.
 
 Siguiente: [Crear el disco](09-making-the-disc.md).

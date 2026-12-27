@@ -49,6 +49,15 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    Since 2.8.0, a video can play behind a menu (experimental, never tried on a player): **Looping video** in
+    **Background**, then **Video** to choose a file of the phone, and **Scaling**. The phone measures the video
+    and refuses a file that it cannot read ([A video behind a menu](06-menus.md#a-video-behind-a-menu)). A menu with
+    music or a video has **Menu length (s, 0 = automatic)**, and its music has **Fade-in (s)** and **Fade-out (s)**,
+    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). A button that shows a video has
+    a **Label** choice: **In the button**, **Under the picture**, **Right of the picture**, **Left of the picture**
+    or **Above the picture** ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). Dragging
+    the plate moves the whole button; the text alone cannot be moved on the phone, and **Placed by hand** says
+    that it was laid over the picture on a computer.
     A button can show a picture ([Buttons](07-buttons.md#pictures-on-a-button)): in its **Look**, **Picture of
     the three states** with its **Scaling**, and **Picture of this state** for the state chosen above it;
     **Choose…** takes a picture of the phone and **Remove** takes it off. A picture that is missing is said

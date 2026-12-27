@@ -52,7 +52,8 @@ step for **Ctrl+Z**.
 * **Corner radius** rounds the corners of a **rectangle** and of a **speech bubble** only; it is dimmed for
   the other shapes.
 * For the disc a button stays its whole **box**, the rectangle that holds it: keep the boxes of two buttons
-  apart, even when their shapes do not touch.
+  apart, even when their shapes do not touch. When its [text is apart from the picture](#text-apart-from-the-picture),
+  that box holds both.
 * The **Android** application shows a shape chosen on the computer, and keeps it, but cannot choose one.
 
 Shapes on the buttons are **not tried on a player yet**.
@@ -193,10 +194,10 @@ as soon as BDStyler has taken it from the video (a moment, in the background; th
 the menu you edit and in the pictures of the menus in the side panel. A button that shows no video is
 drawn as before.
 
-* **Where it goes.** The picture takes the top 62 % of what is inside the button, and the label stays under it.
-  It **fills** its area and what overflows is cut, so a wide and low button shows a band of the video: make
-  the button taller to see more of it. It follows the outline of the button (its rounded
-  corners, for a rectangle).
+* **Where it goes.** The picture takes the top 62 % of what is inside the button, and the label stays under it
+  (unless the [text is apart from the picture](#text-apart-from-the-picture)). It **fills** its area and what
+  overflows is cut, so a wide and low button shows a band of the video: make the button taller to see more of
+  it. It follows the outline of the button (its rounded corners, for a rectangle).
 * **The label** has what is left under the picture. When one line of its letters is higher than that, they are
   drawn smaller, as large as that room takes, so that a label of one line is not cut: the 40-pixel letters of a
   new button, which is 90 pixels high, are drawn at 22. The **Size** of the button stays as you set it, and the
@@ -224,11 +225,39 @@ drawn as before.
   and the log say why. A title that is an empty slot has no picture either.
 * **On the disc** the picture is part of the **background** of the menu, and the area of the button is cut out
   of the button's three pictures so that the background shows through: the picture is **compressed** with the
-  menu and its **colors are slightly off**, more with a video that carries no color tags. The **Android**
-  application shows the sign in its editor and takes the pictures when it compiles.
+  menu and its **colors are slightly off**, more with a video that carries no color tags. Over a
+  [video behind the menu](06-menus.md#a-video-behind-a-menu), it is a still picture on top of the moving video.
+  The **Android** application shows the sign in its editor and takes the pictures when it compiles.
   [The limits](../../advanced-guide/10-compatibility-and-limits.md) are listed in the advanced guide.
 
 A still of your own is still possible: add it as an **Image** under the button.
+
+### Text apart from the picture
+
+Since 2.8.0, the name of a button that shows a video can stand **apart from its picture**, on a plate of its own,
+and the picture takes the whole button. In the **Video thumbnail** section of the **Properties** tab, tick **Text
+separate from the picture** (it is shown only for a button that shows a video), then choose where the plate goes:
+**Below**, **Right**, **Left** or **Above**. The plate takes its room inside the button when there is enough;
+otherwise it goes next to the picture, outside it.
+
+* **Move or resize the text alone.** Click the button, then click its plate: the frame and the handles are now
+  around the text. Drag it, drag a handle or use the arrow keys. **Esc** goes back to the button, and **Delete**
+  does not remove the text on its own. Under **Text area**, **X**, **Y**, **↔** and **↕** give its place and size.
+  Until the text is selected, dragging the plate moves the whole button.
+* **Several buttons.** Select them: under **Text of the video buttons**, the four places and **Inside the
+  button** apply to all of them.
+* **Back inside.** Untick the box (with several buttons, press **Inside the button**): the button gets back the
+  size it had before you placed the text, if you have not resized it, moved its text or reopened the project
+  since. Otherwise it takes the area that its picture and text cover; if you moved the text far from the picture,
+  the picture keeps its box.
+* **The look.** The plate has the **Background**, the **Border** and the rounded corners of each of the three
+  states, but not their picture or the shape of the button. The text is centered, on several lines if needed; the
+  letters get smaller to fit, down to a small size, and are then cut. A button with an empty label has no plate.
+* **On the disc**, the area of the button covers **both** its picture and its text. BDStyler refuses to make the
+  disc if that area overlaps another button: move them apart.
+
+**Generate the chapter menu…** can make its buttons this way: tick **The text beside the picture**
+([chapters](05-videos-and-titles.md#chapters)).
 
 ## Hidden buttons
 

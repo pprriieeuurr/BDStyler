@@ -93,6 +93,8 @@ The checks, or the end of the compilation, say that the disc takes more than the
   DVD+R DL discs).
 * Or choose **Video: Fitted to the disc**: the quality adapts to fill the disc, no more.
 * Or remove a title, or spread the titles over two discs (two projects).
+* Menus with music or a [video behind them](06-menus.md#a-video-behind-a-menu) take room too: choose a shorter
+  [**Menu length**](06-menus.md#the-length-of-a-menu), or a still background instead of a video.
 
 ### There is not enough free space
 
@@ -186,7 +188,8 @@ Pop-up menus are experimental. What to check is in the
 ### The screen goes black when the music of a menu starts again
 
 Menu music is experimental (see [Menus](06-menus.md#music)). Remove the music from the menu if your player
-does this, and report it.
+does this, and report it. A menu with music, or with a video behind it, starts again when its clip ends: a longer
+[**Menu length**](06-menus.md#the-length-of-a-menu), such as **Automatic (≥ 5 min)**, makes that happen less often.
 
 ## When BDStyler stops
 

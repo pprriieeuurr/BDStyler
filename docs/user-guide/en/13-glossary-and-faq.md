@@ -81,6 +81,8 @@
 * **Main menu**: the menu shown when the disc starts (unless a title starts it) and when the viewer
   presses **Top Menu**.
 * **Menu**: a screen of the disc with buttons.
+* **Menu length**: how long the clip of a menu with music or a video lasts before the player starts it again
+  (since 2.8.0). See [The length of a menu](06-menus.md#the-length-of-a-menu).
 * **Navigation**: which button each arrow of the remote leads to.
 * **Normalize the volume**: bring every sound that BDStyler encodes to the same level (-23 LUFS), so that
   the volume does not jump from one title or menu to the next. Off by default, since 1.3.0. See
@@ -144,7 +146,8 @@ player at all.
 It depends on the videos. With **Standard quality**, BDStyler estimates the size before compiling and
 measures it at the end; the **size gauge** shows the estimate as you work. With **Fitted to the disc**,
 the quality adapts so that everything fits, and the checks warn you when the picture would suffer. A DVD
-holds far less: at the highest rate of an AVCHD disc, about 35 minutes of video fit on a DVD-5.
+holds far less: at the highest rate of an AVCHD disc, about 35 minutes of video fit on a DVD-5. A menu with a
+[video behind it](06-menus.md#a-video-behind-a-menu) takes room too.
 
 ### Why is the size gauge hatched, amber, or without a size?
 
@@ -205,7 +208,9 @@ explains how to change it in the project file.
 
 ### Can a menu show a video in the background?
 
-Not yet: a menu has a still background (a color or a picture), and can play music.
+Yes, since 2.8.0: choose **Looping video** as the background of the menu. It is **experimental and has never
+been tried on a player**. The sound of the video is not used: the menu plays only its music. Such a menu takes
+room on the disc, and a few minutes to make. See [A video behind a menu](06-menus.md#a-video-behind-a-menu).
 
 ### The Pop-up key does nothing on my player
 

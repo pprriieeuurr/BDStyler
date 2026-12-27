@@ -93,6 +93,8 @@
   jeden Ton, den BDStyler kodiert, auf -23 LUFS (den Pegel, den EBU R128 für eine Sendung empfiehlt).
   Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Menü**: ein Bildschirm der Disc mit Schaltflächen.
+* **Menüdauer**: wie lange der Clip eines Menüs mit Musik oder mit einem Video dauert, bevor der Player ihn
+  neu startet (seit 2.8.0). Siehe [Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs).
 * **Navigation**: zu welcher Schaltfläche jede Pfeiltaste der Fernbedienung führt.
 * **PGS**: das Bildformat der Blu-ray-Untertitel. BDStyler zeichnet Text-Untertitel in PGS und wandelt die
   Bild-Untertitel von DVDs und Fernsehaufnahmen darin um (experimentell).
@@ -162,7 +164,8 @@ Das hängt von den Videos ab. Mit **Standardqualität** schätzt BDStyler die Gr
 misst sie am Ende; die **Größenanzeige** zeigt die Schätzung schon während der Arbeit. Mit **An die Disc
 angepasst** passt sich die Qualität an, damit alles passt, und die Prüfungen warnen Sie, wenn das Bild
 darunter leiden würde. Eine DVD fasst viel weniger: Bei der höchsten Rate einer AVCHD-Disc passen etwa
-35 Minuten Video auf eine DVD-5.
+35 Minuten Video auf eine DVD-5. Auch ein Menü mit einem
+[Video dahinter](06-menus.md#ein-video-hinter-einem-menü) belegt Platz.
 
 ### Warum ist die Größenanzeige schraffiert, bernsteinfarben oder ohne Größe?
 
@@ -227,7 +230,10 @@ noch keine Einstellung. Der Android-Editor hat eine (**Datenträgerbezeichnung**
 
 ### Kann ein Menü ein Video im Hintergrund zeigen?
 
-Noch nicht: Ein Menü hat einen festen Hintergrund (eine Farbe oder ein Bild) und kann Musik spielen.
+Ja, seit 2.8.0: Wählen Sie **Video in Schleife** als Hintergrund des Menüs. Das ist **experimentell und wurde
+noch nie auf einem Player ausprobiert**. Der Ton des Videos wird nicht verwendet: Das Menü spielt nur seine
+Musik. Ein solches Menü belegt Platz auf der Disc, und es zu erstellen dauert ein paar Minuten. Siehe
+[Ein Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü).
 
 ### Die Pop-up-Taste tut auf meinem Player nichts
 

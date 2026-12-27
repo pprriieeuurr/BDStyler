@@ -301,10 +301,12 @@ Sotto l'elenco, **Genera il menu dei capitoli…** (dalla 2.2.0) crea le pagine 
 ogni capitolo, con i pulsanti **Precedente**, **Successivo** e **Indietro** tra le pagine, così non devi
 posizionare i pulsanti uno per uno quando un titolo ha molti capitoli. Chiede quante colonne e quante righe ha
 una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** (o nessuno: vedi
-subito sotto) e, in via sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte
-dopo il tuo ultimo menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Con
-Indietro, per ora niente porta a esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in
-cui lo vuoi ([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli; le pagine con
+subito sotto) e, in via sperimentale, se ogni pulsante mostra un'immagine del video (dalla 2.8.0, se vuoi, con il
+nome del capitolo [accanto all'immagine](07-buttons.md#il-testo-separato-dallimmagine)); le pagine vengono
+aggiunte dopo il tuo ultimo menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale
+(compreso il [video dietro](06-menus.md#un-video-dietro-un-menu), se c'è). **Con Indietro, per ora niente
+porta a esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in cui lo vuoi
+([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli; le pagine con
 **Indietro** richiedono anche un progetto che abbia un menu. Quando in seguito cambi i capitoli, lo stesso
 pulsante diventa **Aggiorna il menu dei capitoli**: aggiunge o toglie i pulsanti e le pagine che i capitoli
 richiedono e lascia stare ciò che hai modificato nelle pagine. I controlli prima della compilazione avvisano

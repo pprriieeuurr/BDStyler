@@ -51,7 +51,18 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
   * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
     cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal. Un botón puede mostrar una imagen ([Los botones](07-buttons.md#imágenes-en-un-botón)):
+    menú principal. Desde la 2.8.0, un vídeo puede reproducirse detrás de un menú (experimental, nunca probado en
+    un reproductor): **Vídeo en bucle** en **Fondo**, luego **Vídeo** para elegir un archivo del teléfono, y
+    **Ajuste**. El teléfono mide el vídeo y rechaza un archivo que no puede leer
+    ([Un vídeo de fondo](06-menus.md#un-vídeo-de-fondo)). Un menú con música o con un vídeo tiene
+    **Duración del menú (s, 0 = automática)**, y su música tiene **Fundido de entrada (s)** y
+    **Fundido de salida (s)**, en segundos enteros ([La duración de un menú](06-menus.md#la-duración-de-un-menú)).
+    Un botón que muestra un vídeo tiene la opción **Etiqueta**: **Dentro del botón**, **Debajo de la imagen**,
+    **A la derecha de la imagen**, **A la izquierda de la imagen** o **Encima de la imagen**
+    ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Arrastrar la placa mueve el
+    botón entero; el texto solo no se puede mover en el teléfono, y **Colocado a mano** indica que en un ordenador se
+    puso encima de la imagen.
+    Un botón puede mostrar una imagen ([Los botones](07-buttons.md#imágenes-en-un-botón)):
     en su **Apariencia**, **Imagen de los tres estados** con su **Ajuste**, e **Imagen de este estado** para
     el estado elegido encima; **Elegir…** toma una imagen del teléfono y **Quitar** la quita. Una imagen
     que falta se dice bajo su nombre, y **Aplicar esta apariencia a los botones del menú** lleva las

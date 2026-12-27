@@ -54,7 +54,8 @@ pour ses trois états** : d'un état à l'autre changent les couleurs, la bordur
 * **Rayon des coins** n'arrondit que les coins d'un **rectangle** et d'une **bulle de dialogue** ; il est
   grisé pour les autres formes.
 * Pour le disque, un bouton reste sa **boîte** entière, le rectangle qui le contient : gardez les boîtes de
-  deux boutons séparées, même quand leurs formes ne se touchent pas.
+  deux boutons séparées, même quand leurs formes ne se touchent pas. Quand son
+  [texte est séparé de l'image](#le-texte-séparé-de-limage), cette boîte contient les deux.
 * L'application **Android** montre une forme choisie sur l'ordinateur et la conserve, mais ne permet pas
   d'en choisir une.
 
@@ -200,10 +201,10 @@ signe de lecture, dès que BDStyler l'a prise dans la vidéo (un instant, en arr
 entre-temps), dans le menu que vous modifiez et dans les images des menus du volet latéral. Un bouton qui ne
 montre aucune vidéo est dessiné comme avant.
 
-* **Où elle va.** L'image prend les 62 % du haut de l'intérieur du bouton, et le libellé reste dessous.
-  Elle **remplit** sa zone et ce qui dépasse est coupé : un bouton large et bas montre donc une bande de la
-  vidéo, et il faut le rendre plus haut pour en voir plus. Elle suit le contour du bouton (ses coins
-  arrondis, pour un rectangle).
+* **Où elle va.** L'image prend les 62 % du haut de l'intérieur du bouton, et le libellé reste dessous (sauf si
+  le [texte est séparé de l'image](#le-texte-séparé-de-limage)). Elle **remplit** sa zone et ce qui dépasse est
+  coupé : un bouton large et bas montre donc une bande de la vidéo, et il faut le rendre plus haut pour en voir
+  plus. Elle suit le contour du bouton (ses coins arrondis, pour un rectangle).
 * **Le libellé** a ce qu'il reste sous l'image. Quand une ligne de ses lettres est plus haute que cela, elles
   sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
   pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22. La
@@ -235,11 +236,42 @@ montre aucune vidéo est dessiné comme avant.
 * **Sur le disque**, l'image fait partie du **fond** du menu, et la zone du bouton est découpée dans les
   trois images du bouton pour que le fond apparaisse au travers : l'image est **compressée** avec le menu et
   ses **couleurs sont légèrement faussées**, davantage avec une vidéo qui ne porte pas d'indications de
-  couleur. L'application **Android** montre le signe dans son éditeur et prend les images quand elle compile.
+  couleur. Par-dessus une [vidéo derrière le menu](06-menus.md#une-vidéo-derrière-un-menu), c'est une image fixe
+  posée sur la vidéo en mouvement. L'application **Android** montre le signe dans son éditeur et prend les images
+  quand elle compile.
   [Les limites](../../advanced-guide/10-compatibility-and-limits.md) sont listées dans le guide avancé (en
   anglais).
 
 Une image à vous reste possible : ajoutez-la comme **Image** sous le bouton.
+
+### Le texte séparé de l'image
+
+Depuis la 2.8.0, le nom d'un bouton qui montre une vidéo peut se tenir **à part de son image**, sur une plaque à
+lui, et l'image prend tout le bouton. Dans la section **Vignette vidéo** de l'onglet **Propriétés**, cochez
+**Texte séparé de l'image** (la case n'est montrée que pour un bouton qui montre une vidéo), puis choisissez où va
+la plaque : **Dessous**, **À droite**, **À gauche** ou **Au-dessus**. La plaque se loge à l'intérieur du bouton
+quand la place suffit ; sinon, elle va à côté de l'image, en dehors du bouton.
+
+* **Déplacer ou redimensionner le texte seul.** Cliquez sur le bouton, puis sur sa plaque : le cadre et les
+  poignées entourent alors le texte. Faites-le glisser, tirez une poignée ou utilisez les flèches du clavier.
+  **Échap** revient au bouton, et **Suppr** ne retire pas le texte seul. Sous **Zone du texte**, **X**, **Y**,
+  **↔** et **↕** donnent sa place et sa taille. Tant que le texte n'est pas sélectionné, faire glisser la plaque
+  déplace le bouton entier.
+* **Plusieurs boutons.** Sélectionnez-les : sous **Texte des boutons vidéo**, les quatre places et **Dans le
+  bouton** s'appliquent à tous.
+* **Remettre le texte dedans.** Décochez la case (avec plusieurs boutons, cliquez sur **Dans le bouton**) : le
+  bouton retrouve la taille qu'il avait avant que vous placiez le texte, si vous n'avez depuis ni redimensionné le
+  bouton, ni déplacé son texte, ni rouvert le projet. Sinon, il prend la place que couvrent son image et son texte ;
+  si vous avez déplacé le texte loin de l'image, c'est l'image qui garde sa boîte.
+* **L'allure.** La plaque a le **Fond**, la **Bordure** et les coins arrondis de chacun des trois états, mais ni
+  leur image ni la forme du bouton. Le texte est centré, sur plusieurs lignes s'il le faut ; les lettres
+  rétrécissent pour tenir, jusqu'à une petite taille, puis sont coupées. Un bouton dont le libellé est vide n'a pas
+  de plaque.
+* **Sur le disque**, la zone du bouton couvre **à la fois** son image et son texte. BDStyler refuse de fabriquer le
+  disque si cette zone chevauche un autre bouton : écartez-les.
+
+**Générer le menu de chapitres…** peut faire ses boutons ainsi : cochez **Le texte à côté de l'image**
+([chapitres](05-videos-and-titles.md#chapitres)).
 
 ## Les boutons cachés
 

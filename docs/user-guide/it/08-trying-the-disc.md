@@ -62,9 +62,10 @@ Una buona prova, prima di ogni disco:
 7. Durante ogni titolo che ha un menu a comparsa, **P** lo apre, i suoi pulsanti fanno ciò che dicono, e uno
    di essi riporta al menu principale.
 
-La simulazione non riproduce i video, né la musica dei menu, né i sottotitoli, e non può sapere come si
-comporterà un lettore particolare. Parte dal menu aperto, quindi non riproduce nemmeno il titolo che avvia
-il disco ([Video e titoli](05-videos-and-titles.md#riproduzione)). Guardare il disco masterizzato sul tuo
-lettore resta la prova finale.
+La simulazione non riproduce i video (un [video dietro un menu](06-menus.md#un-video-dietro-un-menu) mostra
+la sua prima immagine), né la musica dei menu, né i sottotitoli, e non può sapere come si comporterà un
+lettore particolare. Parte dal menu aperto, quindi non riproduce nemmeno il titolo che avvia il disco
+([Video e titoli](05-videos-and-titles.md#riproduzione)). Guardare il disco masterizzato sul tuo lettore
+resta la prova finale.
 
 Avanti: [Creare il disco](09-making-the-disc.md).
