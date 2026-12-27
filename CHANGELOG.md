@@ -14,7 +14,9 @@ warning of the [README](README.md)).
 ## 2.5.0 — 2026-12-27
 
 After a viewer's report on 2.4.0: the menus of a disc did not work in Kodi, and two things were missing.
-The project file and the `.bdtemplate` file do not change.
+The project file and the `.bdtemplate` file do not change. A project with chapter pages of several titles
+opens in 2.4, but the **Update the chapter menu** of 2.4 does not know the links between the titles: after
+more chapters, it can put a second **Next** on a page. Update such a project in 2.5.0.
 
 ### Added
 
