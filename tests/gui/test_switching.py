@@ -346,6 +346,9 @@ def test_what_is_typed_and_not_entered_is_kept_when_the_interface_changes(
     added_family: str,
     unexpected: list[BaseException],
 ) -> None:
+    """The Preferences cases guard a path that kept the value already: opening the dialog
+    takes the focus. The command takes none.
+    """
     window = switcher.switch(interface)  # the first window is the modern one
     delete_retired_windows()
     window.activateWindow()
