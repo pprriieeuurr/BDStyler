@@ -876,6 +876,7 @@ BDStyler/
 │  │  ├─ copy_rules.py               ✅ what a copy accepts: one table, a row for each format, rate and scan type (size, shape of the
 │  │  │                                 pixels, references, slices, key pictures…), read by the analysis, the examination of the clip,
 │  │  │                                 the plan, the report and the qualification tool — a leaf: no Qt, no bdmvkit
+│  │  ├─ field_pairs.py              ✅ the two fields of a frame of a forced copy put back in one PES packet, in place
 │  │  ├─ h264.py                     ✅ H.264 read for a copy: NAL units, SPS (with the numbering of the pictures) and VUI (HRD), PPS, slice headers (field pictures), the head of an access unit (delimiter, parameter sets and whether they are the ones that the first slice names, a set written twice, recovery point SEI)
 │  │  ├─ h264_headers.py             ✅ a whole slice header read and written again with other numbers (frame_num, order of display, marking, reference lists), the SEI messages that carry numbers; the slice data is never touched — no Qt, no ffmpeg
 │  │  ├─ idr_start.py                ✅ the first picture of a copied video made an IDR picture without encoding it again: the planner of the new numbers, the rewriting of the clip in one pass in constant memory, the check by decoding — for the forced copy (#33; called by `bdmvkit_writer._start_on_idr`)
