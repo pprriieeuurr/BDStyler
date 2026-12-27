@@ -218,6 +218,19 @@ class TestALengthAndFades:
         spin.stepBy(1)
         assert (spin.value(), menu.clip_duration_ms) == (5, 5_000)
 
+    def test_a_length_typed_and_not_entered_is_kept_when_the_menu_changes(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu, other = window.document.project.menus[:2]
+        spin = length_spin(window)
+        spin.selectAll()
+        QTest.keyClicks(spin, "3")  # no Enter, and shorter than any length offered
+        window.open_menu(other.id)  # takes the form down
+        QApplication.processEvents()
+        assert (menu.clip_duration_ms, other.clip_duration_ms) == (5_000, None)
+        assert window.document.undo_stack.undoText() == "Durée du menu"
+
     def test_the_fades_are_typed_in_seconds_and_stay_with_another_file(
         self, window: MainWindow, choose: Path
     ) -> None:

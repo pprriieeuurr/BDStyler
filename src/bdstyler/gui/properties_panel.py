@@ -214,6 +214,13 @@ class _ClipLengthSpin(QSpinBox):
         self.selectAll()
 
 
+def _clip_length(seconds: int) -> int | None:
+    """The length of a clip in milliseconds for the ``seconds`` of its field: 0 is automatic, and
+    no length shorter than the shortest offered is given.
+    """
+    return max(seconds, CLIP_OFFERED_S) * 1000 if seconds else None
+
+
 def _restyle(widget: QWidget) -> None:
     """Applies the style sheet again, after a property that it reads has changed."""
     widget.style().unpolish(widget)
@@ -2026,16 +2033,44 @@ class PropertiesPanel(QScrollArea):
             form.setRowVisible(spin, menu.moves)
 
         def choose_length(seconds: int) -> None:
-            if 0 < seconds < CLIP_OFFERED_S:  # typed
-                seconds = CLIP_OFFERED_S
-                _quiet(spin, spin.setValue, seconds)
-            length = seconds * 1000 if seconds else None
+            length = _clip_length(seconds)
+            if length is not None and length > seconds * 1000:  # typed too short
+                _quiet(spin, spin.setValue, length // 1000)
             self._push_menu("clip_duration_ms", length, tr("Durée du menu"), mergeable=True)
             self.refresh()  # what a video behind the menu takes follows its length
 
         show_length()
         self._refreshers.append(show_length)
         spin.valueChanged.connect(choose_length)
+        doc, menu_id = self._doc, self._menu_id
+
+        def leave() -> None:
+            # A length typed but not entered (keyboard tracking off) when the form is taken down
+            # is written to the menu that the form was made for, once the change that takes it
+            # down is over (see _write_left_entry).
+            with QSignalBlocker(spin):
+                before = spin.value()
+                spin.interpretText()
+                typed = spin.value()
+            if typed != before:
+                length = _clip_length(typed)
+                QTimer.singleShot(0, self, partial(self._write_left_length, doc, menu_id, length))
+
+        self._entries.append(leave)
+
+    def _write_left_length(
+        self, doc: ProjectDocument | None, menu_id: str | None, length: int | None
+    ) -> None:
+        """Writes the length of a clip typed in a form taken down before the entry ended."""
+        if doc is None or menu_id is None or doc is not self._doc:
+            return  # another project is open
+        if doc.project.get_menu(menu_id) is None:
+            return
+        command = SetFieldCommand.for_menu(
+            doc, menu_id, "clip_duration_ms", length, tr("Durée du menu"), mergeable=True
+        )
+        if not command.changes_nothing:
+            doc.undo_stack.push(command)  # not ``_push``: the form shown now follows the change
 
     def _add_popup_owner(self, form: QFormLayout) -> None:
         """What a pop-up menu has where the other menus have their name: the title that it is
