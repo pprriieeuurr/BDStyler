@@ -100,7 +100,8 @@ title in the left pane opens the **Title** tab; selecting an item on the menu br
 **Properties**.
 
 The **Info** section of a menu also says whether the disc can be made: **Blu-ray check: ready** or
-**Blu-ray check: needs fixing**, and **Details ›** lists what to fix and the warnings.
+**Blu-ray check: needs fixing**, and **Details ›** lists what to fix and the warnings. As long as the project
+has no title, it only says **Blu-ray check: no title yet**.
 
 ## The status bar
 

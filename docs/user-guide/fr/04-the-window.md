@@ -108,7 +108,8 @@ sur le menu ramène ses **Propriétés**.
 
 La section **Informations** d'un menu dit aussi si le disque peut être fabriqué : **Vérification Blu-ray :
 prêt** ou **Vérification Blu-ray : à corriger**, et **Détails ›** liste ce qu'il faut corriger et les
-avertissements.
+avertissements. Tant que le projet n'a aucun titre, elle dit seulement **Vérification Blu-ray : aucun titre
+pour l'instant**.
 
 ## La barre d'état
 

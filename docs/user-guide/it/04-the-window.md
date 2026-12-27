@@ -108,6 +108,7 @@ tornano le sue **Proprietà**.
 
 La sezione **Informazioni** di un menu dice anche se il disco si può creare: **Verifica Blu-ray: tutto
 pronto** o **Verifica Blu-ray: da correggere**, e **Dettagli ›** elenca che cosa correggere e gli avvisi.
+Finché il progetto non ha nessun titolo, dice soltanto **Verifica Blu-ray: nessun titolo per ora**.
 
 ## La barra di stato
 

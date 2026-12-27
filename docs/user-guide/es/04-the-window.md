@@ -107,7 +107,8 @@ elemento del menú vuelven sus **Propiedades**.
 
 La sección **Información** de un menú dice además si el disco se puede crear: **Comprobación Blu-ray:
 listo** o **Comprobación Blu-ray: por corregir**, y **Detalles ›** enumera lo que hay que corregir y los
-avisos.
+avisos. Mientras el proyecto no tenga ningún título, solo dice **Comprobación Blu-ray: ningún título por
+ahora**.
 
 ## La barra de estado
 

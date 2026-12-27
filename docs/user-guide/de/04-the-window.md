@@ -114,7 +114,8 @@ Registerkarte **Titel**; wählen Sie ein Element des Menüs aus, kommen dessen *
 
 Der Abschnitt **Informationen** eines Menüs sagt auch, ob die Disc erstellt werden kann:
 **Blu-ray-Prüfung: bereit** oder **Blu-ray-Prüfung: Korrektur nötig**, und **Details ›** listet auf, was zu
-korrigieren ist, sowie die Warnungen.
+korrigieren ist, sowie die Warnungen. Solange das Projekt noch keinen Titel hat, steht dort nur
+**Blu-ray-Prüfung: noch kein Titel**.
 
 ## Die Statusleiste
 
