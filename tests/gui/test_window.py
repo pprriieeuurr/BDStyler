@@ -1295,6 +1295,24 @@ class TestPanels:
         assert title == tr("Vérification Blu-ray")
         assert tr("Le disque peut être compilé.") in text or "✗" in text
 
+    def test_the_card_of_the_blu_ray_check_waits_for_a_first_title(
+        self, window: MainWindow
+    ) -> None:
+        props = window._props
+        card, status = (
+            props.findChild(QFrame, "discCheck"),
+            props.findChild(QLabel, "discCheckText"),
+        )
+        assert card is not None and status is not None
+        titles = window.document.project.titles
+        kept, titles[:] = list(titles), []
+        props.set_disc_check("Aucune vidéo sur le disque.")
+        assert status.text() == tr("Vérification Blu-ray : aucun titre pour l'instant")
+        assert card.property("state") == "empty" and "Aucune vidéo" in card.toolTip()
+        titles[:] = kept
+        props.set_disc_check("Aucune vidéo sur le disque.")
+        assert card.property("state") == "warning"
+
 
 class TestStatusAndTitleBar:
     def test_the_zoom_of_the_status_bar(self, window: MainWindow) -> None:

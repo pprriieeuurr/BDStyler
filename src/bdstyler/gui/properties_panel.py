@@ -1896,13 +1896,19 @@ class PropertiesPanel(QScrollArea):
         def show_check() -> None:
             problem = self._disc_problem
             colors = theme_colors()
-            dot.set_color(colors.warning if problem else colors.success)
-            status.setText(
-                tr("Vérification Blu-ray : à corriger")
-                if problem
-                else tr("Vérification Blu-ray : prêt")
-            )
-            card.setProperty("state", "warning" if problem else "ready")
+            if self._doc is not None and not self._doc.project.titles:
+                # nothing to correct in a project that has no title yet
+                state, color = "empty", colors.muted
+                text = tr("Vérification Blu-ray : aucun titre pour l'instant")
+            elif problem:
+                state, color = "warning", colors.warning
+                text = tr("Vérification Blu-ray : à corriger")
+            else:
+                state, color = "ready", colors.success
+                text = tr("Vérification Blu-ray : prêt")
+            dot.set_color(color)
+            status.setText(text)
+            card.setProperty("state", state)
             _restyle(card)
             _restyle(status)
             tip = plain_tooltip(problem) if problem else ""
