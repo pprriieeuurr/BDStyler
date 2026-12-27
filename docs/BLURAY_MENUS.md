@@ -402,7 +402,7 @@ specification**):
   stream; the field order is not judged. **Field pictures (PAFF)** are refused, with a reason that says "field
   pictures" and counts them: libx264, the encoder that BDStyler uses, writes none, so what they do to the other
   checks could not be measured. A **forced** copy takes them and puts the two fields of each frame in one PES
-  packet (`bdmv/field_pairs.py`, since 2.5.2): ffmpeg splits the field pair of a transport stream into two
+  packet (`bdmv/field_pairs.py`, since 2.5.2 and 2.6.2): ffmpeg splits the field pair of a transport stream into two
   packets, even when one packet carried both (a Matroska or MP4 file that holds a pair in one block is copied as
   one packet), while a disc has one PES packet a frame (what tsMuxeR writes), and a copy of one field a packet
   was reported to play twice too fast on an Xbox One. No transport packet is added or moved (the header
