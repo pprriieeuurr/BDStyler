@@ -60,6 +60,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QPushButton,
     QSizePolicy,
     QSplitter,
     QStyle,
@@ -944,6 +945,8 @@ class Sidebar(QWidget):
         )
         self.empty_titles.setWordWrap(True)
         self.empty_titles.setContentsMargins(6, 0, 6, 0)
+        self.empty_titles_button = QPushButton(tr("Ajouter des vidéos…"))
+        self.empty_titles_button.clicked.connect(self.addTitleRequested)
 
         # -- the layers --------------------------------------------------------
         #: The elements of the menu shown, front first; the window feeds it (``follow``).
@@ -978,7 +981,10 @@ class Sidebar(QWidget):
         sections = []
         for heading, widgets in (
             (menus_heading, [self.menu_list]),
-            (titles_heading, [self.slots_label, self.video_list, self.empty_titles]),
+            (
+                titles_heading,
+                [self.slots_label, self.video_list, self.empty_titles, self.empty_titles_button],
+            ),
             (layers_heading, [self.filter_edit, self.layers_panel, self.background_row]),
         ):
             section = QWidget()
@@ -1368,6 +1374,7 @@ class Sidebar(QWidget):
             self.slots_label.setVisible(free > 0)
             self.remove_slots_button.setVisible(free > 0)
             self.empty_titles.setVisible(not titles)
+            self.empty_titles_button.setVisible(not titles)
             self.video_list.setVisible(bool(titles))
             row = self.video_list.row_of(current_id)
             if row >= 0:

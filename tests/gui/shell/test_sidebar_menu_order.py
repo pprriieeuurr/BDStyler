@@ -483,3 +483,19 @@ class TestDrag:
         QApplication.processEvents()
         assert added == [[video]]
         assert names(window) == [MAIN, CHAPTERS, SCENES]
+
+
+def test_a_project_without_titles_offers_to_add_videos(window: MainWindow) -> None:
+    """Under the line that says to drag them: the button asks what the one of the heading asks,
+    and goes once there is a title.
+    """
+    panel = window._navigation
+    button = panel.empty_titles_button
+    assert not button.isVisible()
+    window.set_document(ProjectDocument(Project.new("Vide")))
+    asked: list[bool] = []
+    panel.addTitleRequested.disconnect()  # the window would open the dialog of files
+    panel.addTitleRequested.connect(lambda: asked.append(True))
+    assert button.isVisible() and button.text() == "Ajouter des vidéos…"
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert asked == [True]
