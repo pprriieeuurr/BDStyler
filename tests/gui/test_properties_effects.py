@@ -280,6 +280,16 @@ def give(widget: QWidget, value: Any) -> None:
 # --------------------------------------------------------------------------- #
 # The rows
 # --------------------------------------------------------------------------- #
+def test_the_field_of_a_color_leaves_out_the_alpha_of_an_opaque_one(qapp: QApplication) -> None:
+    """"FF" at the end of every code said nothing; a color that is not opaque keeps it."""
+    opaque, short, veiled = (ColorButton(code) for code in ("#112233FF", "#112233", "#11223380"))
+    for button in (opaque, short, veiled):
+        button.resize(200, 30)
+    assert opaque.grab().toImage() == short.grab().toImage()  # written the same
+    assert (opaque.shown_code(), veiled.shown_code()) == ("#112233", "#11223380")
+    assert opaque.text() == opaque.accessibleName() == opaque.color() == "#112233FF"
+
+
 @pytest.mark.parametrize("element_id", list(FORMS))
 def test_the_form_of_an_element_has_the_rows_of_its_effects(
     window: MainWindow, element_id: str

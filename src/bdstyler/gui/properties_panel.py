@@ -362,7 +362,8 @@ class ValueCombo(QComboBox):
 
 class ColorButton(QPushButton):
     """A ``#RRGGBBAA`` color, its code in a field and a swatch beside it; a click opens the color
-    picker (alpha included).
+    picker (alpha included). The field leaves out the ``FF`` of an opaque color, which says
+    nothing; :meth:`text` and the accessible name keep the whole code.
     """
 
     colorChanged = Signal(str)
@@ -383,6 +384,11 @@ class ColorButton(QPushButton):
 
     def color(self) -> str:
         return self._color
+
+    def shown_code(self) -> str:
+        """The code as the field writes it: without the alpha of an opaque color."""
+        code = self._color
+        return code[:-2] if len(code) == 9 and code[-2:].upper() == "FF" else code
 
     def set_color(self, color: str, *, notify: bool = False) -> None:
         if color == self._color:
@@ -413,7 +419,8 @@ class ColorButton(QPushButton):
         painter.setBrush(QColor(colors.field if enabled else colors.panel))
         painter.drawRoundedRect(field, 7, 7)
         painter.setPen(QColor(colors.text if enabled else colors.disabled))
-        painter.drawText(field.adjusted(8, 0, -4, 0), self.text(), Qt.AlignmentFlag.AlignVCenter)
+        area_of_code = field.adjusted(8, 0, -4, 0)
+        painter.drawText(area_of_code, self.shown_code(), Qt.AlignmentFlag.AlignVCenter)
 
         swatch = QRectF(area.right() - self._SWATCH, area.top(), self._SWATCH, area.height())
         shape = QPainterPath()
