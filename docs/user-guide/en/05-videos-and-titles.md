@@ -254,7 +254,10 @@ The list of chapters, each with its start time and an optional name. Times are w
 * Click a time or a name to change it.
 * Type a time in the field below the list and click **Add**; with the field empty, **Add** places a
   chapter after the last one.
-* **Delete** removes the selected chapter.
+* **Delete**, the button with the bin, removes the selected chapter.
+
+To make the chapters in one go, unfold **Create automatically**, under that field:
+
 * **Create chapters** replaces all the chapters with one every N minutes (choose N in **Every**).
 * **Use the file's chapters** puts back the chapters that the video file holds, if it has any.
 * **Detect** looks in the video itself for black pictures, silences or scene changes and replaces all the

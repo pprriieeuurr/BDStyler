@@ -272,7 +272,10 @@ La lista de capítulos, cada uno con su instante de inicio y un nombre opcional.
 * Haz clic en un instante o en un nombre para cambiarlo.
 * Escribe un instante en el campo bajo la lista y haz clic en **Añadir**; con el campo vacío, **Añadir**
   coloca un capítulo después del último.
-* **Eliminar** elimina el capítulo seleccionado.
+* **Eliminar**, el botón de la papelera, elimina el capítulo seleccionado.
+
+Para crear los capítulos de una vez, despliega **Crear automáticamente**, bajo ese campo:
+
 * **Crear capítulos** sustituye todos los capítulos por uno cada N minutos (elige N en **Cada**).
 * **Usar los del archivo** recupera los capítulos que contiene el archivo de vídeo, si los tiene.
 * **Detectar** busca en el propio vídeo fotogramas negros, silencios o cambios de escena y sustituye todos

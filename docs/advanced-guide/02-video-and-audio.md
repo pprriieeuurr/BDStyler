@@ -832,7 +832,7 @@ source), nothing more.
 
 ## Detecting chapters in the picture and the sound
 
-**Detect**, in the chapter editor of the **Title** tab, finds chapters in the video itself: where a black
+**Detect**, under **Create automatically** in the chapter editor of the **Title** tab, finds chapters in the video itself: where a black
 picture or a silence ends, or where the scene changes. The user guide says how to use it
 ([Detecting chapters from the picture and the sound](../user-guide/en/05-videos-and-titles.md#detecting-chapters-from-the-picture-and-the-sound)).
 This section says what it does.

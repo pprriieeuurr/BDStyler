@@ -276,7 +276,10 @@ man `Stunden:Minuten:Sekunden.Millisekunden`, etwa `00:05:30.000` für fünfeinh
 * Klicken Sie auf einen Zeitpunkt oder einen Namen, um ihn zu ändern.
 * Geben Sie im Feld unter der Liste einen Zeitpunkt ein und klicken Sie auf **Hinzufügen**; bei leerem
   Feld setzt **Hinzufügen** ein Kapitel nach dem letzten.
-* **Löschen** löscht das ausgewählte Kapitel.
+* **Löschen**, die Schaltfläche mit dem Papierkorb, löscht das ausgewählte Kapitel.
+
+Um die Kapitel in einem Zug zu erzeugen, klappen Sie **Automatisch erstellen** unter diesem Feld auf:
+
 * **Kapitel erstellen** ersetzt alle Kapitel durch eines alle N Minuten (wählen Sie N bei **Alle**).
 * **Kapitel der Datei übernehmen** setzt die Kapitel wieder ein, die die Videodatei enthält, falls sie
   welche hat.

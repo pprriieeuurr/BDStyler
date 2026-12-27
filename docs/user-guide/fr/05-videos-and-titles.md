@@ -272,7 +272,10 @@ La liste des chapitres, chacun avec son instant de début et un nom facultatif. 
 * Cliquez sur un instant ou un nom pour le changer.
 * Tapez un instant dans le champ sous la liste et cliquez sur **Ajouter** ; champ vide, **Ajouter** place
   un chapitre après le dernier.
-* **Supprimer** supprime le chapitre sélectionné.
+* **Supprimer**, le bouton à la corbeille, supprime le chapitre sélectionné.
+
+Pour faire les chapitres d'un seul coup, dépliez **Créer automatiquement**, sous ce champ :
+
 * **Chapitrer** remplace tous les chapitres par un toutes les N minutes (choisissez N dans **Toutes
   les**).
 * **Reprendre ceux du fichier** remet les chapitres que contient le fichier vidéo, s'il en a.

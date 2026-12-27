@@ -269,7 +269,10 @@ scrivono `ore:minuti:secondi.millisecondi`, come `00:05:30.000` per cinque minut
 * Fai clic su un istante o su un nome per modificarlo.
 * Digita un istante nel campo sotto l'elenco e fai clic su **Aggiungi**; con il campo vuoto, **Aggiungi**
   mette un capitolo dopo l'ultimo.
-* **Elimina** elimina il capitolo selezionato.
+* **Elimina**, il pulsante con il cestino, elimina il capitolo selezionato.
+
+Per creare i capitoli in una volta sola, apri **Crea automaticamente**, sotto quel campo:
+
 * **Crea capitoli** sostituisce tutti i capitoli con uno ogni N minuti (scegli N in **Ogni**).
 * **Usa quelli del file** riprende i capitoli che il file video contiene, se ne ha.
 * **Rileva** cerca nel video stesso i fotogrammi neri, i silenzi o i cambi di scena e sostituisce tutti i
