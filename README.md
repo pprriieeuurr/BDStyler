@@ -16,7 +16,13 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.5.0.** It fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the
+> **Version 2.5.1, of the 2.5 line**, which only receives the fixes of the later versions, until
+> 2027-01-03 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.5.1 fixes what is typed in a field and not entered yet: it could be lost, written to another
+> chapter, track or title, or left out of the saved file; and a series of copies that asked about a
+> refused disc every two seconds ([CHANGELOG](CHANGELOG.md)).
+> It fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the
 > busy wheel, the buttons of a menu with music acted only after a minute or more, and a button with a large
 > picture could be missing ([CHANGELOG](CHANGELOG.md)). New
 > since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer), and a **1080p video
