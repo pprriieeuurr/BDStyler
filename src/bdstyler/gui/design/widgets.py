@@ -36,8 +36,17 @@ __all__ = [
     "label",
     "menu_heading",
     "menu_headings",
+    "repolish",
     "separator",
 ]
+
+
+def repolish(widget: QWidget) -> None:
+    """Applies the style sheet again, after a property that it reads has changed."""
+    style = widget.style()
+    style.unpolish(widget)
+    style.polish(widget)
+    widget.update()
 
 
 def label(text: str = "", role: str = "") -> QLabel:
@@ -178,42 +187,23 @@ class ElidedLabel(QLabel):
 
 class Pill(QLabel):
     """A word in a rounded box, of a kind: "neutral", "accent", "success", "warning" or
-    "danger".
+    "danger", which the style sheet of the interface draws (property ``pill``).
     """
 
     def __init__(self, text: str = "", kind: str = "neutral", parent: QWidget | None = None):
         super().__init__(parent)
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setText(text)
-        self._kind = kind
+        self.setProperty("pill", kind)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        self._style()
 
     def kind(self) -> str:
-        return self._kind
+        return str(self.property("pill"))
 
     def set_kind(self, kind: str) -> None:
-        if kind != self._kind:
-            self._kind = kind
-            self._style()
-
-    def restyle(self) -> None:
-        """The main color changed: the colors baked into the style sheet are taken again."""
-        self._style()
-
-    def _style(self) -> None:
-        colors = current()
-        background, text, border = {
-            "neutral": (colors.control, colors.text_soft, colors.field_border),
-            "accent": (colors.accent_soft, colors.link, colors.accent_soft),
-            "success": (colors.control, colors.success, colors.field_border),
-            "warning": (colors.warning_soft, colors.warning_text, colors.warning),
-            "danger": (colors.control, colors.danger, colors.danger),
-        }[self._kind]
-        self.setStyleSheet(
-            f"background: {background}; color: {text}; border: 1px solid {border};"
-            " border-radius: 11px; padding: 3px 10px; font-weight: 600; font-size: 12px;"
-        )
+        if kind != self.kind():
+            self.setProperty("pill", kind)
+            repolish(self)
 
 
 class Dot(QWidget):
@@ -289,7 +279,6 @@ class SegmentedControl(QFrame):
         self._layout.setSpacing(2)
         self.buttons: dict[str, QToolButton] = {}
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        self._style()
 
     def add_action(self, key: str, action: QAction) -> QToolButton:
         button = QToolButton()
@@ -305,20 +294,3 @@ class SegmentedControl(QFrame):
 
     def value(self) -> str:
         return next((key for key, button in self.buttons.items() if button.isChecked()), "")
-
-    def restyle(self) -> None:
-        """The main color changed: the colors baked into the style sheet are taken again."""
-        self._style()
-
-    def _style(self) -> None:
-        colors = current()
-        self.setStyleSheet(
-            f"#segmented {{ background: {colors.canvas}; border: 1px solid {colors.border};"
-            " border-radius: 9px; }"
-            "#segmented #segmentButton { background: transparent; border: none;"
-            f" border-radius: 6px; padding: 4px 18px; color: {colors.muted}; font-weight: 600; }}"
-            f"#segmented #segmentButton:hover {{ color: {colors.text}; }}"
-            "#segmented #segmentButton:checked {"
-            f" background: {colors.accent_strong}; color: {colors.accent_text}; }}"
-            f"#segmented #segmentButton:disabled {{ color: {colors.disabled}; }}"
-        )

@@ -1551,14 +1551,19 @@ class TestMainColor:
     def test_choosing_a_color_changes_the_chosen_mode_of_the_bar_as_well(
         self, window: MainWindow
     ) -> None:
-        """The colors of the two modes are part of a style sheet of their own, which the one of
-        the application does not reach: they kept the old color until the next start.
+        """The chosen mode is filled with the main color: with a style sheet of its own, which the
+        one of the application did not reach, it kept the old color until the next start.
         """
-        modes = window._header.modes
-        assert tokens.DARK.accent_strong in modes.styleSheet()
+        chosen = window._header.modes.buttons["edit"]
+
+        def filled(color: str) -> int:
+            image = chosen.grab().toImage()
+            return near(image, color, (0, 0, image.width(), image.height()), within=6)
+
+        assert filled(tokens.DARK.accent_strong) > 100
         window.accent_actions["green"].trigger()
-        assert tokens.theme("green").accent_strong in modes.styleSheet()
-        assert tokens.DARK.accent_strong not in modes.styleSheet()
+        assert filled(tokens.theme("green").accent_strong) > 100
+        assert filled(tokens.DARK.accent_strong) == 0
 
     def test_a_color_of_ones_own(self, window: MainWindow, store: SettingsStore) -> None:
         asked: list[str] = []

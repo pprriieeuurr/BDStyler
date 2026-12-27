@@ -244,6 +244,17 @@ QLabel[role="title"] {{ color: {text}; font-size: 28px; font-weight: 700; }}
 QLabel[role="heading"] {{ color: {text}; font-size: 18px; font-weight: 700; }}
 QLabel[role="name"] {{ color: {text}; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}
+/* A word in a rounded box, of a kind (widgets.Pill). */
+QLabel[pill] {{
+    background: {control}; color: {text_soft}; border: 1px solid {field_border};
+    border-radius: 11px; padding: 3px 10px; font-weight: 600; font-size: 12px;
+}}
+QLabel[pill="accent"] {{ background: {accent_soft}; color: {link}; border-color: {accent_soft}; }}
+QLabel[pill="success"] {{ color: {success}; }}
+QLabel[pill="warning"] {{
+    background: {warning_soft}; color: {warning_text}; border-color: {warning};
+}}
+QLabel[pill="danger"] {{ color: {danger}; border-color: {danger}; }}
 QLabel:link {{ color: {link}; }}
 QFrame[separator="true"] {{ background: {border}; border: none; }}
 QFrame[card="true"] {{ background: {card}; border: 1px solid {border}; border-radius: 10px; }}
@@ -452,6 +463,24 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #titleBar {{ background: {header}; border-bottom: 1px solid {border}; }}
 #titleName {{ font-weight: 700; font-size: 13px; }}
 #titleState {{ color: {subtle}; font-size: 11px; }}
+#titleBar #backButton {{
+    background: {control}; border: 1px solid {field_border}; border-radius: 15px;
+}}
+#titleBar #backButton:hover {{ background: {hover}; }}
+#titleBar #historyBox {{
+    background: {control}; border: 1px solid {field_border}; border-radius: 7px;
+}}
+#titleBar #historyBox QToolButton {{ border: none; padding: 5px 7px; }}
+#titleBar QToolButton#fileButton {{ padding: 5px 10px; font-weight: 600; }}
+/* The choice of the mode: editing or simulation (widgets.SegmentedControl). */
+#segmented {{ background: {canvas}; border: 1px solid {border}; border-radius: 9px; }}
+#segmented #segmentButton {{
+    background: transparent; border: none; border-radius: 6px; padding: 4px 18px; color: {muted};
+    font-weight: 600;
+}}
+#segmented #segmentButton:hover {{ color: {text}; }}
+#segmented #segmentButton:checked {{ background: {accent_strong}; color: {accent_text}; }}
+#segmented #segmentButton:disabled {{ color: {disabled}; }}
 /* No min-height: it would replace the fixed height window_button() gives these buttons. */
 #windowButton {{
     background: transparent; border: none; border-radius: 0; padding: 0;

@@ -265,7 +265,6 @@ class TitleBar(QWidget):
         self._escape.setEnabled(False)
         self.set_metrics(metrics)
         self.set_backstage(False)
-        self._style()
 
     # ------------------------------------------------------------------ state
     def set_document(self, name: str, state: str) -> None:
@@ -327,26 +326,10 @@ class TitleBar(QWidget):
         self.state_label.setVisible(event.size().width() > 1000 or self._backstage)
 
     def restyle(self) -> None:
-        """The colors changed: what the bar draws with them is drawn again, the chosen mode
-        first (its color is part of a style sheet, which the application's does not reach).
-        """
-        self._style()
-        self.modes.restyle()
+        """The colors changed: the icons of the bar are drawn again."""
         self.back_button.setIcon(icons.themed_icon("arrow_left", current()))
         self.file_button.setIcon(icons.muted_icon("chevron_down", current()))
         self._template_search_icon.setIcon(icons.muted_icon("search", current()))
-
-    def _style(self) -> None:
-        colors = current()
-        self.setStyleSheet(
-            f"#backButton {{ background: {colors.control}; border: 1px solid"
-            f" {colors.field_border}; border-radius: 15px; }}"
-            f"#backButton:hover {{ background: {colors.hover}; }}"
-            f"#historyBox {{ background: {colors.control}; border: 1px solid"
-            f" {colors.field_border}; border-radius: 7px; }}"
-            "#historyBox QToolButton { border: none; padding: 5px 7px; }"
-            f"#fileButton {{ padding: 5px 10px; font-weight: 600; }}"
-        )
 
     def icon(self) -> QIcon:
         """The icon of the application, as the bar shows it."""
