@@ -11,7 +11,7 @@ title has one, and asks the window to make it, open it, make it again or take it
 
 Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
 of the disc is the one a player usually starts with, and it is this number that the
-buttons' "Choose audio track n" actions target. The "On the disc" column says what becomes
+buttons' "Choose audio track n" actions target. The "Disc" column says what becomes
 of each track (copied as is, encoded to AC-3, or — EXPERIMENTAL — its original sound kept, as DTS
 copied or as LPCM), and the list under the table chooses it for the track selected.
 
@@ -97,7 +97,7 @@ _ENCODINGS = [  # labels translated when displayed
 
 
 def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> str:
-    """The tooltip of the "On the disc" cell of an audio track: what the disc does with it, and,
+    """The tooltip of the "Disc" cell of an audio track: what the disc does with it, and,
     when its original sound was asked for and cannot be kept, why it is converted. With
     ``normalize`` (the volume of the disc is set): that an AC-3 that would be copied is encoded
     again, or that a sound that is kept as it is is not touched.
@@ -129,7 +129,7 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
 
 
 def _subtitle_fate(source: SubtitleSource, number: int) -> tuple[str, str]:
-    """What the "On the disc" cell of a subtitle track that is burned says (after its number),
+    """What the "Disc" cell of a subtitle track that is burned says (after its number),
     and its tooltip: the track is copied, converted from pictures (EXPERIMENTAL), or drawn from
     a text.
     """

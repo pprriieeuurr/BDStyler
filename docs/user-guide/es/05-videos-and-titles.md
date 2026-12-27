@@ -440,11 +440,12 @@ el vídeo en lugar de copiarlo.
 Un vídeo puede llevar varias pistas de sonido: idiomas, un comentario, una audiodescripción. La tabla las
 enumera todas:
 
-* **Grabada**: desmarca una pista para dejarla fuera del disco. Siempre queda al menos una.
+* **La casilla** al principio de una fila: desmárcala para dejar la pista fuera del disco. Siempre queda al
+  menos una.
 * **Pista** e **Idioma**: el idioma es un código de tres letras: `spa` (español), `eng` (inglés), `fre`
   (francés), `ger` (alemán), `ita` (italiano), `und` (indeterminado)… Los reproductores lo muestran en su
   menú de audio. Corrígelo si el archivo dice `und`.
-* **En el disco**: el número que tendrá la pista en el disco y en qué se convierte: **copiada** tal cual
+* **Disco**: el número que tendrá la pista en el disco y en qué se convierte: **copiada** tal cual
   (una pista Dolby Digital que sigue las reglas), o **codificada** en Dolby Digital (AC-3), en 5.1 o en
   estéreo.
 * Las flechas suben o bajan una pista: la primera pista es la que el reproductor reproduce por defecto, y
@@ -474,7 +475,7 @@ La lista **Sonido de la pista seleccionada** tiene dos entradas:
 
   Un sonido que el formato Blu-ray no puede llevar tal cual (mono, 44,1 kHz, E-AC-3, AAC, una pista LPCM
   7.1 a 24 bits, una pista DTS Express o DTS 96/24…) se convierte a AC-3 de todos modos. El motivo se
-  escribe en naranja bajo la lista, y en la información emergente de la celda **En el disco** de la pista.
+  escribe en naranja bajo la lista, y en la información emergente de la celda **Disco** de la pista.
   En un [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental) (AVCHD, desde la 2.6.0), una
   pista DTS también se convierte a AC-3, y una pista sin pérdida se escribe como LPCM a 48 kHz como máximo.
 
@@ -492,7 +493,7 @@ conservar. Tres cosas que conviene saber:
 * **Un sonido copiado no se completa con silencio.** Un sonido codificado se corta o se completa hasta la
   duración de la película; una copia no se toca. Si el sonido es más corto que la imagen, se detiene
   antes del final.
-* La columna **En el disco** lo dice en pocas palabras, porque el panel es estrecho: *1 · DTS-HD MA* para
+* La columna **Disco** lo dice en pocas palabras, porque el panel es estrecho: *1 · DTS-HD MA* para
   una copia DTS, *3 · LPCM 5.1* para un sonido sin pérdida escrito como LPCM. Lo que la celda omite (la
   disposición de una pista DTS, la profundidad y la frecuencia de una pista LPCM) está en su **información
   emergente**: señala la celda.
@@ -513,7 +514,7 @@ pistas:
 * Una pista que se **convierte** a AC-3 se normaliza como la música de los menús: no cambia nada para ella
   en la tabla.
 * Una pista Dolby Digital (AC-3) que sigue las reglas se **copiaría** tal cual, y una copia no se puede
-  ajustar: con la casilla marcada se **codifica de nuevo**, y su celda **En el disco** dice el sonido en
+  ajustar: con la casilla marcada se **codifica de nuevo**, y su celda **Disco** dice el sonido en
   que se convierte («AC-3 5.1») donde decía «copiada». La información emergente de la celda dice por qué,
   y las comprobaciones nombran la pista, la tasa a la que se codifica y la pequeña pérdida de calidad.
 * Un sonido que se **conserva tal cual** (el sonido original de una pista, experimental: una pista DTS, o
@@ -545,7 +546,7 @@ La tabla enumera los subtítulos que contiene el vídeo y los archivos de subtí
   van abajo: sus ajustes `line`, `position` y `align` no se leen.
 * **Quitar** quita el archivo de subtítulos seleccionado (las pistas propias del vídeo se desmarcan en su
   lugar).
-* **Grabada**, **Idioma**, **En el disco** y las flechas funcionan como en las pistas de audio. Un disco
+* Las casillas, **Idioma**, **Disco** y las flechas funcionan como en las pistas de audio. Un disco
   contiene como máximo 32 pistas de subtítulos por título.
 * **Al inicio**: una pista que se muestra desde el principio del título, por ejemplo los subtítulos en
   español de una película en inglés. Sin ella, el título empieza sin subtítulos, y el espectador los
@@ -560,7 +561,7 @@ arriba de la imagen.
 Una pista también puede tener un **aspecto propio** (desde la 1.5.0): selecciónala en la tabla, y bajo la
 tabla **Ajustes de la pista seleccionada** tiene dos listas, **Color** y **Tamaño**, cuya primera entrada,
 **Como el disco**, es lo que tiene toda pista hasta que se le da otra. Cada elección es un paso de
-**Ctrl+Z**, y la columna **En el disco** la indica bajo el número de la pista (*2 · renderizada / amarilla,
+**Ctrl+Z**, y la columna **Disco** la indica bajo el número de la pista (*2 · renderizada / amarilla,
 grande*). Sirve para una película con, por ejemplo, subtítulos amarillos para un idioma y blancos para otro.
 Solo una pista que BDStyler dibuja a partir de un texto (un archivo de subtítulos, una pista de texto del
 vídeo) puede tenerlo: una pista PGS copiada de un vídeo Blu-ray, y una pista de imágenes convertida de un
@@ -576,7 +577,7 @@ vídeo (se mueven sus pantallas, no se tocan sus imágenes). Lo que el desfase e
 vídeo o después de su final no se graba, y la compilación dice cuántas pantallas son: un subtítulo de texto
 que solo está en parte antes del inicio empieza en el inicio, mientras que una pantalla PGS copiada que
 empezaría antes se deja fuera entera. Una pantalla que el desfase deja con menos de 0,2 s dentro del vídeo
-no se muestra, como ocurre con todo subtítulo. La columna **En el disco** no lo indica (su información
+no se muestra, como ocurre con todo subtítulo. La columna **Disco** no lo indica (su información
 emergente sí). Cada cambio es un paso de **Ctrl+Z**, y los cambios consecutivos de una misma pista forman
 uno solo. El desfase todavía no se ha probado en un reproductor.
 
@@ -617,7 +618,7 @@ en inglés).
 **Subtítulos de imágenes de DVD y de grabaciones de televisión (experimental, desde la 1.5.0).** Un vídeo
 que viene de un DVD (sus subtítulos son imágenes, el *VobSub* de los archivos Matroska y de los archivos DVD)
 o de una grabación de televisión (los subtítulos *DVB*) tiene pistas que BDStyler **convierte al formato
-Blu-ray** al compilar el disco: se marcan como las demás, y la columna **En el disco** dice *3 ·
+Blu-ray** al compilar el disco: se marcan como las demás, y la columna **Disco** dice *3 ·
 convertida*. Las imágenes se escalan a la imagen del vídeo, así que se quedan donde estaban, y conservan los
 colores que tienen. Esto es **experimental**: ningún reproductor ha reproducido una pista así (unas imágenes
 ampliadas desde 480 o 576 líneas, con varios colores cada una, son más grandes que las imágenes de un texto), y

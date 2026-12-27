@@ -330,7 +330,7 @@ to its own button and a hidden button, and stop on an arrow that leads to a butt
 * The track choices are made first, then the **one jump** of the button. Only the first **Play** or **Go
   to** of its list is kept; the checks say so if there are more.
 * A track number that a movie does not have is a warning: that movie keeps its own setting. The numbers
-  are those of the **On disc** column, title by title.
+  are those of the **Disc** column, title by title.
 * An action whose title or menu was deleted, a chapter beyond those of the title, or an audio choice
   without a number stops the compilation, with the button named.
 * **At the end** of a title and **When the disc starts** (the First Play) are jumps too. A track setting
@@ -596,7 +596,7 @@ menu**, when the disc has one, **From the start** and **Close**:
 * a button has the name of the language of its track, written in that language, or in the one of the interface
   when that language is not written in the Latin alphabet; two tracks of the same language are told apart by
   the channels that the sound has on the disc (`5.1`, `2.0`), by “(forced)”, or by a number;
-* only the tracks that the disc will hold have a button, by their numbers in the **On disc** column;
+* only the tracks that the disc will hold have a button, by their numbers in the **Disc** column;
 * a long row goes on with a second line. The picture has room for 12 lines, and the format for 115 buttons on
   them: a title that would need more has no button for its last chapters or videos (the longer of the two
   rows gives first), then for the last tracks of its longest row. The keys of the remote still go through all

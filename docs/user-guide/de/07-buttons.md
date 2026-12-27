@@ -139,7 +139,7 @@ Die Reihenfolge der Liste spielt für die Einstellungen keine Rolle, aber:
 
 * eine Schaltfläche macht **einen einzigen Sprung**: Nur das erste **Abspielen** oder **Wechseln** wird
   behalten, und die Prüfungen sagen es, wenn es mehr gibt;
-* die Spurnummern sind die der Spalte **Auf der Disc** auf der
+* die Spurnummern sind die der Spalte **Disc** auf der
   [Registerkarte Titel](05-videos-and-titles.md#tonspuren).
 
 **Nach oben**, **Nach unten** und **Aktion löschen** ordnen Aktionen neu und entfernen sie. BDStyler fasst

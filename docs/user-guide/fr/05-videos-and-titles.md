@@ -442,11 +442,12 @@ encode la vidéo au lieu de la copier.
 Une vidéo peut porter plusieurs bandes-son : des langues, un commentaire, une audiodescription. Le
 tableau les liste toutes :
 
-* **Gravée** : décochez une piste pour la laisser hors du disque. Au moins une piste reste.
+* **La case** au début d'une ligne : décochez-la pour laisser la piste hors du disque. Au moins une piste
+  reste.
 * **Piste** et **Langue** : la langue est un code de trois lettres : `fre` (français), `eng` (anglais),
   `ger` (allemand), `spa` (espagnol), `ita` (italien), `und` (indéterminée)… Les lecteurs l'affichent
   dans leur menu audio. Corrigez-la si le fichier dit `und`.
-* **Sur le disque** : le numéro qu'aura la piste sur le disque, et ce qu'elle devient : **copiée** telle
+* **Disque** : le numéro qu'aura la piste sur le disque, et ce qu'elle devient : **copiée** telle
   quelle (une piste Dolby Digital qui suit les règles), ou **encodée** en Dolby Digital (AC-3), en 5.1
   ou en stéréo.
 * Les flèches montent ou descendent une piste : la première piste est celle que le lecteur joue par
@@ -477,7 +478,7 @@ La liste **Son de la piste sélectionnée** a deux entrées :
 
   Un son que le format Blu-ray ne peut pas porter tel quel (mono, 44,1 kHz, E-AC-3, AAC, une piste LPCM 7.1
   en 24 bits, une piste DTS Express ou DTS 96/24…) est converti en AC-3 malgré tout. La raison est écrite
-  en orange sous la liste, et dans l'infobulle de la cellule **Sur le disque** de la piste. Sur un
+  en orange sous la liste, et dans l'infobulle de la cellule **Disque** de la piste. Sur un
   [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental) (AVCHD, depuis la 2.6.0), une
   piste DTS est elle aussi convertie en AC-3, et une piste sans perte est écrite en LPCM à 48 kHz au plus.
 
@@ -494,7 +495,7 @@ voulez garder. Trois choses à savoir :
   haut, si bien que la jauge de taille peut dire **ne tient pas** pour un disque qui tiendrait.
 * **Un son copié n'est pas complété par du silence.** Un son encodé est coupé ou complété à la durée du
   film ; une copie n'est pas touchée. Si le son est plus court que l'image, il s'arrête avant la fin.
-* La colonne **Sur le disque** le dit en quelques mots, car le volet est étroit : *1 · DTS-HD MA* pour une
+* La colonne **Disque** le dit en quelques mots, car le volet est étroit : *1 · DTS-HD MA* pour une
   copie DTS, *3 · LPCM 5.1* pour un son sans perte écrit en LPCM. Ce que la cellule laisse de côté (la
   disposition d'une piste DTS, la profondeur et la fréquence d'une piste LPCM) est dans son **infobulle** :
   pointez la cellule.
@@ -513,7 +514,7 @@ semble sonner, ce qu'un indicateur de crête ne dit pas. Ce que la case fait au 
 * Une piste **convertie** en AC-3 est normalisée comme la musique des menus : rien ne change pour elle
   dans le tableau.
 * Une piste Dolby Digital (AC-3) qui suit les règles serait **copiée** telle quelle, et une copie ne peut
-  pas être réglée : la case cochée, elle est **encodée à nouveau**, et sa cellule **Sur le disque** dit le
+  pas être réglée : la case cochée, elle est **encodée à nouveau**, et sa cellule **Disque** dit le
   son qu'elle devient (« AC-3 5.1 ») là où elle disait « copiée ». L'infobulle de la cellule dit pourquoi,
   et les vérifications nomment la piste, le débit auquel elle est encodée et la petite perte de qualité.
 * Un son **gardé tel quel** (le son d'origine d'une piste, expérimental : une piste DTS, ou une piste sans
@@ -547,7 +548,7 @@ Le tableau liste les sous-titres que contient la vidéo, et les fichiers de sous
   `align` ne sont pas lus.
 * **Retirer** retire le fichier de sous-titres sélectionné (les pistes propres à la vidéo se décochent à
   la place).
-* **Gravée**, **Langue**, **Sur le disque** et les flèches fonctionnent comme pour les pistes audio. Un
+* Les cases, **Langue**, **Disque** et les flèches fonctionnent comme pour les pistes audio. Un
   disque contient au plus 32 pistes de sous-titres par titre.
 * **Au lancement** : une piste à afficher dès le début du titre, par exemple les sous-titres français d'un
   film en anglais. Sans elle, le titre démarre sans sous-titres, et le spectateur les active avec la
@@ -562,7 +563,7 @@ l'image.
 Une piste peut aussi avoir **son propre aspect** (depuis la 1.5.0) : sélectionnez-la dans le tableau, et
 sous le tableau **Réglages de la piste sélectionnée** a deux listes, **Couleur** et **Taille**, dont la
 première entrée, **Comme le disque**, est ce que toute piste a tant qu'on ne lui en donne pas une autre.
-Chaque choix est une étape pour **Ctrl+Z**, et la colonne **Sur le disque** le dit sous le numéro de la
+Chaque choix est une étape pour **Ctrl+Z**, et la colonne **Disque** le dit sous le numéro de la
 piste (*2 · rendue / jaune, grande*). C'est fait pour un film dont les sous-titres d'une langue sont, par
 exemple, jaunes et ceux d'une autre blancs. Seule une piste que BDStyler dessine à partir d'un texte (un
 fichier de sous-titres, une piste texte de la vidéo) peut en avoir un : une piste PGS copiée d'une vidéo
@@ -579,7 +580,7 @@ décalage pousse avant le début de la vidéo ou après sa fin n'est pas gravé,
 d'écrans cela fait : un sous-titre texte qui n'est que partiellement avant le début commence au début,
 alors qu'un écran PGS copié qui commencerait avant lui est laissé de côté en entier. Un écran que le
 décalage laisse avec moins de 0,2 s dans la vidéo n'est pas montré, comme pour tout sous-titre. La colonne
-**Sur le disque** ne le dit pas (son infobulle le dit). Chaque changement est une étape pour **Ctrl+Z**, et des
+**Disque** ne le dit pas (son infobulle le dit). Chaque changement est une étape pour **Ctrl+Z**, et des
 changements consécutifs de la même piste n'en font qu'une. Le décalage n'a pas encore été essayé sur un
 lecteur.
 
@@ -620,7 +621,7 @@ est écrite comme avant
 vidéo qui vient d'un DVD (ses sous-titres sont des images, le *VobSub* des fichiers Matroska et des
 fichiers DVD) ou d'un enregistrement de télévision (les sous-titres *DVB*) a des pistes que BDStyler
 **convertit au format Blu-ray** quand il compile le disque : elles sont cochées comme les autres, et la
-colonne **Sur le disque** dit *3 · convertie*. Les images sont mises à l'échelle de l'image de la vidéo, de
+colonne **Disque** dit *3 · convertie*. Les images sont mises à l'échelle de l'image de la vidéo, de
 sorte qu'elles restent où elles étaient, et gardent les couleurs qu'elles ont. C'est **expérimental** :
 aucune platine n'a lu une telle piste (des images agrandies depuis 480 ou 576 lignes, avec plusieurs
 couleurs chacune, sont plus grandes que les images d'un texte), et la conversion de BDStyler a été essayée

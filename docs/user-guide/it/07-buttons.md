@@ -128,7 +128,7 @@ L'ordine dell'elenco non conta per le impostazioni, ma:
 
 * un pulsante fa **un solo salto**: viene tenuto solo il primo **Riproduci** o **Vai a**, e le verifiche
   lo segnalano se ce ne sono altri;
-* i numeri delle tracce sono quelli della colonna **Sul disco** della [scheda
+* i numeri delle tracce sono quelli della colonna **Disco** della [scheda
   Titolo](05-videos-and-titles.md#tracce-audio).
 
 **Sposta su**, **Sposta giù** ed **Elimina l'azione** riordinano e tolgono le azioni. BDStyler riassume le

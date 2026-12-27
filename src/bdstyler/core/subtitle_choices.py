@@ -1,6 +1,6 @@
 """The look that one subtitle track may have of its own (release 1.5.0): the lists that the title
 panel of the desktop and the editor of the Android application offer for its color and its size,
-with their words, and the short sentence that says it in the "On the disc" column.
+with their words, and the short sentence that says it in the "Disc" column.
 
 A track that is drawn from a text has the look of the disc (``DiscSettings.subtitle_color`` and
 ``subtitle_size``, chosen in the Compile dialog) unless it has a color or a size of its own: its
@@ -83,7 +83,7 @@ SUBTITLE_TRACK_SIZES: tuple[TrackLookOption, ...] = (
     *(TrackLookOption(SubtitleSize(each.key), each.label) for each in SUBTITLE_SIZE.options),
 )
 
-#: How the "On the disc" column names a color and a size of its own: they qualify a *track*, so
+#: How the "Disc" column names a color and a size of its own: they qualify a *track*, so
 #: unlike the names of the lists (those of the subtitles, in the plural) they are singular.
 _COLOR_WORDS = {SubtitleColor.WHITE: tr_noop("blanche"), SubtitleColor.YELLOW: tr_noop("jaune")}
 _SIZE_WORDS = {
@@ -101,7 +101,7 @@ def track_look_option(
 
 
 def look_summary(color: SubtitleColor | None, size: SubtitleSize | None) -> str:
-    """What a track has of its own, in the words of the "On the disc" column and of its tooltip
+    """What a track has of its own, in the words of the "Disc" column and of its tooltip
     (``"jaune, grande"``), in the language of the interface; empty when it has the look of the
     disc.
     """

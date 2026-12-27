@@ -1008,7 +1008,7 @@ file has it. **Only one player has tried a disc made so** (a Panasonic DP-UB150,
 24-bit LPCM 5.1 track, its sound going to a television), and what DTS-HD Master Audio does could not be
 tried at all where BDStyler is built (no sample of that format is available there, so the tests of that
 case check the arithmetic and the plan, not a stream). Every kept track is announced by a warning in the
-checks and in the import report, and the track says in the **On disc** column what it became.
+checks and in the import report, and the track says in the **Disc** column what it became.
 
 | Source of the track | With **Original sound** |
 |---|---|
@@ -1173,7 +1173,7 @@ track at -12.5 came out at -22.8, and a menu music too quiet to be raised to the
 * The language is a three-letter code, ISO 639-2 in its bibliographic form (`fre`, `ger`, `eng`): the one
   that discs and players use. A player shows it in its audio menu, and may choose a track by its
   language.
-* A button that chooses a track asks for its **number**, the row of the **On disc** column. Give the
+* A button that chooses a track asks for its **number**, the row of the **Disc** column. Give the
   tracks the same order in every title, since the disc remembers the number
   ([How a disc is built](01-how-a-disc-is-built.md#commands)).
 

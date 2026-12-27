@@ -30,7 +30,7 @@ Nelle immagini di questo tutorial, il menu ha già i suoi testi e una foto: [Il 
 Fai clic su **Film** nell'elenco a sinistra e scorri la scheda **Titolo** fino a **Tracce audio**: ogni riga è una traccia audio del file. Guarda due colonne:
 
 - **Lingua** è un codice di tre lettere: `ita` per l'italiano, `eng` per l'inglese. Se una riga dice `und`, fai doppio clic su quella riga e correggila: i lettori mostrano questa lingua.
-- **Sul disco** è il numero della traccia sul disco. Prendi nota di questi numeri: ti serviranno per i pulsanti.
+- **Disco** è il numero della traccia sul disco. Prendi nota di questi numeri: ti serviranno per i pulsanti.
 
 La prima traccia è quella che si sente quando non si sceglie niente. Le frecce sotto la tabella cambiano l'ordine.
 

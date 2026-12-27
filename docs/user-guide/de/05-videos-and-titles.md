@@ -451,12 +451,12 @@ Schlüsselbild, kodiert BDStyler das Video, statt es zu kopieren.
 Ein Video kann mehrere Tonspuren tragen: Sprachen, einen Kommentar, eine Audiodeskription. Die Tabelle
 listet sie alle:
 
-* **Gebrannt**: Entfernen Sie das Häkchen, um eine Spur von der Disc fernzuhalten. Mindestens eine Spur
-  bleibt.
+* **Das Kästchen** am Anfang einer Zeile: Entfernen Sie das Häkchen, um die Spur von der Disc fernzuhalten.
+  Mindestens eine Spur bleibt.
 * **Spur** und **Sprache**: Die Sprache ist ein Code aus drei Buchstaben: `ger` (Deutsch), `eng`
   (Englisch), `fre` (Französisch), `spa` (Spanisch), `ita` (Italienisch), `und` (unbestimmt) … Player
   zeigen sie in ihrem Tonmenü an. Korrigieren Sie sie, wenn die Datei `und` angibt.
-* **Auf der Disc**: die Nummer, die die Spur auf der Disc hat, und was aus ihr wird: unverändert
+* **Disc**: die Nummer, die die Spur auf der Disc hat, und was aus ihr wird: unverändert
   **kopiert** (eine Dolby-Digital-Spur, die den Regeln folgt) oder nach Dolby Digital (AC-3) **kodiert**,
   in 5.1 oder Stereo.
 * Die Pfeile verschieben eine Spur nach oben oder unten: Die erste Spur spielt der Player standardmäßig,
@@ -488,7 +488,7 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
 
   Ein Ton, den das Blu-ray-Format nicht unverändert tragen kann (Mono, 44,1 kHz, E-AC-3, AAC, eine
   7.1-LPCM-Spur mit 24 Bit, eine DTS-Express- oder DTS-96/24-Spur …), wird trotzdem in AC-3 umgewandelt.
-  Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur. Auf einer
+  Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Disc** der Spur. Auf einer
   [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) (AVCHD, seit 2.6.0) wird auch eine
   DTS-Spur in AC-3 umgewandelt, und eine verlustfreie Spur wird als LPCM mit höchstens 48 kHz geschrieben.
 
@@ -507,7 +507,7 @@ eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Di
 * **Ein kopierter Ton wird nicht mit Stille aufgefüllt.** Ein kodierter Ton wird auf die Länge des Films
   gekürzt oder aufgefüllt; eine Kopie wird nicht angefasst. Ist der Ton kürzer als das Bild, endet er
   vor dem Ende.
-* Die Spalte **Auf der Disc** sagt es in wenigen Worten, weil der Bereich schmal ist: *1 · DTS-HD MA* bei
+* Die Spalte **Disc** sagt es in wenigen Worten, weil der Bereich schmal ist: *1 · DTS-HD MA* bei
   einer DTS-Kopie, *3 · LPCM 5.1* bei einem verlustfreien Ton, der als LPCM geschrieben wird. Was die
   Zelle weglässt (die Anordnung einer DTS-Spur, die Tiefe und die Rate einer LPCM-Spur), steht in ihrem
   **Tooltip**: Zeigen Sie mit der Maus auf die Zelle.
@@ -528,7 +528,7 @@ macht:
 * Eine Spur, die in AC-3 **umgewandelt** wird, wird wie die Musik der Menüs normalisiert: In der Tabelle
   ändert sich für sie nichts.
 * Eine Dolby-Digital-Spur (AC-3), die den Regeln folgt, würde unverändert **kopiert**, und eine Kopie lässt
-  sich nicht anpassen: Bei angehaktem Kästchen wird sie **erneut kodiert**, und ihre Zelle **Auf der Disc**
+  sich nicht anpassen: Bei angehaktem Kästchen wird sie **erneut kodiert**, und ihre Zelle **Disc**
   nennt den Ton, der sie wird („AC-3 5.1“), wo „kopiert“ stand. Der Tooltip der Zelle sagt, warum, und die
   Prüfungen nennen die Spur, die Rate, mit der sie kodiert wird, und den geringen Qualitätsverlust.
 * Ein Ton, der **unverändert behalten** wird (der Originalton einer Spur, experimentell: eine DTS-Spur oder
@@ -562,7 +562,7 @@ Die Tabelle listet die Untertitel, die das Video enthält, und die Untertiteldat
   `align` werden nicht gelesen.
 * **Entfernen** entfernt die ausgewählte Untertiteldatei (Spuren aus dem Video selbst werden stattdessen
   abgewählt).
-* **Gebrannt**, **Sprache**, **Auf der Disc** und die Pfeile funktionieren wie bei den Tonspuren. Eine
+* Die Kästchen, **Sprache**, **Disc** und die Pfeile funktionieren wie bei den Tonspuren. Eine
   Disc enthält höchstens 32 Untertitelspuren pro Titel.
 * **Beim Start**: eine Spur, die schon zu Beginn des Titels angezeigt wird, etwa deutsche Untertitel zu
   einem englischen Film. Ohne sie startet der Titel ohne Untertitel, und der Zuschauer schaltet sie mit
@@ -576,7 +576,7 @@ Kursiv und fett bleiben erhalten, und eine Zeile kann oben im Bild stehen.
 Eine Spur kann auch ein **eigenes Aussehen** haben (seit 1.5.0): Wählen Sie sie in der Tabelle aus, und
 unter der Tabelle hat **Einstellungen der ausgewählten Spur** zwei Listen, **Farbe** und **Größe**, deren
 erster Eintrag, **Wie die Disc**, der ist, den jede Spur hat, bis man ihr einen anderen gibt. Jede Wahl ist
-ein Schritt für **Strg+Z**, und die Spalte **Auf der Disc** sagt es unter der Nummer der Spur (*2 ·
+ein Schritt für **Strg+Z**, und die Spalte **Disc** sagt es unter der Nummer der Spur (*2 ·
 gerendert / gelb, groß*). Gedacht ist es für einen Film mit zum Beispiel gelben Untertiteln für eine Sprache
 und weißen für eine andere. Nur eine Spur, die BDStyler aus einem Text zeichnet (eine Untertiteldatei, eine
 Textspur des Videos), kann eines haben: Eine PGS-Spur, die aus einem Blu-ray-Video kopiert wurde, und eine
@@ -593,7 +593,7 @@ die Verschiebung vor den Anfang des Videos oder hinter sein Ende schiebt, wird n
 Kompilierung sagt, wie viele Bildschirme das sind: Ein Textuntertitel, der nur zum Teil vor dem Anfang
 liegt, beginnt am Anfang, während ein kopierter PGS-Bildschirm, der davor beginnen würde, ganz
 weggelassen wird. Ein Bildschirm, dem die Verschiebung weniger als 0,2 s im Video lässt, wird nicht gezeigt,
-wie bei jedem Untertitel. Die Spalte **Auf der Disc** sagt sie nicht (ihr Tooltip schon). Jede Änderung ist
+wie bei jedem Untertitel. Die Spalte **Disc** sagt sie nicht (ihr Tooltip schon). Jede Änderung ist
 ein Schritt für **Strg+Z**, und aufeinanderfolgende Änderungen derselben Spur bilden einen. Die
 Verschiebung wurde noch nicht auf einem Player ausprobiert.
 
@@ -635,7 +635,7 @@ auf Englisch).
 **Bild-Untertitel von DVDs und Fernsehaufnahmen (experimentell, seit 1.5.0).** Ein Video, das von einer DVD
 stammt (seine Untertitel sind Bilder, die *VobSub* der Matroska-Dateien und der DVD-Dateien) oder von einer
 Fernsehaufnahme (die *DVB*-Untertitel), hat Spuren, die BDStyler beim Kompilieren der Disc **ins
-Blu-ray-Format umwandelt**: Sie werden wie die anderen angehakt, und die Spalte **Auf der Disc** sagt *3 ·
+Blu-ray-Format umwandelt**: Sie werden wie die anderen angehakt, und die Spalte **Disc** sagt *3 ·
 umgewandelt*. Die Bilder werden auf das Bild des Videos skaliert, sodass sie dort bleiben, wo sie waren, und
 behalten ihre Farben. Das ist **experimentell**: Kein Player hat eine solche Spur abgespielt (Bilder, die von
 480 oder 576 Zeilen hochskaliert sind und mehrere Farben haben, sind größer als die Bilder eines Textes), und

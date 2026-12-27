@@ -128,7 +128,7 @@ subtítulos. El orden de la lista no importa para los ajustes, pero:
 
 * un botón hace **un solo salto**: solo se conserva el primer **Reproducir** o **Ir a**, y las
   comprobaciones lo dicen si hay más;
-* los números de las pistas son los de la columna **En el disco** de la [pestaña
+* los números de las pistas son los de la columna **Disco** de la [pestaña
   Título](05-videos-and-titles.md#pistas-de-audio).
 
 **Subir**, **Bajar** y **Eliminar la acción** reordenan y quitan acciones. BDStyler resume las acciones de

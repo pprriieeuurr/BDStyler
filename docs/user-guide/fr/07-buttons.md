@@ -130,7 +130,7 @@ L'ordre de la liste ne compte pas pour les réglages, mais :
 
 * un bouton fait **un seul saut** : seul le premier **Lire** ou **Aller à** est gardé, et les
   vérifications le disent s'il y en a d'autres ;
-* les numéros des pistes sont ceux de la colonne **Sur le disque** de l'[onglet Titre](05-videos-and-titles.md#pistes-audio).
+* les numéros des pistes sont ceux de la colonne **Disque** de l'[onglet Titre](05-videos-and-titles.md#pistes-audio).
 
 **Monter**, **Descendre** et **Supprimer l'action** réordonnent et retirent les actions. BDStyler résume
 les actions d'un bouton en une phrase, comme « Choisir la piste audio 2 puis Lire le titre « Film » ».

@@ -30,7 +30,7 @@ In the pictures of this tutorial, the menu already has its texts and a photo: [Y
 Click **Movie** in the list on the left, and scroll down the **Title** tab to **Audio tracks**: each line is a soundtrack of the file. Look at two columns:
 
 - **Language** is a three-letter code: `eng` for English, `fre` for French. If a line says `und`, double-click it and correct it: players show this language.
-- **On disc** is the number of the track on the disc. Write these numbers down: the buttons will need them.
+- **Disc** is the number of the track on the disc. Write these numbers down: the buttons will need them.
 
 The first track is the one that plays when nothing is chosen. The arrows under the table change the order.
 

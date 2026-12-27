@@ -437,11 +437,12 @@ di copiarlo.
 Un video può contenere più tracce audio: lingue, un commento, un'audiodescrizione. La tabella le elenca
 tutte:
 
-* **Masterizzata**: deseleziona una traccia per lasciarla fuori dal disco. Ne resta sempre almeno una.
+* **La casella** all'inizio di una riga: deselezionala per lasciare la traccia fuori dal disco. Ne resta
+  sempre almeno una.
 * **Traccia** e **Lingua**: la lingua è un codice di tre lettere: `ita` (italiano), `eng` (inglese),
   `fre` (francese), `ger` (tedesco), `spa` (spagnolo), `und` (non determinata)… I lettori lo mostrano nel
   loro menu audio. Correggilo se il file dice `und`.
-* **Sul disco**: il numero che la traccia avrà sul disco e che cosa diventa: **copiata** così com'è (una
+* **Disco**: il numero che la traccia avrà sul disco e che cosa diventa: **copiata** così com'è (una
   traccia Dolby Digital che segue le regole), oppure **codificata** in Dolby Digital (AC-3), in 5.1 o in
   stereo.
 * Le frecce spostano una traccia su o giù: la prima traccia è quella che il lettore riproduce per
@@ -473,7 +474,7 @@ L'elenco **Audio della traccia selezionata** ha due voci:
 
   Un audio che il formato Blu-ray non può portare così com'è (mono, 44,1 kHz, E-AC-3, AAC, una traccia
   LPCM 7.1 a 24 bit, una traccia DTS Express o DTS 96/24…) viene comunque convertito in AC-3. Il motivo è
-  scritto in arancione sotto l'elenco, e nel suggerimento della cella **Sul disco** della traccia. Per un
+  scritto in arancione sotto l'elenco, e nel suggerimento della cella **Disco** della traccia. Per un
   [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale) (AVCHD, dalla 2.6.0), anche una
   traccia DTS viene convertita in AC-3, e una traccia senza perdita viene scritta come LPCM a 48 kHz al
   massimo.
@@ -493,7 +494,7 @@ vuoi conservare. Tre cose da sapere:
 * **Un audio copiato non viene completato con il silenzio.** Un audio codificato viene tagliato o
   completato alla lunghezza del film; una copia non viene toccata. Se l'audio è più corto dell'immagine, si
   interrompe prima della fine.
-* La colonna **Sul disco** lo dice in poche parole, perché il riquadro è stretto: *1 · DTS-HD MA* per una
+* La colonna **Disco** lo dice in poche parole, perché il riquadro è stretto: *1 · DTS-HD MA* per una
   copia DTS, *3 · LPCM 5.1* per un audio senza perdita scritto come LPCM. Ciò che la cella omette (la
   disposizione di una traccia DTS, la profondità e la frequenza di una traccia LPCM) è nel suo
   **suggerimento**: punta la cella.
@@ -514,7 +515,7 @@ tabella delle tracce:
 * Una traccia che viene **convertita** in AC-3 è normalizzata come la musica dei menu: per essa nella
   tabella non cambia nulla.
 * Una traccia Dolby Digital (AC-3) che segue le regole verrebbe **copiata** così com'è, e una copia non si
-  può regolare: con la casella selezionata viene **codificata di nuovo**, e la sua cella **Sul disco** dice
+  può regolare: con la casella selezionata viene **codificata di nuovo**, e la sua cella **Disco** dice
   l'audio che diventa («AC-3 5.1») dove prima diceva «copiata». Il suggerimento della cella dice perché, e
   le verifiche nominano la traccia, il bitrate a cui viene codificata e la piccola perdita di qualità.
 * Un audio che viene **mantenuto com'è** (l'audio originale di una traccia, sperimentale: una traccia DTS,
@@ -548,7 +549,7 @@ La tabella elenca i sottotitoli che il video contiene e i file di sottotitoli ch
   `align` non vengono lette.
 * **Rimuovi** rimuove il file di sottotitoli selezionato (le tracce proprie del video vengono invece
   deselezionate).
-* **Masterizzata**, **Lingua**, **Sul disco** e le frecce funzionano come per le tracce audio. Un disco
+* Le caselle, **Lingua**, **Disco** e le frecce funzionano come per le tracce audio. Un disco
   contiene al massimo 32 tracce di sottotitoli per titolo.
 * **All'avvio**: una traccia che viene mostrata dall'inizio del titolo, per esempio i sottotitoli in
   italiano di un film in inglese. Senza di essa, il titolo inizia senza sottotitoli, e lo spettatore li
@@ -563,7 +564,7 @@ può stare nella parte alta dell'immagine.
 Una traccia può anche avere un **aspetto proprio** (dalla 1.5.0): selezionala nella tabella, e sotto la
 tabella **Impostazioni della traccia selezionata** ha due elenchi, **Colore** e **Dimensione**, la cui
 prima voce, **Come il disco**, è ciò che ogni traccia ha finché non le viene data un'altra voce. Ogni scelta è
-un passo per **Ctrl+Z**, e la colonna **Sul disco** lo dice sotto il numero della traccia (*2 · renderizzata
+un passo per **Ctrl+Z**, e la colonna **Disco** lo dice sotto il numero della traccia (*2 · renderizzata
 / gialla, grande*). Serve per un film con, per esempio, sottotitoli gialli per una lingua e bianchi per
 un'altra. Solo una traccia che BDStyler disegna da un testo (un file di sottotitoli, una traccia di testo
 del video) può averlo: una traccia PGS copiata da un video Blu-ray, e una traccia a immagini convertita da
@@ -580,7 +581,7 @@ spinge prima dell'inizio del video o dopo la sua fine non viene masterizzato, e 
 quante schermate sono: un sottotitolo di testo che è solo in parte prima dell'inizio comincia all'inizio,
 mentre una schermata PGS copiata che comincerebbe prima viene scartata per intero. Una schermata che lo
 sfasamento lascia con meno di 0,2 s dentro il video non viene mostrata, come per ogni sottotitolo. La
-colonna **Sul disco** non lo dice (il suo suggerimento sì). Ogni modifica è un passo per **Ctrl+Z**, e le
+colonna **Disco** non lo dice (il suo suggerimento sì). Ogni modifica è un passo per **Ctrl+Z**, e le
 modifiche consecutive della stessa traccia ne fanno uno solo. Lo sfasamento non è ancora stato provato su
 un lettore.
 
@@ -620,7 +621,7 @@ come prima ([Guida avanzata, Subtitles](../../advanced-guide/03-subtitles.md#kee
 **Sottotitoli a immagini di DVD e registrazioni televisive (sperimentale, dalla 1.5.0).** Un video che
 viene da un DVD (i suoi sottotitoli sono immagini, i *VobSub* dei file Matroska e dei file DVD) o da una
 registrazione televisiva (i sottotitoli *DVB*) ha tracce che BDStyler **converte nel formato Blu-ray**
-quando compila il disco: si selezionano come le altre, e la colonna **Sul disco** dice *3 · convertita*.
+quando compila il disco: si selezionano come le altre, e la colonna **Disco** dice *3 · convertita*.
 Le immagini vengono scalate sull'immagine del video, così restano dove erano, e mantengono i colori che
 hanno. È **sperimentale**: nessun lettore ha riprodotto una traccia così (immagini ingrandite da 480 o 576
 righe, con più colori ciascuna, sono più grandi delle immagini di un testo), e la conversione di BDStyler è

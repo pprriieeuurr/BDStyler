@@ -390,7 +390,7 @@ def sound_name(audio: AudioPlan) -> str:
 
 
 def describe(audio: AudioPlan, reencoded: bool = False) -> str:
-    """What becomes of a track, as the "On the disc" column says it: "copiée" for an AC-3 copied,
+    """What becomes of a track, as the "Disc" column says it: "copiée" for an AC-3 copied,
     "DTS-HD MA 5.1 copiée" for another sound copied, the sound it is encoded as otherwise, with
     its rate when the plan asks for one ("AC-3 5.1 384 kb/s"). ``reencoded``: the AC-3 was to be
     copied and is encoded again so that its volume can be set (since 1.3.0), which is said.
@@ -408,7 +408,7 @@ def describe(audio: AudioPlan, reencoded: bool = False) -> str:
 
 
 def describe_briefly(audio: AudioPlan) -> str:
-    """What becomes of a track, in as few words as the "On the disc" column of the title panel can
+    """What becomes of a track, in as few words as the "Disc" column of the title panel can
     take (that pane is 310 px wide at its narrowest: a longer text takes its room from the "Track"
     column, or makes the table scroll): "copiée" for an AC-3 copied, the kind of sound for another
     one copied (a DTS track is copied as it is: it keeps its layout), else the sound and its layout

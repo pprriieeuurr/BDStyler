@@ -410,11 +410,11 @@ on the same key picture, BDStyler encodes the video instead of copying it.
 A video can carry several soundtracks: languages, a commentary, an audio description. The table lists
 them all:
 
-* **Burned**: untick a track to leave it off the disc. At least one track stays.
+* **The box** at the start of a row: untick it to leave the track off the disc. At least one track stays.
 * **Track** and **Language**: the language is a three-letter code: `eng` (English), `fre` (French),
   `ger` (German), `spa` (Spanish), `ita` (Italian), `und` (undetermined)… Players show it in their audio
   menu. Correct it if the file says `und`.
-* **On disc**: the number the track will have on the disc, and what becomes of it: **copied** as it is
+* **Disc**: the number the track will have on the disc, and what becomes of it: **copied** as it is
   (a Dolby Digital track that follows the rules), or **encoded** as Dolby Digital (AC-3), in 5.1 or in
   stereo.
 * The arrows move a track up or down: the first track is the one the player plays by default, and the
@@ -444,7 +444,7 @@ The list **Sound of the selected track** has two entries:
 
   A sound that the Blu-ray format cannot carry as it is (mono, 44.1 kHz, E-AC-3, AAC, a 7.1 LPCM track at
   24 bits, a DTS Express or DTS 96/24 track…) is converted to AC-3 anyway. The reason is written in orange
-  under the list, and in the tip of the track's **On disc** cell. On a
+  under the list, and in the tip of the track's **Disc** cell. On a
   [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental) (AVCHD, since 2.6.0), a DTS track is
   converted to AC-3 too, and a lossless track is written as LPCM at 48 kHz at most.
 
@@ -460,7 +460,7 @@ and play it on your own player before you burn a disc you want to keep. Three th
   can say **does not fit** for a disc that would.
 * **A copied sound is not completed with silence.** An encoded sound is cut or completed to the length of
   the movie; a copy is not touched. If the sound is shorter than the picture, it stops before the end.
-* The **On disc** column says it in a few words, because the pane is narrow: *1 · DTS-HD MA* for a DTS
+* The **Disc** column says it in a few words, because the pane is narrow: *1 · DTS-HD MA* for a DTS
   copy, *3 · LPCM 5.1* for a lossless sound written as LPCM. What the cell leaves out (the arrangement of a
   DTS track, the depth and the rate of an LPCM track) is in its **tip**: point at the cell.
 
@@ -478,7 +478,7 @@ meter does not say. What the box does to the table of tracks:
 * A track that is **converted** to AC-3 is normalized like the music of the menus: nothing changes for it
   in the table.
 * A Dolby Digital (AC-3) track that follows the rules would be **copied** as it is, and a copy cannot be
-  adjusted: with the box ticked it is **encoded again**, and its **On disc** cell says the sound it becomes
+  adjusted: with the box ticked it is **encoded again**, and its **Disc** cell says the sound it becomes
   ("AC-3 5.1") where it said "copied". The tip of the cell says why, and the checks name the track, the rate
   it is encoded at and the small loss of quality.
 * A sound that is **kept as it is** (the original sound of a track, experimental: a DTS track, or a lossless
@@ -508,7 +508,7 @@ The table lists the subtitles that the video holds, and the subtitle files that 
   text, italic, bold and underline too, and every line is at the bottom: its `line`, `position` and `align`
   settings are not read.
 * **Remove** takes out the selected subtitle file (the video's own tracks are unticked instead).
-* **Burned**, **Language**, **On disc** and the arrows work as for the audio tracks. A disc holds 32
+* The boxes, **Language**, **Disc** and the arrows work as for the audio tracks. A disc holds 32
   subtitle tracks per title at most.
 * **At start**: a track to show as soon as the title starts, for example the French subtitles of a film
   in English. Without it, the title starts without subtitles, and the viewer turns them on with the
@@ -522,7 +522,7 @@ and bold text are kept, and a line can be placed at the top of the picture.
 A track can also have a **look of its own** (since 1.5.0): select it in the table, and under the table
 **Settings of the selected track** has two lists, **Color** and **Size**, whose first entry, **Like the
 disc**, is what every track has until it is given another one. Each choice is one step for **Ctrl+Z**, and
-the **On disc** column says it under the track's number (*2 · rendered / yellow, large*). It is meant for a
+the **Disc** column says it under the track's number (*2 · rendered / yellow, large*). It is meant for a
 film with, say, yellow subtitles for one language and white ones for another. Only a track that BDStyler
 draws from a text (a subtitle file, a text track of the video) can have one: a PGS track copied from a Blu-ray
 video, and a picture track converted from a DVD or a TV recording (see below), keep the pictures they
@@ -537,7 +537,7 @@ moved, its pictures are not touched). What the offset pushes before the start of
 is not burned, and the compilation says how many screens that is: a text subtitle that is only partly before
 the start begins at the start, while a copied PGS screen that would begin before it is left out whole. A
 screen that the offset leaves with less than 0.2 s inside the video is not shown, as for every subtitle.
-The **On disc** column does not say it (its tip does). Each change is one step for **Ctrl+Z**, and
+The **Disc** column does not say it (its tip does). Each change is one step for **Ctrl+Z**, and
 consecutive changes of the same track make one. The offset has not been tried on a player yet.
 
 **Forced track (experimental, since 1.5.0).** Under the offset, the box **Forced track (experimental)** marks every
@@ -572,7 +572,7 @@ palette of their own for each screen, up to 254 colors), and a track that does n
 **Picture subtitles from DVDs and TV recordings (experimental, since 1.5.0).** A video that comes from a DVD
 (its subtitles are pictures, the *VobSub* of Matroska files and of DVD files) or from a TV recording (the
 *DVB* subtitles) has tracks that BDStyler **converts to the Blu-ray format** when it compiles the disc:
-they are ticked like the others, and the **On disc** column says *3 · converted*. The pictures are scaled
+they are ticked like the others, and the **Disc** column says *3 · converted*. The pictures are scaled
 onto the picture of the video, so they stay where they were, and keep the colors they have. This is
 **experimental**: no player has played such a track (pictures scaled up from 480 or 576 lines, with
 several colors each, are bigger than the pictures of a text), and BDStyler's conversion was tried on

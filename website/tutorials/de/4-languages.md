@@ -30,7 +30,7 @@ Auf den Bildern dieses Tutorials hat das Menü schon seine Texte und ein Foto. W
 Klicken Sie in der Liste links auf **Film** und scrollen Sie auf der Registerkarte **Titel** nach unten bis **Tonspuren**: Jede Zeile ist eine Tonspur der Datei. Zwei Spalten sind wichtig:
 
 - **Sprache** ist ein Code aus drei Buchstaben: `ger` für Deutsch, `eng` für Englisch. Steht dort `und` für „unbestimmt“, doppelklicken Sie darauf und berichtigen Sie den Eintrag: Player zeigen diese Sprache an.
-- **Auf der Disc** zeigt die Nummer, unter der die Spur auf der Disc liegt. Notieren Sie sich diese Nummern: Sie brauchen sie später für die Schaltflächen.
+- **Disc** zeigt die Nummer, unter der die Spur auf der Disc liegt. Notieren Sie sich diese Nummern: Sie brauchen sie später für die Schaltflächen.
 
 Die erste Spur läuft, wenn nichts ausgewählt wird. Mit den Pfeilen unter der Tabelle ändern Sie die Reihenfolge.
 

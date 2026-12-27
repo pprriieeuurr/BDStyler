@@ -91,7 +91,7 @@ title of the disc, but a small clip that the PlayList of the movie names
 
 Each clip carries its streams under fixed identifiers (PID): the video at `0x1011`, the sound tracks from
 `0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`. Track *n*
-of a title is the *n*-th row of the **On disc** column of its **Title** tab.
+of a title is the *n*-th row of the **Disc** column of its **Title** tab.
 
 ### The video format
 

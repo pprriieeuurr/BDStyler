@@ -30,7 +30,7 @@ En las imágenes de este tutorial, el menú ya tiene sus textos y una foto: [Tu 
 Haz clic en **Película**, en la lista de la izquierda, y baja por la pestaña **Título** hasta **Pistas de audio**: cada línea es una pista del archivo. Fíjate en dos columnas:
 
 - **Idioma** es un código de tres letras: `spa` para el español, `eng` para el inglés. Si una línea pone `und`, haz doble clic en ella y corrígela: los reproductores muestran ese idioma.
-- **En el disco** es el número que tiene la pista en el disco. Apunta esos números: los botones los van a necesitar.
+- **Disco** es el número que tiene la pista en el disco. Apunta esos números: los botones los van a necesitar.
 
 La primera pista es la que suena cuando no se elige nada. Las flechas que hay debajo de la tabla cambian el orden.
 

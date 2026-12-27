@@ -126,7 +126,7 @@ does not matter for the settings, but:
 
 * a button makes **one jump**: only the first **Play** or **Go to** is kept, and the checks say so if
   there are more;
-* the track numbers are those of the **On disc** column of the [Title tab](05-videos-and-titles.md#audio-tracks).
+* the track numbers are those of the **Disc** column of the [Title tab](05-videos-and-titles.md#audio-tracks).
 
 **Move up**, **Move down** and **Delete action** reorder and remove actions. BDStyler sums the actions
 of a button up in one sentence, such as "Choose audio track 2 then Play title "Film"".

@@ -22,14 +22,14 @@ before the clip is made (one more read of the video, for all its PGS tracks at o
 it writes the tracks it draws: one segment per packet, each with the time at which a player must decode it
 and the time at which its effect shows, and a picture too large for one packet split in several.
 
-What cannot go on the disc stays listed in the **Title** tab, without a number in the **On disc** column
+What cannot go on the disc stays listed in the **Title** tab, without a number in the **Disc** column
 (**—**, or **ignored** for a ticked track, with a tip that says why): the XSUB picture subtitles of DivX files
 and the other picture formats (closed captions, teletext), PGS tracks made for another picture size
 (BDStyler does not scale them: a text version of them can be drawn for the picture of the disc), and files
 that are not subtitle files: a name that does not end in `.srt`, `.ass`, `.ssa` or `.vtt` (any other format,
 such as `.sub` or `.sup`, must be converted to one of these first).
 
-A title holds **32 subtitle tracks** at most. Their number on the disc is their row in the **On disc**
+A title holds **32 subtitle tracks** at most. Their number on the disc is their row in the **Disc**
 column; their language is the three-letter code of the **Language** column.
 
 ## How they are chosen when a video is added

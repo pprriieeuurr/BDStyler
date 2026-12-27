@@ -1444,7 +1444,7 @@ def subtitle_source_for(
     A picture track of a DVD or a DVB recording is converted (``BITMAP``) whatever the size of
     the video: the converter puts it where the video picture lands.
 
-    Rule shared by the plan and the interface (the "On the disc" column of the "Title" panel).
+    Rule shared by the plan and the interface (the "Disc" column of the "Title" panel).
     """
     if track.path is not None:
         return SubtitleSource.FILE if is_subtitle_file(track.path) else None

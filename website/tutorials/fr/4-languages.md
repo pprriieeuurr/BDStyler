@@ -30,7 +30,7 @@ Sur les images de ce tutoriel, le menu a déjà ses textes et une photo : [Votre
 Cliquez sur **Film** dans la liste de gauche, et descendez dans l'onglet **Titre** jusqu'à **Pistes audio** : chaque ligne est une bande-son du fichier. Regardez deux colonnes :
 
 - **Langue** est un code de trois lettres : `fre` pour le français, `eng` pour l'anglais. Si une ligne indique `und`, double-cliquez dessus et corrigez-la : les lecteurs affichent cette langue.
-- **Sur le disque** est le numéro de la piste sur le disque. Notez ces numéros : les boutons en auront besoin.
+- **Disque** est le numéro de la piste sur le disque. Notez ces numéros : les boutons en auront besoin.
 
 La première piste est celle que l'on entend quand rien n'est choisi. Les flèches sous le tableau changent l'ordre.
 
