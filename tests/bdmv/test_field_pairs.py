@@ -127,6 +127,32 @@ class TestJoinFieldPairs:
         assert (scan.pictures, scan.field_pictures, scan.odd_packets) == (6, 12, 0)
         assert scan.starts_with_idr and len(scan.idr_entries) == 2
 
+    def test_the_examination_says_of_the_fields_what_it_says_of_them_once_joined(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The copy is examined before the join: a field must not count as a picture, or the run
+        of B pictures is doubled and the last key picture is half a frame late."""
+        units = []
+        reference = 0  # the frame_num of the last reference picture, which a B picture follows
+        for number in range(50):
+            key = number % 25 == 0
+            kind = "I" if key else "B" if number % 25 % 3 else "P"
+            reference = 0 if key else reference + (kind == "P")
+            frame_num = reference + (kind == "B")  # two B frames in a row share theirs
+            sps = interlaced(avc) if key else None
+            top = picture(avc, kind, frame_num=frame_num, idr=key, sps=sps)
+            bottom = picture(avc, "P" if key else kind, frame_num=frame_num, bottom=True)
+            time = START + 3600 * number
+            units += [(top, time, key), (bottom, time + 1800, False)]
+        clip = avc.clip(tmp_path / "clip.m2ts", units)
+        before = scan_video(clip)
+        assert (before.pictures, before.field_pictures, before.longest_b_run) == (50, 100, 2)
+        assert before.longest_gop == 25 * 3600 == before.last_gop + 3600  # 1 s, no more
+
+        assert join_field_pairs(clip, FPS_25) == 50
+
+        assert scan_video(clip) == before
+
     def test_a_clip_of_whole_frames_is_left_as_it_is(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:
