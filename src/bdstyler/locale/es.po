@@ -4504,7 +4504,8 @@ msgid "Depuis le début"
 msgstr "Desde el principio"
 
 #: bdstyler/core/chapter_menus.py bdstyler/core/standard_popup.py
-#: bdstyler/core/templates.py bdstyler/gui/title_panel.py
+#: bdstyler/core/templates.py bdstyler/gui/chapter_editor.py
+#: bdstyler/gui/title_panel.py
 msgid "Chapitres"
 msgstr "Capítulos"
 
@@ -4672,6 +4673,10 @@ msgid "Limites"
 msgstr "Límites"
 
 #: bdstyler/core/diagnosis.py
+msgid "Les intitulés des contrôles sont en anglais."
+msgstr "Los nombres de las comprobaciones están en inglés."
+
+#: bdstyler/core/diagnosis.py
 msgid "Détail des contrôles"
 msgstr "Detalle de las comprobaciones"
 
@@ -4765,6 +4770,11 @@ msgid "{passed} contrôle réussi sur {total}."
 msgid_plural "{passed} contrôles réussis sur {total}."
 msgstr[0] "{passed} comprobación superada de {total}."
 msgstr[1] "{passed} comprobaciones superadas de {total}."
+
+#: bdstyler/core/diagnosis.py
+#, python-brace-format
+msgid "Vérification en échec : {check}"
+msgstr "Comprobación fallida: {check}"
 
 #: bdstyler/core/diagnosis.py
 msgid "Aucune structure UDF lisible."
@@ -5462,7 +5472,7 @@ msgstr "sin analizar"
 msgid "copie forcée impossible"
 msgstr "copia forzada imposible"
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/shell/sidebar.py
 msgid "copie forcée"
 msgstr "copia forzada"
 
@@ -5470,7 +5480,7 @@ msgstr "copia forzada"
 msgid "conforme"
 msgstr "conforme"
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/shell/sidebar.py
 msgid "à convertir"
 msgstr "por convertir"
 
@@ -6293,13 +6303,14 @@ msgstr "Ninguno"
 msgid "Sous-titres"
 msgstr "Subtítulos"
 
-#: bdstyler/core/standard_popup.py
+#: bdstyler/core/standard_popup.py bdstyler/gui/shell/sidebar.py
 msgid "Vidéos"
 msgstr "Vídeos"
 
 #: bdstyler/core/standard_popup.py bdstyler/gui/burn_dialog.py
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/design/dialog.py
-#: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/shell/title_bar.py
+#: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/main_window.py
+#: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
 msgstr "Cerrar"
 
@@ -7632,7 +7643,7 @@ msgstr "Enviar atrás"
 msgid "Arrière-plan"
 msgstr "Enviar al fondo"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/main_window.py
 msgid "&Préférences…"
 msgstr "Pre&ferencias…"
 
@@ -8004,6 +8015,26 @@ msgstr "Desagrupar"
 msgid "Séparer les éléments du groupe sélectionné"
 msgstr "Separar los elementos del grupo seleccionado"
 
+#: bdstyler/gui/arrange_actions.py bdstyler/gui/layer_ops.py
+#: bdstyler/gui/layers_panel.py
+msgid "Masquer"
+msgstr "Ocultar"
+
+#: bdstyler/gui/arrange_actions.py bdstyler/gui/layer_ops.py
+#: bdstyler/gui/layers_panel.py
+msgid "Afficher"
+msgstr "Mostrar"
+
+#: bdstyler/gui/arrange_actions.py bdstyler/gui/layer_ops.py
+#: bdstyler/gui/layers_panel.py
+msgid "Verrouiller"
+msgstr "Bloquear"
+
+#: bdstyler/gui/arrange_actions.py bdstyler/gui/layer_ops.py
+#: bdstyler/gui/layers_panel.py
+msgid "Déverrouiller"
+msgstr "Desbloquear"
+
 #: bdstyler/gui/arrange_actions.py
 msgid "Rien à grouper"
 msgstr "Nada que agrupar"
@@ -8160,17 +8191,23 @@ msgstr "Comprobar un disco"
 msgid ""
 "BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui "
 "ne s'écrit qu'une fois (BD-R, DVD±R) ne se reprend pas dès que l'écriture a "
-"commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau. Pendant la "
-"gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
+"commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau."
 msgstr ""
 "BDStyler graba los BD-R y los BD-RE, y los DVD (experimental). Un disco de "
 "una sola grabación (BD-R, DVD±R) no se puede reanudar una vez empezada la "
-"escritura; un BD-RE o un DVD±RW se puede volver a grabar. Durante la "
-"grabación, no desconectes la grabadora y deja el ordenador encendido."
+"escritura; un BD-RE o un DVD±RW se puede volver a grabar."
 
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
 msgid "Progression"
 msgstr "Progreso"
+
+#: bdstyler/gui/burn_dialog.py
+msgid ""
+"Pendant la gravure, ne débranchez pas le graveur et laissez l'ordinateur "
+"allumé."
+msgstr ""
+"Durante la grabación, no desconectes la grabadora y deja el ordenador "
+"encendido."
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Arrêter la gravure"
@@ -8253,6 +8290,10 @@ msgstr "Detener la serie"
 #: bdstyler/gui/burn_dialog.py
 msgid "Examen du disque…"
 msgstr "Examinando el disco…"
+
+#: bdstyler/gui/burn_dialog.py
+msgid "Aucun graveur"
+msgstr "Ninguna grabadora"
 
 #: bdstyler/gui/burn_dialog.py
 msgid ""
@@ -8498,6 +8539,11 @@ msgstr "Inicio"
 msgid "Nom"
 msgstr "Nombre"
 
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/frame_picker.py
+#: bdstyler/gui/frame_preview.py bdstyler/gui/properties_panel.py
+msgid "Instant"
+msgstr "Momento"
+
 #: bdstyler/gui/chapter_editor.py
 msgid ""
 "L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier."
@@ -8590,6 +8636,10 @@ msgstr "Separación mínima"
 #: bdstyler/gui/chapter_editor.py
 msgid "Sensibilité"
 msgstr "Sensibilidad"
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Créer automatiquement"
+msgstr "Crear automáticamente"
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Durée inconnue : analysez d'abord la vidéo."
@@ -8875,6 +8925,16 @@ msgstr ""
 "— no se debe grabar."
 
 #: bdstyler/gui/compile_dialog.py
+msgid ""
+"Une fois le disque compilé, graver son image ISO : la gravure commence "
+"d'elle-même si un disque à graver est dans le graveur, après confirmation si "
+"elle doit l'effacer"
+msgstr ""
+"Una vez compilado el disco, grabar su imagen ISO: la grabación empieza por "
+"sí sola si hay un disco para grabar en la grabadora, tras confirmación si "
+"tiene que borrarlo"
+
+#: bdstyler/gui/compile_dialog.py
 #, python-brace-format
 msgid "Compiler le disque — {name}"
 msgstr "Compilar el disco — {name}"
@@ -8898,16 +8958,6 @@ msgstr "Imagen ISO:"
 #: bdstyler/gui/compile_dialog.py
 msgid "Graver le disque à la fin de la compilation"
 msgstr "Grabar el disco al final de la compilación"
-
-#: bdstyler/gui/compile_dialog.py
-msgid ""
-"Une fois le disque compilé, graver son image ISO : la gravure commence "
-"d'elle-même si un disque à graver est dans le graveur, après confirmation si "
-"elle doit l'effacer"
-msgstr ""
-"Una vez compilado el disco, grabar su imagen ISO: la grabación empieza por "
-"sí sola si hay un disco para grabar en la grabadora, tras confirmación si "
-"tiene que borrarlo"
 
 #: bdstyler/gui/compile_dialog.py
 msgid "Sortie"
@@ -8949,6 +8999,11 @@ msgstr "Codificación"
 msgid "Vérifications"
 msgstr "Comprobaciones"
 
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter des vidéos…"
+msgstr "Añadir vídeos…"
+
 #: bdstyler/gui/compile_dialog.py
 msgid "Ouvrir le dossier"
 msgstr "Abrir la carpeta"
@@ -8966,8 +9021,16 @@ msgstr ""
 "y luego libbluray"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Préparation des menus…"
+msgstr "Preparando los menús…"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Annuler la compilation"
 msgstr "Cancelar la compilación"
+
+#: bdstyler/gui/compile_dialog.py
+msgid "Revenir aux réglages"
+msgstr "Volver a los ajustes"
 
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/shell/toolbar.py
 msgid "Compiler"
@@ -9417,11 +9480,6 @@ msgstr "Momento de la miniatura"
 msgid "Choisir cette image"
 msgstr "Elegir esta imagen"
 
-#: bdstyler/gui/frame_picker.py bdstyler/gui/frame_preview.py
-#: bdstyler/gui/properties_panel.py
-msgid "Instant"
-msgstr "Momento"
-
 #: bdstyler/gui/frame_preview.py
 msgid "Pas d'image à cet instant."
 msgstr "No hay imagen en este momento."
@@ -9559,22 +9617,6 @@ msgstr "Los tamaños de icono deben estar entre 1 y 256 px: {sizes}."
 #, python-brace-format
 msgid "{kind} : {name}"
 msgstr "{kind}: {name}"
-
-#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
-msgid "Afficher"
-msgstr "Mostrar"
-
-#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
-msgid "Masquer"
-msgstr "Ocultar"
-
-#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
-msgid "Verrouiller"
-msgstr "Bloquear"
-
-#: bdstyler/gui/layer_ops.py bdstyler/gui/layers_panel.py
-msgid "Déverrouiller"
-msgstr "Desbloquear"
 
 #: bdstyler/gui/layer_ops.py bdstyler/gui/template_form.py
 msgid "Renommer"
@@ -9828,6 +9870,16 @@ msgstr[1] ""
 "¿Quitar el menú emergente de «{name}» y sus {count} elementos?\n"
 "Esta acción se puede deshacer."
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Menu pop-up de « {name} » refait"
+msgstr "Menú emergente de «{name}» creado de nuevo"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Menu pop-up de « {name} » créé"
+msgstr "Menú emergente de «{name}» creado"
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter des vidéos"
 msgstr "Añadir vídeos"
@@ -9884,16 +9936,16 @@ msgid "{message} ({keys} pour revenir en arrière)."
 msgstr "{message} ({keys} para volver atrás)."
 
 #: bdstyler/gui/main_window.py
+msgid "Analyse impossible"
+msgstr "No se pudo analizar"
+
+#: bdstyler/gui/main_window.py
 msgid "Analyse des vidéos…"
 msgstr "Analizando los vídeos…"
 
 #: bdstyler/gui/main_window.py
 msgid "Analyse annulée : rien n'a changé."
 msgstr "Análisis cancelado: no ha cambiado nada."
-
-#: bdstyler/gui/main_window.py
-msgid "Analyse impossible"
-msgstr "No se pudo analizar"
 
 #: bdstyler/gui/main_window.py
 msgid "Erreur inconnue"
@@ -9918,6 +9970,11 @@ msgid "Nom du titre :"
 msgstr "Nombre del título:"
 
 #: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Titre « {name} » supprimé"
+msgstr "Título «{name}» eliminado"
+
+#: bdstyler/gui/main_window.py
 msgid ""
 "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
@@ -9937,6 +9994,14 @@ msgstr ""
 #, python-brace-format
 msgid "« {label} » → {actions}"
 msgstr "«{label}» → {actions}"
+
+#: bdstyler/gui/main_window.py
+msgid "Relâchez pour ouvrir le fichier"
+msgstr "Suelta para abrir el archivo"
+
+#: bdstyler/gui/main_window.py
+msgid "Relâchez pour ajouter les vidéos"
+msgstr "Suelta para añadir los vídeos"
 
 #: bdstyler/gui/main_window.py
 msgid "À propos de BDStyler"
@@ -10025,6 +10090,18 @@ msgstr "RePág / AvPág: capítulos · Fin: final del título · Inicio: Top Men
 #: bdstyler/gui/menu_editor/scene.py
 msgid "P : menu pop-up"
 msgstr "P: menú emergente"
+
+#: bdstyler/gui/menu_editor/view.py bdstyler/gui/properties_panel.py
+msgid "Menu"
+msgstr "Menú"
+
+#: bdstyler/gui/menu_editor/view.py
+msgid ""
+"Menu vide : ajoutez des éléments depuis la barre d'outils, ou glissez-y des "
+"images."
+msgstr ""
+"Menú vacío: añade elementos desde la barra de herramientas o arrastra "
+"imágenes aquí."
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."
@@ -10413,15 +10490,20 @@ msgstr "Elegir otro color"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid ""
-"BDStyler emploie ffmpeg et ffprobe pour analyser et encoder les vidéos ; "
-"ffmpeg doit avoir l'encodeur libx264. Indiquez le dossier qui les contient "
-"(celui d'une archive décompressée suffit : son sous-dossier « bin » est "
-"trouvé d'office), ou laissez vide pour employer ceux du PATH."
+"Indiquez le dossier de ffmpeg (avec libx264) et de ffprobe, ou laissez vide "
+"pour employer ceux du PATH."
 msgstr ""
-"BDStyler utiliza ffmpeg y ffprobe para analizar y codificar los vídeos; "
-"ffmpeg debe tener el codificador libx264. Indica la carpeta que los contiene "
-"(basta con la de un paquete descomprimido: su subcarpeta «bin» se encuentra "
-"automáticamente) o déjalo vacío para usar los del PATH."
+"Indica la carpeta de ffmpeg (con libx264) y ffprobe, o déjalo vacío para "
+"usar los del PATH."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid ""
+"BDStyler les emploie pour analyser et encoder les vidéos. Le dossier d'une "
+"archive décompressée suffit : son sous-dossier « bin » est trouvé d'office."
+msgstr ""
+"BDStyler los utiliza para analizar y codificar los vídeos. Basta con la "
+"carpeta de un paquete descomprimido: su subcarpeta «bin» se encuentra "
+"automáticamente."
 
 #: bdstyler/gui/preferences_dialog.py
 #, python-brace-format
@@ -10641,6 +10723,10 @@ msgstr "No se puede guardar"
 msgid "Enregistrer les modifications de « {display_name} » ?"
 msgstr "¿Guardar los cambios de «{display_name}»?"
 
+#: bdstyler/gui/project_files.py
+msgid "Ne pas enregistrer"
+msgstr "No guardar"
+
 #: bdstyler/gui/properties_panel.py
 msgid "Haut"
 msgstr "Arriba"
@@ -10686,6 +10772,10 @@ msgid "Choisir la piste audio"
 msgstr "Elegir la pista de audio"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Aucune action. Ajoutez-en une avec +."
+msgstr "Ninguna acción. Añade una con +."
+
+#: bdstyler/gui/properties_panel.py
 msgid "Ajouter une action"
 msgstr "Añadir una acción"
 
@@ -10711,10 +10801,6 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 msgid "Action"
 msgstr "Acción"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Menu"
-msgstr "Menú"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(menu principal)"
@@ -10923,10 +11009,14 @@ msgid_plural "{count} éléments"
 msgstr[0] "{count} elemento"
 msgstr[1] "{count} elementos"
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/status_bar.py
+#: bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid "Modèle « {name} »"
 msgstr "Plantilla «{name}»"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Vérification Blu-ray : aucun titre pour l'instant"
+msgstr "Comprobación Blu-ray: ningún título por ahora"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Vérification Blu-ray : à corriger"
@@ -11223,6 +11313,18 @@ msgstr "¿Eliminar la copia de «{name}»? Los cambios que contiene se perderán
 msgid "Rechercher une commande (Alt+Q)"
 msgstr "Buscar un comando (Alt+Q)"
 
+#: bdstyler/gui/shell/commands.py
+msgid "Rechercher (Alt+Q)"
+msgstr "Buscar (Alt+Q)"
+
+#: bdstyler/gui/shell/commands.py
+msgid "Aucune commande disponible"
+msgstr "Ningún comando disponible"
+
+#: bdstyler/gui/shell/file_view.py
+msgid "Projets récents"
+msgstr "Proyectos recientes"
+
 #: bdstyler/gui/shell/file_view.py
 msgid "Accueil"
 msgstr "Inicio"
@@ -11239,6 +11341,11 @@ msgstr "Abrir"
 msgid "Projet & disque"
 msgstr "Proyecto y disco"
 
+#: bdstyler/gui/shell/file_view.py bdstyler/gui/shell/toolbar.py
+#: bdstyler/gui/track_table.py
+msgid "Disque"
+msgstr "Disco"
+
 #: bdstyler/gui/shell/file_view.py
 msgid "Aide"
 msgstr "Ayuda"
@@ -11254,10 +11361,6 @@ msgstr "Todas las plantillas"
 #: bdstyler/gui/shell/file_view.py
 msgid "Ouvrir un projet…"
 msgstr "Abrir un proyecto…"
-
-#: bdstyler/gui/shell/file_view.py
-msgid "Projets récents"
-msgstr "Proyectos recientes"
 
 #: bdstyler/gui/shell/file_view.py
 msgid "Aucun projet récent."
@@ -11307,7 +11410,7 @@ msgstr "Nombre del volumen"
 msgid "Au démarrage du disque"
 msgstr "Al iniciar el disco"
 
-#: bdstyler/gui/shell/file_view.py
+#: bdstyler/gui/shell/file_view.py bdstyler/gui/shell/sidebar.py
 msgid "Menus"
 msgstr "Menús"
 
@@ -11375,10 +11478,6 @@ msgstr "Informe de análisis…"
 #: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
 msgid "Analyser à nouveau"
 msgstr "Volver a analizar"
-
-#: bdstyler/gui/shell/project_menu.py bdstyler/gui/shell/sidebar.py
-msgid "Ajouter des vidéos…"
-msgstr "Añadir vídeos…"
 
 #: bdstyler/gui/shell/sidebar.py
 msgid "(à choisir)"
@@ -11480,6 +11579,10 @@ msgid "Revenir au projet"
 msgstr "Volver al proyecto"
 
 #: bdstyler/gui/shell/title_bar.py
+msgid "Modifié"
+msgstr "Modificado"
+
+#: bdstyler/gui/shell/title_bar.py
 msgid "Nouveau, ouvrir, enregistrer, compiler, graver…"
 msgstr "Nuevo, abrir, guardar, compilar, grabar…"
 
@@ -11495,10 +11598,6 @@ msgstr "BDStyler — {name}"
 #: bdstyler/gui/shell/title_bar.py
 msgid "Espace Fichier & modèles"
 msgstr "Vista Archivo y plantillas"
-
-#: bdstyler/gui/shell/toolbar.py
-msgid "Disque"
-msgstr "Disco"
 
 #: bdstyler/gui/shell/toolbar.py
 #, python-brace-format
@@ -11602,6 +11701,10 @@ msgstr ""
 #: bdstyler/gui/subtitle_raster.py
 msgid "Aucune police n'est disponible pour dessiner les sous-titres."
 msgstr "No hay ninguna fuente disponible para dibujar los subtítulos."
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid "Sélectionnez une piste pour la régler."
+msgstr "Selecciona una pista para ajustarla."
 
 #: bdstyler/gui/subtitle_track_box.py
 msgid "Réglages de la piste sélectionnée"
@@ -12063,26 +12166,32 @@ msgstr ""
 "recupera."
 
 #: bdstyler/gui/title_panel.py
+msgid "Expérimental : essayé sur très peu de platines."
+msgstr "Experimental: probado en muy pocos reproductores."
+
+#: bdstyler/gui/title_panel.py
 msgid ""
-"Expérimental : essayé sur très peu de platines. Le film continue pendant que "
-"le menu est affiché, et chaque bouton referme le menu."
+"Le film continue pendant que le menu est affiché, et chaque bouton referme "
+"le menu."
 msgstr ""
-"Experimental: probado en muy pocos reproductores. La película continúa "
-"mientras se muestra el menú, y cada botón cierra el menú."
+"La película continúa mientras se muestra el menú, y cada botón cierra el "
+"menú."
 
 #: bdstyler/gui/title_panel.py
 msgid "Pistes audio"
 msgstr "Pistas de audio"
 
 #: bdstyler/gui/title_panel.py
+msgid "Seules les pistes cochées sont gravées, dans cet ordre."
+msgstr "Solo se graban las pistas marcadas, en este orden."
+
+#: bdstyler/gui/title_panel.py
 msgid ""
-"Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est "
-"celle par laquelle un lecteur commence en général, et c'est ce numéro que "
-"visent les actions « Choisir la piste audio n » des boutons."
+"La piste 1 est celle par laquelle un lecteur commence en général, et c'est "
+"ce numéro que visent les actions « Choisir la piste audio n » des boutons."
 msgstr ""
-"Solo se graban las pistas marcadas, en este orden: la pista 1 es con la que "
-"un reproductor suele empezar, y es a este número al que se refieren las "
-"acciones «Elegir la pista de audio n» de los botones."
+"La pista 1 es con la que un reproductor suele empezar, y es a este número al "
+"que se refieren las acciones «Elegir la pista de audio n» de los botones."
 
 #: bdstyler/gui/title_panel.py
 msgid "Ajouter…"
@@ -12118,16 +12227,19 @@ msgid ""
 "Les pistes texte (fichiers SRT, ASS, SSA ou WebVTT, sous-titres texte de la "
 "vidéo) sont dessinées en images à la compilation ; les pistes PGS sont "
 "reprises telles quelles ; les pistes image (DVD, DVB) sont converties en PGS "
-"(expérimental). Seules les pistes cochées sont gravées, dans cet ordre : « "
-"Choisir les sous-titres n » vise ces numéros, et le disque retient le numéro "
-"d'un titre à l'autre."
+"(expérimental)."
 msgstr ""
 "Las pistas de texto (archivos SRT, ASS, SSA o WebVTT, subtítulos de texto "
 "del vídeo) se dibujan como imágenes al compilar; las pistas PGS se copian "
-"tal cual; las pistas de imagen (DVD, DVB) se convierten a PGS "
-"(experimental). Solo se graban las pistas marcadas, en este orden: «Elegir "
-"los subtítulos n» se refiere a estos números, y el disco recuerda el número "
-"de un título a otro."
+"tal cual; las pistas de imagen (DVD, DVB) se convierten a PGS (experimental)."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"« Choisir les sous-titres n » vise ces numéros, et le disque retient le "
+"numéro d'un titre à l'autre."
+msgstr ""
+"«Elegir los subtítulos n» se refiere a estos números, y el disco recuerda el "
+"número de un título a otro."
 
 #: bdstyler/gui/title_panel.py
 msgid "aucun pour l'instant"
@@ -12348,10 +12460,6 @@ msgid "Sous-titres ({patterns});;Tous les fichiers (*)"
 msgstr "Subtítulos ({patterns});;Todos los archivos (*)"
 
 #: bdstyler/gui/track_table.py
-msgid "Gravée"
-msgstr "Grabada"
-
-#: bdstyler/gui/track_table.py
 msgid "Piste"
 msgstr "Pista"
 
@@ -12360,8 +12468,12 @@ msgid "Langue"
 msgstr "Idioma"
 
 #: bdstyler/gui/track_table.py
-msgid "Sur le disque"
-msgstr "En el disco"
+msgid "Gravée sur le disque"
+msgstr "Grabada en el disco"
+
+#: bdstyler/gui/track_table.py
+msgid "Numéro de la piste sur le disque, et ce qu'elle y devient"
+msgstr "Número de la pista en el disco y en qué se convierte"
 
 #: bdstyler/gui/track_table.py
 msgid "Monter la piste (elle prend un numéro plus petit sur le disque)"
@@ -12370,6 +12482,10 @@ msgstr "Subir la pista (recibe un número más bajo en el disco)"
 #: bdstyler/gui/track_table.py
 msgid "Descendre la piste"
 msgstr "Bajar la pista"
+
+#: bdstyler/gui/track_table.py
+msgid "Gravée"
+msgstr "Grabada"
 
 #: bdstyler/gui/track_table.py
 msgid "Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"
@@ -12818,6 +12934,62 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#~ msgid ""
+#~ "BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui "
+#~ "ne s'écrit qu'une fois (BD-R, DVD±R) ne se reprend pas dès que l'écriture a "
+#~ "commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau. Pendant la "
+#~ "gravure, ne débranchez pas le graveur et laissez l'ordinateur allumé."
+#~ msgstr ""
+#~ "BDStyler graba los BD-R y los BD-RE, y los DVD (experimental). Un disco de "
+#~ "una sola grabación (BD-R, DVD±R) no se puede reanudar una vez empezada la "
+#~ "escritura; un BD-RE o un DVD±RW se puede volver a grabar. Durante la "
+#~ "grabación, no desconectes la grabadora y deja el ordenador encendido."
+
+#~ msgid ""
+#~ "BDStyler emploie ffmpeg et ffprobe pour analyser et encoder les vidéos ; "
+#~ "ffmpeg doit avoir l'encodeur libx264. Indiquez le dossier qui les contient "
+#~ "(celui d'une archive décompressée suffit : son sous-dossier « bin » est "
+#~ "trouvé d'office), ou laissez vide pour employer ceux du PATH."
+#~ msgstr ""
+#~ "BDStyler utiliza ffmpeg y ffprobe para analizar y codificar los vídeos; "
+#~ "ffmpeg debe tener el codificador libx264. Indica la carpeta que los contiene "
+#~ "(basta con la de un paquete descomprimido: su subcarpeta «bin» se encuentra "
+#~ "automáticamente) o déjalo vacío para usar los del PATH."
+
+#~ msgid ""
+#~ "Expérimental : essayé sur très peu de platines. Le film continue pendant que "
+#~ "le menu est affiché, et chaque bouton referme le menu."
+#~ msgstr ""
+#~ "Experimental: probado en muy pocos reproductores. La película continúa "
+#~ "mientras se muestra el menú, y cada botón cierra el menú."
+
+#~ msgid ""
+#~ "Seules les pistes cochées sont gravées, dans cet ordre : la piste 1 est "
+#~ "celle par laquelle un lecteur commence en général, et c'est ce numéro que "
+#~ "visent les actions « Choisir la piste audio n » des boutons."
+#~ msgstr ""
+#~ "Solo se graban las pistas marcadas, en este orden: la pista 1 es con la que "
+#~ "un reproductor suele empezar, y es a este número al que se refieren las "
+#~ "acciones «Elegir la pista de audio n» de los botones."
+
+#~ msgid ""
+#~ "Les pistes texte (fichiers SRT, ASS, SSA ou WebVTT, sous-titres texte de la "
+#~ "vidéo) sont dessinées en images à la compilation ; les pistes PGS sont "
+#~ "reprises telles quelles ; les pistes image (DVD, DVB) sont converties en PGS "
+#~ "(expérimental). Seules les pistes cochées sont gravées, dans cet ordre : « "
+#~ "Choisir les sous-titres n » vise ces numéros, et le disque retient le numéro "
+#~ "d'un titre à l'autre."
+#~ msgstr ""
+#~ "Las pistas de texto (archivos SRT, ASS, SSA o WebVTT, subtítulos de texto "
+#~ "del vídeo) se dibujan como imágenes al compilar; las pistas PGS se copian "
+#~ "tal cual; las pistas de imagen (DVD, DVB) se convierten a PGS "
+#~ "(experimental). Solo se graban las pistas marcadas, en este orden: «Elegir "
+#~ "los subtítulos n» se refiere a estos números, y el disco recuerda el número "
+#~ "de un título a otro."
+
+#~ msgid "Sur le disque"
+#~ msgstr "En el disco"
 
 #~ msgid ""
 #~ "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
