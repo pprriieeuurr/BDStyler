@@ -109,6 +109,10 @@ Cada pestaña está formada por secciones: haz clic en el encabezado de una para
 abrirla. Al hacer clic en un título del panel izquierdo se abre la pestaña **Título**; al seleccionar un
 elemento del menú vuelven sus **Propiedades**.
 
+En una pestaña demasiado larga para verse entera, la rueda del ratón la desplaza y no cambia las listas,
+los campos numéricos ni los controles deslizantes por los que pasa. Para cambiar un valor con la rueda,
+haz clic primero en su control.
+
 La sección **Información** de un menú dice además si el disco se puede crear: **Comprobación Blu-ray:
 listo** o **Comprobación Blu-ray: por corregir**, y **Detalles ›** enumera lo que hay que corregir y los
 avisos. Mientras el proyecto no tenga ningún título, solo dice **Comprobación Blu-ray: ningún título por

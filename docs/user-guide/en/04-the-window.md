@@ -103,6 +103,9 @@ Each tab is made of sections: click the heading of one to fold it away, and agai
 title in the left pane opens the **Title** tab; selecting an item on the menu brings back its
 **Properties**.
 
+In a tab too long to be seen whole, the mouse wheel scrolls it and leaves alone the lists, number boxes
+and sliders that it passes over. To change a value with the wheel, click its control first.
+
 The **Info** section of a menu also says whether the disc can be made: **Blu-ray check: ready** or
 **Blu-ray check: needs fixing**, and **Details ›** lists what to fix and the warnings. As long as the project
 has no title, it only says **Blu-ray check: no title yet**.

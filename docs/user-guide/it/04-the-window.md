@@ -111,6 +111,10 @@ Ogni scheda è fatta di sezioni: fai clic sull'intestazione di una per ripiegarl
 Un clic su un titolo nel riquadro di sinistra apre la scheda **Titolo**; selezionando un elemento del menu
 tornano le sue **Proprietà**.
 
+In una scheda troppo lunga per vedersi per intero, la rotella del mouse la fa scorrere e non cambia gli
+elenchi, i campi numerici né i cursori su cui passa. Per cambiare un valore con la rotella, fai prima clic
+sul suo controllo.
+
 La sezione **Informazioni** di un menu dice anche se il disco si può creare: **Verifica Blu-ray: tutto
 pronto** o **Verifica Blu-ray: da correggere**, e **Dettagli ›** elenca che cosa correggere e gli avvisi.
 Finché il progetto non ha nessun titolo, dice soltanto **Verifica Blu-ray: nessun titolo per ora**.
