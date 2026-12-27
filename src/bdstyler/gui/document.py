@@ -81,6 +81,7 @@ class _UndoStack(QUndoStack):
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
+        self._redo_remains = False  # see redo_remains
         self._pushing = 0  # commands being taken in, one inside another
         #: Set by the document: the command being taken in changes a pop-up menu.
         self.popup_changing = False
@@ -93,10 +94,19 @@ class _UndoStack(QUndoStack):
         """
         return self._stepping or self._pushing > 0
 
+    @property
+    def redo_remains(self) -> bool:
+        """Whether a step is being undone or redone that leaves steps to redo: a command pushed
+        once it is done drops them.
+        """
+        return self._redo_remains
+
     def undo(self) -> None:
+        self._redo_remains = True
         self._step(super().undo)
 
     def redo(self) -> None:
+        self._redo_remains = self.index() + 1 < self.count()
         self._step(super().redo)
 
     def push(self, cmd: QUndoCommand) -> None:
@@ -135,6 +145,7 @@ class _UndoStack(QUndoStack):
             step()
         finally:
             self._stepping = False
+            self._redo_remains = False
             self._take_late()
 
     def _take_late(self) -> None:

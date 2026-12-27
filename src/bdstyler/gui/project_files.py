@@ -30,6 +30,7 @@ from bdstyler.tasks import OperationCancelled
 from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
+from .pending_entry import enter_typed_field
 from .qt_utils import literal_tooltip
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
 from .template_gallery import StartChoice
@@ -328,6 +329,7 @@ class ProjectFiles(WindowActions):
         return self.save_to(path)
 
     def save_to(self, path: Path) -> bool:
+        enter_typed_field(self)  # what is typed is saved too
         doc = self.document
         try:
             save_project(doc.project, path)
@@ -344,6 +346,7 @@ class ProjectFiles(WindowActions):
 
     def _confirm_discard_changes(self) -> bool:
         """True if the project can be replaced/closed (saved, discarded or unchanged)."""
+        enter_typed_field(self)  # what is typed counts as a change
         doc = self._doc
         if doc is None or not doc.is_modified:
             return True

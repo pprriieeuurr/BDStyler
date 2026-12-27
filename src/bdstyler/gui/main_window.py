@@ -102,6 +102,7 @@ from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene, popup_key
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
+from .pending_entry import enter_typed_field
 from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
 from .properties_panel import PropertiesPanel
@@ -1394,6 +1395,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
                 current.activateWindow()
                 return current
             current.deleteLater()  # dialog of a previous compilation, already closed
+        enter_typed_field(self)  # the dialog takes no cell editor with it
         self.recovery.save_now()  # hours of encoding ahead: the unsaved changes are put aside
         dialog = CompileDialog(
             self.document.project,
