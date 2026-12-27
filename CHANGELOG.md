@@ -11,6 +11,60 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.7.0 — not released yet
+
+**The interface of the computer application has been looked over**, without moving its views or removing
+its commands: what the keyboard and the mouse wheel do, how it reads in both themes, and what it says while
+it works. The project file and the `.bdtemplate` file do not change.
+
+### Changed
+
+* **The mouse wheel no longer changes a value as you scroll past it.** In a panel that scrolls, a number, a
+  list or a slider takes the wheel only once it has the focus (click it, or reach it with Tab).
+* **Tab leaves the tables and the text box.** From the chapter and track tables of the **Title** tab, and from
+  the text of an element, Tab goes to the next control (the arrows move between the cells). A tabulation can
+  no longer be typed into the text of a menu.
+* **Edit and Simulation are chosen in the title bar only** (F5 as before); the status bar keeps the zoom.
+* **Easier to see and to read**, in both themes: where the keyboard is, on every control; faint words,
+  unchecked boxes, the lock of a layer, the resolution badge and the words of the main buttons; the states
+  (checks, verdicts, errors) in the same red, green and amber everywhere.
+* **Title tab**: long track names are read whole, on up to three lines; the track tables have a check box
+  column without a title and **Disc** (was *On disc*); the tools that make chapters in one go are folded under
+  **Create automatically**; the long explanations are shorter, the rest in tooltips; a title without a video
+  offers **Choose the video…** first.
+* **Narrow windows**: the inspector no longer scrolls sideways, the title bar still marks changes that are not
+  saved, and the list of videos keeps their durations and chapters, leaving out the words that its signs say.
+* **The status bar says only what helps**, and the project's name is not shown twice under the system's title
+  bar. The File view groups **Compile**, **Burn** and **Diagnose** under **Disc**.
+* **Dialogs**: the same margins and section titles; the result of a compilation or a burn above its progress,
+  in a card colored by its outcome; what cannot be undone (**Delete**, **Replace**) drawn as such, and Enter
+  answers **No** to the question before a menu is deleted.
+
+### Added
+
+* **What an empty place is for**: an empty menu says how to fill it, a project without titles offers
+  **Add videos…**, dragging videos or a project over the window says what dropping them does, and a button
+  without an action says so.
+* **Feedback while it works**: the system is told when the compilation or the burn ends or waits for you, the
+  menus being prepared are announced, a missing ffprobe is said in a box that opens the Preferences, deleting a
+  title or making its pop-up menu is said in the status bar, and after a failed compilation **Back to the
+  settings** keeps your choices.
+* **Keyboard and screen readers**: the shortcuts are listed by the command search and by the right-click
+  menus, which can also hide and lock elements; Tab reaches the status bar (not in the macOS app); lists and
+  fields have names for a screen reader.
+
+### Fixed
+
+* **The entries of the list of projects to recover no longer overlap.**
+* **The checks of the Compile disc dialog are whole rows**, never one cut in half.
+* **The columns of the track tables, the states of the titles and the number badges of small buttons** are no
+  longer cut off or in the way.
+* **Files dropped on a text field are added to the project**, instead of their address being typed into the
+  field.
+* **Why the original sound of a track cannot be kept is read whole** in the Title tab, where it could be cut in
+  German or in French.
+* **Escape closes the box of missing files**, which opens the project without them.
+
 ## 2.6.0 — 2026-12-27
 
 **A disc can be made on a DVD, as an AVCHD disc** (experimental): the high definition and the menus of a
