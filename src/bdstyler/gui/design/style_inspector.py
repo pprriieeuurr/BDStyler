@@ -26,10 +26,8 @@ QGroupBox#formSectionBox::title {{
     color: transparent; width: 0; height: 0; margin: 0; padding: 0; top: 0;
 }}
 #formSection QLineEdit, #formSection QSpinBox, #formSection QComboBox {{ min-height: 20px; }}
-QLabel#menu-size {{
-    color: {colors.text_soft}; border: 1px solid {colors.border}; border-radius: 7px;
-    padding: 5px 8px;
-}}
+/* shown, not chosen: a frame would make it look like a field */
+QLabel#menu-size {{ color: {colors.text_soft}; padding: 5px 0; }}
 QFrame#discCheck {{
     background: {colors.control}; border: 1px solid {colors.field_border}; border-radius: 8px;
 }}

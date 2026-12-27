@@ -961,6 +961,12 @@ class TestWindow:
         window.set_appearance("light")
         assert f'QLabel[role="danger"] {{ color: {LIGHT.danger}; }}' in qapp.styleSheet()
 
+    def test_the_size_of_a_menu_does_not_look_like_a_field(self, window: MainWindow) -> None:
+        """It is shown, not chosen: no frame, and no room left of the words that a frame needs."""
+        size = window._props.findChildren(QLabel, "menu-size")[0]
+        size.ensurePolished()
+        assert size.contentsMargins().left() == 0
+
 
 # --------------------------------------------------------------------------- #
 # Everything that is drawn again
