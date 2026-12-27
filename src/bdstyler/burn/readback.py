@@ -25,7 +25,8 @@ that read are sent (TEST UNIT READY, INQUIRY, READ CAPACITY, READ(10), READ DISC
 PREVENT ALLOW MEDIUM REMOVAL, and START STOP UNIT to open the tray when asked).
 
 The check of a disc reads it from its first sector, for as many sectors as the image has: a
-BD-RE or a disc with a longer session holds more than the image, and only the image is compared.
+rewritable disc or a disc with a longer session holds more than the image, and only the image is
+compared.
 It never goes through :func:`.engine.examine`, which says nothing of a closed disc.
 
 No Qt import, nothing of the operating system here.

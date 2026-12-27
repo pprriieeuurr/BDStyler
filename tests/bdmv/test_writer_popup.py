@@ -227,8 +227,9 @@ class TestTheSteps:
             done.append(("files", (list(pages), rate)))
             return [PopupFiles((1,), ())]
 
-        def add(out_dir: Path, popups: list[PopupFiles]) -> list[Path]:
+        def add(out_dir: Path, popups: list[PopupFiles], step: int | None = None) -> list[Path]:
             assert not FakeDisc.remembering and not FakeDisc.keeping
+            assert step is None  # a Blu-ray: its packets arrive as fast as a Blu-ray's
             streams = sorted((out_dir / "BDMV" / "STREAM").glob("*.m2ts"))
             # the clips of the disc have their arrival times already
             assert all(ats_regressions(clip) == 0 for clip in streams)

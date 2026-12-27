@@ -94,7 +94,7 @@ class TestSavedSettings:
         assert drive.speeds_asked[0] == 8992  # the careful speed, as the window takes it
         assert 17984 not in drive.speeds_asked
         out = capsys.readouterr().out
-        assert "La vitesse de la dernière gravure (6×) n'est pas proposée" in out
+        assert "La vitesse de la dernière gravure n'est pas proposée pour ce disque" in out
         assert "Vitesse de la dernière gravure : " not in out
 
     def test_each_copy_takes_the_speed_that_its_disc_offers(
@@ -118,7 +118,7 @@ class TestSavedSettings:
         assert drive.speeds_asked.count(26976) == 1 and 17984 not in drive.speeds_asked
         out = capsys.readouterr().out
         assert out.count("Vitesse de la dernière gravure : 6×") == 1
-        assert out.count("(6×) n'est pas proposée pour ce disque") == 1
+        assert out.count("La vitesse de la dernière gravure n'est pas proposée pour ce disque") == 1
 
     def test_nothing_is_said_of_the_speed_without_a_disc_to_burn(
         self, machine: Machine, iso: Path, capsys: pytest.CaptureFixture[str]

@@ -134,8 +134,13 @@ def parse_devices(text: str) -> list[Drive]:
     return drives
 
 
-def speed_argument(kbps: int | None) -> str:
-    """What ``-speed`` takes for a speed: a whole multiple of the nominal one, or "max"."""
+def speed_argument(kbps: int | None, factor: float | None = None) -> str:
+    """What ``-speed`` takes for a speed: a whole multiple of the nominal one, or "max". The
+    multiple that ``--speed`` names (``factor``) goes as it is: ``hdiutil`` counts it on the disc
+    it holds, BD or DVD.
+    """
+    if kbps is None and factor is not None:
+        return str(max(1, int(factor + 0.1)))
     if kbps is None:
         kbps = PRUDENT_KBPS
     if kbps >= FASTEST_KBPS:
@@ -153,7 +158,7 @@ def burn_command(program: str, image: Path, drive: Drive, options: BurnOptions) 
         "-nosynthesize",
         "-forceclose",
         "-speed",
-        speed_argument(options.speed),
+        speed_argument(options.speed, options.factor),
         "-verifyburn" if options.verify else "-noverifyburn",
         "-eject" if options.eject else "-noeject",
     ]

@@ -1307,7 +1307,8 @@ class Sidebar(QWidget):
                 # The state of a video is judged against the disc: a forced copy that the disc
                 # cannot take (another size, another frame rate) is a failure, not a warning.
                 disc = project.disc
-                symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+                avchd = disc.disc_type.avchd
+                symbol, status = title_status(title, disc.frame_rate, disc.video_format, avchd)
                 starts = starts_disc(project, title.id)
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
@@ -1320,7 +1321,7 @@ class Sidebar(QWidget):
                     item.setData(Qt.ItemDataRole.UserRole + 5, first_slot)  # the next to fill
                     first_slot = False
                 report = describe_title(
-                    title, disc.frame_rate, disc.video_format, disc.normalize_loudness
+                    title, disc.frame_rate, disc.video_format, disc.normalize_loudness, avchd
                 )
                 marks = [*([start_mark()] if starts else []), *_popup_mark(title)]
                 heading = " — ".join([title.name, status, *marks])

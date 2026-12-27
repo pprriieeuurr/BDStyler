@@ -37,8 +37,10 @@ from bdstyler.models import (
     Action,
     ActionKind,
     AudioMode,
+    AudioStreamInfo,
     Button,
     Chapter,
+    DiscType,
     Guide,
     GuideOrientation,
     Menu,
@@ -948,6 +950,25 @@ class TestKeptUpToDate:
             film_.name = "Nouveau nom"
         assert bonus.popup is edited  # not the standard one: left to its author
         assert film_.popup is not None and self.videos(film_.popup) == ["Making of"]
+
+    def test_it_follows_a_disc_that_converts_a_sound(self) -> None:
+        """A DVD (AVCHD) converts a kept DTS-HD 7.1 to AC-3 5.1: the button says what is heard."""
+        project = disc_of(film([("fre", 8), ("fre", 2)]))
+        film_ = project.titles[0]
+        assert film_.media is not None
+        film_.media.audio[0] = AudioStreamInfo(
+            index=1, codec="dts", profile="DTS-HD MA", channels=8, language="fre"
+        )
+        film_.audio_tracks[0].audio_mode = AudioMode.KEEP
+        popup_on(project, film_)
+        popup = film_.popup
+        assert popup is not None and labels(rows(popup)["Son"]) == ["Français 7.1", "Français 2.0"]
+        for disc_type, first in ((DiscType.DVD5, "Français 5.1"), (DiscType.BD25, "Français 7.1")):
+            with popups_follow(project):
+                project.disc.disc_type = disc_type
+            popup = film_.popup
+            assert popup is not None and labels(rows(popup)["Son"])[0] == first
+            assert film_.id in standard_titles(project)
 
     def test_nothing_changed_leaves_the_very_same_menus(self) -> None:
         project = self.disc()

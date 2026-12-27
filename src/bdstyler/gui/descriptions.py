@@ -100,7 +100,12 @@ def sound_choices(project: Project, title: Title) -> list[tuple[int, str]]:
         if (stream := streams.get(index)) is not None:
             louder = project.disc.normalize_loudness
             plan = audio_plan_for(
-                stream, track.language, index, mode=track.audio_mode, normalize=louder
+                stream,
+                track.language,
+                index,
+                mode=track.audio_mode,
+                normalize=louder,
+                avchd=project.disc.disc_type.avchd,
             )
             channels = layout_name(plan.channels)
         choices.append((number, _choice(number, _language(track.language), channels)))

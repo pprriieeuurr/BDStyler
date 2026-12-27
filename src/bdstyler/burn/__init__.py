@@ -1,15 +1,16 @@
-"""Burning a disc image on a Blu-ray disc, from BDStyler itself.
+"""Burning a disc image on a Blu-ray disc or a DVD, from BDStyler itself.
 
 * :mod:`.job`: what a burn is asked and what it answers — the drive, its disc, the options, the
   report, the errors, and what tells that another disc was put in between two copies — and
   :class:`~.job.Backend`, what burns and checks on one system;
 * :mod:`.scsi`, :mod:`.mmc`: the SCSI commands of the optical drives, and what they answer;
-* :mod:`.engine`: the burn of a BD-R or of a BD-RE with those commands, the same on every
-  system that lets BDStyler command a drive — Windows (:mod:`.windows`) and Linux
+* :mod:`.engine`: the burn of a Blu-ray disc or of a DVD with those commands, the same on
+  every system that lets BDStyler command a drive — Windows (:mod:`.windows`) and Linux
   (:mod:`.linux`);
+* :mod:`.dvd`: what each kind of recordable DVD asks before its first sector and after its last;
 * :mod:`.readback`: the disc read again and compared with its image — the check that ends a
   burn, and the check of a disc burned before, which writes nothing;
-* :mod:`.volume`: what a BD-RE holds, asked before it is written over;
+* :mod:`.volume`: what a rewritable disc holds, asked before it is written over;
 * :mod:`.macos`: on macOS, the burn by ``hdiutil``, started and followed;
 * :mod:`.simulator`: a drive in memory, for the tests and the demonstrations;
 * :mod:`.system_tool`: the other way, the burning program of the system opened on the image.

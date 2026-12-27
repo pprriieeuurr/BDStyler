@@ -208,12 +208,13 @@ class TestWhatCannotBeBurned:
         [
             (SimulatedDrive(loaded=False), "Aucun disque dans le graveur."),
             (
-                SimulatedDrive(profile=0x1B),
-                "Le disque du graveur est un DVD+R : il faut un BD-R vierge ou un BD-RE.",
+                SimulatedDrive(profile=0x12),
+                "Le disque du graveur est un DVD-RAM : BDStyler grave les BD-R, les BD-RE, les "
+                "DVD±R et les DVD±RW.",
             ),
             (
-                SimulatedDrive(burner=False, profile=0x40),
-                "Ce lecteur ne grave pas les disques Blu-ray.",
+                SimulatedDrive(burner=False, burns_dvd=False, profile=0x40),
+                "Ce lecteur ne grave ni les disques Blu-ray ni les DVD.",
             ),
         ],
         ids=["no disc", "a DVD", "not a burner"],
@@ -239,7 +240,7 @@ class TestWhatCannotBeBurned:
         assert Burn(drive, image).report is not None
         again = Burn(drive, image)
         assert again.failure() == (
-            "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+            "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
         )
         assert again.error is not None and not again.error.written
 
@@ -248,7 +249,7 @@ class TestWhatCannotBeBurned:
         assert Burn(drive, image).report is not None
         again = Burn(drive, image)
         assert again.failure() == (
-            "Le BD-R du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+            "Le BD-R du graveur a déjà été gravé : il faut un disque vierge ou réinscriptible."
         )
         assert again.error is not None and not again.error.written
 
@@ -494,7 +495,7 @@ class TestSessionsOneAfterTheOther:
         assert drive.closed_sessions == 2
         assert drive.image[-len(padded(image)) :] == padded(image)
         refused = Burn(drive, image)  # an ordinary burn does not take such a disc
-        assert refused.failure().endswith("il faut un BD-R vierge ou un BD-RE.")
+        assert refused.failure().endswith("il faut un disque vierge ou réinscriptible.")
         last = Burn(drive, image, appendable=True)
         assert last.report is not None and drive.finalized
         assert Burn(drive, image, appendable=True).error is not None  # nothing after that

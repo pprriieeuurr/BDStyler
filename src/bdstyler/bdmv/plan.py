@@ -42,6 +42,7 @@ from bdstyler.bdmv.audio_chain import (
     keep_choice,
 )
 from bdstyler.bdmv.audio_notes import audio_notes
+from bdstyler.bdmv.avchd import AVCHD_LPCM_RATE, AVCHD_VIDEO_BPS, avchd_note
 from bdstyler.bdmv.compliance import (
     SubtitleFormat,
     Verdict,
@@ -49,6 +50,7 @@ from bdstyler.bdmv.compliance import (
     check_copy,
     check_video,
     describe_subtitle,
+    is_lossless,
     skipped_by_forcing,
     subtitle_format,
 )
@@ -132,6 +134,7 @@ __all__ = [
     "SubtitleSource",
     "TitlePlan",
     "audio_plan_for",
+    "avchd_rate_problem",
     "compile_project",
     "copy_refusals",
     "deinterlace_for",
@@ -563,6 +566,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     )
 
     video_format = project.disc.video_format
+    avchd = project.disc.disc_type.avchd  # a DVD: AVCHD's sounds and rates
     title_plans: list[TitlePlan] = []
     voiced: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     subtitled: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
@@ -571,7 +575,10 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         if source is None:  # a slot, planned for the simulation (``slots``): never read
             source = Path(f"{title.id}.mkv")
         audio, audio_notes = _audio_plans(
-            title, project.disc.ac3_bit_rate.bits_per_second, project.disc.normalize_loudness
+            title,
+            project.disc.ac3_bit_rate.bits_per_second,
+            project.disc.normalize_loudness,
+            avchd,
         )
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
         subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
@@ -585,7 +592,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             title.id,
         )
         warnings += audio_notes + subtitle_notes + end_notes
-        copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format)
+        copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format, avchd)
         # what encodes the title if its copy is refused when the clip is examined: the encoding
         # that it would have had without the copy (the writer ignores these while it copies)
         fields = field_coding_for(title, project.disc.frame_rate, video_format)
@@ -604,6 +611,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 resampling,
                 built,
                 copy,
+                avchd,
             )
             + copy_notes
         )
@@ -621,7 +629,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 duration_s=_duration_s(title),
                 copy_video=copy,
                 copy_unchecked=copy and title.copy_unchecked,
-                copy_bps=_copy_bps(title) if copy else None,
+                copy_bps=_copy_bps(title, avchd) if copy else None,
                 video_rate=_own_rate(title, copy, video_format),
                 deinterlace=deinterlaced,
                 field_coding=fields,
@@ -662,6 +670,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings.append(Issue(Severity.WARNING, *declared))
     if (experimental := format_note(video_format)) is not None:
         warnings.append(Issue(Severity.WARNING, *experimental))
+    if (on_dvd := avchd_note(project.disc.disc_type)) is not None:
+        warnings.append(Issue(Severity.WARNING, *on_dvd))
     if (boxed := box_note(project.disc.subtitle_box, title_plans)) is not None:
         warnings.append(Issue(Severity.WARNING, *boxed))
     return DiscPlan(
@@ -714,7 +724,12 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
         ):
             # the user forced the copy of this video and the disc cannot take it as it is
             # (another codec, size, scan type or rate, a deinterlacing asked for, no analysis)
-            refusals = copy_refusals(title, project.disc.frame_rate, project.disc.video_format)
+            refusals = copy_refusals(
+                title,
+                project.disc.frame_rate,
+                project.disc.video_format,
+                avchd=project.disc.disc_type.avchd,
+            )
             if refusals:
                 found.append(
                     Issue(
@@ -862,6 +877,7 @@ def _title_notes(
     resampling: Conversion | None,
     built: bool,
     copied: bool,
+    avchd: bool = False,
 ) -> list[Issue]:
     """The notes about how the video of ``title`` is handled: its rate (``resampling``), its
     fields (``fields``: kept from the source or ``built`` from its pictures), its deinterlacing
@@ -922,7 +938,8 @@ def _title_notes(
         and title.encoding is EncodingMode.AUTO
         # a 720 disc has a copy to hint at only for a video that the copy would take
         and (
-            video_format is VideoFormat.HD_1080 or not copy_refusals(title, disc_rate, video_format)
+            (video_format is VideoFormat.HD_1080 and not avchd)
+            or not copy_refusals(title, disc_rate, video_format, avchd=avchd)
         )
         and check_video(video).verdict is Verdict.KEEP
     ):
@@ -936,11 +953,44 @@ def _title_notes(
     return notes
 
 
+#: An average rate estimated from the size of the file, above which a DVD does not copy it: the
+#: margin covers the container, which the estimate counts.
+_AVCHD_ESTIMATE_BPS = AVCHD_VIDEO_BPS * 11 // 10
+#: What a sound of unknown rate is taken to weigh in the file, on a DVD (:func:`_copy_bps`): a
+#: lossless one, a few Mbit/s.
+_UNKNOWN_LOSSLESS_BPS, _UNKNOWN_LOSSY_BPS = 4_000_000, 500_000
+
+
+def avchd_rate_problem(title: Title) -> str | None:
+    """Why a DVD does not take the video of ``title`` as it is for its average rate: above the
+    AVCHD peak of 16 Mbit/s as the analysis measures it or, when the file says no rate, above
+    17.6 Mbit/s as estimated from its size, less its sounds (:func:`_copy_bps`); ``None``
+    otherwise, or if neither is known.
+    """
+    video = title.media.video if title.media is not None else None
+    if video is None:
+        return None
+    if video.bit_rate:
+        if video.bit_rate <= AVCHD_VIDEO_BPS:
+            return None
+        return tr("débit {rate:.1f} Mb/s (16 Mb/s au plus sur un disque AVCHD)").format(
+            rate=video.bit_rate / 1_000_000
+        )
+    estimate = _copy_bps(title, avchd=True)
+    if estimate is None or estimate <= _AVCHD_ESTIMATE_BPS:
+        return None
+    return tr(
+        "débit estimé à {rate:.1f} Mb/s d'après la taille du fichier (16 Mb/s au plus sur un "
+        "disque AVCHD)"
+    ).format(rate=estimate / 1_000_000)
+
+
 def copy_refusals(
     title: Title,
     disc_rate: FrameRate | None,
     video_format: VideoFormat = VideoFormat.HD_1080,
     forced: bool | None = None,
+    avchd: bool = False,
 ) -> list[str]:
     """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
     analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out) of
@@ -960,6 +1010,10 @@ def copy_refusals(
     pictures a second wants a 720p disc at 50, which is not the 1080 disc that a new project
     has) is told which disc takes it, last: it is what the user has to change. So is a forced
     video beyond the standard on a 720 disc, which a 1080 disc takes.
+
+    ``avchd`` (a DVD): the average rate of the video is at most the AVCHD peak of 16 Mbit/s,
+    unless the copy is forced, as for every limit of the stream that forcing skips. A DVD takes
+    no video beyond the standard.
     """
     media = title.media
     video = media.video if media is not None else None
@@ -972,7 +1026,9 @@ def copy_refusals(
     elif video is None:
         reasons = [tr("aucune piste vidéo")]
     else:
-        reasons = list(check_copy(video, disc_rate, video_format, forced))
+        reasons = list(check_copy(video, disc_rate, video_format, forced, avchd))
+        if avchd and not forced and (over := avchd_rate_problem(title)):
+            reasons.append(over)
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
     elif title.deinterlace is Deinterlace.FIELDS and (
@@ -980,23 +1036,33 @@ def copy_refusals(
     ):  # asked for, and only an encoding makes the fields of a video that has none
         reasons.append(tr("1080i natif demandé"))
     if reasons and video is not None:
-        reasons.extend(_other_disc(video, disc_rate, video_format, forced))
+        reasons.extend(_other_disc(video, disc_rate, video_format, forced, avchd))
     return reasons
 
 
 def _other_disc(
-    video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat, forced: bool
+    video: VideoStreamInfo,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat,
+    forced: bool,
+    avchd: bool = False,
 ) -> list[str]:
     """What to say to a user whose video is the format of a disc that is not the project's: which
     disc takes it, as its settings say it (nothing: no disc takes it, or this one does). A video
     beyond the standard whose copy is ``forced`` is told of the 1080 disc that takes it, whatever
-    its rate, when the analysis finds nothing else against it.
+    its rate, when the analysis finds nothing else against it; not on a DVD (``avchd``), which
+    takes no video beyond the standard.
     """
     text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
     rule = rule_on_some_disc(video)
     if rule is None:
         other = VideoFormat.HD_1080
-        if forced and video_format is not other and not check_copy(video, None, other, True):
+        if (
+            forced
+            and not avchd
+            and video_format is not other
+            and not check_copy(video, None, other, True)
+        ):
             return [text.format(disc="1080p")]
         return []
     if rule.video_format is video_format and (disc_rate is None or rule.rate == disc_rate):
@@ -1005,14 +1071,14 @@ def _other_disc(
 
 
 def _video_copy(
-    title: Title, disc_rate: FrameRate, video_format: VideoFormat
+    title: Title, disc_rate: FrameRate, video_format: VideoFormat, avchd: bool = False
 ) -> tuple[bool, list[Issue]]:
     """Whether the video of ``title`` is copied as is (asked, and possible as far as the analysis
     sees), and what the user must know about it.
     """
     if title.encoding is not EncodingMode.REMUX or title.source_path is None:
         return False, []
-    reasons = copy_refusals(title, disc_rate, video_format)
+    reasons = copy_refusals(title, disc_rate, video_format, avchd=avchd)
     if reasons:
         message = tr(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
@@ -1021,10 +1087,13 @@ def _video_copy(
         refused = [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
         # what stands in the way is what a forced copy lets be: say where to force it (a title
         # whose copy is forced does not come here, but for the simulation of a disc, which plans
-        # every title: a compilation stops before, :func:`_blocking_issues`)
+        # every title: a compilation stops before, :func:`_blocking_issues`). Not on a DVD above
+        # its rate: a player would hardly read that disc
+        video = title.media.video if title.media is not None else None
         if (
             not title.copy_unchecked
-            and not copy_refusals(title, disc_rate, video_format, forced=True)
+            and not copy_refusals(title, disc_rate, video_format, forced=True, avchd=avchd)
+            and not (avchd and avchd_rate_problem(title))
             and (hint := forced_copy_hint(title.name)) is not None
         ):
             refused.append(Issue(Severity.WARNING, "title.copy_forceable", hint, title_id=title.id))
@@ -1032,7 +1101,7 @@ def _video_copy(
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
     if title.copy_unchecked:
-        issues = [_forced_copy_issue(title, video, video_format)]
+        issues = [_forced_copy_issue(title, video, video_format, avchd)]
         if (beyond := off_standard_rule(video, video_format)) is not None:
             issues.append(_off_standard_issue(title, beyond))
         return True, issues
@@ -1098,7 +1167,9 @@ def forced_copy_impossible(name: str, reasons: Sequence[str]) -> str:
     ).format(name=name, problems=join_list(reasons), box=tr("Forcer la copie (à vos risques)"))
 
 
-def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: VideoFormat) -> Issue:
+def _forced_copy_issue(
+    title: Title, video: VideoStreamInfo, video_format: VideoFormat, avchd: bool = False
+) -> Issue:
     """What the user must know of a copy that they forced: which checks it skips (those that the
     analysis would have made are named), and that the copy goes through or stops the compilation,
     never to an encoding the user did not want (:meth:`BdmvkitWriter._build_disc`). A copy beyond
@@ -1129,7 +1200,9 @@ def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: Video
     )
     if video.scan_type is ScanType.INTERLACED:
         text += " " + tr("Les trames de la source sont gardées.")
-    ignored = skipped_by_forcing(video, video_format)
+    ignored = skipped_by_forcing(video, video_format, avchd)
+    if avchd and (over := avchd_rate_problem(title)):  # forced all the same: said first of all
+        ignored = (over, *ignored)
     if ignored:
         text += " " + tr("Contrôles de l'analyse ignorés : {reasons}.").format(
             reasons=join_list(ignored)
@@ -1162,10 +1235,12 @@ def _own_rate(title: Title, copied: bool, video_format: VideoFormat) -> FrameRat
     return rule.rate if rule is not None else None
 
 
-def _copy_bps(title: Title) -> int | None:
+def _copy_bps(title: Title, avchd: bool = False) -> int | None:
     """Average rate of the video to copy: the analysis's, else what the size of the file leaves
     beside its sound (an audio stream of unknown rate counting for nothing: the estimate errs
-    on the large side); ``None`` if neither is known.
+    on the large side); ``None`` if neither is known. ``avchd`` (a DVD, where a lossless sound
+    taken for video would refuse a copy, or fill the disc): a sound of unknown rate counts for
+    its usual rate. The writer measures the copy before it encodes anything beside it.
     """
     media = title.media
     if media is None or media.video is None:
@@ -1176,11 +1251,17 @@ def _copy_bps(title: Title) -> int | None:
     if not media.size_bytes or seconds <= 0:
         return None
     sound = sum(audio.bit_rate or 0 for audio in media.audio)
+    if avchd:
+        sound += sum(
+            _UNKNOWN_LOSSLESS_BPS if is_lossless(audio) else _UNKNOWN_LOSSY_BPS
+            for audio in media.audio
+            if not audio.bit_rate
+        )
     return max(1, round(media.size_bytes * 8 / seconds) - sound)
 
 
 def _audio_plans(
-    title: Title, bit_rate: int | None, normalize: bool = False
+    title: Title, bit_rate: int | None, normalize: bool = False, avchd: bool = False
 ) -> tuple[tuple[AudioPlan, ...], list[Issue]]:
     """Audio tracks to burn: those the user checked, else the first one of the file; the ones
     that are converted to AC-3 at ``bit_rate`` (bit/s, ``None``: the encoder's own), the ones the
@@ -1226,7 +1307,7 @@ def _audio_plans(
         ]
     plans = []
     for number, (stream, language, index, mode) in enumerate(chosen, 1):
-        decision = audio_decision(stream, language, index, mode, bit_rate, normalize)
+        decision = audio_decision(stream, language, index, mode, bit_rate, normalize, avchd)
         plans.append(decision.plan)
         notes += audio_notes(
             title.id,
@@ -1260,6 +1341,7 @@ def audio_decision(
     mode: AudioMode = AudioMode.AUTO,
     bit_rate: int | None = None,
     normalize: bool = False,
+    avchd: bool = False,
 ) -> AudioDecision:
     """What becomes of a source audio stream: compliant AC-3 copied as is; with ``KEEP``
     (EXPERIMENTAL), a DTS copied, a lossless sound written as LPCM when the format allows it
@@ -1272,6 +1354,10 @@ def audio_decision(
     that is encoded is normalized, which a copy cannot be: a compliant AC-3 that was copied is
     encoded again (``reencoded``) — unless the user keeps the original sound (``KEEP``), which is
     never touched.
+
+    ``avchd`` (a DVD): AVCHD takes AC-3 and LPCM only, so a DTS asked to be kept is converted, and
+    an LPCM track is written at 48 kHz at most — the limit of 6 channels of the 192 kHz of a Blu-ray
+    does not apply (:mod:`bdstyler.bdmv.avchd`).
     """
     reencoded = False
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
@@ -1288,19 +1374,20 @@ def audio_decision(
         reencoded = True  # a copy, but for the loudness: encoded below, like any AC-3 that is not
     reason = None
     if mode is AudioMode.KEEP and stream is not None:
-        choice = keep_choice(stream)
+        choice = keep_choice(stream, avchd)
         if isinstance(choice, LpcmChoice):
+            rate = min(choice.rate, AVCHD_LPCM_RATE) if avchd else choice.rate
             return AudioDecision(
                 AudioPlan(
                     codec="lpcm",
                     channels=choice.channels,
                     language=language,
                     stream_index=index,
-                    sample_rate=choice.rate,
+                    sample_rate=rate,
                     bit_depth=choice.depth,
                 )
             )
-        if isinstance(choice, DtsChoice):
+        if isinstance(choice, DtsChoice) and not avchd:
             return AudioDecision(
                 AudioPlan(
                     codec=choice.codec,
@@ -1312,9 +1399,12 @@ def audio_decision(
                     source_bps=stream.bit_rate,
                 )
             )
-        # a sound with no kept form (AAC, E-AC-3, an AC-3 the disc does not take): the analysis
-        # says what is wrong with it
-        reason = choice.reason if choice is not None else join_list(check_audio(stream).reasons)
+        if isinstance(choice, DtsChoice):  # on a DVD
+            reason = tr("un disque AVCHD ne porte pas de DTS")
+        else:
+            # a sound with no kept form (AAC, E-AC-3, an AC-3 the disc does not take): the
+            # analysis says what is wrong with it
+            reason = choice.reason if choice is not None else join_list(check_audio(stream).reasons)
     plan = AudioPlan(
         channels=_ac3_channels(stream), language=language, stream_index=index, bit_rate=bit_rate
     )
@@ -1328,9 +1418,10 @@ def audio_plan_for(
     bit_rate: int | None = None,
     mode: AudioMode = AudioMode.AUTO,
     normalize: bool = False,
+    avchd: bool = False,
 ) -> AudioPlan:
     """What becomes of a source audio stream, as :func:`audio_decision` decides it."""
-    return audio_decision(stream, language, index, mode, bit_rate, normalize).plan
+    return audio_decision(stream, language, index, mode, bit_rate, normalize, avchd).plan
 
 
 def _ac3_channels(stream: AudioStreamInfo | None) -> int:

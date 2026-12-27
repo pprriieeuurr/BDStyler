@@ -6,6 +6,7 @@ What a standard menu is, and what "made again" keeps: ``tests/core/test_standard
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -20,8 +21,10 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.models import (
+    AudioMode,
     AudioStreamInfo,
     Button,
+    DiscType,
     MediaInfo,
     Menu,
     Project,
@@ -135,6 +138,29 @@ class TestARename:
         sounds = [button.label for button in popup_of(film).buttons()[:2]]
         doc.undo_stack.push(
             SetFieldCommand.for_project(doc, "disc.normalize_loudness", True, "Niveau")
+        )
+        assert [button.label for button in popup_of(film).buttons()[:2]] != sounds
+        assert film.id in standard_titles(doc.project)
+        doc.undo_stack.undo()
+        assert to_jsonable(doc.project) == before
+
+    def test_the_sounds_a_dvd_converts_are_told_by_their_buttons(
+        self, doc: ProjectDocument
+    ) -> None:
+        film = doc.project.titles[0]
+        read = analysis("Film")
+        read.info.audio = [
+            AudioStreamInfo(index=1, codec="dts", profile="DTS-HD MA", channels=8, language="eng"),
+            AudioStreamInfo(index=2, codec="ac3", channels=2, language="eng"),
+        ]
+        ops.assign_video(doc, film.id, read)
+        tracks = copy.deepcopy(film.audio_tracks)
+        tracks[0].audio_mode = AudioMode.KEEP
+        doc.undo_stack.push(SetFieldCommand.for_title(doc, film.id, "audio_tracks", tracks, "Son"))
+        before = to_jsonable(doc.project)
+        sounds = [button.label for button in popup_of(film).buttons()[:2]]
+        doc.undo_stack.push(
+            SetFieldCommand.for_project(doc, "disc.disc_type", DiscType.DVD5, "Disque")
         )
         assert [button.label for button in popup_of(film).buttons()[:2]] != sounds
         assert film.id in standard_titles(doc.project)

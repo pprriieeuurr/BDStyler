@@ -32,6 +32,7 @@ from bdstyler.bdmv.compliance import (
     Verdict,
     check_copy,
     check_media,
+    check_video,
     describe_audio,
     describe_subtitle,
     subtitle_format,
@@ -46,6 +47,7 @@ from bdstyler.bdmv.field_coding import (
 from bdstyler.bdmv.plan import (
     SubtitleSource,
     audio_decision,
+    avchd_rate_problem,
     copy_refusals,
     deinterlace_for,
     subtitle_source_for,
@@ -272,18 +274,19 @@ def disc_frame_rate(
 
 
 def suggest_disc_frame_rate(
-    titles: Iterable[Title], video_format: VideoFormat = VideoFormat.HD_1080
+    titles: Iterable[Title], video_format: VideoFormat = VideoFormat.HD_1080, avchd: bool = False
 ) -> FrameRate | None:
     """What :func:`disc_frame_rate` says of the videos of ``titles`` (the slots without a video,
     the titles not analyzed and the files without a picture count for nothing, and so does a
-    copy beyond the standard that the user forces, which keeps its own rate whatever the disc's);
-    ``None`` when none says its frame rate: there is nothing to suggest.
+    copy beyond the standard that the user forces, which keeps its own rate whatever the disc's:
+    not on a DVD, ``avchd``, which takes no such copy); ``None`` when none says its frame rate:
+    there is nothing to suggest.
     """
     return _suited_rate(
         _video_rates(
             t.media
             for t in titles
-            if t.source_path is not None and not _keeps_its_rate(t, video_format)
+            if t.source_path is not None and (avchd or not _keeps_its_rate(t, video_format))
         ),
         video_format,
     )
@@ -327,14 +330,17 @@ def _suited_rate(
 # Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
 def title_status(
-    title: Title, disc_rate: FrameRate | None = None, video_format: VideoFormat | None = None
+    title: Title,
+    disc_rate: FrameRate | None = None,
+    video_format: VideoFormat | None = None,
+    avchd: bool = False,
 ) -> tuple[str, str]:
     """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed, ○ no
     video yet (a slot of a template, see :mod:`bdstyler.core.slots`), ⚠ a copy that the user
     forces: the video goes onto the disc as it is, whatever the checks of a copy say of it, and
     ✗ when the disc cannot take it that way (a compilation stops). With the disc at hand
-    (``video_format``; ``disc_rate``: ``None`` if it is left out) the status is what the plan
-    does; without it, what a disc of some format could do.
+    (``video_format``; ``disc_rate``: ``None`` if it is left out; ``avchd``: a DVD) the status
+    is what the plan does; without it, what a disc of some format could do.
     """
     if title.source_path is None:
         return "○", tr("vidéo à choisir")
@@ -344,15 +350,24 @@ def title_status(
         return "✗", tr("aucune piste vidéo")
     if title.encoding is EncodingMode.REMUX and title.copy_unchecked:
         if video_format is not None:
-            if copy_refusals(title, disc_rate, video_format):
+            if copy_refusals(title, disc_rate, video_format, avchd=avchd):
                 return "✗", tr("copie forcée impossible")
             return "⚠", tr("copie forcée")
-        if _forced_copy(title.media.video):
+        if _forced_copy(title.media.video, avchd):
             return "⚠", tr("copie forcée")
     report = check_media(title.media)
-    if report.remux_possible:
+    if report.remux_possible and not (avchd and _beyond_a_dvd(title)):
         return "✓", tr("conforme")
     return "↻", tr("à convertir")
+
+
+def _beyond_a_dvd(title: Title) -> bool:
+    """Whether a DVD (AVCHD) does not take as it is what a Blu-ray disc would: a video in MPEG-2
+    or VC-1 or above 16 Mbit/s, a DTS sound."""
+    info = title.media
+    assert info is not None and info.video is not None  # an analysed title with a video
+    codec = info.video.codec != "h264"
+    return codec or bool(avchd_rate_problem(title)) or any(a.codec == "dts" for a in info.audio)
 
 
 def _duration(ms: int) -> str:
@@ -361,7 +376,11 @@ def _duration(ms: int) -> str:
 
 
 def _video_fate(
-    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+    title: Title,
+    video: VideoStreamInfo,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat,
+    avchd: bool = False,
 ) -> str:
     """What becomes of a compliant video, after its verdict: " — …", or nothing. The copy is only
     for the title that asks for it (EXPERIMENTAL), whatever the format of the disc is.
@@ -370,10 +389,10 @@ def _video_fate(
         return ""
     if title.encoding is EncodingMode.AUTO:
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
-    refused = copy_refusals(title, disc_rate, video_format)
+    refused = copy_refusals(title, disc_rate, video_format, avchd=avchd)
     if refused:
         if title.copy_unchecked:
-            return _forced_refusal(title, disc_rate, video_format)
+            return _forced_refusal(title, disc_rate, video_format, avchd)
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
     if title.copy_unchecked:
@@ -383,27 +402,33 @@ def _video_fate(
     return " — " + fate.format(format=describe_copy(video, video_format))
 
 
-def _forced_copy(video: VideoStreamInfo) -> bool:
+def _forced_copy(video: VideoStreamInfo, avchd: bool = False) -> bool:
     """Whether a disc of some format could take ``video`` as it is, the user forcing the copy
     (H.264 in a size, a scan type and a rate that a row of the table says); which disc it is, and
     whether the plan copies it, is for the report and the plan to say, with the disc at hand.
     """
-    return any(not check_copy(video, None, video_format, True) for video_format in VideoFormat)
+    return any(
+        not check_copy(video, None, video_format, True, avchd) for video_format in VideoFormat
+    )
 
 
-def _forced_refusal(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> str:
+def _forced_refusal(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat, avchd: bool = False
+) -> str:
     """What the report says of a forced copy that the disc cannot take as it is (after a dash):
     a compilation stops until the user unticks the box or corrects what stands in the way.
     Nothing for any other title.
     """
-    if not _stops(title, disc_rate, video_format):
+    if not _stops(title, disc_rate, video_format, avchd):
         return ""
-    refused = copy_refusals(title, disc_rate, video_format)
+    refused = copy_refusals(title, disc_rate, video_format, avchd=avchd)
     fate = tr("copie forcée impossible : {reasons} (la compilation s'arrêtera)")
     return " — " + fate.format(reasons=join_list(refused))
 
 
-def _stops(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+def _stops(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat, avchd: bool = False
+) -> bool:
     """Whether the compilation stops at ``title``: it forces the copy of its video, and the disc
     cannot take it as it is (:func:`~bdstyler.bdmv.plan.compile_project` raises). Nothing is
     encoded then, nor converted: the report has no fate to tell for its video.
@@ -411,21 +436,27 @@ def _stops(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat)
     return (
         title.encoding is EncodingMode.REMUX
         and title.copy_unchecked
-        and bool(copy_refusals(title, disc_rate, video_format))
+        and bool(copy_refusals(title, disc_rate, video_format, avchd=avchd))
     )
 
 
-def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+def _copied(
+    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat, avchd: bool = False
+) -> bool:
     """Whether the plan copies the video of ``title`` as it is (:func:`~bdstyler.bdmv.plan.
     compile_project` does: the title asks for it and nothing stands in the way).
     """
     return title.encoding is EncodingMode.REMUX and not copy_refusals(
-        title, disc_rate, video_format
+        title, disc_rate, video_format, avchd=avchd
     )
 
 
 def _rate_conversion(
-    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+    title: Title,
+    video: VideoStreamInfo,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat,
+    avchd: bool = False,
 ) -> str | None:
     """What becomes of the pictures of a video that is not at the rate of the disc, as the plan
     decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
@@ -433,8 +464,8 @@ def _rate_conversion(
     """
     if (
         disc_rate is None
-        or _copied(title, disc_rate, video_format)
-        or _stops(title, disc_rate, video_format)
+        or _copied(title, disc_rate, video_format, avchd)
+        or _stops(title, disc_rate, video_format, avchd)
     ):
         return None
     return report_line(
@@ -445,16 +476,20 @@ def _rate_conversion(
 
 
 def _deinterlacing(
-    title: Title, video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+    title: Title,
+    video: VideoStreamInfo,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat,
+    avchd: bool = False,
 ) -> str | None:
     """What the encoding does about the fields of the video, as the plan decides it (whatever the
     verdict on the video and the way it is encoded); ``None``: nothing worth saying. A video that
     is copied is not filtered nor coded again: an interlaced one keeps its fields as they are.
     ``None`` too for a title at which the compilation stops (:func:`_stops`).
     """
-    if _stops(title, disc_rate, video_format):
+    if _stops(title, disc_rate, video_format, avchd):
         return None
-    if _copied(title, disc_rate, video_format):
+    if _copied(title, disc_rate, video_format, avchd):
         if video.scan_type is not ScanType.INTERLACED:
             return None
         kept = tr(
@@ -493,7 +528,11 @@ def _deinterlacing(
 
 
 def _audio_fate(
-    stream: AudioStreamInfo, mode: AudioMode, because: Sequence[str], normalize: bool = False
+    stream: AudioStreamInfo,
+    mode: AudioMode,
+    because: Sequence[str],
+    normalize: bool = False,
+    avchd: bool = False,
 ) -> tuple[str, str]:
     """What becomes of the audio track ``stream`` that the disc takes, and what to say after it:
     the reasons (``because``, as the analysis gives them) that a sound is converted, for a sound
@@ -502,7 +541,9 @@ def _audio_fate(
     ``normalize`` (the loudness of the disc is set), an AC-3 that would be copied is encoded
     again, and the line says it is for the volume.
     """
-    decision = audio_decision(stream, stream.language, stream.index, mode, normalize=normalize)
+    decision = audio_decision(
+        stream, stream.language, stream.index, mode, normalize=normalize, avchd=avchd
+    )
     plan = decision.plan
     if plan.codec == "lpcm":
         action = tr("écrite en {sound} (son d'origine, expérimental)")
@@ -511,6 +552,8 @@ def _audio_fate(
         action = tr("copiée telle quelle en {sound} (expérimental)")
         return action.format(sound=sound_name(plan)), ""
     reasons = f" ({join_list(because)})" if because else ""
+    if avchd and stream.codec == "dts" and mode is AudioMode.AUTO and not because:
+        reasons = " (" + tr("un disque AVCHD ne porte pas de DTS") + ")"
     if plan.copy:
         return tr("copiée telle quelle"), reasons
     action = tr("encodée en AC-3 {channels} canaux").format(channels=plan.channels)
@@ -565,10 +608,13 @@ def describe_title(
     disc_rate: FrameRate | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
     normalize: bool = False,
+    avchd: bool = False,
 ) -> list[str]:
     """Lines of an analysis report: file, streams, verdicts and what will be done (on a disc at
     ``disc_rate`` of ``video_format``; ``None``: left out; with ``normalize``, a disc whose
-    sounds are brought to one level, which encodes again an AC-3 that it would copy).
+    sounds are brought to one level, which encodes again an AC-3 that it would copy; with
+    ``avchd``, a DVD, which takes neither a DTS nor a video in MPEG-2, VC-1 or above 16 Mbit/s
+    as it is).
     """
     if title.source_path is None:
         return [
@@ -590,30 +636,33 @@ def describe_title(
         facts.append(format_size(info.size_bytes))
     lines.append(" · ".join(facts))
     if report.video is not None and info.video is not None:
-        check = report.video
-        if check.verdict is not Verdict.KEEP:
-            if title.copy_unchecked and _copied(title, disc_rate, video_format):
+        check = check_video(info.video, avchd)  # a DVD takes less, and H.264 only
+        over = avchd_rate_problem(title) if avchd else None
+        against = [*check.reasons, *([over] if over else [])]
+        if check.verdict is not Verdict.KEEP or over:
+            if title.copy_unchecked and _copied(title, disc_rate, video_format, avchd):
                 # what the analysis finds against the copy, which the user chose to go without
                 verdict = tr(
                     "{reasons} — mais copiée sans ré-encodage ({format}) : copie forcée (à vos "
                     "risques)"
                 ).format(
-                    reasons=join_list(check.reasons),
+                    reasons=join_list(against),
                     format=describe_copy(info.video, video_format),
                 )
             else:
-                verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
-                verdict += _forced_refusal(title, disc_rate, video_format)
+                verdict = tr("à convertir : {reasons}").format(reasons=join_list(against))
+                verdict += _forced_refusal(title, disc_rate, video_format, avchd)
         else:
-            verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
+            fate = _video_fate(title, info.video, disc_rate, video_format, avchd)
+            verdict = tr("conforme") + fate
         lines.append(
             tr("Vidéo : {description} — {verdict}").format(
                 description=check.description, verdict=verdict
             )
         )
-        if rate := _rate_conversion(title, info.video, disc_rate, video_format):
+        if rate := _rate_conversion(title, info.video, disc_rate, video_format, avchd):
             lines.append(rate)
-        if deinterlacing := _deinterlacing(title, info.video, disc_rate, video_format):
+        if deinterlacing := _deinterlacing(title, info.video, disc_rate, video_format, avchd):
             lines.append(deinterlacing)
     selected = {t.stream_index for t in title.audio_tracks if t.enabled}
     modes = {t.stream_index: t.audio_mode for t in title.audio_tracks}
@@ -624,9 +673,8 @@ def describe_title(
             action = tr("non retenue")
             reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
         else:
-            action, reasons = _audio_fate(
-                stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons, normalize
-            )
+            mode = modes.get(stream.index, AudioMode.AUTO)
+            action, reasons = _audio_fate(stream, mode, audio_check.reasons, normalize, avchd)
         lines.append(
             tr("Audio #{index} : {description} — {action}{reasons}").format(
                 index=stream.index,
@@ -649,13 +697,14 @@ def describe_title(
     return lines
 
 
-def summarize(analyses: Sequence[Analysis], filled: int = 0) -> str:
+def summarize(analyses: Sequence[Analysis], filled: int = 0, avchd: bool = False) -> str:
     """Summary of an import, for the status bar; ``filled``: how many of the videos went into
-    the free slots of the project (the others were added as new titles).
+    the free slots of the project (the others were added as new titles); ``avchd``: the disc is
+    a DVD, which takes less as it is.
     """
     counts = dict.fromkeys(("✓", "↻", "?", "✗"), 0)  # by symbol: the label is translated
     for analysis in analyses:
-        counts[title_status(new_title(analysis.path, analysis))[0]] += 1
+        counts[title_status(new_title(analysis.path, analysis), avchd=avchd)[0]] += 1
     labels = {
         "✓": trn("{count} conforme", "{count} conformes", counts["✓"]),
         "↻": trn("{count} à convertir", "{count} à convertir", counts["↻"]),

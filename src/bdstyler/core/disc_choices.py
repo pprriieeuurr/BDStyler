@@ -263,6 +263,9 @@ DISC_TYPE = DiscSetting(
     (
         DiscOption(DiscType.BD25, tr_noop("BD-25 (25 Go, une couche)")),
         DiscOption(DiscType.BD50, tr_noop("BD-50 (50 Go, deux couches)")),
+        # a DVD holds an AVCHD disc (EXPERIMENTAL, the plan says so)
+        DiscOption(DiscType.DVD5, tr_noop("DVD-5 AVCHD (4,7 Go, une couche)")),
+        DiscOption(DiscType.DVD9, tr_noop("DVD-9 AVCHD (8,5 Go, deux couches)")),
     ),
     affects_size=True,
 )

@@ -166,15 +166,33 @@ class Deinterlace(StrEnum):
 
 
 class DiscType(StrEnum):
-    """Recordable disc the project is burned on: one layer or two."""
+    """Recordable disc the project is burned on: a Blu-ray or a DVD, one layer or two."""
 
     BD25 = "bd25"
     BD50 = "bd50"
+    #: EXPERIMENTAL: a DVD, which holds an AVCHD disc (:attr:`avchd`), not tried on a player.
+    DVD5 = "dvd5"
+    DVD9 = "dvd9"
+
+    @property
+    def avchd(self) -> bool:
+        """Whether the disc is a DVD, written as an AVCHD disc (:mod:`bdstyler.bdmv.avchd`):
+        high definition at no more than 18 Mbit/s, for the Blu-ray players that read it.
+        """
+        return self in (DiscType.DVD5, DiscType.DVD9)
 
     @property
     def label(self) -> str:
-        """Its usual name, the same in every language: "BD-25", "BD-50"."""
-        return f"BD-{self.value[2:]}"
+        """Its usual name, the same in every language: "BD-25", "BD-50", "DVD-5", "DVD-9"."""
+        return _DISC_LABELS[self]
+
+
+_DISC_LABELS = {
+    DiscType.BD25: "BD-25",
+    DiscType.BD50: "BD-50",
+    DiscType.DVD5: "DVD-5",
+    DiscType.DVD9: "DVD-9",
+}
 
 
 class VideoQuality(StrEnum):

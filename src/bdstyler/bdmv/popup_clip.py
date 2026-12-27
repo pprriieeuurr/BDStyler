@@ -43,10 +43,12 @@ _LANGUAGE = b"und"
 #: The clock of the arrival times and of the PCR, in Hz; the PTS count in 90 kHz.
 _ARRIVAL = 27_000_000
 _PER_TICK = 300
-#: The packets arrive at 40.6 Mbit/s, under the 48 that a disc may give: one every 1000 ticks.
+#: The packets arrive at 40.6 Mbit/s, under the 48 that a disc may give: one every 1000 ticks
+#: (a DVD takes fewer, :data:`bdstyler.bdmv.avchd.POPUP_STEP`).
 _STEP = 1000
 #: A PCR at least every that many packets, and the tables: 3.7 and 74 ms. The format asks for
-#: 100 ms at most; a segment, which nothing interrupts, may add 13 ms to that.
+#: 100 ms at most; a segment, which nothing interrupts, may add 13 ms to that. Fewer packets
+#: between the tables where they arrive slower (:func:`_tables_every`).
 _PCR_EVERY, _TABLES_EVERY = 100, 2000
 #: From the arrival of the last packet to the decoding of the first segment (90 kHz): 0.1 s.
 _LEAD = 9_000
@@ -75,8 +77,10 @@ class PopupClip:
 # --------------------------------------------------------------------------- #
 # The transport stream
 # --------------------------------------------------------------------------- #
-def _tables() -> tuple[tuple[int, bytes], ...]:
-    """The PID and the section of each table, as the clips of the discs have them."""
+def _tables(step: int = _STEP) -> tuple[tuple[int, bytes], ...]:
+    """The PID and the section of each table, as the clips of the discs have them; ``step``: the
+    ticks between two packets, which the peak rate that they announce comes from.
+    """
     # program 0: the SIT; program 1: the PMT
     programs = struct.pack(">HHHH", 0, 0xE000 | _SIT_PID, 1, 0xE000 | _PMT_PID)
     pat = b"\x00\xb0" + bytes([5 + len(programs) + 4]) + b"\x00\x01\xc1\x00\x00" + programs
@@ -88,7 +92,7 @@ def _tables() -> tuple[tuple[int, bytes], ...]:
     pmt = b"\x02\xb0" + bytes([len(inner) + 4]) + inner
     # a partial transport stream descriptor (its peak rate, in units of 400 bit/s; nothing is
     # said of the least rate nor of the buffer), then service 1, "running"
-    peak = _PACKET * 8 * _ARRIVAL // _STEP // 400
+    peak = _PACKET * 8 * _ARRIVAL // step // 400
     partial = b"\x63\x08" + (0xC00000 | peak).to_bytes(3, "big") + b"\xff" * 5
     inner = b"\xff\xff\xc1\x00\x00\xf0" + bytes([len(partial)]) + partial + b"\x00\x01\x80\x00"
     sit = b"\x7f\xf0" + bytes([len(inner) + 4]) + inner
@@ -98,15 +102,16 @@ def _tables() -> tuple[tuple[int, bytes], ...]:
 class _Mux:
     """Transport packets one after the other, each with the time at which it arrives."""
 
-    def __init__(self, start: int) -> None:
+    def __init__(self, start: int, step: int = _STEP) -> None:
         self.packets: list[bytes] = []
         self._start = start  # when the first one arrives (27 MHz)
+        self._step = step  # ticks from a packet to the next
         self._counters: dict[int, int] = {}
 
     @property
     def clock(self) -> int:
         """When the next packet arrives (27 MHz)."""
-        return self._start + _STEP * len(self.packets)
+        return self._start + self._step * len(self.packets)
 
     def _put(self, pid: int, rest: bytes, *, starts: bool = False, control: int = 1) -> None:
         """A packet of ``pid``: ``control`` 1, a payload; 2, an adaptation field; 3, both."""
@@ -119,7 +124,7 @@ class _Mux:
         self.packets.append(struct.pack(">I", self.clock & 0x3FFFFFFF) + packet)
 
     def tables(self) -> None:
-        for pid, section in _tables():
+        for pid, section in _tables(self._step):
             payload = b"\x00" + section  # the section starts right away
             self._put(pid, payload.ljust(_PACKET - 4, b"\xff"), starts=True)
 
@@ -172,25 +177,35 @@ def _pes(segment: Segment, origin: int) -> bytes:
     return b"\x00\x00\x01\xbd" + struct.pack(">H", len(header) + len(payload)) + header + payload
 
 
-def clip_of(segments: Sequence[Segment], movie_start: int) -> PopupClip:
+def _tables_every(step: int) -> int:
+    """How many packets at most from the tables to the next, at ``step`` ticks a packet: 2000 on a
+    Blu-ray, 74 ms; on a DVD 600, 56 ms, so that a segment, longer to arrive there too, cannot
+    push them past 100 ms.
+    """
+    return _TABLES_EVERY if step <= _STEP else _TABLES_EVERY * _STEP * 3 // (step * 4)
+
+
+def clip_of(segments: Sequence[Segment], movie_start: int, step: int = _STEP) -> PopupClip:
     """The transport stream that carries ``segments``, whose menu is shown at ``movie_start``
     (45 kHz, see :func:`movie_start`), or later if its decoding needs it. Every packet has arrived
     before the first segment is decoded: a player reads the whole clip before it plays the movie.
+    ``step``: ticks of 27 MHz from a packet to the next, which sets the rate of arrival.
     """
     size = sum(len(segment.payload) for segment in segments)
     # the packets that it takes, counted wide: a header and a last packet not full per segment
     count = size // (_PACKET - 4) + 3 * len(segments) + 2 * _UNIT
-    count += count // _PCR_EVERY + 4 * (count // _TABLES_EVERY)
-    arriving = _STEP * count + _PER_TICK * _LEAD  # from the first packet to the first decoding
+    every = _tables_every(step)
+    count += count // _PCR_EVERY + 4 * (count // every)
+    arriving = step * count + _PER_TICK * _LEAD  # from the first packet to the first decoding
     # the composition is decoded first and shown last; it is shown on a tick of the 45 kHz clock
     lead = segments[0].pts + segments[0].pts % 2
     origin = max(2 * movie_start - lead, -(-arriving // (2 * _PER_TICK)) * 2)
-    mux = _Mux(origin * _PER_TICK - arriving)
+    mux = _Mux(origin * _PER_TICK - arriving, step)
     mux.tables()
     mux.pcr()
     clocked = tabled = len(mux.packets)
     for segment in segments:
-        if len(mux.packets) - tabled >= _TABLES_EVERY:
+        if len(mux.packets) - tabled >= every:
             mux.tables()
             tabled = len(mux.packets)
         if len(mux.packets) - clocked >= _PCR_EVERY:

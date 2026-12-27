@@ -29,7 +29,7 @@ NOT_CHANGED = (
     "Le disque du graveur n'a pas été changé : ouvrez le tiroir, retirez le disque gravé, puis "
     "insérez le suivant."
 )
-ALREADY_BURNED = "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+ALREADY_BURNED = "Le disque du graveur est déjà gravé : il faut un disque vierge ou réinscriptible."
 NEXT_OF_2 = "Insérez le disque suivant : copie 2 sur 2"
 NEXT_OF_3 = "Insérez le disque suivant : copie 2 sur 3"
 FOUR_TIMES = 17984

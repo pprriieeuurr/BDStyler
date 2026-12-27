@@ -241,7 +241,7 @@ class TestTheDiscCountsTheKeptSound:
             assert BdmvkitWriter().unsupported(with_sound(prepared, *sound)) == []
         # 27.648 + 13.824 = 41.472 Mbit/s of sound leave 2.97 Mbit/s of the stream
         film = sized(prepared.plan, (most, LPCM_5_1), 1.0, 1.0).titles[0]
-        assert bdmvkit_writer._max_video_bps(film) == STREAM_BPS - 41_472_000 < 4_000_000
+        assert bdmvkit_writer.max_video_bps(film) == STREAM_BPS - 41_472_000 < 4_000_000
         assert len(BdmvkitWriter().unsupported(with_sound(prepared, most, LPCM_5_1))) == 1
 
     def test_the_floor_is_asked_of_each_title_that_keeps_a_sound_only(

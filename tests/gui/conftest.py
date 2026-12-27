@@ -1055,7 +1055,7 @@ def make_burn_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., 
     ended when it started by itself. ``make_burn_dialog(machine=None, *, backend=None,
     auto_start=False, path=None, confirm_overwrite=None, settings=None)``: ``machine`` is a
     ``Machine`` or one drive (none: a machine with a blank disc); the dialog burns ``path`` or the
-    ``image``.
+    ``image``. No question is expected unless an answer is given for it.
     """
     created: list[BurnDialog] = []
 
@@ -1066,6 +1066,7 @@ def make_burn_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., 
         auto_start: bool = False,
         path: Path | None = None,
         confirm_overwrite: Callable[[Disc], bool] | None = None,
+        confirm_mismatch: Callable[[str], bool] | None = None,
         settings: SettingsStore | None = None,
     ) -> BurnDialog:
         if isinstance(machine, SimulatedDrive):
@@ -1081,6 +1082,9 @@ def make_burn_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., 
         dialog.confirm_cancel = lambda: pytest.fail("confirmation inattendue")
         dialog.confirm_overwrite = confirm_overwrite or (
             lambda disc: pytest.fail("effacement demandé sans raison")
+        )
+        dialog.confirm_mismatch = confirm_mismatch or (
+            lambda warning: pytest.fail("question sur la famille du disque sans raison")
         )
         dialog.system_burner.find = lambda: pytest.fail("outil du système inattendu")
         created.append(dialog)

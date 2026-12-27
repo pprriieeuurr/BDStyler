@@ -265,8 +265,8 @@ class TitlePanel(QScrollArea):
             tr(
                 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
                 "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf pour une "
-                "vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque 1080, hors de la "
-                "norme Blu-ray."
+                "vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque Blu-ray 1080, hors "
+                "de la norme."
             )
         )
         self.unchecked_check.clicked.connect(self._on_unchecked_clicked)
@@ -496,7 +496,9 @@ class TitlePanel(QScrollArea):
         """
         assert self._doc is not None  # a title is shown only in the context of its project
         disc = self._doc.project.disc
-        symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+        symbol, status = title_status(
+            title, disc.frame_rate, disc.video_format, disc.disc_type.avchd
+        )
         details = f" · {format_timecode(title.duration_ms)}" if title.duration_ms else ""
         self.status_label.setText(f"{symbol} {status}{details}")
 
@@ -510,7 +512,7 @@ class TitlePanel(QScrollArea):
         what = tr(
             "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
             "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf pour une vidéo "
-            "1920×1080 progressive à 50 ou 59.94 i/s sur un disque 1080, hors de la norme Blu-ray."
+            "1920×1080 progressive à 50 ou 59.94 i/s sur un disque Blu-ray 1080, hors de la norme."
         )
         when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
         starts = tr(
@@ -597,6 +599,10 @@ class TitlePanel(QScrollArea):
         """The volume of the disc is set: an AC-3 that would be copied is encoded again."""
         return self._doc is not None and self._doc.project.disc.normalize_loudness
 
+    def _on_dvd(self) -> bool:
+        """The disc is a DVD (AVCHD): a DTS asked to be kept is converted."""
+        return self._doc is not None and self._doc.project.disc.disc_type.avchd
+
     def _fill_audio(self, title: Title) -> None:
         streams = {s.index: s for s in title.media.audio} if title.media is not None else {}
         numbers = disc_numbers(title.audio_tracks)
@@ -616,6 +622,7 @@ class TitlePanel(QScrollArea):
                     track.stream_index,
                     track.audio_mode,
                     normalize=self._normalizing(),
+                    avchd=self._on_dvd(),
                 )
                 number = numbers[track.stream_index]
                 disc = f"{number} · {describe_briefly(decision.plan)}"
@@ -863,6 +870,7 @@ class TitlePanel(QScrollArea):
             track.stream_index,
             track.audio_mode,
             normalize=self._normalizing(),
+            avchd=self._on_dvd(),
         )
         refusal = ""
         if decision.reason:

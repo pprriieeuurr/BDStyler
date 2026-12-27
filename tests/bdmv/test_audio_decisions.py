@@ -30,8 +30,8 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_slots,
     sound_name,
 )
-from bdstyler.bdmv.plan import AudioPlan
-from bdstyler.models import AudioStreamInfo
+from bdstyler.bdmv.plan import AudioPlan, audio_decision
+from bdstyler.models import AudioMode, AudioStreamInfo
 
 
 def lossless(**changes: Any) -> AudioStreamInfo:
@@ -166,6 +166,19 @@ class TestLpcmRate:
             channel_layout=layout, channels=channels, sample_rate=192_000, bit_depth=16
         )
         assert "192 kHz" in refused(stream) and "6 au plus" in refused(stream)
+
+    def test_on_a_dvd_the_sound_is_written_at_48_khz_where_the_limit_does_not_apply(self) -> None:
+        stream = lossless(channel_layout="7.1", channels=8, sample_rate=192_000, bit_depth=16)
+        on_dvd = audio_decision(stream, "fre", 1, AudioMode.KEEP, avchd=True)
+        assert on_dvd.reason is None
+        assert (on_dvd.plan.codec, on_dvd.plan.channels, on_dvd.plan.sample_rate) == (
+            "lpcm",
+            8,
+            48_000,
+        )
+        assert changed_sound(on_dvd.plan, stream, avchd=True) is None
+        on_blu_ray = audio_decision(stream, "fre", 1, AudioMode.KEEP)
+        assert on_blu_ray.plan.codec == "ac3" and on_blu_ray.reason is not None
 
     def test_odd_counts_take_the_slot_of_the_even_one(self) -> None:
         """3 and 5 channels have 4 and 6 slots: 5.0(side) at 192 kHz is within 6 slots."""

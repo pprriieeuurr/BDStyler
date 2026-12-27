@@ -1832,14 +1832,17 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
     }
 
 
-def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
+def _audio_state(
+    title: Title, normalize: bool = False, avchd: bool = False
+) -> list[dict[str, Any]]:
     """The audio tracks of a title: as the table of the desktop panel shows each one, with what
     the disc does with its sound (``mode``), what it becomes (``becomes``: the text of the "On
     the disc" column, in full — ``audio_chain.describe``, where the narrow desktop table
     abbreviates it and keeps the rest in a tooltip; empty for a track that is not burned) and,
     when the original sound was asked for and cannot be kept, why (``why``). ``normalize``: the
     volume of the disc is set (``disc.normalize_loudness``), so an AC-3 that would be copied is
-    encoded again, as the plan, and the Disc writer on the phone, do it.
+    encoded again, as the plan, and the Disc writer on the phone, do it. ``avchd``: the disc is a
+    DVD, which takes no DTS.
     """
     streams = {stream.index: stream for stream in title.media.audio} if title.media else {}
     tracks = []
@@ -1848,7 +1851,12 @@ def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
         if track.enabled:
             stream = streams.get(track.stream_index)
             decision = audio_decision(
-                stream, track.language, track.stream_index, track.audio_mode, normalize=normalize
+                stream,
+                track.language,
+                track.stream_index,
+                track.audio_mode,
+                normalize=normalize,
+                avchd=avchd,
             )
             becomes, why = describe(decision.plan, decision.reencoded), decision.reason or ""
         tracks.append(
@@ -1867,8 +1875,9 @@ def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
 
 
 def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, Any]:
+    avchd = project.disc.disc_type.avchd
     symbol, status = media_import.title_status(
-        title, project.disc.frame_rate, project.disc.video_format
+        title, project.disc.frame_rate, project.disc.video_format, avchd
     )
     return {
         "id": title.id,
@@ -1883,6 +1892,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
             project.disc.frame_rate,
             project.disc.video_format,
             project.disc.normalize_loudness,
+            avchd,
         ),
         "duration_ms": _duration(title) or 0,
         "encoding": title.encoding.value,
@@ -1895,7 +1905,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         ],
         "source_chapters": len(title.media.chapters) if title.media is not None else 0,
         **chapter_menus.state(project, title.id),
-        "audio": _audio_state(title, project.disc.normalize_loudness),
+        "audio": _audio_state(title, project.disc.normalize_loudness, avchd),
         "subtitles": [
             _subtitle_state(track, number, title, project)
             for track, number in zip(

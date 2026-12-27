@@ -20,8 +20,10 @@ from bdstyler.tasks import OperationCancelled, TaskContext, ToolError
 
 __all__ = [
     "BD_1X_BYTES",
+    "DVD_1X_BYTES",
     "FASTEST_KBPS",
     "MAX_COPIES",
+    "PRUDENT_DVD_KBPS",
     "PRUDENT_KBPS",
     "Backend",
     "BurnCancelled",
@@ -39,32 +41,46 @@ __all__ = [
     "format_duration",
     "format_speed",
     "next_disc_ok",
+    "nominal_speed",
     "speed_of",
     "why_not_next",
 ]
 
 #: Bytes per second of the nominal speed of a Blu-ray disc, "1×" (36 Mbit/s).
 BD_1X_BYTES = 4_495_625
+#: Bytes per second of the nominal speed of a DVD, "1×" (11.08 Mbit/s).
+DVD_1X_BYTES = 1_385_000
 
 
-#: Thousands of bytes per second that a burn does not exceed by itself: 2×, and what drives
-#: round it to.
+#: Thousands of bytes per second that a burn of a Blu-ray disc does not exceed by itself: 2×,
+#: and what drives round it to.
 PRUDENT_KBPS = 9_300
+#: The same for a DVD: 4×, the speed that players are usually said to read best (never tried
+#: by BDStyler).
+PRUDENT_DVD_KBPS = 5_700
 #: A speed that no drive reaches: asked for, it means the fastest one of the drive.
 FASTEST_KBPS = 1_000_000
 #: Most discs that one burn burns in a row (the copies of the command line and of the dialog).
 MAX_COPIES = 99
 
 
-def speed_of(factor: float) -> int:
-    """Thousands of bytes per second of a multiple of the nominal speed, with what drives add
-    when they round theirs: the "4×" of a drive is asked by ``speed_of(4)``."""
-    return round(factor * BD_1X_BYTES / 1000 * 1.03)
+def nominal_speed(kind: str) -> int:
+    """Bytes per second of "1×" on a disc of ``kind`` ("DVD+R", "BD-RE"…): the multiples that
+    a DVD and a Blu-ray disc name are not the same speeds."""
+    return DVD_1X_BYTES if kind.startswith("DVD") else BD_1X_BYTES
 
 
-def automatic_speed(speeds: Sequence[int]) -> int | None:
-    """The speed of a burn when none is asked: the fastest one that the drive offers up to 2×,
-    the slowest one when all are faster; ``None`` when the drive offers none.
+def speed_of(factor: float, kind: str = "") -> int:
+    """Thousands of bytes per second of a multiple of the nominal speed of a disc of ``kind``,
+    with what drives add when they round theirs: the "4×" of a BD-R is asked by
+    ``speed_of(4)``."""
+    return round(factor * nominal_speed(kind) / 1000 * 1.03)
+
+
+def automatic_speed(speeds: Sequence[int], kind: str = "") -> int | None:
+    """The speed of a burn when none is asked: the fastest one that the drive offers up to 2×
+    (up to 4× on a DVD), the slowest one when all are faster; ``None`` when the drive offers
+    none.
 
     The top speed of a drive is the one it can reach, not the one it does well. The drive of
     the trials (an HL-DT-ST BU40N) wrote a BD-R at its 6×, then took minutes to close it, did
@@ -76,13 +92,14 @@ def automatic_speed(speeds: Sequence[int]) -> int | None:
     """
     if not speeds:
         return None
-    prudent = [speed for speed in speeds if speed <= PRUDENT_KBPS]
+    limit = PRUDENT_DVD_KBPS if kind.startswith("DVD") else PRUDENT_KBPS
+    prudent = [speed for speed in speeds if speed <= limit]
     return max(prudent) if prudent else min(speeds)
 
 
-def format_speed(kbps: float) -> str:
-    """A writing speed as a multiple of the nominal one: "4×", "2,5×"."""
-    factor = kbps * 1000 / BD_1X_BYTES
+def format_speed(kbps: float, kind: str = "") -> str:
+    """A writing speed as a multiple of the nominal one of a disc of ``kind``: "4×", "2,5×"."""
+    factor = kbps * 1000 / nominal_speed(kind)
     decimals = 0 if abs(factor - round(factor)) < 0.08 else 1
     return tr("{factor}×").format(factor=format_decimal(factor, decimals))
 
@@ -132,19 +149,19 @@ def find_drive(drives: Iterable[Drive], key: str | None) -> Drive | None:
 class DiscState(enum.Enum):
     """What a burn can do with what is in the drive."""
 
-    #: A blank BD-R, or a BD-RE that holds nothing: it can be burned.
+    #: A blank BD-R or DVD±R, or a rewritable disc that holds nothing: it can be burned.
     BLANK = "blank"
-    #: A BD-RE that holds something: a burn erases it, once the user agrees.
+    #: A rewritable disc that holds something: a burn erases it, once the user agrees.
     OVERWRITABLE = "overwritable"
     #: The drive is empty, or its tray is open.
     NO_DISC = "no-disc"
     #: The drive is still looking at its disc.
     NOT_READY = "not-ready"
-    #: A BD-R that was written already.
+    #: A disc written once that was written already, or a disc that says it is pressed.
     NOT_BLANK = "not-blank"
-    #: Neither a BD-R nor a BD-RE: a CD, a DVD, a pressed Blu-ray disc.
+    #: A kind of disc that is not burned (a CD, a DVD-RAM, a DVD-R DL), or cannot be formatted.
     UNSUPPORTED = "unsupported"
-    #: The drive burns no Blu-ray disc.
+    #: The drive burns neither Blu-ray discs nor DVD, or not the Blu-ray disc it holds.
     NOT_A_BURNER = "not-a-burner"
     #: The system does not let BDStyler look (macOS: ``hdiutil`` checks the disc itself).
     UNKNOWN = "unknown"
@@ -155,7 +172,8 @@ class Disc:
     """What is in a drive, as far as a burn cares."""
 
     state: DiscState
-    #: The kind of disc, as its case prints it ("BD-R", "DVD+RW"); empty when unknown.
+    #: The kind of disc, as its case prints it ("BD-R", "DVD+RW"), or "BD-ROM" and "DVD-ROM",
+    #: which a burned disc may read as; empty when unknown.
     kind: str = ""
     #: Bytes that can be written on it.
     capacity: int = 0
@@ -165,16 +183,23 @@ class Disc:
     speeds: tuple[int, ...] = ()
     #: What the drive answered when it is not ready, for the journal.
     detail: str = ""
-    #: A BD-RE: it can be written again.
+    #: A BD-RE, a DVD+RW or a DVD-RW: it can be written again.
     rewritable: bool = False
-    #: A BD-RE that was never formatted: the burn formats it first.
+    #: A BD-RE or a DVD+RW that was never formatted: the burn formats it first.
     unformatted: bool = False
-    #: The name of what a BD-RE holds; empty when it holds nothing or gives no name.
+    #: The name of what a rewritable disc holds; empty when nothing or no name.
     label: str = ""
+    #: A burner of DVD only that holds a Blu-ray disc (:attr:`DiscState.NOT_A_BURNER`).
+    dvd_only: bool = False
+    #: A DVD-R whose track a stopped burn reserved (:attr:`DiscState.NOT_BLANK`).
+    reserved: bool = False
+    #: A DVD-ROM, a pressed disc (:attr:`DiscState.NOT_BLANK`): the check of a burn takes a
+    #: written disc over it. A BD-R that was burned may read as BD-ROM, so that is not told.
+    pressed: bool = False
 
     @property
     def ready(self) -> bool:
-        """A burn may start: a blank BD-R, a BD-RE — after the user agreed if it holds
+        """A burn may start: a blank disc, a rewritable one — after the user agreed if it holds
         something (:attr:`erases`) —, or a disc that the system checks itself."""
         return self.state in (DiscState.BLANK, DiscState.OVERWRITABLE, DiscState.UNKNOWN)
 
@@ -205,23 +230,41 @@ class Disc:
         if self.state is DiscState.NOT_READY:
             return tr("Le graveur n'est pas prêt : il examine peut-être son disque.")
         if self.state is DiscState.NOT_BLANK:
-            if not self.kind:  # a closed disc, whatever it was
+            if self.reserved:
                 return tr(
-                    "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."
+                    "Une piste est réservée sur le {kind} du graveur, après une gravure arrêtée "
+                    "avant d'écrire : BDStyler ne le grave pas, prenez un disque vierge."
+                ).format(kind=self.kind)
+            if not self.kind or self.kind.endswith("-ROM"):  # a closed disc, whatever it was
+                return tr(
+                    "Le disque du graveur est déjà gravé : il faut un disque vierge ou "
+                    "réinscriptible."
                 )
             return tr(
-                "Le {kind} du graveur a déjà été gravé : il faut un BD-R vierge ou un BD-RE."
+                "Le {kind} du graveur a déjà été gravé : il faut un disque vierge ou "
+                "réinscriptible."
             ).format(kind=self.kind)
         if self.state is DiscState.UNSUPPORTED:
             if self.rewritable:
                 return tr("Le graveur ne sait pas formater ce {kind}.").format(kind=self.kind)
+            if self.kind == "DVD-R DL":
+                return tr(
+                    "Le disque du graveur est un DVD-R DL, que BDStyler ne grave pas : prenez un "
+                    "DVD+R DL."
+                )
             if self.kind:
                 return tr(
-                    "Le disque du graveur est un {kind} : il faut un BD-R vierge ou un BD-RE."
+                    "Le disque du graveur est un {kind} : BDStyler grave les BD-R, les BD-RE, "
+                    "les DVD±R et les DVD±RW."
                 ).format(kind=self.kind)
-            return tr("Le disque du graveur n'est ni un BD-R vierge ni un BD-RE.")
+            return tr("Le disque du graveur n'est ni un BD ni un DVD enregistrable.")
         if self.state is DiscState.NOT_A_BURNER:
-            return tr("Ce lecteur ne grave pas les disques Blu-ray.")
+            if self.dvd_only:
+                return tr(
+                    "Ce graveur ne grave pas les disques Blu-ray : il lui faut un DVD vierge ou "
+                    "réinscriptible."
+                )
+            return tr("Ce lecteur ne grave ni les disques Blu-ray ni les DVD.")
         return tr("Le système vérifiera le disque au moment de graver.")
 
     def obstacle(self, image_size: int) -> str | None:
@@ -275,9 +318,9 @@ class MediaChange:
 
 def next_disc_ok(disc: Disc, media: MediaChange) -> bool:
     """The drive holds the next disc to burn: another than the one just burned (``media`` has
-    seen it change) and one on which a burn may start — a blank BD-R, or a BD-RE, whose data the
-    user must still agree to erase (:attr:`Disc.erases`). A disc that the system checks itself
-    (:attr:`DiscState.UNKNOWN`) never is: nothing says it was changed."""
+    seen it change) and one on which a burn may start — a blank disc, or a rewritable one, whose
+    data the user must still agree to erase (:attr:`Disc.erases`). A disc that the system checks
+    itself (:attr:`DiscState.UNKNOWN`) never is: nothing says it was changed."""
     changed = media.seen(disc)  # every look counts, whatever the disc is
     return changed and disc.ready and disc.state is not DiscState.UNKNOWN
 
@@ -299,8 +342,8 @@ def why_not_next(disc: Disc) -> str | None:
 class BurnOptions:
     """How to burn."""
 
-    #: Thousands of bytes per second, one of :attr:`Disc.speeds`; ``None``: the careful speed of
-    #: :func:`automatic_speed`.
+    #: Thousands of bytes per second, one of :attr:`Disc.speeds`; ``None``: :attr:`factor`, or
+    #: the careful speed of :func:`automatic_speed`.
     speed: int | None = None
     #: Read the whole disc again and compare it with the image.
     verify: bool = True
@@ -308,6 +351,9 @@ class BurnOptions:
     eject: bool = True
     #: A BD-RE that holds something may be erased: the user agreed (:attr:`Disc.erases`).
     overwrite: bool = False
+    #: A multiple of the nominal speed of the disc, as ``--speed`` names it: it becomes a speed
+    #: once the disc is known (:func:`speed_of`); ``speed`` wins over it.
+    factor: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -407,7 +453,9 @@ class BurnCancelled(OperationCancelled):
 
     ``written``: the disc received data before the stop (a write-once disc is lost);
     ``complete``: everything was written and the disc was closed, only its check was stopped;
-    ``rewritable``: the disc can be burned again; ``formatted``: it was formatted for this burn.
+    ``rewritable``: the disc can be burned again; ``formatted``: it was formatted for this burn;
+    ``erased``: it was blanked for this burn (a DVD-RW); ``reserved``: a DVD-R that holds the
+    reservation of its track, and nothing else.
     """
 
     def __init__(
@@ -417,12 +465,16 @@ class BurnCancelled(OperationCancelled):
         complete: bool = False,
         rewritable: bool = False,
         formatted: bool = False,
+        erased: bool = False,
+        reserved: bool = False,
     ) -> None:
         super().__init__()
         self.written = written
         self.complete = complete
         self.rewritable = rewritable
         self.formatted = formatted
+        self.erased = erased
+        self.reserved = reserved
 
     def describe(self) -> str:
         """What the stop leaves, for the user."""
@@ -434,6 +486,13 @@ class BurnCancelled(OperationCancelled):
                     "Gravure interrompue : le disque est incomplet ; il peut être gravé à nouveau."
                 )
             return tr("Gravure interrompue : le disque est incomplet et ne peut plus servir.")
+        if self.reserved and not self.rewritable:
+            return tr(
+                "Gravure annulée avant d'écrire, mais la piste était réservée : si le graveur ne "
+                "dit plus le disque vierge, prenez-en un autre."
+            )
+        if self.erased:
+            return tr("Gravure annulée avant d'écrire : le disque est effacé, rien n'y est gravé.")
         if self.formatted:
             return tr("Gravure annulée avant d'écrire : le disque est formaté, rien n'y est gravé.")
         return tr("Gravure annulée avant d'écrire : le disque n'a pas été touché.")

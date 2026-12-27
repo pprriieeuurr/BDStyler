@@ -484,6 +484,8 @@ class TestSetup:
         assert [discs.itemText(i) for i in range(discs.count())] == [
             "BD-25 (25 Go, une couche)",
             "BD-50 (50 Go, deux couches)",
+            "DVD-5 AVCHD (4,7 Go, une couche)",
+            "DVD-9 AVCHD (8,5 Go, deux couches)",
         ]
         assert [qualities.itemText(i) for i in range(qualities.count())] == [
             "Qualité standard (CRF 19)",

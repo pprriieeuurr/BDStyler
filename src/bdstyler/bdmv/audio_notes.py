@@ -42,6 +42,8 @@ def audio_notes(
     and is encoded again for it.
 
     * ``title.audio_kept``: a DTS or LPCM track, kept — experimental;
+    * ``title.audio_resampled``: an LPCM track kept at a lower sampling rate than its source's,
+      which only a DVD (AVCHD) asks for;
     * ``title.audio_not_kept``: a sound that was to be kept and is converted, and why;
     * ``title.audio_lossy``: a lossless sound that is converted to AC-3 (never one that is kept);
     * ``title.audio_reencoded_loudness``: an AC-3 that a disc without the loudness would copy,
@@ -70,6 +72,23 @@ def audio_notes(
                 Severity.WARNING,
                 "title.audio_kept",
                 text.format(name=name, number=number, sound=sound_name(plan)),
+                title_id=title_id,
+            )
+        )
+    if stream is not None and plan.codec == "lpcm" and plan.sample_rate < stream.sample_rate:
+        notes.append(
+            Issue(
+                Severity.WARNING,
+                "title.audio_resampled",
+                tr(
+                    "« {name} » : la piste audio {number} est ramenée de {source:g} à {disc:g} "
+                    "kHz : un disque AVCHD ne porte pas davantage."
+                ).format(
+                    name=name,
+                    number=number,
+                    source=stream.sample_rate / 1000,
+                    disc=plan.sample_rate / 1000,
+                ),
                 title_id=title_id,
             )
         )

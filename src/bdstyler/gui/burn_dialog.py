@@ -18,6 +18,10 @@ and the dialog erases the image once the burn has ended, well or not (a disc is 
 same image only once: "Burn another disc" writes it again). Only an image can be handed to the
 tool of the system.
 
+An image burned on a disc of the other family — a Blu-ray one on a DVD, which few players read,
+an AVCHD one on a Blu-ray disc — is burned only once the user agreed
+(:mod:`bdstyler.burn.image_kind`).
+
 A BD-RE that holds data is erased only once the user agreed, in a box that names what it holds:
 a burn asked before the compilation asks there too. For a folder the question comes before the
 image is written; the worker looks at the disc again afterwards.
@@ -37,7 +41,8 @@ series.
 
 **Checking a disc** ("Verify a disc"): the disc of the drive, burned before, is read and compared
 with the image; nothing is written. It is offered for an ISO image only — the image of a folder
-is gone once the disc is burned — and for a disc that holds something (a written BD-R, a BD-RE).
+is gone once the disc is burned — and for a disc that holds something (a written BD-R or DVD, a
+rewritable disc).
 
 "Tool of the system…" is the other way (:mod:`.burn`): the image is handed to the burning
 program of the system, for what BDStyler does not burn itself.
@@ -87,6 +92,7 @@ from bdstyler.burn import (
     format_speed,
     why_not_next,
 )
+from bdstyler.burn.image_kind import disc_mismatch, disc_version
 from bdstyler.burn.job import MAX_COPIES
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core.folder_image import (
@@ -191,6 +197,11 @@ class BurnDialog(ShellDialog):
         #: The size of the image, or of the files of the folder (the image is a little larger); why
         #: there is nothing to burn, if there is not.
         self._size, self._unusable = _examine(image, self._folder)
+        #: The version of the disc that the image holds (:func:`disc_version`): 0200 of a
+        #: Blu-ray, which a DVD takes but few players read, 0100 of an AVCHD disc, made for a DVD;
+        #: None when it cannot be told.
+        self._image_version = disc_version(image)
+        self._mismatch_agreed = False  # to burn it on a disc of the other family
         #: The image of the folder, while it exists: made by a burn, erased when it ends.
         self._temporary: TemporaryImage | None = None
         self._drives: tuple[Drive, ...] = ()
@@ -198,6 +209,7 @@ class BurnDialog(ShellDialog):
         self._problem = ""  # why the disc could not be looked at
         # the speed wished by the user (the last burn's, until another is chosen); None: automatic
         self._wanted_speed = remembered.burn_speed if remembered is not None else None
+        self._speed_kind = ""  # the kind of disc that the speeds listed are those of
         self._look: Look | None = None  # the look in progress
         self._look_again: bool | None = None  # a look is wanted after the one in progress
         self._looked = False  # a first look came back
@@ -206,7 +218,7 @@ class BurnDialog(ShellDialog):
         self._folded = False  # the settings are folded away while it runs (a small screen)
         self._verifying = False  # ... and it is the check
         self._series: Series | None = None  # the copies being burned; None: no series
-        self._asking = False  # whether the disc may be erased is being asked
+        self._asking = False  # a question before the burn is being asked
         self._rewritable = False  # the disc being burned is a BD-RE
         self._started = 0.0
         self._step = ""
@@ -219,6 +231,8 @@ class BurnDialog(ShellDialog):
         self.confirm_cancel: Callable[[], bool] = self._confirm_cancel_box
         #: Asks whether what the disc holds may be erased.
         self.confirm_overwrite: Callable[[Disc], bool] = self._confirm_overwrite_box
+        #: Asks whether an image may be burned on a disc of the other family, after what it is told.
+        self.confirm_mismatch: Callable[[str], bool] = self._confirm_mismatch_box
         #: Hands the image to the burning tool of the system (its attributes are replaceable).
         self.system_burner = Burner(self)
 
@@ -320,8 +334,9 @@ class BurnDialog(ShellDialog):
         self.speed_combo = QComboBox()
         self.speed_combo.setToolTip(
             tr(
-                "Automatique : la vitesse la plus rapide jusqu'à 2×, la plus sûre ; les autres "
-                "sont celles que le graveur annonce pour ce disque"
+                "Automatique : la vitesse la plus rapide jusqu'à 2× sur un Blu-ray et 4× sur un "
+                "DVD (2× sous macOS), la plus sûre ; les autres sont celles que le graveur "
+                "annonce pour ce disque"
             )
         )
         speed_label = QLabel(tr("Vitesse :"))
@@ -380,9 +395,10 @@ class BurnDialog(ShellDialog):
 
         self.note_label = QLabel(
             tr(
-                "BDStyler grave les BD-R vierges et les BD-RE. Un BD-R dont l'écriture a commencé "
-                "ne se reprend pas, un BD-RE peut être gravé à nouveau. Pendant la gravure, ne "
-                "débranchez pas le graveur et laissez l'ordinateur allumé."
+                "BDStyler grave les BD-R et BD-RE, et les DVD (expérimental). Un disque qui ne "
+                "s'écrit qu'une fois (BD-R, DVD±R) ne se reprend pas dès que l'écriture a "
+                "commencé ; un BD-RE ou un DVD±RW peut être gravé à nouveau. Pendant la gravure, "
+                "ne débranchez pas le graveur et laissez l'ordinateur allumé."
             )
         )
         self.note_label.setObjectName("burnNote")
@@ -496,9 +512,9 @@ class BurnDialog(ShellDialog):
         return obstacle or ""
 
     def verify_obstacle(self) -> str:
-        """Why a disc cannot be checked now; empty: it can. The disc has to hold something — a BD-R
-        that was written, a BD-RE — and the image has to be there: that of a folder is erased
-        once the disc is burned."""
+        """Why a disc cannot be checked now; empty: it can. The disc has to hold something — a disc
+        that was written, a rewritable one — and the image has to be there: that of a folder is
+        erased once the disc is burned."""
         disc = self._disc
         if self._folder:
             return tr(
@@ -519,7 +535,7 @@ class BurnDialog(ShellDialog):
             )
         if disc.state is DiscState.BLANK:
             return tr("Le disque du graveur est vierge : il n'y a rien à vérifier.")
-        if disc.state in (DiscState.NOT_BLANK, DiscState.OVERWRITABLE):
+        if disc.state in (DiscState.NOT_BLANK, DiscState.OVERWRITABLE) and not disc.reserved:
             return ""
         return disc.describe()
 
@@ -789,26 +805,27 @@ class BurnDialog(ShellDialog):
             self.disc_label.setStyleSheet(f"color: {tone(kind)};")
         else:
             self.disc_label.setStyleSheet(f"color: {tone('error')};")
-        self._fill_speeds(disc.speeds)
+        self._fill_speeds(disc.speeds, disc.kind)
 
-    def _fill_speeds(self, speeds: tuple[int, ...]) -> None:
-        """The speeds that the drive offers for its disc, after "Automatic"; the speed that
-        the user chose is chosen again whenever the drive offers it."""
+    def _fill_speeds(self, speeds: tuple[int, ...], kind: str = "") -> None:
+        """The speeds that the drive offers for its disc of ``kind``, after "Automatic"; the
+        speed that the user chose is chosen again whenever the drive offers it."""
         known = [self.speed_combo.itemData(index) for index in range(self.speed_combo.count())]
-        if known and known[1:] == list(speeds):
+        if known and known[1:] == list(speeds) and kind == self._speed_kind:
             return
+        self._speed_kind = kind
         chosen = self._wanted_speed
         self.speed_combo.blockSignals(True)
         self.speed_combo.clear()
-        careful = automatic_speed(speeds)
+        careful = automatic_speed(speeds, kind)
         if careful is None:
             self.speed_combo.addItem(tr("Automatique"), None)
         else:
             self.speed_combo.addItem(
-                tr("Automatique ({speed})").format(speed=format_speed(careful)), None
+                tr("Automatique ({speed})").format(speed=format_speed(careful, kind)), None
             )
         for speed in speeds:
-            self.speed_combo.addItem(format_speed(speed), speed)
+            self.speed_combo.addItem(format_speed(speed, kind), speed)
         index = self.speed_combo.findData(chosen) if isinstance(chosen, int) else 0
         self.speed_combo.setCurrentIndex(max(0, index))
         self.speed_combo.blockSignals(False)
@@ -837,6 +854,16 @@ class BurnDialog(ShellDialog):
         options = self.options()
         if not series.last:
             options = replace(options, eject=True)  # the next disc is to be put in its place
+        warning = disc_mismatch(self._image_version, disc.kind) if disc is not None else ""
+        if warning and not self._mismatch_agreed:
+            self._asking = True
+            try:
+                self._mismatch_agreed = self.confirm_mismatch(warning)
+            finally:
+                self._asking = False
+            if not self._mismatch_agreed:
+                self._look_timer.start()
+                return False
         if disc is not None and disc.erases:
             self._asking = True
             try:
@@ -1223,6 +1250,18 @@ class BurnDialog(ShellDialog):
             self,
             tr("Effacer le disque ?"),
             literal_tooltip(question),  # a message box guesses rich text as a tooltip does
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _confirm_mismatch_box(self, warning: str) -> bool:
+        on_dvd = self._disc is not None and self._disc.kind.startswith("DVD")
+        title = tr("Un Blu-ray sur un DVD ?") if on_dvd else tr("Un AVCHD sur un Blu-ray ?")
+        answer = QMessageBox.warning(
+            self,
+            title,
+            literal_tooltip(warning + "\n\n" + tr("Graver quand même ?")),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

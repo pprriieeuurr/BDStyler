@@ -104,12 +104,31 @@ class TestWhenTheCheckIsOffered:
         assert dialog.verify_button.toolTip() == "Aucun graveur n'a été trouvé."
         assert not dialog.verify() and not dialog.is_running()
 
-    def test_a_disc_that_is_not_a_blu_ray_is_not_checked_either(
+    def test_a_disc_that_is_not_burned_is_not_checked_either(
+        self, make_burn_dialog: Make, burning: SimpleNamespace
+    ) -> None:
+        dialog = make_burn_dialog(burning.blank(profile=0x09))  # a CD-R
+        assert not dialog.verify_button.isEnabled()
+        assert dialog.verify_button.toolTip() == dialog.disc().describe()
+
+    def test_a_blank_dvd_holds_nothing_to_check(
         self, make_burn_dialog: Make, burning: SimpleNamespace
     ) -> None:
         dialog = make_burn_dialog(burning.blank(profile=0x2B))  # a DVD+R DL
         assert not dialog.verify_button.isEnabled()
+        assert dialog.verify_button.toolTip() == (
+            "Le disque du graveur est vierge : il n'y a rien à vérifier."
+        )
+
+    def test_a_dvd_r_whose_track_is_reserved_has_nothing_to_check(
+        self, make_burn_dialog: Make, burning: SimpleNamespace
+    ) -> None:
+        drive = burning.blank(profile=0x11)  # a DVD-R
+        drive.reserved_blocks = 100  # a burn was stopped before it wrote
+        dialog = make_burn_dialog(drive)
+        assert not dialog.verify_button.isEnabled()
         assert dialog.verify_button.toolTip() == dialog.disc().describe()
+        assert dialog.disc().describe().startswith("Une piste est réservée sur le DVD-R")
 
     def test_the_system_that_does_not_read_a_disc_back_does_not_offer_it(
         self, make_burn_dialog: Make, burning: SimpleNamespace
