@@ -882,6 +882,7 @@ class BurnDialog(ShellDialog):
             options = replace(options, eject=True)  # the next disc is to be put in its place
         warning = disc_mismatch(self._image_version, disc.kind) if disc is not None else ""
         if warning and not self._mismatch_agreed:
+            QApplication.alert(self, 0)  # a burn that starts by itself waits for the answer
             self._asking = True
             try:
                 self._mismatch_agreed = self.confirm_mismatch(warning)

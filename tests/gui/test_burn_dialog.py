@@ -863,6 +863,28 @@ class TestADvd:
         assert dialog.wait()
         assert len(asked) == 1 and "BD-R" in asked[0] and "BD-25" in asked[0]
 
+    def test_the_question_of_a_burn_that_starts_by_itself_is_signalled_to_the_system(
+        self,
+        make_burn_dialog: Callable[..., BurnDialog],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        events: list[str] = []
+        monkeypatch.setattr(QApplication, "alert", lambda widget, msecs: events.append("alert"))
+
+        def confirm(warning: str) -> bool:
+            events.append("question")  # asked of someone who may have left the window
+            return False
+
+        dialog = make_burn_dialog(
+            SimulatedDrive(profile=0x1B),
+            path=folder_of_version(tmp_path, "0200"),
+            auto_start=True,
+            confirm_mismatch=confirm,
+        )
+        assert dialog.wait()
+        assert events[:2] == ["alert", "question"]
+
     def test_an_avchd_image_is_burned_without_a_question(
         self, make_burn_dialog: Callable[..., BurnDialog], tmp_path: Path
     ) -> None:
