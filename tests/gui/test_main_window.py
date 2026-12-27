@@ -358,8 +358,11 @@ class TestMenus:
     ) -> None:
         asked: list[str] = []
 
-        def yes(_parent: object, title: str, *_args: object) -> QMessageBox.StandardButton:
+        def yes(
+            _parent: object, title: str, _text: str, _buttons: object, default: object
+        ) -> QMessageBox.StandardButton:
             asked.append(title)
+            assert default == QMessageBox.StandardButton.No  # Enter keeps the menu
             return QMessageBox.StandardButton.Yes
 
         monkeypatch.setattr(QMessageBox, "question", yes)

@@ -434,7 +434,9 @@ class Asked:
         self.questions: list[tuple[str, str]] = []
         monkeypatch.setattr(main_window_module.QMessageBox, "question", self._question)
 
-    def _question(self, _parent: object, heading: str, text: str) -> QMessageBox.StandardButton:
+    def _question(
+        self, _parent: object, heading: str, text: str, *_buttons: object
+    ) -> QMessageBox.StandardButton:
         self.questions.append((heading, text))
         return self.answer
 

@@ -810,7 +810,9 @@ def popup_texts(qapp: QApplication, project: Project, monkeypatch: pytest.Monkey
         scene.keyPressEvent(event)
         played()
 
-    def question(_parent: QWidget, heading: str, text: str) -> QMessageBox.StandardButton:
+    def question(
+        _parent: QWidget, heading: str, text: str, *_buttons: object
+    ) -> QMessageBox.StandardButton:
         seen.extend([heading, *text.split("\n")])
         return QMessageBox.StandardButton.Yes
 

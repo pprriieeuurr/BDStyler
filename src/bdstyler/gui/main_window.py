@@ -1997,7 +1997,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
                 )
             # a message box guesses rich text as a tooltip does
             question = literal_tooltip(question.format(name=name, count=count))
-            answer = QMessageBox.question(self, heading, question)
+            answer = QMessageBox.question(
+                self,
+                heading,
+                question,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,  # Enter keeps the menu
+            )
             if answer != QMessageBox.StandardButton.Yes:
                 return
         ops.delete_menu(self.document, menu.id)
