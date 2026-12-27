@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMenu,
     QMessageBox,
@@ -43,6 +44,7 @@ from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore, read_settings
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
+from bdstyler.gui import layer_ops
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.design import icons, tokens
@@ -1172,6 +1174,36 @@ class TestPanels:
         QTest.keyClick(edit, Qt.Key.Key_Escape)  # closes the filter, which gives every row back
         assert edit.isHidden() and not button.isChecked() and edit.text() == ""
         assert shown() == every
+
+    def test_a_name_being_typed_in_the_layers_survives_a_change_of_its_row(
+        self, window: MainWindow
+    ) -> None:
+        """The "Undo" of the title bar takes no focus: a step undone while a name is typed can
+        change the row of that name (here its element is shown again).
+        """
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        menu = panel.menu()
+        assert menu is not None
+        element_id = panel.identifier(item)
+        layer_ops.set_flag(window.document, menu.id, [element_id], "visible", False)
+        item = panel.element_item(element_id)  # the rows read again
+        assert item is not None
+        name = item.text(NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.text() == name
+        item.setText(NAME, "Autre")  # nothing typed yet: the editor follows its row
+        assert editor.text() == "Autre"
+        item.setText(NAME, name)
+        QTest.keyClicks(editor, "Mon nom")
+        typed = editor.text()
+        QTest.mouseClick(window._header.undo_button, Qt.MouseButton.LeftButton)
+        element = menu.get_element(element_id)
+        assert element is not None and element.visible  # the step is undone
+        assert editor.text() == typed and "Mon nom" in typed
+        QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
 
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
