@@ -394,8 +394,8 @@
   of the ATS: libbluray renames the packets that start before the PlayItem, and FFmpeg read far ahead to
   know them, so that a button of a menu with music acted a minute or more late. The pictures of the buttons are
   cut into segments that fit a PES packet of announced length (`bdmv/bounded_graphics.py`, `bdmvkit`
-  completed while a disc is written): libbluray drops the others, and a button with a large picture, on
-  this line a large button full of text, was missing.
+  completed while a disc is written): libbluray drops the others (on
+  this line, such a picture comes from a large button full of text).
 
 * **"Title" panel** (tab next to "Properties", or the right pane of the modern interface; opened by
   selecting a title): name, file and
@@ -2052,3 +2052,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    encoder starts before the pictures is delayed (`bdmv/early_sound.py`), large button pictures are cut
    into packets that announce their length (`bdmv/bounded_graphics.py`), and a forced copy above 40
    Mbit/s counts at its analysed rate in the room that the disc takes.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).

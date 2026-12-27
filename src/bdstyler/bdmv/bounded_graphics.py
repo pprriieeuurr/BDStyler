@@ -6,8 +6,8 @@ that the length field of a segment holds. ffmpeg then puts each segment in a PES
 own, whose length field (16 bits) also counts 3 header bytes, up to 10 of time stamps and the 3
 of the segment's type and length: beyond 65,519 bytes of segment, the packet is too long to be
 announced, and ffmpeg writes 0 ("unbounded"), which MPEG-2 allows for video only. libbluray,
-which Kodi reads discs with, drops such a packet: a button that shows a large picture (a photo)
-was not shown at all. A set-top player may refuse it too, as one did for a large subtitle
+which Kodi reads discs with, drops such a packet, and the button is not shown: on this line, a
+large button full of text. A set-top player may refuse it too, as one did for a large subtitle
 (docs/QUALIFICATION.md, C9; :mod:`bdstyler.bdmv.pgs` cuts subtitles for this reason).
 
 ``bdmvkit.igs`` reads the size of its segments from ``bdmvkit.pgs.MAX_SEGMENT``, and its pinned

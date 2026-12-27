@@ -141,7 +141,8 @@ picture is looked at, so it can follow every edit.
   the rate of its samples for LPCM, the bound of its kind for a copied DTS. A DTS-HD Master Audio track
   is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
   track may read as "does not fit" and fit once written.
-* **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
+* **A copied video** counts at the peak rate at constant quality (its examination holds it below); a forced
+  copy, which is not held to it, counts at the rate measured when it was analysed if that is higher. With
   **Fitted to the disc** it counts at the rate measured when it was analysed (the peak while that rate is
   not known), and the encoded movies share what it leaves.
 * **Past 90 % of the room** of the disc chosen, the bar is amber and the tooltip says that no disc filled
