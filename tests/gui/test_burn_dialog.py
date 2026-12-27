@@ -147,6 +147,7 @@ class TestTheDrive:
         machine = burning.Machine()
         dialog = make_burn_dialog(machine)
         assert dialog.drive() is None and burning.items(dialog.drive_combo) == []
+        assert dialog.drive_combo.placeholderText() == "Aucun graveur"
         assert dialog.disc_label.text() == (
             "Aucun graveur n'a été trouvé. Branchez-en un, puis cliquez sur « Actualiser »."
         )
@@ -156,8 +157,10 @@ class TestTheDrive:
         machine.drives.append(burning.blank())  # a burner is plugged in
         dialog.refresh_button.click()
         assert dialog.disc_label.text() == "Recherche des graveurs…"
+        assert dialog.drive_combo.placeholderText() == ""
         assert dialog.wait()
         assert burning.items(dialog.drive_combo) == ["S: — BDSTYLER SIMULATED 0"]
+        assert dialog.drive_combo.currentIndex() == 0
         assert dialog.disc_label.text() == burning.BLANK and dialog.burn_button.isEnabled()
 
     def test_a_disc_that_is_put_in_is_seen_by_itself(
@@ -450,6 +453,7 @@ class TestTheBurn:
         QApplication.processEvents()
         assert dialog._settings_area.property("locked") is False
         assert not dialog.safety_label.isVisible()
+        assert dialog.disc_label.text() == "Examen du disque…"  # until the next look
         assert dialog.result_label.y() < dialog.progress_box.y()  # the verdict comes first
         assert dialog.step_label.text() == "Terminé."
         assert dialog.progress_bar.value() == dialog.progress_bar.maximum()

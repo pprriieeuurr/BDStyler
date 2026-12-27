@@ -727,6 +727,7 @@ class BurnDialog(ShellDialog):
             self.look()
 
     def _refresh_drives(self) -> None:
+        self.drive_combo.setPlaceholderText("")
         self.disc_label.setText(tr("Recherche des graveurs…"))
         self.look(list_drives=True)
 
@@ -756,6 +757,7 @@ class BurnDialog(ShellDialog):
         chosen = self.drive()
         next_disc = False
         if chosen is None:
+            self.drive_combo.setPlaceholderText(tr("Aucun graveur"))
             self._forget_disc(
                 tr("Aucun graveur n'a été trouvé. Branchez-en un, puis cliquez sur « Actualiser ».")
             )
@@ -799,6 +801,7 @@ class BurnDialog(ShellDialog):
     def _fill_drives(self, drives: tuple[Drive, ...], chosen: Drive | None) -> None:
         self._drives = drives
         self.drive_combo.blockSignals(True)
+        self.drive_combo.setPlaceholderText("")  # with one, the first drive is not chosen
         self.drive_combo.clear()
         for drive in drives:
             self.drive_combo.addItem(drive.label)
@@ -1160,7 +1163,7 @@ class BurnDialog(ShellDialog):
         self.result_label.setVisible(True)
         self.setWindowTitle(self._idle_title())
         # what the drive holds now is not what it held: looked at again, once it has settled
-        self._forget_disc()
+        self._forget_disc(tr("Examen du disque…") if self.drive() is not None else "")
         self._refresh()
         self._make_room(roomy=True)  # the result has appeared
         self.close_button.setFocus()
