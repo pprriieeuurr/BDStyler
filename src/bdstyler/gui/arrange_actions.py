@@ -52,14 +52,15 @@ class ArrangeActions:
             tip=tr("Séparer les éléments du groupe sélectionné"),
         )
         # not commands of the search: what they do depends on what was clicked
+        flags: tuple[tuple[str, Literal["visible", "locked"], bool], ...] = (
+            (tr("Masquer"), "visible", False),
+            (tr("Afficher"), "visible", True),
+            (tr("Verrouiller"), "locked", True),
+            (tr("Déverrouiller"), "locked", False),
+        )
         self.flag_actions = {
             (field, value): window._make_action(text, partial(self.set_chosen_flag, field, value))
-            for text, field, value in (
-                (tr("Masquer"), "visible", False),
-                (tr("Afficher"), "visible", True),
-                (tr("Verrouiller"), "locked", True),
-                (tr("Déverrouiller"), "locked", False),
-            )
+            for text, field, value in flags
         }
 
     def _update_arrange_actions(self, editing: bool, selected: list[str]) -> None:
