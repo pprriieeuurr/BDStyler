@@ -820,15 +820,16 @@ class MenuScene(QGraphicsScene):
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         left = event.button() == Qt.MouseButton.LeftButton and not self.simulation
-        # A double click on a plate is one on its button, whose label the first click has
-        # selected: Qt would give this press to the frame of the label.
         plate = self._plate_under(event) if left and not event.modifiers() else None
-        if plate is not None:
-            self.select_label(None)
         super().mouseDoubleClickEvent(event)  # to the item under the mouse, as a press
         if left:
             grabbed = self._grabbed()
-            if plate is not None and grabbed is not None and grabbed.element_id == plate:
+            # A double click on a plate is one on its button. Once the label is selected (by the
+            # first click or before it), Qt gives this press to the plate or a handle of the
+            # label, which a drag then moves or resizes, as any drag would.
+            if plate is not None and (
+                self._on_label() or (grabbed is not None and grabbed.element_id == plate)
+            ):
                 self.double_clicked(plate)  # as Qt tells it to the item that gets it twice
             self._hold_for_drag(event)  # for a drag too, see double_clicked
 
@@ -955,6 +956,7 @@ class MenuScene(QGraphicsScene):
         if plate is not None and double_clicked is None and not _dragged(event):
             self.select_label(plate)  # a click on the plate of the button selected alone
         if double_clicked is not None and double_clicked in self._items:
+            self.select_label(None)  # a double click on the plate is one on the whole button
             self.narrow_to(double_clicked)
             self.request_edit(double_clicked)
 
