@@ -16,9 +16,20 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+import PySide6
 import pytest
 import shiboken6
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSettings, Qt, QUrl
+from PySide6.QtCore import (
+    QCoreApplication,
+    QEvent,
+    QMimeData,
+    QPoint,
+    QPointF,
+    QRect,
+    QSettings,
+    Qt,
+    QUrl,
+)
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
@@ -95,6 +106,8 @@ from bdstyler.models import (
 )
 
 LANGUAGES = ("fr", "en", "de", "es", "it")
+#: From this PySide6, reading the chain of the focus is safe, and Tab reaches the status bar.
+TAB_REACHES_BAR = PySide6.__version_info__ >= (6, 12, 1)
 #: The commands of a click on a title or a menu of the panel on the left, and the buttons of the
 #: panels: they have no control of the window that holds their action.
 PANELS = {
@@ -2118,6 +2131,7 @@ class TestKeyboard:
         assert reached.index(navigation.background_row) < reached.index(view)  # not a dead end
         assert len(reached) > 20
 
+    @pytest.mark.skipif(not TAB_REACHES_BAR, reason="below PySide6 6.12.1, Tab passes over it")
     def test_tab_reaches_the_controls_of_the_status_bar_last(self, window: MainWindow) -> None:
         """Out of the keyboard's reach, they were; reached before the menu, or before a field
         made after them, they would come in the middle of the window.
@@ -2143,6 +2157,45 @@ class TestKeyboard:
         assert view in reached[:-5]
         window.focusPreviousChild()  # and back from the File button
         assert QApplication.focusWidget() is status.fit_button
+
+    @pytest.mark.skipif(TAB_REACHES_BAR, reason="from PySide6 6.12.1, Tab reaches it last")
+    def test_tab_passes_over_the_status_bar(self, window: MainWindow) -> None:
+        """In the order of Qt, its controls would come in the middle of the window, and moving
+        them to the end is not safe there: Tab leaves them out, as it did.
+        """
+        window.activateWindow()
+        window.add_element(ElementKind.BUTTON)
+        view = window.current_view()
+        assert view is not None
+        window.setFocus()
+        reached: list[QWidget] = []
+        for _ in range(200):
+            window.focusNextChild()
+            focus = QApplication.focusWidget()
+            assert focus is not None and not window.statusBar().isAncestorOf(focus)
+            if focus in reached:
+                break
+            reached.append(focus)
+        assert view in reached
+
+    def test_the_fields_dropped_after_a_tab_take_nothing_with_them(
+        self, window: MainWindow
+    ) -> None:
+        """Reading the chain of the focus, PySide6 below 6.12.1 took each widget for a child of
+        the one before: the fields of the inspector, destroyed with the selection, voided the
+        widgets that came after them, and the application crashed.
+        """
+        window.activateWindow()
+        scene = window.current_scene()
+        assert scene is not None
+        first, second = (element.id for element in scene.menu().elements[:2])
+        scene.select_ids([first])
+        QApplication.processEvents()
+        window.focusNextChild()
+        scene.select_ids([second])  # the fields of the first one are dropped
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QApplication.processEvents()
+        window.update_size_gauge()  # raised "Internal C++ object already deleted"
 
     def test_a_click_on_the_status_bar_leaves_the_focus_on_the_menu(
         self, window: MainWindow

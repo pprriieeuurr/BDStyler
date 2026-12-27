@@ -119,7 +119,7 @@ from .shell.drop_overlay import DropOverlay
 from .shell.file_view import HOME, NEW, FileView
 from .shell.inspector import PROPERTIES, TITLE, Inspector
 from .shell.sidebar import Sidebar
-from .shell.status_bar import ViewButton, ZoomControls, editing_hint
+from .shell.status_bar import TAB_REACHES_BAR, ViewButton, ZoomControls, editing_hint
 from .shell.title_bar import TitleBar, saved_state
 from .shell.toolbar import Tool, Toolbar
 from .size_gauge import SizeGauge, StatusRoom
@@ -588,7 +588,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._panels_dragged = True
 
     def focusNextPrevChild(self, forward: bool) -> bool:
-        self._keep_status_bar_last()
+        if TAB_REACHES_BAR:  # else reading the chain voids widgets (see status_bar)
+            self._keep_status_bar_last()
         return super().focusNextPrevChild(forward)
 
     def _keep_status_bar_last(self) -> None:

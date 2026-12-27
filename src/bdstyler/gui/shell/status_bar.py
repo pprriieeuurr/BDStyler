@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import PySide6
 from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
@@ -33,6 +34,7 @@ from .commands import tool_tip
 
 __all__ = [
     "SLIDER_MIDDLE",
+    "TAB_REACHES_BAR",
     "ViewButton",
     "ZoomControls",
     "editing_hint",
@@ -44,9 +46,13 @@ __all__ = [
 #: Position of 100 % on the zoom slider, whose range is twice this.
 SLIDER_MIDDLE = 100
 _LOW, _HIGH = 0.10, 4.0
-#: The controls of the bar take the focus of the keyboard with Tab only: a click on them leaves
-#: it where it is, on the menu being edited.
-_BY_TAB = Qt.FocusPolicy.TabFocus
+#: Whether Tab reaches the controls of the bar, after the rest of the window: the window moves
+#: them there by reading the chain of the focus. Below PySide6 6.12.1 (the macOS applications
+#: have 6.11.3), reading it makes Python take widgets for children of others, and destroying one
+#: then voids the rest: the application crashed. There, Tab passes over the bar.
+TAB_REACHES_BAR = PySide6.__version_info__ >= (6, 12, 1)
+#: With Tab only: a click on its controls leaves the focus where it is, on the menu being edited.
+_FOCUS_POLICY = Qt.FocusPolicy.TabFocus if TAB_REACHES_BAR else Qt.FocusPolicy.NoFocus
 
 
 def slider_zoom(position: int) -> float:
@@ -105,7 +111,7 @@ def _follow(button: QToolButton, action: QAction) -> None:
         button.setAccessibleName(action.text().replace("&", ""))
 
     button.setIconSize(QSize(14, 14))
-    button.setFocusPolicy(_BY_TAB)
+    button.setFocusPolicy(_FOCUS_POLICY)
     button.clicked.connect(action.trigger)
     action.changed.connect(update)
     update()
@@ -143,7 +149,7 @@ class ZoomControls(QWidget):
         self.slider.setRange(0, 2 * SLIDER_MIDDLE)
         self.slider.setValue(SLIDER_MIDDLE)
         self.slider.setFixedWidth(100)
-        self.slider.setFocusPolicy(_BY_TAB)
+        self.slider.setFocusPolicy(_FOCUS_POLICY)
         self.slider.setAccessibleName(tr("Zoom"))
         self.slider.valueChanged.connect(self._on_value_changed)
         layout.addWidget(self.slider)
@@ -184,7 +190,7 @@ class ViewButton(QToolButton):
         self.setIconSize(QSize(14, 14))
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.setFocusPolicy(_BY_TAB)
+        self.setFocusPolicy(_FOCUS_POLICY)
         menu = QMenu(self)
         for index, actions in enumerate(sections):
             if index:
