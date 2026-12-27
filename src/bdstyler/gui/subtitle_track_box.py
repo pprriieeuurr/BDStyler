@@ -4,6 +4,8 @@ is given one of its own), and, for a track that is copied from the video, the se
 that it keeps the pictures it has; and its time offset, a number of milliseconds that moves every
 screen of the track.
 
+Without a track there is nothing to set: one line says so, the settings are hidden.
+
 Like the other widgets of the panels, it shows what it is told and says what the user chose
 (``chosen``, ``offsetChosen``): the panel makes the choice a step that can be undone, then shows
 the track again. Only a track that is drawn from a text has a look to choose; for the others the
@@ -59,7 +61,10 @@ class SubtitleTrackBox(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        layout = QVBoxLayout(self)
+        self.none_label = WrappedLabel(tr("Sélectionnez une piste pour la régler."))
+        self.none_label.setProperty("role", "subtle")
+        self.settings = QWidget()
+        layout = QVBoxLayout(self.settings)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
         self.label = QLabel(tr("Réglages de la piste sélectionnée"))
@@ -92,6 +97,10 @@ class SubtitleTrackBox(QWidget):
         layout.addWidget(self.forced_check)
         layout.addWidget(self.forced_reason)
         layout.addWidget(self.styles_check)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.none_label)
+        outer.addWidget(self.settings)
         self.color_combo.activated.connect(self._activated)
         self.size_combo.activated.connect(self._activated)
         self.offset_spin.valueChanged.connect(self.offsetChosen)
@@ -143,11 +152,17 @@ class SubtitleTrackBox(QWidget):
         self.reason.setVisible(bool(reason))
         self.forced_reason.setText(forced_reason)
         self.forced_reason.setVisible(bool(forced_reason))
+        self._show_settings(True)
 
     def show_none(self) -> None:
-        """No track can be chosen (none is selected): the lists, the offset, the forced flag and the
-        styles are disabled, on "like the disc", 0, not forced and not kept."""
+        """No track can be chosen (none is selected): the settings, disabled on "like the disc", 0,
+        not forced and not kept, give way to a line that says to select one."""
         self.show_track(None, None, editable=False, offset_editable=False, forced_editable=False)
+        self._show_settings(False)
+
+    def _show_settings(self, shown: bool) -> None:
+        self.settings.setVisible(shown)
+        self.none_label.setVisible(not shown)
 
     @staticmethod
     def _show(

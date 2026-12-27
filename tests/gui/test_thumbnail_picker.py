@@ -129,6 +129,18 @@ class TestButtonState:
         doc.undo_stack.undo()
         assert choose.isEnabled()
 
+    def test_the_field_of_the_instant_waits_for_a_source_title(
+        self,
+        doc: ProjectDocument,
+        panel: PropertiesPanel,
+    ) -> None:
+        assert moment_field(panel).isEnabled()
+        combo = source_combo(panel)
+        combo.activated.emit(0)  # "(none, text alone)"
+        assert not moment_field(panel).isEnabled()
+        doc.undo_stack.undo()
+        assert moment_field(panel).isEnabled()
+
     def test_it_follows_the_analysis_of_the_title(
         self,
         doc: ProjectDocument,

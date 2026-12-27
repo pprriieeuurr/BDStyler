@@ -323,6 +323,33 @@ class TestChapterEditor:
         assert accessible_name(editor.table) == "Chapitres"
 
 
+class TestWhatHasNothingToDo:
+    """What a title cannot use yet gives its room up instead of staying greyed."""
+
+    def test_the_analysis_buttons_wait_for_a_file(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        buttons = (panel.analyze_button, panel.report_button)
+        assert all(button.isVisibleTo(panel) for button in buttons)
+        film.source_path = None
+        doc.titleChanged.emit(film.id)
+        assert not any(button.isVisibleTo(panel) for button in buttons)
+        assert not any(button.isEnabled() for button in buttons)
+        assert panel.video_button.isVisibleTo(panel)
+
+    def test_the_settings_of_a_track_wait_for_one_to_be_selected(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        box = panel.subtitle_track_box
+        assert box.isVisibleTo(panel) and box.none_label.isVisibleTo(panel)
+        assert not box.settings.isVisibleTo(panel)
+        panel.subtitle_tracks.table.selectRow(0)
+        assert box.settings.isVisibleTo(panel) and not box.none_label.isVisibleTo(panel)
+        film.subtitle_tracks = []  # nothing to select: nothing to say either
+        doc.titleChanged.emit(film.id)
+        assert not box.isVisibleTo(panel)
+
+
 class TestTracksAndPlayback:
     def test_identity_and_status(self, panel: TitlePanel) -> None:
         assert panel.name_edit.text() == "Film"

@@ -255,6 +255,7 @@ class TitlePanel(QScrollArea):
         form.addRow(self.video_button)
         form.addRow(tr("Analyse"), self.status_label)
         form.addRow(buttons)
+        self._identity_form, self._analysis_buttons = form, buttons
         return section
 
     def _build_playback(self) -> FormSection:
@@ -489,6 +490,8 @@ class TitlePanel(QScrollArea):
             self._show_status(title)
             self.analyze_button.setEnabled(source is not None)
             self.report_button.setEnabled(source is not None)
+            # without a file there is nothing to analyze: the two buttons give their room up
+            self._identity_form.setRowVisible(self._analysis_buttons, source is not None)
             self.start_check.setChecked(starts_disc(self._doc.project, title.id))
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
@@ -996,6 +999,7 @@ class TitlePanel(QScrollArea):
 
     def _show_subtitle_look_of_the_track(self) -> None:
         title = self._title()
+        self.subtitle_track_box.setVisible(title is not None and bool(title.subtitle_tracks))
         row = self.subtitle_tracks.selected_row()
         if self._doc is None or title is None or row is None or row >= len(title.subtitle_tracks):
             self.subtitle_track_box.show_none()

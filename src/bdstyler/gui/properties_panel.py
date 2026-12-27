@@ -2223,6 +2223,7 @@ class PropertiesPanel(QScrollArea):
                 reason = tr("Choisissez d'abord le titre source de la vignette.")
             elif (why := availability(title)) is not None:
                 reason = unavailable_text(why)
+            moment.setEnabled(title is not None)  # an instant of no video is nothing to type
             choose.setEnabled(reason is None)
             choose.setToolTip(
                 reason or tr("Ouvre l'image de la vidéo pour choisir l'instant de la vignette.")
