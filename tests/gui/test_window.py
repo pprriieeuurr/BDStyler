@@ -88,6 +88,7 @@ from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
 from bdstyler.gui.shell.project_menu import fill_context_menu
 from bdstyler.gui.shell.sidebar import _DETAIL
 from bdstyler.gui.shell.status_bar import ViewButton, slider_position
+from bdstyler.gui.shell.toolbar import Tool, ToolButton
 from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
@@ -2365,6 +2366,37 @@ class TestLayout:
         assert corner_is_plain(buttons[window.act_add_text])
         assert not corner_is_plain(buttons[window.act_add_shape])
         assert window._header.file_button.icon().isNull()
+
+    @pytest.mark.parametrize("enabled", [True, False], ids=["enabled", "disabled"])
+    def test_the_chevron_of_a_menu_button_is_the_only_one(
+        self, window: MainWindow, enabled: bool
+    ) -> None:
+        """A rule of the style sheet drew a second one over the icons of Forme and Aligner."""
+
+        def outside_corner(button: QToolButton) -> list[int]:
+            image = button.grab().toImage()
+            ratio = image.devicePixelRatio()
+            left, bottom = (button.width() - 14) * ratio, 14 * ratio
+            return [
+                image.pixel(x, y)
+                for x in range(image.width())
+                for y in range(image.height())
+                if x < left or y >= bottom
+            ]
+
+        button = next(
+            each
+            for each in window._toolbar.buttons.values()
+            if each.defaultAction() is window.act_add_shape
+        )
+        # The same icon and label, without a menu.
+        action = QAction(window)
+        plain = ToolButton(Tool(action, "shape", button.text()))
+        plain.setParent(window)
+        plain.resize(button.size())
+        window.act_add_shape.setEnabled(enabled)
+        action.setEnabled(enabled)
+        assert outside_corner(button) == outside_corner(plain)
 
     def test_the_disc_gauge_shows_that_it_opens_a_menu(self, window: MainWindow) -> None:
         gauge = window._toolbar.gauge

@@ -331,7 +331,9 @@ QToolButton[variant="tool"][popupMode="2"]::menu-indicator {{
     image: url("{down}"); width: 9px; height: 9px;
     subcontrol-origin: padding; subcontrol-position: top right;
 }}
-QToolButton[variant="tool"][popupMode="2"]:disabled::menu-indicator {{
+/* The state goes after the part: before it, Qt takes the rule for one of the whole button and
+   draws the chevron over its icon. */
+QToolButton[variant="tool"][popupMode="2"]::menu-indicator:disabled {{
     image: url("{down_disabled}");
 }}
 QToolButton[popupMode="1"] {{ padding-right: 16px; }}
