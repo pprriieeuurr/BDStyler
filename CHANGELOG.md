@@ -79,12 +79,12 @@ the background of a menu.
 * **The application could close on Redo, without a word**, when a value typed without Enter was
   written while the step was redone. It did, for instance, with the picture or video file of a
   menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
-  image or of a button's picture (a redo that removed a menu), and, in the panel of a title, a
+  image or of a button's picture (a redo that removed another menu), and, in the panel of a title, a
   chapter's name or time, the language of a track or the offset of a subtitle (a redo that removed
   one of several elements selected in the menu). What no recovery copy held yet was lost.
-* **On Undo, such a write left the typed value in a project marked as saved**, where no Undo took it
-  back. A value written while a step is undone or redone now comes after it, as a step of its own,
-  and is dropped if the step removed what it was typed for.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
 * **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
   with the field still selected, was written again when the field was left, and the redo was lost.
   The file of an image or of a button's picture, or the background of a menu, chosen with “…”, could
@@ -219,6 +219,35 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.1 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image, the picture files of a button and
+the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image or of a button's picture (a redo that removed another menu), and, in the panel of a title, a
+  chapter's name or time, the language of a track or the offset of a subtitle (a redo that removed
+  one of several elements selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or of a button's picture, or the background of a menu, chosen with “…”, could
+  come back too if its field was selected again before the Undo. The field of an image or of a
+  button's picture also went on showing the undone file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in the instant field and those file fields, when the selection changed while the field was
+  still selected (an element duplicated or added from the toolbar, another menu opened). It now goes
+  to the element or menu it was typed for, and is dropped if that one is gone.
+
 ## 2.3.0 — 2026-12-24
 
 **2.3.0 has no pop-up menu either.** The release candidate
@@ -291,6 +320,35 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.3 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image, the picture files of a button and
+the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image or of a button's picture (a redo that removed another menu), and, in the panel of a title, a
+  chapter's name or time, the language of a track or the offset of a subtitle (a redo that removed
+  one of several elements selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or of a button's picture, or the background of a menu, chosen with “…”, could
+  come back too if its field was selected again before the Undo. The field of an image or of a
+  button's picture also went on showing the undone file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in the instant field and those file fields, when the selection changed while the field was
+  still selected (an element duplicated or added from the toolbar, another menu opened). It now goes
+  to the element or menu it was typed for, and is dropped if that one is gone.
 
 ## 2.2.2 — 2026-12-24
 
@@ -626,6 +684,34 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.6 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image and the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image (a redo that removed another menu), and, in the panel of a title, a chapter's name or time,
+  the language of a track or the offset of a subtitle (a redo that removed one of several elements
+  selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or the background of a menu, chosen with “…”, could come back too if its
+  field was selected again before the Undo. The field of an image also went on showing the undone
+  file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in those three fields, when the selection changed while the field was still selected (an
+  element duplicated or added from the toolbar, another menu opened). It now goes to the element or
+  menu it was typed for, and is dropped if that one is gone.
+
 ## 2.1.5 — 2026-12-24
 
 One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
@@ -797,6 +883,34 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.7 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image and the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image (a redo that removed another menu), and, in the panel of a title, a chapter's name or time,
+  the language of a track or the offset of a subtitle (a redo that removed one of several elements
+  selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or the background of a menu, chosen with “…”, could come back too if its
+  field was selected again before the Undo. The field of an image also went on showing the undone
+  file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in those three fields, when the selection changed while the field was still selected (an
+  element duplicated or added from the toolbar, another menu opened). It now goes to the element or
+  menu it was typed for, and is dropped if that one is gone.
 
 ## 2.0.6 — 2026-12-24
 
@@ -1406,6 +1520,35 @@ and 1.4).
 * **A command chosen in the search of commands with the arrow keys and Enter ran twice** ("New menu"
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
+
+## 1.6.9 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image and the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image (a redo that removed another menu), and, in the panel of a title, a chapter's name or time,
+  the language of a track or the offset of a subtitle (a redo that removed one of several elements
+  selected in the menu; this last case in the modern interface only). What no recovery copy held yet
+  was lost.
+* **On Undo, such a write left the typed value in the project**, where no Undo took it back, and the
+  project could even be marked as saved. A value written while a step is undone or redone now comes
+  after it, and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or the background of a menu, chosen with “…”, could come back too if its
+  field was selected again before the Undo. The field of an image also went on showing the undone
+  file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in those three fields, when the selection changed while the field was still selected (an
+  element duplicated or added from the toolbar, another menu opened). It now goes to the element or
+  menu it was typed for, and is dropped if that one is gone.
 
 ## 1.6.8 — 2026-12-24
 
