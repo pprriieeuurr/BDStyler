@@ -31,6 +31,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QFrame, QGraphicsView, QWidget
 
+from bdstyler.i18n import tr
+
 from ..design.tokens import current
 from ..design.widgets import FocusRing
 from ..qt_utils import IMAGE_EXTENSIONS
@@ -296,6 +298,37 @@ class MenuView(QGraphicsView):
         super().drawForeground(painter, rect)  # the scene's: safe areas, guides, arrows
         if self._drop_hint:
             self._paint_drop_hint(painter)
+        elif not self.menu_scene.simulation and self._is_empty():
+            self._paint_empty_hint(painter)
+
+    def _is_empty(self) -> bool:
+        menu = self.menu_scene.menu()
+        return menu is not None and not menu.elements
+
+    def _paint_empty_hint(self, painter: QPainter) -> None:
+        """A menu with nothing on it says how to fill it, over its background and in the pixels
+        of the screen.
+        """
+        board = painter.worldTransform().mapRect(self.menu_scene.sceneRect())
+        text = tr(
+            "Menu vide : ajoutez des éléments depuis la barre d'outils, ou glissez-y des images."
+        )
+        flags = int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
+        colors = current()
+        painter.save()
+        painter.resetTransform()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setFont(self.font())
+        room = QRectF(0, 0, max(120.0, min(board.width() - 48, 340.0)), board.height())
+        words = painter.boundingRect(room, flags, text)
+        pill = words.adjusted(-14, -10, 14, 10)
+        pill.moveCenter(board.center())
+        painter.setPen(QPen(QColor(colors.border), 1.0))
+        painter.setBrush(QColor(colors.panel))
+        painter.drawRoundedRect(pill, 10, 10)
+        painter.setPen(QColor(colors.text_soft))
+        painter.drawText(pill.adjusted(14, 10, -14, -10), flags, text)
+        painter.restore()
 
     def _paint_drop_hint(self, painter: QPainter) -> None:
         """Images are held over the view: the menu is where they go."""

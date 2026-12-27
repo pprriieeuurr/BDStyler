@@ -14,6 +14,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSizeF, Qt, QUrl
 from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.gui import operations as ops
 from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor import items
@@ -190,3 +191,22 @@ def test_a_warm_main_color_keeps_the_number_of_the_default_button_apart(
     assert items._badge_color(False).hslSaturation() < 80  # gray, not orange
     monkeypatch.setattr(tokens, "_current", tokens.theme("teal"))
     assert items._badge_color(False) == QColor(tokens.current().accent_strong)
+
+
+def test_an_empty_menu_says_how_to_fill_it(view: MenuView, doc: ProjectDocument) -> None:
+    """In the middle of the menu, on a pill that shows on any background; not in simulation."""
+    scene = view.menu_scene
+    middle = board(view).center()
+    pill = QColor(tokens.current().panel)
+    drawn = grabbed(view)
+    assert drawn.pixelColor(middle) != pill  # the sample menu has its elements
+    ids = [element.id for element in doc.require_menu(scene.menu_id).elements]
+    ops.delete_elements(doc, scene.menu_id, ids)
+    hinted = grabbed(view)
+
+    def has_pill(image: QImage) -> bool:  # beside the words, which are in the middle
+        return any(image.pixelColor(middle.x() + x, middle.y()) == pill for x in range(-180, 181))
+
+    assert has_pill(hinted) and not has_pill(drawn)
+    scene.set_simulation(True)
+    assert not has_pill(grabbed(view))
