@@ -342,6 +342,7 @@ class TitlePanel(QScrollArea):
         section = FormSection(tr("Pistes audio"))
         form = section.form
         self.audio_tracks = TrackTable()
+        self.audio_tracks.table.setAccessibleName(tr("Pistes audio"))
         self.audio_tracks.burnToggled.connect(self._on_audio_burn_toggled)
         self.audio_tracks.languageEdited.connect(self._on_audio_language_edited)
         self.audio_tracks.moveRequested.connect(self._move_audio)
@@ -366,6 +367,7 @@ class TitlePanel(QScrollArea):
         form = section.form
         self._subtitles_form = form
         self.subtitle_tracks = TrackTable()
+        self.subtitle_tracks.table.setAccessibleName(tr("Sous-titres"))
         self.subtitle_tracks.burnToggled.connect(self._on_subtitle_burn_toggled)
         self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
         self.subtitle_tracks.moveRequested.connect(self._move_subtitle)

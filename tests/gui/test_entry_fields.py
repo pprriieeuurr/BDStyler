@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QAccessible
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
@@ -123,6 +124,19 @@ FIELDS = {
     "picture": (0, ["picture"], str(FIRST), str(SECOND), picture, FIRST, SECOND),
     "background": (1, [], str(FIRST), str(SECOND), background, FIRST, SECOND),
 }
+
+
+@pytest.mark.parametrize(
+    "name, label", [("instant", "Instant"), ("picture", "Fichier"), ("background", "Image")]
+)
+def test_a_field_is_called_by_the_name_of_its_row(
+    name: str, label: str, window: MainWindow
+) -> None:
+    """What a screen reader says: the name of a row went to the box around a field with buttons."""
+    menu, ids, shows = FIELDS[name][:3]
+    open_form(window, menu, *ids)
+    found = QAccessible.queryAccessibleInterface(field(window, shows))
+    assert found.text(QAccessible.Text.Name) == label
 
 
 @pytest.mark.parametrize("name", list(FIELDS))

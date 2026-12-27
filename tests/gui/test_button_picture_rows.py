@@ -189,6 +189,11 @@ class TestTheRows:
             assert state_edit(panel, state).placeholderText() == tr("(celle des trois états)")
         assert shared_edit(panel).toolTip() and state_edit(panel, ButtonState.NORMAL).toolTip()
 
+    def test_the_fields_are_named_for_a_screen_reader(self, panel: PropertiesPanel) -> None:
+        assert shared_edit(panel).accessibleName() == tr(SHARED)
+        for state in STATES:
+            assert state_edit(panel, state).accessibleName() == tr(OWN)
+
     def test_the_fields_show_what_the_button_holds(
         self, doc: ProjectDocument, panel: PropertiesPanel, button: Button
     ) -> None:

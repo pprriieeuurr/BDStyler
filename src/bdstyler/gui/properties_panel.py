@@ -1451,6 +1451,7 @@ class PropertiesPanel(QScrollArea):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
         edit = _ValueEdit(str(self._read(path) or ""))
+        edit.setAccessibleName(label)  # the name of the row goes to the box around it
         browse = QToolButton()
         browse.setText("…")
         browse.setToolTip(tr("Parcourir"))
@@ -1974,6 +1975,7 @@ class PropertiesPanel(QScrollArea):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
         edit = _ValueEdit(str(self._read_menu(path) or ""))
+        edit.setAccessibleName(label)  # the name of the row goes to the box around it
         browse = QToolButton()
         browse.setText("…")
         browse.setToolTip(tr("Parcourir"))

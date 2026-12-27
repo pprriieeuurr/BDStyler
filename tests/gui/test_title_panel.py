@@ -321,6 +321,8 @@ class TestChapterEditor:
         assert accessible_name(editor.interval_input) == "Toutes les"
         assert accessible_name(editor.time_input) == "Instant"
         assert accessible_name(editor.table) == "Chapitres"
+        assert accessible_name(panel.audio_tracks.table) == "Pistes audio"
+        assert accessible_name(panel.subtitle_tracks.table) == "Sous-titres"
 
 
 class TestTheExplanations:
