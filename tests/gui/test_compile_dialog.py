@@ -365,6 +365,28 @@ def test_no_check_is_cut_in_its_middle_while_it_compiles(
     assert not cut()
 
 
+@pytest.mark.parametrize("height", [752, 800, 900])
+def test_the_checks_keep_two_rows_where_the_screen_still_holds_them(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+    height: int,
+) -> None:
+    """On a small screen, the settings give their room up when the compilation starts: the list
+    of checks keeps its few rows, and does not fall to one row for nothing."""
+    on_screen(QRect(0, 0, 1366, height))
+    dialog = make_dialog(writer=SlowWriter(block=True))
+    view = dialog.checks_list
+    assert dialog.start()
+    for _ in range(3):
+        qapp.processEvents()
+    assert view.count() >= 2
+    rows = [view.visualItemRect(view.item(row)).bottom() + 1 for row in range(view.count())]
+    assert sum(bottom <= view.viewport().height() for bottom in rows) >= 2
+    dialog.request_cancel()
+    assert dialog.wait()
+
+
 def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
     make_dialog: Callable[..., CompileDialog], qapp: QApplication
 ) -> None:

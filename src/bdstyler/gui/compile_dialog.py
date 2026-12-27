@@ -939,7 +939,9 @@ class CompileDialog(ShellDialog):
         extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
         if too_high(self, extra):
             self._settings_area.setVisible(False)
-            if too_high(self, extra):
+            self._layout.activate()  # else the height asked still counts the settings
+            # the messages at their full height: the log, hidden still, may be shrunk
+            if too_high(self, extra + self.log_view.extra_when_natural()):
                 self.checks_list.show_whole_rows(0)  # one row, before the messages give way
         self.progress_box.setVisible(True)
         self.make_room()
