@@ -7,7 +7,7 @@ scene and the panels. They depend on no widget, hence are testable as they are.
 from __future__ import annotations
 
 import copy
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,12 @@ from bdstyler.core.slots import (
 )
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import infer_coloring
+from bdstyler.core.title_names import (
+    buttons_showing_names,
+    planned_names,
+    show_current_names,
+    shown_field,
+)
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -301,7 +307,10 @@ PASTE_STEP = 24
 
 
 def paste_elements(
-    doc: ProjectDocument, menu_id: str, elements: Sequence[MenuElement]
+    doc: ProjectDocument,
+    menu_id: str,
+    elements: Sequence[MenuElement],
+    named: Collection[str] = (),
 ) -> list[str]:
     """Adds copies of ``elements`` in the foreground of the menu; returns their identifiers.
 
@@ -311,6 +320,7 @@ def paste_elements(
     (against its edge, it stops where it can go no further). As for a duplication, the
     navigation between pasted buttons is kept and the links to other buttons are cleared. The
     actions keep their targets: a title or a menu that this project lacks is shown as not found.
+    ``named``: those of ``elements`` that showed the name of their video, given its name of now.
     """
     if not elements:
         return []
@@ -330,7 +340,12 @@ def paste_elements(
         if further == rects:  # against the edge of the frame: no other place
             break
         shift, rects = shift + PASTE_STEP, further
-    return _add_all(doc, menu_id, _copies(elements, (shift, shift), menu.bounds), tr("Coller"))
+    copies = _copies(elements, (shift, shift), menu.bounds)
+    show_current_names(
+        doc.project,
+        [clone for source, clone in zip(elements, copies, strict=True) if source.id in named],
+    )
+    return _add_all(doc, menu_id, copies, tr("Coller"))
 
 
 def cut_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[str]) -> None:
@@ -760,6 +775,49 @@ def set_disc_start(doc: ProjectDocument, title_id: str, on: bool) -> None:
     command = SetFieldCommand.for_project(doc, "first_play", start, tr("Lancement du disque"))
     if not command.changes_nothing:
         doc.undo_stack.push(command)
+
+
+# --------------------------------------------------------------------------- #
+# Texts that show the name of a video: see bdstyler.core.title_names
+# --------------------------------------------------------------------------- #
+def show_name_of(doc: ProjectDocument, menu_id: str, element_id: str, title_id: str | None) -> None:
+    """The text, or the label of the button, shows the name of the title and follows it from now
+    on (``None``: it keeps its text and follows none), in one undo step.
+    """
+    element = doc.require_element(menu_id, element_id)
+    field = shown_field(element)
+    name = None if title_id is None else doc.require_title(title_id).name
+    text = tr("Nom de la vidéo")
+    with doc.macro(text):
+        if name is not None and name != getattr(element, field):
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(doc, menu_id, element_id, field, name, text)
+            )
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu_id, element_id, "name_title_id", title_id, text)
+        )
+
+
+def name_videos(doc: ProjectDocument, names: Sequence[str]) -> int:
+    """Gives the videos the names of a list, in their order: the texts that show them follow, and
+    so do, from now on, the buttons that bore the old names. One undo step, or none if no name
+    changes. Returns how many videos were renamed.
+    """
+    planned = planned_names(doc.project, names)
+    if not planned:
+        return 0
+    bearing = list(buttons_showing_names(doc.project, {title.id for title, _name in planned}))
+    text = tr("Nommer les vidéos")
+    with doc.macro(text), following_popups(doc):
+        for menu, button, title in bearing:
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(
+                    doc, menu.id, button.id, "name_title_id", title.id, text
+                )
+            )
+        for title, name in planned:
+            doc.undo_stack.push(SetFieldCommand.for_title(doc, title.id, "name", name, text))
+    return len(planned)
 
 
 # --------------------------------------------------------------------------- #

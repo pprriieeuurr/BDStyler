@@ -10,12 +10,14 @@ import os
 import shutil
 import stat
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
 from bdstyler import files
-from bdstyler.files import remove_all, remove_empty_folder, remove_path, remove_tree
+from bdstyler.files import folder_found, remove_all, remove_empty_folder, remove_path, remove_tree
 
 
 def a_disc(root: Path) -> Path:
@@ -133,3 +135,22 @@ class TestRemoveAll:
         left = remove_all([disc / "BDMV", disc / "CERTIFICATE", disc / "absent"])
         assert left == [disc / "BDMV"]
         assert not (disc / "CERTIFICATE").exists()
+
+
+def test_a_folder_that_answers_is_found(tmp_path: Path) -> None:
+    assert folder_found(tmp_path)
+    assert not folder_found(tmp_path / "gone")
+    (tmp_path / "file").write_bytes(b"x")
+    assert not folder_found(tmp_path / "file")
+
+
+def test_a_folder_that_does_not_answer_is_not_waited_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A share of a computer that is off: Windows can hold its answer for tens of seconds."""
+    answer = threading.Event()
+    monkeypatch.setattr(Path, "is_dir", lambda _path: answer.wait(30) or True)
+    began = time.monotonic()
+    assert not folder_found(tmp_path, timeout=0.05)
+    assert time.monotonic() - began < 5
+    answer.set()

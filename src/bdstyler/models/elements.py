@@ -108,6 +108,9 @@ class TextElement(ElementBase):
     font: FontStyle = field(default_factory=FontStyle)
     color: str = WHITE
     align: TextAlign = TextAlign.LEFT
+    #: The title whose name the text shows: renamed, the video renames the text too
+    #: (:mod:`bdstyler.core.title_names`). ``None``: a text of its own.
+    name_title_id: str | None = None
     outline_color: str = BLACK
     outline_width: int = 0  # pixels around the letters; 0: no outline
     shadow: bool = False

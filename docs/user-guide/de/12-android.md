@@ -165,7 +165,7 @@ Telefon macht dasselbe wie der Computer.
 > [!WARNING]
 > Nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert; erst ein Player hat ein
 > Pop-up-Menü gezeigt, und zwar eines, das auf einem Computer erstellt wurde. Und ein Projekt, das diese
-> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.5 oder älter nicht
+> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.6 oder älter nicht
 > mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie BDStyler auf jedem davon.
 
 ## Auf einem Tablet

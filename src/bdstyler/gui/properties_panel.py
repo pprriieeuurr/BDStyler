@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal, SignalInstance
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen, QUndoCommand
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -59,6 +59,7 @@ from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
 from bdstyler.core.palette import palette_of
 from bdstyler.core.slots import picture_following_actions
+from bdstyler.core.title_names import name_following_actions
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     RGBA,
@@ -1126,14 +1127,17 @@ class PropertiesPanel(QScrollArea):
         self._push(command)
 
     def _push_actions(self, actions: list[Action]) -> None:
-        """Gives the selected button these actions, and its video picture what follows them
-        (:func:`~bdstyler.core.slots.picture_following_actions`), in one undo step.
+        """Gives the selected button these actions, and its video picture and the name that it
+        shows what follows them (:func:`~bdstyler.core.slots.picture_following_actions`,
+        :func:`~bdstyler.core.title_names.name_following_actions`), in one undo step.
         """
         text = tr("Actions du bouton")
         button = self._element()
         if self._doc is None or self._menu_id is None or not isinstance(button, Button):
             return
         following = picture_following_actions(self._doc.project, button, actions)
+        # the label before its link: a label written lets the video go
+        following |= name_following_actions(self._doc.project, button, actions)
         if not following:
             self._push_element("actions", actions, text, mergeable=False)
             return
@@ -2011,7 +2015,8 @@ class PropertiesPanel(QScrollArea):
         if isinstance(element, TextElement):
             form = self._section(tr("Texte"), "text")
             self._add_line(form, tr("Nom"), "name")
-            self._add_text_content(form, element)
+            content = self._add_text_content(form, element)
+            self._add_video_name(form, content.textChanged)
             self._build_position(menu)
             self._build_text_style()
         elif isinstance(element, ImageElement):
@@ -2033,7 +2038,8 @@ class PropertiesPanel(QScrollArea):
         elif isinstance(element, Button):
             form = self._section(tr("Bouton"), "button")
             self._add_line(form, tr("Nom"), "name")
-            self._add_line(form, tr("Libellé"), "label", primary=True)
+            written = self._add_line(form, tr("Libellé"), "label", primary=True)
+            self._add_video_name(form, written.textEdited)
             self._build_position(menu)
             self._build_button(element, menu)
         self._layout.addStretch(1)
@@ -2068,7 +2074,7 @@ class PropertiesPanel(QScrollArea):
 
         return read_again
 
-    def _add_text_content(self, form: QFormLayout, element: TextElement) -> None:
+    def _add_text_content(self, form: QFormLayout, element: TextElement) -> QPlainTextEdit:
         editor = QPlainTextEdit(element.text)
         editor.setFixedHeight(76)
         editor.textChanged.connect(
@@ -2082,6 +2088,45 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.append(refresh_text)
         self._primary_field = editor
         form.addRow(tr("Contenu"), editor)
+        return editor
+
+    def _add_video_name(self, form: QFormLayout, typed: SignalInstance) -> None:
+        """The video whose name the text or the label shows, if any. ``typed``: the signal of its
+        field when something is written in it, which lets the video go.
+        """
+        assert self._doc is not None
+        doc = self._doc
+        combo = ValueCombo()
+        combo.setObjectName("videoName")
+        combo.setToolTip(
+            tr(
+                "Le texte suit le nom de la vidéo quand elle est renommée, à la main ou d'après "
+                "une liste de noms. Écrire un autre texte détache la vidéo."
+            )
+        )
+
+        def fill() -> None:
+            current = self._read("name_title_id")
+            options: list[tuple[Any, str]] = [(None, tr("(aucune — texte libre)"))]
+            options += [(title.id, title.name) for title in doc.project.titles]
+            if current is not None and all(value != current for value, _ in options):
+                options.append((current, tr("(titre introuvable)")))
+            combo.set_options(options)
+            combo.select_value(current)
+
+        def choose(index: int) -> None:
+            title_id = combo.value_at(index)
+            if self._menu_id is None or title_id == self._read("name_title_id"):
+                return
+            if title_id is None or doc.project.get_title(title_id) is not None:
+                # Not through ``_push``: the field of the text must take the name of the video.
+                ops.show_name_of(doc, self._menu_id, self._ids[0], title_id)
+
+        fill()
+        self._refreshers.append(fill)
+        combo.activated.connect(choose)
+        typed.connect(lambda *_args: fill())  # the panel ignores its own changes
+        form.addRow(tr("Nom de la vidéo"), combo)
 
     def _build_text_style(self) -> None:
         form = self._section(tr("Police"), "font", "style")

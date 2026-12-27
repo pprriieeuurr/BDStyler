@@ -93,8 +93,8 @@ class Project:
     #: bump of release 2.2.0: the other fields that release adds, all with a default, reuse it);
     #: 10: the shape of the buttons; 11: the pop-up menu of a title, in a release (2.4.0): a file
     #: of schema 8 keeps its pop-up menus; 12: the DVD disc types (AVCHD), which earlier versions
-    #: do not know.
-    SCHEMA_VERSION: ClassVar[int] = 12
+    #: do not know; 13: the texts that show the name of a title.
+    SCHEMA_VERSION: ClassVar[int] = 13
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

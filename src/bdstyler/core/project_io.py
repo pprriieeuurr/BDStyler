@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 12,
+      "schema_version": 13,
       "app_version": "2.6.2",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -132,6 +132,12 @@ Schema 12 adds two values of the disc type, ``disc.disc_type`` ``"dvd5"`` and ``
 AVCHD disc on a DVD, EXPERIMENTAL). A project of schema 11 or before has neither, and the
 migration changes nothing. Every earlier version refuses a schema 12 file, as it does not know
 these discs.
+
+Schema 13 adds the texts that show the name of a title (``menus[].elements[].name_title_id``, on
+a text and on a button, the identifier of the title, or ``null``): renamed, the title renames them.
+A project of schema 12 or before has none, so the migration changes nothing. Every version that
+reads no further than schema 12, release 2.6.0 included, refuses a schema 13 file, as it would
+drop the links when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -296,6 +302,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     10: _unchanged,
     # 11 → 12: the disc types of DVD (AVCHD); a schema 11 file has a Blu-ray one.
     11: _unchanged,
+    # 12 → 13: no text shows the name of a title; the field is read with its default.
+    12: _unchanged,
 }
 
 

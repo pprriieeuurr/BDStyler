@@ -15,7 +15,8 @@
                      [--video-format FORMAT] [--frame-rate RATE] [--subtitle-size SIZE]
                      [--subtitle-color COLOR] [--background [MENU=]IMAGE] [--music [MENU=]SOUND]
                      [--picture PICTURE=IMAGE] [--text TEXT=VALUE] [--subtitles VIDEO=FILE]
-                     [--keep-order] [--use-copies] [--overwrite] [--language CODE] [--json]
+                     [--names FILE] [--keep-order] [--use-copies] [--overwrite]
+                     [--language CODE] [--json]
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
@@ -85,7 +86,8 @@
   for ``validate`` and ``compile``: the slots are filled in the order of the names of the videos
   (``--keep-order``: that of the command line), those left empty are removed, as are the buttons
   of the chapters that a video does not have; what would keep the project from being compiled is
-  announced. ``--background``,
+  announced. ``--names`` gives the videos the names of a list, one per line, in the order of the
+  slots (:mod:`bdstyler.core.title_names`); the texts that show them follow. ``--background``,
   ``--music``, ``--picture``, ``--text`` and ``--subtitles`` put other files and texts in the place
   of those of the template, which its linked files (:mod:`bdstyler.core.template_links`) then fill;
   a linked file that cannot be used stops the command unless ``--use-copies`` accepts the copy
@@ -196,6 +198,7 @@ from bdstyler.core.thumbnails import (
     wanted_thumbnails,
     with_frames,
 )
+from bdstyler.core.title_names import NamesError, apply_names, names_beyond, read_names
 from bdstyler.core.user_templates import (
     TemplateError,
     TemplateStore,
@@ -668,6 +671,12 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
         default=[],
         metavar=tr("VIDÉO=FICHIER"),
         help=tr("ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"),
+    )
+    options.add_argument(
+        "--names",
+        type=Path,
+        metavar=tr("FICHIER"),
+        help=tr("liste des noms des vidéos, un par ligne, dans l'ordre des emplacements"),
     )
     options.add_argument(
         "--keep-order",
@@ -1249,6 +1258,7 @@ def _new(args: argparse.Namespace) -> int:
     store = _template_store()
     readable = _qt_reading()
     try:
+        names = None if args.names is None else read_names(quick_disc.absolute(args.names))
         template = quick_disc.find_template(store, args.template)
         project = template.build(_variant(template, args.variant), video_format)
         if frame_rate is not None and frame_rate not in RATES[project.disc.video_format]:
@@ -1259,6 +1269,15 @@ def _new(args: argparse.Namespace) -> int:
                 )
             )
         warnings, changed = _personalize(args, store, template, project, videos, readable)
+        if names is not None:  # after --text, which names the texts as the template has them
+            typed = {
+                identifier for _reference, identifiers in changed for identifier in identifiers
+            }
+            apply_names(project, names, typed)
+            if names_beyond(project, names):
+                warnings.append(
+                    tr("la liste a plus de noms que le modèle n'a d'emplacements vidéo")
+                )
         slots = empty_slots(project)
         if len(videos) > len(slots):
             raise _Unusable(
@@ -1291,7 +1310,7 @@ def _new(args: argparse.Namespace) -> int:
         with popups_follow(project):
             for title, video in zip(titles, ordered, strict=True):
                 quick_disc.add_subtitles(title, subtitles.get(video, []))
-    except (quick_disc.QuickDiscError, TemplateError) as exc:
+    except (quick_disc.QuickDiscError, TemplateError, NamesError) as exc:
         raise _Unusable(str(exc)) from exc
     try:
         save_project(project, target)

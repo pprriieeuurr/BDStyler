@@ -540,3 +540,78 @@ class TestStore:
         error = store.set_tools_dir(tmp_path / "ffmpeg")
         assert error is not None and error.startswith("Préférences non enregistrées")
         assert environ["PATH"].split(os.pathsep)[0] == str(tmp_path / "ffmpeg")
+
+
+class TestOutputChoices:
+    """The folder chosen for the compiled discs, and "Create an ISO image"."""
+
+    def test_nothing_is_chosen_to_begin_with(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert (settings.output_dir, settings.compile_iso) == (None, True)
+
+    def test_the_choices_are_written_and_read_back(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(output_dir=tmp_path / "discs", compile_iso=False), path)
+        settings = read_settings(path)
+        assert (settings.output_dir, settings.compile_iso) == (tmp_path / "discs", False)
+
+    @pytest.mark.parametrize(
+        ("folder", "iso"), [("discs", "no"), ("", 0), (12, None), (["x"], [False])]
+    )
+    def test_what_makes_no_sense_is_ignored(
+        self, tmp_path: Path, folder: object, iso: object
+    ) -> None:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "output_dir": folder, "compile_iso": iso}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        assert read_settings(path) == Settings()
+
+    def test_the_store_keeps_them(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_output_dir(tmp_path) is None
+        assert store.set_compile_iso(False) is None
+        assert read_settings(path) == Settings(output_dir=tmp_path, compile_iso=False)
+        with pytest.raises(ValueError):
+            store.set_output_dir(Path("discs"))  # would mean another folder at each run
+        assert store.set_output_dir(None) is None
+        assert read_settings(path).output_dir is None
+
+    def test_nothing_is_written_when_nothing_changes(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_output_dir(None) is None and store.set_compile_iso(True) is None
+        assert not path.exists()
+
+
+class TestNamesList:
+    """The list of names that a project made from a template takes (issue 42)."""
+
+    def test_nothing_is_chosen_to_begin_with(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert (settings.names_file, settings.use_names_file) == (None, False)
+
+    @pytest.mark.parametrize(("path", "use"), [("noms.txt", True), ("", "yes"), (3, 1)])
+    def test_what_makes_no_sense_is_ignored(
+        self, tmp_path: Path, path: object, use: object
+    ) -> None:
+        file = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "names_file": path, "use_names_file": use}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        read = read_settings(file)
+        assert read.names_file is None
+        assert read.use_names_file is (use is True)
+
+    def test_the_store_keeps_it(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_names_file(None, False) is None
+        assert not path.exists()  # nothing changes, nothing is written
+        assert store.set_names_file(tmp_path / "noms.txt", True) is None
+        settings = read_settings(path)
+        assert (settings.names_file, settings.use_names_file) == (tmp_path / "noms.txt", True)
+        with pytest.raises(ValueError):
+            store.set_names_file(Path("noms.txt"), True)
+        assert store.set_names_file(None, True) is None
+        settings = read_settings(path)
+        assert (settings.names_file, settings.use_names_file) == (None, False)

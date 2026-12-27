@@ -515,7 +515,9 @@ def menu_texts(project: Project) -> list[dict[str, str]]:
 
 
 def set_texts(project: Project, texts: Mapping[str, str]) -> None:
-    """Gives the elements named in ``texts`` (by identifier) their text or their label."""
+    """Gives the elements named in ``texts`` (by identifier) their text or their label; such a
+    text of its own no longer follows the name of a video.
+    """
     for menu in project.menus:
         for element in menu.elements:
             text = texts.get(element.id)
@@ -525,6 +527,9 @@ def set_texts(project: Project, texts: Mapping[str, str]) -> None:
                 element.label = text
             elif isinstance(element, TextElement):
                 element.text = text
+            else:
+                continue
+            element.name_title_id = None
 
 
 def _menu(project: Project, menu_id: str) -> Menu:

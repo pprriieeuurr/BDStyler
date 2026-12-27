@@ -23,7 +23,14 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.screen_fit import FRAME_ROOM, FitScrollArea
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
-from bdstyler.models import Background, BackgroundKind, ImageElement, Project, new_id
+from bdstyler.models import (
+    Background,
+    BackgroundKind,
+    ImageElement,
+    Project,
+    TextElement,
+    new_id,
+)
 
 
 @pytest.fixture
@@ -122,6 +129,28 @@ def test_the_project_is_saved_as_a_template(window: MainWindow, store: TemplateS
     assert [title.name for title in project.titles] == names  # the project is left alone
     assert not window.document.is_modified
     assert "Ma série" in window.statusBar().currentMessage()
+
+
+def test_a_slot_left_as_proposed_keeps_the_texts_that_show_its_video(
+    window: MainWindow, store: TemplateStore
+) -> None:
+    """A text may hold a placeholder rather than the name of the video it follows."""
+    project = window.document.project
+    film = project.titles[0]
+    heading = next(
+        element for element in project.menus[0].elements if isinstance(element, TextElement)
+    )
+    heading.name_title_id, heading.text = film.id, "TITRE DU FILM"
+    window.ask_new_template = lambda given: form(
+        "Ma série", slots=tuple(title.name for title in given.titles)
+    )
+    window.save_as_template()
+
+    [template] = store.templates()
+    made = template.build()
+    kept = next(e for e in made.menus[0].elements if e.id == heading.id)
+    assert isinstance(kept, TextElement)
+    assert (kept.text, kept.name_title_id) == ("TITRE DU FILM", made.titles[0].id)
 
 
 def test_the_same_name_replaces_the_template(window: MainWindow, store: TemplateStore) -> None:

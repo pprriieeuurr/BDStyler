@@ -101,6 +101,7 @@ from bdstyler.core.slots import (
 from bdstyler.core.standard_popup import popups_follow, standard_popup, standard_titles
 from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
 from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
+from bdstyler.core.title_names import name_following_actions, rename_title
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -384,7 +385,9 @@ class Editor:
         project = load_project(work_dir / films_disc.PROJECT_FILE)
         project.name = name
         project.disc.volume_label = name
-        films_disc.set_texts(project, texts)
+        # the screen sends every text back: only those typed anew let their video go
+        shown = {item["id"]: item["text"] for item in films_disc.menu_texts(project)}
+        films_disc.set_texts(project, {k: v for k, v in texts.items() if v != shown.get(k)})
         return cls(project, changed=True, **places)
 
     @classmethod
@@ -957,6 +960,8 @@ class Editor:
             field, value = "thumbnail_time_ms", parse_timecode(value)
         parts = field.split(".")
         updated = _with_field(element, parts, _converted(parts[-1], value))
+        if field in ("text", "label") and getattr(updated, field) != getattr(element, field):
+            updated.name_title_id = None  # a text written by hand no longer follows a video
         menu.elements[menu.index_of(element_id)] = updated
 
     def op_set_actions(
@@ -964,7 +969,9 @@ class Editor:
     ) -> None:
         button = self._button(menu_id, element_id)
         given = [self._action(action) for action in actions]
-        for field, value in picture_following_actions(self.project, button, given).items():
+        following = picture_following_actions(self.project, button, given)
+        following |= name_following_actions(self.project, button, given)
+        for field, value in following.items():
             setattr(button, field, value)
         button.actions = given
 
@@ -1057,7 +1064,7 @@ class Editor:
     def op_set_title(self, title_id: str, field: str, value: str) -> None:
         title = self._title(title_id)
         if field == "name":
-            title.name = value
+            rename_title(self.project, title, value)  # the texts that show the name follow
         elif field == "encoding":
             title.encoding = EncodingMode(value)
         elif field == "deinterlace":

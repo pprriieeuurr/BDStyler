@@ -160,7 +160,7 @@ telecomando apre sopra il film mentre viene riprodotto
 > [!WARNING]
 > Niente di tutto questo è ancora stato provato su un telefono o su un tablet, e un solo lettore ha mostrato
 > un menu a comparsa, fatto su un computer. E un progetto salvato da questa versione di BDStyler, con o senza
-> menu a comparsa, non può più essere aperto dalla versione 2.5 né dalle precedenti, né su un telefono né su
+> menu a comparsa, non può più essere aperto dalla versione 2.6 né dalle precedenti, né su un telefono né su
 > un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet

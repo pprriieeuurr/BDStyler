@@ -23,6 +23,10 @@ burn was asked before the compilation. Where BDStyler burns nothing itself, the 
 to the burning tool of the system instead (:mod:`.burn`). A draft is not burned: it is not a
 compliant disc.
 
+The outputs are proposed in the folder chosen for the discs in the preferences, set from here with
+the star next to the disc folder, else in the project's (:func:`default_output_base`); "Also create
+an ISO image" is as the person chose it last.
+
 The disc to burn on, the video format of the disc (720p is EXPERIMENTAL), its frame rate, the
 encoding of the movies, the bit rate of their AC-3 sound and whether every sound that is encoded
 is brought to one level (:mod:`bdstyler.gui.loudness_box`) are chosen here too: they belong to
@@ -44,6 +48,8 @@ view (:mod:`bdstyler.gui.screen_fit`).
 from __future__ import annotations
 
 import logging
+import os
+import re
 import threading
 import time
 import traceback
@@ -119,6 +125,7 @@ from bdstyler.core.thumbnails import (
     with_frames,
 )
 from bdstyler.core.video_format import apply_video_format, picture_name
+from bdstyler.files import folder_found
 from bdstyler.i18n import format_decimal, format_size, tr, tr_noop, trn
 from bdstyler.models import (
     Ac3BitRate,
@@ -165,6 +172,7 @@ __all__ = [
     "Phase",
     "SetDiscField",
     "default_output_base",
+    "folder_of_discs",
 ]
 
 #: Narrowest the dialog can be (pixels): the output and the encoding on the left, the subtitles
@@ -191,12 +199,37 @@ DiscChoice = DiscValue | bool | str
 SetDiscField = Callable[[str, DiscChoice], None]
 
 
-def default_output_base(project_path: Path | None) -> Path:
-    """Folder proposed for the outputs: the project's, otherwise "Videos", otherwise home."""
+def default_output_base(project_path: Path | None, preferred: Path | None = None) -> Path:
+    """Folder proposed for the outputs: the one chosen for the discs (``preferred``) if it is
+    there, otherwise the project's, otherwise "Videos", otherwise home.
+    """
+    if preferred is not None and folder_found(preferred):
+        return preferred
     if project_path is not None:
         return project_path.parent
     movies = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MoviesLocation)
     return Path(movies) if movies else Path.home()
+
+
+def folder_of_discs(disc_dir: Path, label: str) -> Path:
+    """The folder that the star keeps for the next discs when the disc of volume ``label`` goes in
+    ``disc_dir``: the one that holds it, or ``disc_dir`` itself when it is an empty folder that is
+    not named after the disc (one chosen to hold the discs). The name of the disc is matched as
+    BDStyler writes it, in capitals: a folder "BDStyler" of one's own is not the disc "BDSTYLER".
+    """
+    named_after_the_disc = re.fullmatch(rf"{re.escape(label)}(_[0-9]+)?", disc_dir.name)
+    if named_after_the_disc is None:
+        try:
+            if disc_dir.is_dir() and next(disc_dir.iterdir(), None) is None:
+                return disc_dir
+        except OSError:
+            pass
+    return disc_dir.parent
+
+
+def _same_folder(first: Path, second: Path) -> bool:
+    """One folder, written two ways (case ignored where the system ignores it)."""
+    return os.path.normcase(os.path.abspath(first)) == os.path.normcase(os.path.abspath(second))
 
 
 _LOG = logging.getLogger(__name__)
@@ -281,8 +314,9 @@ class CompileDialog(ShellDialog):
     :func:`~.qt_utils.installed_fonts`, read once, when the dialog opens); ``extract_frame``: what
     gets the picture of a video for a button that shows one, before the menus are drawn (by
     default, :func:`~bdstyler.core.frames.extract_for_preview`: ffmpeg; the tests give another);
-    ``settings_store``: the preferences that its burn dialog uses to remember the burner, the
-    speed and the ejection (none: it remembers nothing).
+    ``settings_store``: the preferences that hold the folder chosen for the discs and whether an
+    ISO image is made, and that its burn dialog uses to remember the burner, the speed and the
+    ejection (none: it remembers nothing).
     """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
@@ -337,8 +371,15 @@ class CompileDialog(ShellDialog):
         self._fraction = 0.0
         self._message = ""
         self._draft = False  # what is being compiled, or was, is a draft
+        preferences = settings_store.settings if settings_store is not None else None
+        kept = preferences.output_dir if preferences is not None else None
+        #: The folder chosen for the discs, when it cannot be reached: the checks say so.
+        self._missing_default = kept if kept is not None and not folder_found(kept) else None
+        #: The person ticked or unticked "Create an ISO image": kept when the compilation starts.
+        self._iso_chosen = False
 
         # Extension points: replaced by the tests to avoid modal dialogs.
+        self.report_settings_error: Callable[[str], None] = self._show_settings_error_box
         self.confirm_cancel: Callable[[], bool] = self._confirm_cancel_box
         self.open_folder: Callable[[Path], None] = _open_folder
         self.choose_folder: Callable[[Path], Path | None] = self._choose_folder_box
@@ -355,9 +396,15 @@ class CompileDialog(ShellDialog):
         self.setMinimumWidth(MIN_WIDTH)
         self._build()
         disc_dir, iso_path = suggest_outputs(base_dir, disc_label(project))
+        #: The ISO image proposed first: the one that follows when the star moves the outputs.
+        self._proposed_iso = iso_path
         self.folder_edit.setText(str(disc_dir))
         self.iso_edit.setText(str(iso_path))
-        self.iso_check.setChecked(iso_backend is not None and not self._assessment.iso_errors)
+        self.iso_check.setChecked(
+            iso_backend is not None
+            and not self._assessment.iso_errors
+            and (preferences is None or preferences.compile_iso)
+        )
         self.iso_check.setEnabled(iso_backend is not None)
         self._fill_checks()
         self._refresh()
@@ -393,7 +440,20 @@ class CompileDialog(ShellDialog):
         outputs_form = settings_form(outputs)
         self.folder_edit = QLineEdit()
         self.folder_button = dialog_button(tr("Parcourir…"), icon="folder")
-        outputs_form.addRow(tr("Dossier du disque :"), _row(self.folder_edit, self.folder_button))
+        #: The star: the discs are proposed in the folder that holds this one.
+        self.default_folder_button = dialog_button("", icon="star")
+        self.default_folder_button.setCheckable(True)
+        # not the button that Enter presses once it was clicked: that would untick it
+        self.default_folder_button.setAutoDefault(False)
+        self.default_folder_button.setAccessibleName(
+            tr("Proposer les prochains disques dans ce dossier")
+        )
+        if self._settings_store is None:
+            self.default_folder_button.hide()
+        outputs_form.addRow(
+            tr("Dossier du disque :"),
+            _row(self.folder_edit, self.folder_button, self.default_folder_button),
+        )
         self.iso_check = QCheckBox(tr("Créer aussi une image ISO (UDF 2.50, relue et vérifiée)"))
         outputs_form.addRow("", self.iso_check)
         self.iso_edit = QLineEdit()
@@ -581,6 +641,8 @@ class CompileDialog(ShellDialog):
         self.ac3_combo.currentIndexChanged.connect(self._ac3_chosen)
         self.loudness_box.chosen.connect(self._loudness_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
+        self.default_folder_button.clicked.connect(self._keep_default_folder)
+        self.iso_check.clicked.connect(self._iso_ticked)
         self.iso_button.clicked.connect(self._browse_iso)
         self.compile_button.clicked.connect(self.start)
         self.cancel_button.clicked.connect(self.request_cancel)
@@ -722,6 +784,15 @@ class CompileDialog(ShellDialog):
         if self.iso_check.isChecked():
             for error in assessment.iso_errors:
                 self._add_check("✗", error, tone("error"))
+        if self._missing_default is not None:
+            self._add_check(
+                "⚠",
+                tr(
+                    "Le dossier choisi pour les disques est introuvable : « {folder} » (disque "
+                    "amovible débranché ?). Le disque est proposé ailleurs."
+                ).format(folder=self._missing_default),
+                None,
+            )
         if draft:
             self._add_check("⚠", tr(_DRAFT_NOTE), tone("error"))
         for warning in assessment.all_warnings(draft=draft):
@@ -846,6 +917,75 @@ class CompileDialog(ShellDialog):
         # holds them away (hiding only what is inside it would leave an empty area, which takes
         # the room of the messages).
         self.estimate.setVisible(setup)
+        self._show_default_folder()
+
+    # ------------------------------------------------------------ the folder of the discs
+    def _show_default_folder(self) -> None:
+        """The star: ticked when the disc goes in the folder chosen for the discs; its tip says
+        which folder it keeps.
+        """
+        store = self._settings_store
+        if store is None:
+            return
+        button = self.default_folder_button
+        text = self.folder_edit.text().strip()
+        current = Path(text) if text else None
+        if current is None or not current.is_absolute():
+            button.setChecked(False)
+            button.setEnabled(False)
+            button.setToolTip("")
+            return
+        base = folder_of_discs(current, disc_label(self._project))
+        kept = store.settings.output_dir
+        ticked = kept is not None and _same_folder(kept, base)
+        button.setChecked(ticked)
+        button.setEnabled(self._phase is Phase.SETUP)
+        if ticked:
+            tip = tr(
+                "Les prochains disques sont proposés dans « {folder} ». Cliquer pour les proposer "
+                "de nouveau à côté de leur projet."
+            )
+        else:
+            tip = tr("Proposer les prochains disques dans « {folder} »")
+        button.setToolTip(plain_tooltip(tip.format(folder=base)))
+
+    def _keep_default_folder(self, keep: bool) -> None:
+        """The star: the folder that holds the disc becomes the one proposed for the next discs,
+        or (unticked) they are proposed next to their project again. Saved at once.
+        """
+        store = self._settings_store
+        if store is None:
+            return
+        if keep:
+            current = Path(self.folder_edit.text().strip())
+            if not current.is_absolute():  # the star is disabled then
+                return
+            base = folder_of_discs(current, disc_label(self._project))
+            error = store.set_output_dir(base)
+            self._missing_default = None
+            if base == current:  # an empty folder chosen for the discs: this one goes in it too
+                self._propose_in(base)
+        else:
+            error = store.set_output_dir(None)
+            self._missing_default = None
+        if error is not None:
+            self.report_settings_error(error)
+        self._show_default_folder()
+        self._fill_checks()
+
+    def _propose_in(self, base: Path) -> None:
+        """The outputs proposed in ``base``. The ISO image follows when it was the one proposed or
+        the one next to the disc folder, not one chosen elsewhere.
+        """
+        previous = self.folder_edit.text().strip()
+        disc_dir, iso_path = suggest_outputs(base, disc_label(self._project))
+        if self.iso_edit.text().strip() in (str(self._proposed_iso), previous + ".iso"):
+            self.iso_edit.setText(str(iso_path))
+            self._proposed_iso = iso_path  # BDStyler's own: it follows the next move too
+        self.folder_edit.setText(str(disc_dir))
+
+    def _iso_ticked(self) -> None:
+        self._iso_chosen = True
 
     # ------------------------------------------------------------------ compilation
     def start(self) -> bool:
@@ -915,6 +1055,10 @@ class CompileDialog(ShellDialog):
             self._log(batch.log_line())
             for warning in batch.warnings:
                 self._log(tr("Avertissement : {warning}").format(warning=warning))
+        if self._iso_chosen and self._settings_store is not None:
+            error = self._settings_store.set_compile_iso(self.iso_check.isChecked())
+            if error is not None:
+                self._log(error)
         self._refresh()
         self.cancel_button.setEnabled(True)
         self.cancel_button.setFocus()
@@ -1203,6 +1347,9 @@ class CompileDialog(ShellDialog):
         path = Path(chosen)
         return path if path.suffix.lower() == ".iso" else path.with_name(path.name + ".iso")
 
+    def _show_settings_error_box(self, text: str) -> None:
+        QMessageBox.warning(self, tr("Préférences"), text)
+
     # ------------------------------------------------------------------ closing
     def _confirm_cancel_box(self) -> bool:
         answer = QMessageBox.question(
@@ -1242,12 +1389,13 @@ class CompileDialog(ShellDialog):
 
 
 # --------------------------------------------------------------------------- #
-def _row(edit: QLineEdit, button: QPushButton) -> QWidget:
+def _row(edit: QLineEdit, *buttons: QPushButton) -> QWidget:
     widget = QWidget()
     layout = QHBoxLayout(widget)
     layout.setContentsMargins(0, 0, 0, 0)
     layout.addWidget(edit, 1)
-    layout.addWidget(button)
+    for button in buttons:
+        layout.addWidget(button)
     return widget
 
 

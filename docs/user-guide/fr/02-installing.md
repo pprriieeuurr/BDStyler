@@ -138,6 +138,8 @@ Laisser le champ vide veut dire : utiliser le ffmpeg du PATH.
 
 Les **Préférences** (**Fichier › Préférences**) contiennent aussi :
 
+* **Disques compilés** : le dossier que BDStyler propose pour les nouveaux disques (vide : à côté du
+  projet) et s'il en fait aussi une image ISO.
 * **Apparence** : **Selon le système** (par défaut), qui prend le mode clair ou sombre du système et
   change avec lui, **Sombre** ou **Clair**. **Affichage › Apparence**, en bas de la fenêtre, la change
   aussi.

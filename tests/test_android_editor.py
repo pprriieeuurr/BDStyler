@@ -305,6 +305,30 @@ def test_a_text_typed_is_undone_in_one_step(editor: ModuleType) -> None:
     assert session.dirty
 
 
+def test_a_video_renamed_renames_the_texts_that_show_it(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    film, menu = session.project.titles[0], session.project.menus[0]
+    heading = next(e for e in menu.elements if getattr(e, "name_title_id", None) == film.id)
+    made = heading.text
+
+    def shown() -> TextElement:
+        element = session.project.menus[0].get_element(heading.id)
+        assert isinstance(element, TextElement)
+        return element
+
+    session.apply("set_title", {"title_id": film.id, "field": "name", "value": "Le Voyage"})
+    assert shown().text == "Le Voyage"
+    session.undo()
+    assert shown().text == made
+    session.redo()
+
+    where = {"menu_id": menu.id, "element_id": heading.id, "field": "text"}
+    session.apply("set_element", {**where, "value": "Le Voyage"})  # the same text stays linked
+    assert shown().name_title_id == film.id
+    session.apply("set_element", {**where, "value": "Autre"})
+    assert (shown().text, shown().name_title_id) == ("Autre", None)
+
+
 def test_a_change_refused_or_that_changes_nothing_adds_no_step(editor: ModuleType) -> None:
     session = editor.Editor.new("movie")
     menu = session.state()["menus"][0]
@@ -2625,6 +2649,33 @@ def test_a_disc_of_videos_opens_in_the_editor(
     )
     assert state["titles"][0]["path"] == video.as_posix()
     assert [each["session"] for each in editor.recoverable(recovery)] == [session.session]
+
+
+def test_the_texts_that_a_disc_sends_back_unchanged_keep_following_their_video(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    from bdstyler_android import films_disc
+
+    work = tmp_path / "disc"
+    video = touch(tmp_path / "DCIM" / "clip.mp4")
+    planned = films_disc.plan_disc([video], "movie", work)
+    texts = {item["id"]: item["text"] for item in planned["texts"]}
+    saved = load_project(work / films_disc.PROJECT_FILE)
+    linked = {
+        element.id
+        for menu in saved.menus
+        for element in menu.elements
+        if getattr(element, "name_title_id", None) is not None
+    }
+    assert linked and set(texts) - linked
+    typed = next(each for each in texts if each not in linked)
+
+    session = editor.Editor.prepared(
+        work, "SUMMER", texts | {typed: "Été"}, recovery=tmp_path / "recovery"
+    )
+
+    elements = {e.id: e for menu in session.project.menus for e in menu.elements}
+    assert all(elements[each].name_title_id is not None for each in linked)
 
 
 def test_what_the_compilation_reads(

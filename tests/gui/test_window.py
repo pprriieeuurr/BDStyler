@@ -98,8 +98,9 @@ PANELS = {
     "act_title_start",  # and the box of "Lecture", in the panel of the title
     "act_title_popup",  # and the button of "Menu pop-up", there too
     "act_title_chapter_menu",  # and the button under the chapters, in the panel of the title
-    # the button of the free slots, over the titles
+    # the button of the free slots, over the titles, and that of the list of names, there too
     "act_remove_slots",
+    "act_name_videos",
     # the "Style", "Navigation" and "Properties" tabs of the panel on the right
     "act_palette",
     "act_auto_nav",

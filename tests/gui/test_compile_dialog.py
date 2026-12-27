@@ -33,7 +33,13 @@ from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.core.settings import SettingsStore, read_settings
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.burn_dialog import BurnDialog
-from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
+from bdstyler.gui.compile_dialog import (
+    CompileDialog,
+    CompileWorker,
+    Phase,
+    default_output_base,
+    folder_of_discs,
+)
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.i18n import tr
@@ -1067,6 +1073,17 @@ class TestMainWindow:
         assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # next to the project
         dialog.reject()
 
+    def test_the_outputs_are_proposed_in_the_folder_chosen_for_the_discs(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        discs = tmp_path / "discs"
+        discs.mkdir()
+        window.settings_store.set_output_dir(discs)
+        dialog = window.compile_disc()
+        assert Path(dialog.folder_edit.text()) == discs / "BDSTYLER"
+        assert Path(dialog.iso_edit.text()) == discs / "BDSTYLER.iso"
+        dialog.reject()
+
     def test_the_unsaved_changes_are_put_aside_before_the_dialog_opens(
         self, window: MainWindow
     ) -> None:
@@ -1593,3 +1610,170 @@ class TestMainWindow:
         assert asked == [(tmp_path / "BDSTYLER", True)]  # compared with the project
         assert dialog.verdict_label.text().startswith("✓  Aucun problème trouvé.")
         dialog.reject()
+
+
+class TestTheFolderOfTheDiscs:
+    """The folder chosen for the discs, and "Create an ISO image", kept from one disc to the next
+    (issue #43).
+    """
+
+    @pytest.fixture
+    def store(self, tmp_path: Path) -> SettingsStore:
+        return SettingsStore(tmp_path / "config" / "settings.json", environ={"PATH": ""})
+
+    def test_the_base_is_the_chosen_folder_while_it_is_there(self, tmp_path: Path) -> None:
+        kept = tmp_path / "discs"
+        project = tmp_path / "films" / "p.bdstyler"
+        assert default_output_base(project, kept) == project.parent  # not there
+        kept.mkdir()
+        assert default_output_base(project, kept) == kept
+        assert default_output_base(project) == project.parent
+
+    @pytest.mark.parametrize(
+        ("name", "made", "expected"),
+        [
+            ("BDSTYLER", False, "discs"),  # a disc folder: the one that holds it
+            ("BDSTYLER_2", True, "discs"),  # named after the disc, numbered
+            ("bdstyler_2", True, "discs/bdstyler_2"),  # a folder of one's own, not the disc
+            ("Films", True, "discs/Films"),  # an empty folder chosen for the discs: itself
+            ("holiday disc", False, "discs"),  # typed: the disc goes there
+        ],
+    )
+    def test_the_folder_that_the_star_keeps(
+        self, tmp_path: Path, name: str, made: bool, expected: str
+    ) -> None:
+        disc_dir = tmp_path / "discs" / name
+        if made:
+            disc_dir.mkdir(parents=True)
+        assert folder_of_discs(disc_dir, "BDSTYLER") == tmp_path / expected
+
+    def test_a_folder_that_is_not_empty_is_not_one_for_the_discs(self, tmp_path: Path) -> None:
+        folder = tmp_path / "Films"
+        folder.mkdir()
+        (folder / "notes.txt").write_text("à moi")
+        assert folder_of_discs(folder, "BDSTYLER") == tmp_path
+
+    def test_the_star_keeps_the_folder_of_the_disc_and_gives_it_back(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        dialog = make_dialog(settings_store=store)
+        star = dialog.default_folder_button
+        assert star.isVisible() and star.isEnabled() and not star.isChecked()
+        elsewhere = tmp_path / "elsewhere"
+        dialog.folder_edit.setText(str(elsewhere / "BDSTYLER"))
+        assert str(elsewhere) in star.toolTip()
+        star.click()
+        assert star.isChecked()
+        assert store.path is not None and read_settings(store.path).output_dir == elsewhere
+        assert Path(dialog.folder_edit.text()) == elsewhere / "BDSTYLER"
+        # the same folder, another disc in it: still ticked; another folder: not
+        dialog.folder_edit.setText(str(elsewhere / "BDSTYLER_2"))
+        assert star.isChecked()
+        dialog.folder_edit.setText(str(tmp_path / "other" / "BDSTYLER"))
+        assert not star.isChecked()
+        dialog.folder_edit.setText(str(elsewhere / "BDSTYLER"))
+        star.click()
+        assert not star.isChecked() and read_settings(store.path).output_dir is None
+
+    def test_an_empty_folder_chosen_for_the_discs_gets_this_one_too(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        discs = tmp_path / "Discs"
+        discs.mkdir()
+        dialog = make_dialog(settings_store=store)
+        dialog.choose_folder = lambda start: discs
+        dialog.folder_button.click()
+        assert Path(dialog.folder_edit.text()) == discs
+        dialog.default_folder_button.click()
+        assert store.settings.output_dir == discs
+        assert Path(dialog.folder_edit.text()) == discs / "BDSTYLER"
+        assert Path(dialog.iso_edit.text()) == discs / "BDSTYLER.iso"  # it was the one proposed
+        assert dialog.default_folder_button.isChecked()
+
+    def test_the_image_proposed_keeps_following_the_folders(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        first, second = tmp_path / "Discs", tmp_path / "More discs"
+        first.mkdir()
+        second.mkdir()
+        dialog = make_dialog(settings_store=store)
+        for folder in (first, second):
+            dialog.folder_edit.setText(str(folder))  # typed, the image left as proposed
+            dialog.default_folder_button.click()
+            assert Path(dialog.iso_edit.text()) == folder / "BDSTYLER.iso"
+
+    def test_an_image_chosen_elsewhere_stays_where_it_is(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        discs = tmp_path / "Discs"
+        discs.mkdir()
+        dialog = make_dialog(settings_store=store)
+        dialog.folder_edit.setText(str(discs))
+        dialog.iso_edit.setText(str(tmp_path / "mine.iso"))
+        dialog.default_folder_button.click()
+        assert Path(dialog.folder_edit.text()) == discs / "BDSTYLER"
+        assert Path(dialog.iso_edit.text()) == tmp_path / "mine.iso"
+
+    def test_the_star_needs_a_complete_path(
+        self, make_dialog: Callable[..., CompileDialog], store: SettingsStore
+    ) -> None:
+        dialog = make_dialog(settings_store=store)
+        dialog.folder_edit.setText("discs")
+        assert not dialog.default_folder_button.isEnabled()
+
+    def test_the_star_is_locked_while_it_compiles(
+        self, make_dialog: Callable[..., CompileDialog], store: SettingsStore
+    ) -> None:
+        dialog = make_dialog(writer=SlowWriter(block=True), settings_store=store)
+        assert dialog.start()
+        assert not dialog.default_folder_button.isEnabled()
+        dialog.request_cancel()
+        assert dialog.wait()
+
+    def test_without_preferences_there_is_no_star(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        assert not make_dialog().default_folder_button.isVisible()
+
+    def test_a_folder_that_is_not_there_is_said(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        store.set_output_dir(tmp_path / "gone")
+        dialog = make_dialog(settings_store=store)
+        assert any(line.startswith("⚠") and "gone" in line for line in checks(dialog))
+        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER"  # the base given
+        dialog.default_folder_button.click()  # another one chosen: nothing more to say
+        assert not any("gone" in line for line in checks(dialog))
+
+    def test_the_iso_box_is_as_the_person_left_it(
+        self, make_dialog: Callable[..., CompileDialog], store: SettingsStore
+    ) -> None:
+        store.set_compile_iso(False)
+        dialog = make_dialog(settings_store=store)
+        assert not dialog.iso_check.isChecked()
+        dialog.iso_check.click()
+        assert dialog.start() and dialog.wait()
+        assert store.path is not None and read_settings(store.path).compile_iso is True
+
+    def test_a_box_that_the_person_did_not_touch_is_not_kept(
+        self, make_dialog: Callable[..., CompileDialog], store: SettingsStore
+    ) -> None:
+        dialog = make_dialog(settings_store=store)
+        dialog.iso_check.setChecked(False)  # as the program does when no image can be made
+        assert dialog.start() and dialog.wait()
+        assert store.settings.compile_iso is True

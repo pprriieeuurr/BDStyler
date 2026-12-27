@@ -163,9 +163,9 @@ alone, one operation each, and undone by going back to a copy made before.
     computer does, with the same project. The plan, the writer and the judges are those of the computer, and
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that 2.4.0 or 2.5.0 saves says schema 11 (2.6.0: schema 12), with a pop-up menu
-    or without one; the applications up to 2.3 refuse a schema 11 file, and those up to 2.5 a schema 12 one, as
-    BDStyler does on a computer
+  * **The file**: every project that this version saves says schema 13 (12 came with the DVD discs of 2.6,
+    13 with the texts that follow the names of videos), whether or not it has them, and the applications up to
+    2.6 refuse it, as BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 

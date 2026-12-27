@@ -537,6 +537,15 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
+## Known limits of 2.7.0
+
+* **A project saved by 2.7.0 no longer opens in any earlier version**: the project file is at schema 13
+  ([Files and settings](06-files-and-settings.md#the-project-file)), whether or not a text follows the name of
+  a video. Keep a copy of the projects that you still want to open in another version. The same goes for the
+  [templates](05-templates.md#the-bdtemplate-file) that it saves.
+* **The names of the videos in texts were checked by automated tests**, on the computer and on Android's
+  editor, not by hand.
+
 ## Known limits of 2.6.0
 
 * **AVCHD discs on DVD were tried on no player** ([above](#on-a-set-top-player)), and BDStyler's own judges do

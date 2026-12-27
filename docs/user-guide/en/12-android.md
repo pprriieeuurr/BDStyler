@@ -150,7 +150,7 @@ phone makes the same one as the computer.
 > [!WARNING]
 > Nothing of this has been tried on a phone or on a tablet yet, and only one player has shown a pop-up menu,
 > one made on a computer. And a project saved by this version of BDStyler, with a pop-up menu or without one,
-> can no longer be opened by version 2.5 or older, on a phone or on a computer: update BDStyler on each of
+> can no longer be opened by version 2.6 or older, on a phone or on a computer: update BDStyler on each of
 > them.
 
 ## On a tablet

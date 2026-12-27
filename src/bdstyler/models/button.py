@@ -159,6 +159,9 @@ class Button(ElementBase):
     #: 2.2.0; experimental, not tried on a player yet).
     thumbnail_title_id: str | None = None
     thumbnail_time_ms: int = 0
+    #: The title whose name the label shows: renamed, the video renames the label too
+    #: (:mod:`bdstyler.core.title_names`). ``None``: a label of its own.
+    name_title_id: str | None = None
 
     def __post_init__(self) -> None:
         if self.thumbnail_time_ms < 0:
