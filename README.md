@@ -16,9 +16,14 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.3, of the 2.2 line**, which only receives the fixes of the later versions, until
+> **Version 2.2.4, of the 2.2 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.2.4 corrects the menus of a disc in **Kodi 21**, where a disc could stay behind the busy dialog, the
+> buttons of a menu with music acted only after a minute or more and a button with a large picture
+> could be missing ([CHANGELOG](CHANGELOG.md)). The corrections were checked with Kodi 21.3 on Windows on
+> the development version; nothing was tried on this line, on a set-top player or with Kodi on Android.
+> **Compile a disc again** to have them.
 > New since 2.1: a button can show a **picture** instead of its rounded box, one for its
 > three states or one for each ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button
 > that shows a title can show a **frame of its video** (**experimental**,
@@ -31,7 +36,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button or a
-> frame of a video, and what follows is about them. **A project saved by this version no longer opens in
+> frame of a video, and for the changes of 2.2.4 for Kodi, which no set-top player has tried, and what follows
+> is about them. **A project saved by this version no longer opens in
 > 2.1, in 2.0 or in 1.x** (the project file is at schema 9). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
