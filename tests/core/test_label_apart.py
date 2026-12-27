@@ -384,6 +384,29 @@ class TestARunOfPlacements:
         put(memory, button, "inside")
         assert (button.rect, button.label_rect) == (box, None)
 
+    @pytest.mark.parametrize(
+        ("side", "box", "move"),
+        [
+            ("below", Rect(760, 990, 400, 90), (0, -400)),
+            ("above", Rect(760, 0, 400, 90), (0, 400)),
+            ("right", Rect(1600, 450, 320, 180), (-600, 0)),
+            ("left", Rect(0, 450, 320, 180), (600, 0)),
+        ],
+    )
+    def test_a_button_pushed_then_moved_stays_where_it_was_put(
+        self, side: Placement, box: Rect, move: tuple[int, int]
+    ) -> None:
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, side)
+        button.rect = button.rect.moved(*move)
+        put_there = (button.rect, button.label_rect)
+        put(memory, button, side)  # the place it has already
+        assert (button.rect, button.label_rect) == put_there
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (put_there[0], None)
+        put(memory, button, side)
+        assert (button.rect, button.label_rect) == put_there
+
     def test_a_label_moved_alone_starts_from_what_the_button_covers(self) -> None:
         button, memory = video(self.SMALL["low"]), PlacementMemory()
         put(memory, button, "below")

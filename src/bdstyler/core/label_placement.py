@@ -7,26 +7,29 @@ The box of a button whose label is apart is its picture, ``Button.rect``; what i
 and label (``Button.footprint``), is what a placement splits. A label moved far from its picture
 is no part of that box: the picture stays, and the label alone is placed against it, or dropped.
 
-A split keeps what the button covers, unless the plate does not fit inside its box: with letters
-of 40 px, under or above a button lower than about 112 px, or beside one narrower than about
-355 px. The plate then goes outside, and splitting what the button covers by then would not give
-back its box. So a :class:`PlacementMemory` keeps, for each state with the label apart that a
-placement led to (the button, the size of its picture, the box of its label), the boxes that the
-placement was computed from, and the next one is computed from them: placing the label on one
-side after another, then inside, gives back the box that the button had before the first of them,
-moved as far as the button if it was moved meanwhile. Undo and redo bring back states that it
-knows. A button that a resize, or a move of its label alone, has left in an unknown state starts
-from what it covers, as does one of a project saved and opened again, or a copy of a button.
+A split keeps what the button covers, unless the plate does not fit inside its box: with letters of
+40 px, under or above a button lower than about 112 px, or beside one narrower than about 355 px.
+The plate then goes outside, and splitting what the button covers by then would not give back its
+box. So a :class:`PlacementMemory` keeps, for each state with the label apart that a placement led
+to (the button, the size of its picture, the box of its label), the boxes that the placement was
+computed from, and the next one is computed from them: placing the label on one side after another,
+then inside, gives back the box that the button had before the first of them, moved as far as the
+button if it was moved meanwhile. A plate may have pushed the button away from an edge of the menu:
+the push is taken back only while the button is where the placement left it, and one moved since
+keeps its picture where it was put. Choosing the place that the label has already changes nothing.
+Undo and redo bring back states that it knows. A button that a resize, or a move of its label
+alone, has left in an unknown state starts from what it covers, as does one of a project saved and
+opened again, or a copy of a button.
 
 A state does not say all that led to it, and the memory keeps only the latest of the boxes that
 gave it: a 400 × 90 px box and a 400 × 154 px one give the same state, as do a box that a plate
-pushed back from the edge of the menu and one that needed no push. An undo back to an earlier
-state may then get the other box, or the other place.
+pushed back from the edge of the menu and one that needed no push. An undo back to an earlier state
+may then get the other box, or the other place.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..models.button import Button
@@ -64,10 +67,7 @@ def placed_label(button: Button, placement: Placement, bounds: Rect) -> tuple[Re
     area = _area(button)
     if placement == "inside":
         return area.clamped_into(bounds), None
-    if placement in ("below", "above"):
-        picture, label = _under_or_over(button, area, placement)
-    else:
-        picture, label = _beside(button, area, placement)
+    picture, label = _split(button, area, placement)
     covered = picture.united(label)
     inside = covered.clamped_into(bounds)
     shift = (inside.x - covered.x, inside.y - covered.y)
@@ -75,16 +75,24 @@ def placed_label(button: Button, placement: Placement, bounds: Rect) -> tuple[Re
     return picture, label.moved(-picture.x, -picture.y)
 
 
+@dataclass(frozen=True)
+class _Start:
+    """The boxes that a placement was computed from, as they sat around the picture it gave."""
+
+    at: tuple[int, int]  # the corner of that picture
+    back: tuple[int, int]  # from it to the corner of the picture box before
+    moved: tuple[int, int]  # the same without the push from an edge, for a button moved since
+    size: tuple[int, int]
+    label: Rect | None
+
+
 class PlacementMemory:
     """Where the runs of placements of the labels of one open project began (module docstring)."""
 
     def __init__(self) -> None:
         # By the state that a placement led to (menu, button, size of the picture, label box),
-        # the boxes that it was computed from: that of the picture as (dx, dy, width, height)
-        # from the corner of the new one, then that of the label.
-        self._starts: dict[
-            tuple[str, str, int, int, Rect | None], tuple[int, int, int, int, Rect | None]
-        ] = {}
+        # the boxes that it was computed from.
+        self._starts: dict[tuple[str, str, int, int, Rect | None], _Start] = {}
 
     def start(self, menu_id: str, button: Button) -> tuple[Rect, Rect | None]:
         """The picture box and the label box that a placement of the label of ``button``, of the
@@ -96,8 +104,8 @@ class PlacementMemory:
         found = self._starts.get(key)
         if found is None:
             return rect, button.label_rect
-        dx, dy, width, height, label = found
-        return clamped_rect(rect.x + dx, rect.y + dy, width, height), label
+        dx, dy = found.back if (rect.x, rect.y) == found.at else found.moved
+        return clamped_rect(rect.x + dx, rect.y + dy, *found.size), found.label
 
     def place(
         self, menu_id: str, button: Button, placement: Placement, bounds: Rect
@@ -108,19 +116,25 @@ class PlacementMemory:
         rect, label = self.start(menu_id, button)
         began = replace(button, rect=rect, label_rect=label)
         picture, placed = placed_label(began, placement, bounds)
-        # A box with its label inside is its own start, and a button left as it was keeps its own.
-        if placed is not None and (picture, placed) != (button.rect, button.label_rect):
-            # Kept inside the menu, as "inside" would put it: a button typed partly out of it
-            # must not come out that way again after a move.
-            area = _area(began)
-            kept = area.clamped_into(bounds)
-            self._starts[menu_id, button.id, picture.width, picture.height, placed] = (
-                rect.x + kept.x - area.x - picture.x,
-                rect.y + kept.y - area.y - picture.y,
-                rect.width,
-                rect.height,
-                label,
-            )
+        if placed is None:
+            return picture, placed  # a box with its label inside is its own start
+        size = (picture.width, picture.height)
+        if (size, placed) == ((button.rect.width, button.rect.height), button.label_rect):
+            # Already as asked: no push from an edge is applied again to a button moved since.
+            return button.kept_inside(button.rect, bounds), placed
+        # The start, from the picture: kept inside the menu, as "inside" would put it (a button
+        # typed partly out of it must not come out that way again after a move), and, for a
+        # button moved since, from where the picture would be without a push from an edge.
+        area = _area(began)
+        kept = area.clamped_into(bounds)
+        unpushed, _plate = _split(began, area, placement)
+        self._starts[menu_id, button.id, picture.width, picture.height, placed] = _Start(
+            at=(picture.x, picture.y),
+            back=(rect.x + kept.x - area.x - picture.x, rect.y + kept.y - area.y - picture.y),
+            moved=(rect.x - unpushed.x, rect.y - unpushed.y),
+            size=(rect.width, rect.height),
+            label=label,
+        )
         return picture, placed
 
 
@@ -140,6 +154,15 @@ def _area(button: Button) -> Rect:
         picture.y - label.bottom,
     )
     return button.footprint() if apart <= ADJACENT else picture
+
+
+def _split(button: Button, area: Rect, placement: Placement) -> tuple[Rect, Rect]:
+    """The picture box and the plate that split ``area``, before being kept inside the menu;
+    ``placement`` is not "inside".
+    """
+    if placement in ("below", "above"):
+        return _under_or_over(button, area, placement)
+    return _beside(button, area, placement)
 
 
 def _under_or_over(button: Button, area: Rect, placement: Placement) -> tuple[Rect, Rect]:
