@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QClipboard, QKeyEvent, QTextDocument
+from PySide6.QtGui import QAction, QClipboard, QKeyEvent, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -1110,6 +1110,44 @@ class TestPropertiesPanel:
         buttons = len(window.document.project.menus[0].elements)
         offered[window.act_duplicate].click()
         assert len(window.document.project.menus[0].elements) == buttons + 2
+
+    def test_a_command_of_the_selection_leaves_the_keyboard_in_the_panel(
+        self, window: MainWindow, qapp: QApplication
+    ) -> None:
+        """Duplicate or Delete, run with the keyboard, rebuild the form with its button: the focus
+        went on to the status bar, where Space then opened the view options.
+        """
+        scene = window.current_scene()
+        assert scene is not None
+        window.activateWindow()
+        scene.select_ids(["btn-play", "btn-extras"])
+        qapp.processEvents()
+
+        def button_of(action: QAction) -> QToolButton:
+            (button,) = [
+                each
+                for each in window._props.findChildren(QToolButton)
+                if each.isVisible() and each.defaultAction() is action
+            ]
+            return button
+
+        def press_space() -> None:
+            focused = QApplication.focusWidget()
+            assert focused is not None
+            QTest.keyClick(focused, Qt.Key.Key_Space)
+            qapp.processEvents()
+
+        elements = window.document.project.menus[0].elements
+        before = len(elements)
+        button_of(window.act_duplicate).setFocus(Qt.FocusReason.TabFocusReason)
+        for copies in (2, 4):  # the new button does it again
+            press_space()
+            assert len(elements) == before + copies
+            assert QApplication.focusWidget() is button_of(window.act_duplicate)
+        button_of(window.act_delete).setFocus(Qt.FocusReason.TabFocusReason)
+        press_space()  # the copies selected go, and their buttons with them
+        assert len(elements) == before + 2
+        assert QApplication.focusWidget() is window.current_view()
 
     def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QPlainTextEdit

@@ -309,6 +309,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._props = PropertiesPanel()
         self._props.checkDetailsRequested.connect(self.show_disc_check)
         self._props.paletteRequested.connect(self._on_palette_requested)
+        self._props.focusReleased.connect(self._focus_canvas)
         navigation.backgroundRequested.connect(self._show_background)
         navigation.layersMenuRequested.connect(self._on_layers_menu_requested)
         self._title_panel = TitlePanel()
@@ -1103,6 +1104,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         """
         if self._alive():
             self._menu_label.setVisible(self._menu_told and not self.statusBar().currentMessage())
+
+    def _focus_canvas(self) -> None:
+        if (view := self.current_view()) is not None:
+            view.setFocus()
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:

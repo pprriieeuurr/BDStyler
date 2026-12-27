@@ -893,6 +893,8 @@ class PropertiesPanel(QScrollArea):
     checkDetailsRequested = Signal()
     #: The palette of the colors of the menus was asked for.
     paletteRequested = Signal()
+    #: The button that had the keyboard is gone with its form: the window takes it back.
+    focusReleased = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -947,7 +949,10 @@ class PropertiesPanel(QScrollArea):
     def set_context(
         self, doc: ProjectDocument | None, menu_id: str | None, element_ids: Sequence[str]
     ) -> None:
-        """(Re)builds the form for the given selection."""
+        """(Re)builds the form for the given selection. The keyboard on a button of a command of
+        the selection goes to the new button of that command, or back to the window.
+        """
+        command = self._take_focused_command()
         self._doc, self._menu_id, self._ids = doc, menu_id, list(element_ids)
         self._clear()
         menu = self._menu()
@@ -972,6 +977,25 @@ class PropertiesPanel(QScrollArea):
             self._nothing = nothing
             self._show_tab()
         self._wheel.protect(self._host)
+        if command is not None:
+            self._focus_command(command)
+
+    def _take_focused_command(self) -> QAction | None:
+        """The command of the button of the form that has the keyboard, which leaves it: hidden
+        with it, it would give the keyboard to the next widget of the window.
+        """
+        focused = QApplication.focusWidget()
+        if not isinstance(focused, ActionButton) or not self._host.isAncestorOf(focused):
+            return None
+        focused.clearFocus()
+        return focused.defaultAction()
+
+    def _focus_command(self, command: QAction) -> None:
+        for button in self._host.findChildren(ActionButton):
+            if button.defaultAction() is command and button.isEnabled():
+                button.setFocus(Qt.FocusReason.TabFocusReason)
+                return
+        self.focusReleased.emit()
 
     def set_selection_tools(self, rows: Sequence[Sequence[Sequence[tuple[QAction, str]]]]) -> None:
         """The commands that the message of several elements offers under it, in rows of groups:
