@@ -555,6 +555,8 @@ class ChapterEditor(QWidget):
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         if self._loading or self._doc is None or self._title_id is None:
             return
+        if self._doc.project.get_title(self._title_id) is None:
+            return  # being removed: a cell still open commits as the panel hides
         row, column, text = item.row(), item.column(), item.text()
         self._busy = True
         try:

@@ -47,9 +47,6 @@ warning of the [README](README.md)).
 
 ### Fixed
 
-* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
-  disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
-
 * **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu
   had no music stayed behind the busy dialog, and a viewer reported a chapter page that kept the buttons of
   the main menu on the screen, its buttons not reachable. FFmpeg, which Kodi uses to read the clips, took the
@@ -65,6 +62,44 @@ warning of the [README](README.md)).
 
   These corrections were checked with a copy of Kodi 21.3 on Windows; not tried on a set-top player, nor with
   Kodi on Android. **Compile the disc again** to have them: the project does not change.
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
+  disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.1 — 2026-12-26
+
+Fixes of 2.4.0. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image, the picture files of a button and
+the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image or of a button's picture (a redo that removed a menu), and, in the panel of a title, a
+  chapter's name or time, the language of a track or the offset of a subtitle (a redo that removed
+  one of several elements selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in a project marked as saved**, where no Undo took it
+  back. A value written while a step is undone or redone now comes after it, as a step of its own,
+  and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or of a button's picture, or the background of a menu, chosen with “…”, could
+  come back too if its field was selected again before the Undo. The field of an image or of a
+  button's picture also went on showing the undone file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in the instant field and those file fields, when the selection changed while the field was
+  still selected (an element duplicated or added from the toolbar, another menu opened). It now goes
+  to the element or menu it was typed for, and is dropped if that one is gone.
+* **An error message appeared on Redo of the deletion of a title with a pop-up menu** while a cell
+  of its chapters was still open.
+* **Deleting in a pop-up menu while a value was typed but not entered could spoil the menu.** A
+  subtitle delay typed right after another one could bring deleted buttons back; the language of a
+  track could make Undo lose an element of one's own, and Redo then failed. A value written while
+  elements are deleted now comes after the deletion, as a step of its own.
 
 ## 2.4.0 — 2026-12-26
 
