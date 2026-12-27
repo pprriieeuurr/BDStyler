@@ -489,7 +489,7 @@ shown; the other elements are left out:
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 13,
+  "schema_version": 14,
   "app_version": "2.6.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {

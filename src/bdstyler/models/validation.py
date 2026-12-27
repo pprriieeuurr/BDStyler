@@ -18,7 +18,7 @@ from .action import Action, ActionKind
 from .button import Button
 from .chapter_pages import pages_of, staleness
 from .elements import ImageElement, TextElement
-from .menu import Menu, MenuElement
+from .menu import CLIP_MS_MAX, CLIP_MS_MIN, FADE_MS_MAX, Menu, MenuElement
 from .project import Project
 from .title import Title
 
@@ -121,6 +121,8 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
                 menu.id,
             )
         )
+    if owner is None:
+        issues.extend(_check_motion(menu))
     disc_resolution = project.disc.menu_resolution
     if menu.resolution is not disc_resolution:
         # One video format for the whole disc (bdmvkit writes one): every menu has its size.
@@ -201,6 +203,28 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
     if popup is not None:
         issues.extend(_check_overlaps(menu, popup))
         issues.extend(_check_small_buttons(menu, popup))
+    return issues
+
+
+def _check_motion(menu: Menu) -> list[Issue]:
+    """The length of the clip of a menu that moves and the fades of its music, within the limits
+    that the editor offers (a file written by hand may hold anything).
+    """
+    issues: list[Issue] = []
+    length = menu.clip_duration_ms
+    if length is not None and not CLIP_MS_MIN <= length <= CLIP_MS_MAX:
+        message = tr("Menu « {name} » : sa durée doit aller de 1 seconde à 1 heure.")
+        issues.append(
+            Issue(Severity.ERROR, "menu.duration_invalid", message.format(name=menu.name), menu.id)
+        )
+    music = menu.music
+    if music is not None and not (
+        0 <= music.fade_in_ms <= FADE_MS_MAX and 0 <= music.fade_out_ms <= FADE_MS_MAX
+    ):
+        message = tr("Menu « {name} » : les fondus de sa musique doivent durer de 0 à 60 secondes.")
+        issues.append(
+            Issue(Severity.ERROR, "menu.fade_invalid", message.format(name=menu.name), menu.id)
+        )
     return issues
 
 

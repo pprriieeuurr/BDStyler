@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 13,
+      "schema_version": 14,
       "app_version": "2.6.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -138,6 +138,15 @@ a text and on a button, the identifier of the title, or ``null``): renamed, the 
 A project of schema 12 or before has none, so the migration changes nothing. Every version that
 reads no further than schema 12, release 2.6.0 included, refuses a schema 13 file, as it would
 drop the links when it saved it again.
+
+Schema 14 adds the length of the clip of a menu that moves (``menus[].clip_duration_ms``, ``null``
+for an automatic one), the fades of its music (``menus[].music.fade_in_ms`` and ``fade_out_ms``, 0
+for none), the length of its video background (``menus[].background.video_duration_ms``, from
+its analysis) and the box of a button label apart from its video picture
+(``menus[].elements[].label_rect``, relative to the button, ``null`` when the label is in the
+button's box). A project of schema 13 or before has none, so the migration changes nothing.
+Every version that reads no further than schema 13, release 2.7.0 included, refuses a schema 14
+file, as it would drop these when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -304,6 +313,9 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     11: _unchanged,
     # 12 → 13: no text shows the name of a title; the field is read with its default.
     12: _unchanged,
+    # 13 → 14: no length of a menu clip, no fade, no video length, no label box: the fields
+    # are read with their defaults.
+    13: _unchanged,
 }
 
 

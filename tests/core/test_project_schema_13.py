@@ -47,7 +47,7 @@ def links(project: Project) -> list[str | None]:
 def test_the_links_are_saved_and_read_back(linked: Project, tmp_path: Path) -> None:
     path = tmp_path / "noms.bdstyler"
     save_project(linked, path)
-    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 13
+    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == Project.SCHEMA_VERSION
     loaded = load_project(path)
     assert links(loaded) == links(linked)
     assert [link for link in links(loaded) if link] == [title.id for title in linked.titles]
