@@ -12,7 +12,8 @@ release candidate included) or 2.1 has been played on a player yet, and no compa
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0, 2.0 and 2.1 write them in the same way, but for the menus with music (last line) and the PGS tracks
-that come from a video (see the Panasonic):
+that come from a video (see the Panasonic). Since 2.3.2 they also differ in what Kodi needs (the menu
+clips, large button pictures and the first milliseconds of a sound), which no set-top player has tried:
 
 | What | Result |
 |---|---|
@@ -442,7 +443,7 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 and 2.1 make the same discs, and their **Compile disc** and **Burn the disc** windows, drawn
+BDStyler 2.0 and 2.1 make the same discs, but for what their patch releases change for Kodi, and their **Compile disc** and **Burn the disc** windows, drawn
 anew, work
 as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
 measured on the windows of 1.6.0, not measured again on those of 2.0.

@@ -13,8 +13,8 @@ warning of the [README](README.md)).
 
 ## 2.3.2 — 2026-12-27
 
-Fixes of 2.5.0: the menus of a disc in Kodi, and the room of a forced copy. The project file and the
-`.bdtemplate` file do not change.
+Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
+series of copies. The project file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
@@ -32,12 +32,16 @@ Fixes of 2.5.0: the menus of a disc in Kodi, and the room of a forced copy. The 
   to fit.
 
   These corrections were checked with a copy of Kodi 21.3 on Windows on discs of the development version of
-  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that the
-  viewer's report described, a chapter page with the buttons of the main menu left on it, was not
-  reproduced. **Compile the disc again** to have them: the project does not change.
+  2.5.0, not of this line; not tried on a set-top player, nor with Kodi on Android. The screen that a viewer
+  reported with 2.4.0, a chapter page with the buttons of the main menu left on it, was not reproduced.
+  **Compile the disc again** to have them: the project does not change.
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that
-  the disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+  the disc takes. Except with **Fitted to the disc**, it counted at 40 at most, so a disc could be said to
+  fit that did not.
+* **A series of copies** no longer asks about a refused disc every two seconds when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to
+  leave the drive, then looks at the next one.
 
 ## 2.3.1 — 2026-12-26
 

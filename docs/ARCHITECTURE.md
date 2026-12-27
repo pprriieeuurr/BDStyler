@@ -2313,3 +2313,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    forced copy counts at its own rate, above 40 Mbit/s too, in the room that the disc takes
    (`bdmv/bdmvkit_writer.py`). The Kodi fixes were checked with Kodi 21.3 on Windows on the development
    version, not on this line; nothing of it was tried on a player, nor with Kodi on Android.
+   It also has the fix of 2.6.0 for a series of copies, which asked again and again about a disc that had
+   been refused (`gui/burn_series.py`).
