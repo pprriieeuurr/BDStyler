@@ -169,7 +169,7 @@ del mando a distancia abre sobre la película mientras se reproduce
 > [!WARNING]
 > Nada de esto se ha probado todavía en un teléfono ni en una tableta, y solo un reproductor ha mostrado un
 > menú emergente, hecho en un ordenador. Y un proyecto guardado por esta versión de BDStyler, con menú
-> emergente o sin él, ya no se puede abrir con la versión 2.6 ni con las anteriores, ni en un teléfono ni en
+> emergente o sin él, ya no se puede abrir con la versión 2.7 ni con las anteriores, ni en un teléfono ni en
 > un ordenador: actualiza BDStyler en cada uno.
 
 ## En una tableta
