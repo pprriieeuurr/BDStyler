@@ -17,11 +17,11 @@ pictures. The project file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
-* **A forced copy of a video coded as field pictures (PAFF) played at twice its speed** on a player (reported on
-  an Xbox One, [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41)), its sound at the right one:
-  most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of each frame back
-  in one packet, as a disc has them. If the times of the pictures then do not go from one frame to the next, the
-  compilation stops and says around where. Not tried on a player.
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. If the times of the pictures then do not go from one frame to the next, the
+  compilation stops and says around where. This is most likely what
+  [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
 * **The warning of such a copy counted each field as a picture**: twice as many B pictures in a row, and 20 ms
   too much between two key pictures.
 
