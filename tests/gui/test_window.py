@@ -1286,6 +1286,29 @@ class TestPanels:
         QApplication.processEvents()
         assert stack.canRedo() and stack.count() == 1
 
+    def test_a_letter_typed_and_erased_in_a_name_saved_leaves_it_to_an_undo(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        label = editor.text()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+        assert window.save_to(tmp_path / "film.bdstyler")
+        QTest.keyClick(editor, Qt.Key.Key_X)
+        QTest.keyClick(editor, Qt.Key.Key_Backspace)  # the line holds the name written again
+        stack = window.document.undo_stack
+        stack.undo()
+        QApplication.processEvents()
+        assert editor.text() == label
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert stack.canRedo() and stack.count() == 1
+
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
     ) -> None:

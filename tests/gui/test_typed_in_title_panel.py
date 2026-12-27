@@ -813,3 +813,116 @@ def test_a_menu_or_another_window_keeps_the_instant_dropped(
     press(Qt.Key.Key_Return)
     assert [c.name for c in bonus.chapters] == ["D\u00e9but", "Milieu"]
     assert raised == []
+
+
+def test_a_refused_value_is_entered_once_it_can_be(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """A time that another chapter has is refused and stays in its cell: once an Undo has taken
+    that chapter away, saving writes it.
+    """
+    film = film_of(window)
+    ops.add_chapter(window.document, film.id, 60_000)
+    QApplication.processEvents()
+    type_in_cell(window._title_panel.chapters.table, 2, 0, "00:01:00.000")  # the one at 10:00
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert [c.time_ms for c in film.chapters] == [0, 60_000, 600_000]  # refused
+
+    window.document.undo_stack.undo()  # the chapter added goes
+    QApplication.processEvents()
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert [c.time_ms for c in film.chapters] == [0, 60_000]
+    assert not window.document.is_modified
+    assert raised == []
+
+
+def test_the_selection_follows_a_chapter_whose_time_is_undone_or_redone(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    ops.add_chapter(window.document, film.id, 1_200_000, "Final")
+    QApplication.processEvents()
+    chapters = window._title_panel.chapters
+    type_in_cell(chapters.table, 1, 0, "00:25:00.000")
+    enter()
+    QApplication.processEvents()  # the table is filled again at the next turn
+    assert selected_chapters(window) == [2]
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    assert selected_chapters(window) == [1]
+    window.document.undo_stack.redo()
+    QApplication.processEvents()
+    assert selected_chapters(window) == [2]
+
+    chapters.remove_button.click()  # removes the chapter retimed, not the one that took its row
+    assert [c.name for c in film.chapters] == ["D\u00e9but", "Final"]
+    assert raised == []
+
+
+def test_several_chapters_selected_follow_them_to_their_rows(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    ops.add_chapter(window.document, film.id, 1_200_000, "Final")
+    ops.update_chapter(window.document, film.id, 1, time_ms=1_500_000)  # "Milieu" goes last
+    QApplication.processEvents()
+    table = window._title_panel.chapters.table
+    table.selectRow(2)
+    table.setSelectionMode(QTableWidget.SelectionMode.MultiSelection)
+    table.selectRow(0)
+    table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
+    assert selected_chapters(window) == [0, 2]
+
+    window.document.undo_stack.undo()  # "Milieu" back before "Final"
+    QApplication.processEvents()
+    assert selected_chapters(window) == [0, 1]
+    assert raised == []
+
+
+def test_an_undo_that_takes_the_chapter_selected_away_selects_none(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    chapters = window._title_panel.chapters
+    chapters.time_input.setText("00:05:00")
+    chapters.time_input.returnPressed.emit()
+    QApplication.processEvents()
+    assert selected_chapters(window) == [1]
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    assert selected_chapters(window) == []
+    assert not chapters.remove_button.isEnabled()
+    assert raised == []
+
+
+@pytest.mark.parametrize(
+    ("column", "typed", "change", "expected"),
+    [
+        (1, "Le duel", {"time_ms": 660_000}, ("Le duel", 600_000)),
+        (0, "00:12:00.000", {"name": "Renomm\u00e9"}, ("Milieu", 720_000)),
+    ],
+    ids=["name, time undone", "time, name undone"],
+)
+def test_what_is_typed_stays_while_the_other_value_of_its_chapter_is_undone(
+    column: int,
+    typed: str,
+    change: dict[str, object],
+    expected: tuple[str, int],
+    window: MainWindow,
+    raised: list[BaseException],
+) -> None:
+    film = film_of(window)
+    ops.update_chapter(window.document, film.id, 1, **change)  # type: ignore[arg-type]
+    QApplication.processEvents()
+    type_in_cell(window._title_panel.chapters.table, 1, column, typed)
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    after = focused_line()
+    assert after is not None and after.text() == typed
+    enter()
+    assert (film.chapters[1].name, film.chapters[1].time_ms) == expected
+    assert raised == []
