@@ -12,7 +12,8 @@ release candidate included, has been played on a player yet, and no compatibilit
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
-that come from a video (see the Panasonic):
+that come from a video (see the Panasonic). Since 2.0.8 they also differ in what Kodi needs (the menu clips,
+large buttons full of text and the first milliseconds of a sound), which no set-top player has tried:
 
 | What | Result |
 |---|---|
