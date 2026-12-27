@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from PySide6.QtWidgets import QApplication
 
 from bdstyler.burn import BurnReport, Disc, DiscState
 from bdstyler.burn.simulator import SimulatedDrive
@@ -66,6 +67,20 @@ def first_copy(
 
 
 # --------------------------------------------------------------------------- #
+def test_the_next_disc_is_asked_above_the_result_of_the_copy_burned(
+    make_burn_dialog: Make, burning: SimpleNamespace
+) -> None:
+    """The verdict of a burn comes before its progress, but not while a series waits: what is
+    asked of the user comes first then."""
+    dialog, _machine, _burned = first_copy(make_burn_dialog, burning, 2)
+    QApplication.processEvents()
+    assert dialog.step_label.text() == NEXT_OF_2 and dialog.result_label.isVisible()
+    assert dialog.progress_box.y() < dialog.result_label.y()
+    dialog.cancel_button.click()  # the series is given up: its verdict is the news
+    QApplication.processEvents()
+    assert dialog.result_label.y() < dialog.progress_box.y()
+
+
 class TestOneDiscOrSeveral:
     def test_a_single_disc_is_the_burn_that_it_always_was(
         self, make_burn_dialog: Make, burning: SimpleNamespace

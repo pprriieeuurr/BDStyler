@@ -599,6 +599,15 @@ class TestCompilation:
         assert opened == [tmp_path]  # the folder that contains the disc and its image
         assert dialog.diagnose_button.isVisible()  # the disc can be read back at once
 
+    def test_the_verdict_comes_before_the_progress(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        dialog = make_dialog()
+        assert dialog.start() and dialog.wait()
+        QApplication.processEvents()
+        assert dialog.result_label.isVisible() and dialog.progress_box.isVisible()
+        assert dialog.result_label.y() < dialog.progress_box.y()
+
     def test_progress_and_remaining_time_are_shown(
         self, make_dialog: Callable[..., CompileDialog]
     ) -> None:

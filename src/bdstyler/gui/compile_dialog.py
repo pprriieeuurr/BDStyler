@@ -537,7 +537,8 @@ class CompileDialog(ShellDialog):
         self.result_label.setWordWrap(True)
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
-        layout.addWidget(self.result_label)
+        # above the progress: the verdict is what is looked for once it is over
+        layout.insertWidget(layout.indexOf(self.progress_box), self.result_label)
 
         #: The most the disc may take, in the footer, before the start.
         self.estimate = Estimate()

@@ -446,8 +446,8 @@ class BurnDialog(ShellDialog):
         self.result_label.setTextFormat(Qt.TextFormat.PlainText)  # a failure quotes paths
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
-        layout.addWidget(self.result_label)
         layout.addStretch(0)  # nothing spreads in a dialog made taller while idle
+        self._place_result(below=False)
 
         self.footer_layout.setContentsMargins(SIDE_MARGIN, 10, SIDE_MARGIN, 10)
         self.close_button = dialog_button(tr("Fermer"))
@@ -467,6 +467,14 @@ class BurnDialog(ShellDialog):
         self.burn_button.clicked.connect(self.start)
         self.cancel_button.clicked.connect(self.request_cancel)
         self.close_button.clicked.connect(self.reject)
+
+    def _place_result(self, *, below: bool) -> None:
+        """The result of a burn or of a check above its progress, where it is looked for first;
+        ``below`` it while a series waits, where the next disc asked for comes first."""
+        layout = self.body_layout
+        layout.removeWidget(self.result_label)
+        position = layout.indexOf(self.progress_box)
+        layout.insertWidget(position + 1 if below else position, self.result_label)
 
     # ------------------------------------------------------------------ state
     def is_running(self) -> bool:
@@ -1133,6 +1141,7 @@ class BurnDialog(ShellDialog):
         self._show_outcome("doubtful" if symbol == "✓" and tone is None else outcome)
         self.result_label.setText(f"{symbol}  {text}")
         set_tone(self.result_label, tone)
+        self._place_result(below=more)
         self.result_label.setVisible(True)
         self.setWindowTitle(self._idle_title())
         # what the drive holds now is not what it held: looked at again, once it has settled
