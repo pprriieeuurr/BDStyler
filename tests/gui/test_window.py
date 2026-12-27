@@ -72,6 +72,7 @@ from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.drop_overlay import DropOverlay
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
+from bdstyler.gui.shell.project_menu import fill_context_menu
 from bdstyler.gui.shell.sidebar import _DETAIL
 from bdstyler.gui.shell.status_bar import ViewButton, slider_position
 from bdstyler.i18n import tr
@@ -1629,6 +1630,30 @@ class TestStatusAndTitleBar:
 
 
 class TestTheRightClickMenu:
+    def test_the_menus_and_titles_say_their_keys(self, window: MainWindow) -> None:
+        """The lists took F2, Delete, Ctrl+D and Ctrl with an arrow, which their right click did
+        not tell.
+        """
+        project = window.document.project
+
+        def keys(kind: str, identifier: str) -> dict[str, str]:
+            menu = QMenu()
+            fill_context_menu(menu, window._navigation, window.document, kind, identifier)
+            return {
+                action.text(): action.shortcut().toString()
+                for action in menu.actions()
+                if not action.shortcut().isEmpty() and action.isShortcutVisibleInContextMenu()
+            }
+
+        assert keys("menu", project.menus[0].id) == {
+            "Renommer…": "F2",
+            "Dupliquer": "Ctrl+D",
+            "Monter": "Ctrl+Up",
+            "Descendre": "Ctrl+Down",
+            "Supprimer": "Del",
+        }
+        assert keys("title", project.titles[0].id) == {"Renommer…": "F2", "Supprimer": "Del"}
+
     def test_the_layers_offer_the_commands_of_the_canvas(self, window: MainWindow) -> None:
         """A layer had no right click: the commands on the elements were the canvas's alone."""
         view, scene = window.current_view(), window.current_scene()

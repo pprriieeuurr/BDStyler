@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QMenu
 
 from bdstyler.core.disc_start import starts_disc
@@ -26,8 +28,12 @@ def fill_context_menu(
     """
     if kind == "menu":
         menu.addAction(tr("Ouvrir"), lambda: view.menuActivated.emit(identifier))
-        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier))
-        menu.addAction(tr("Dupliquer"), lambda: view.duplicateRequested.emit(identifier))
+        rename = menu.addAction(
+            tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier)
+        )
+        _says_keys(rename, Qt.Key.Key_F2)
+        copy = menu.addAction(tr("Dupliquer"), lambda: view.duplicateRequested.emit(identifier))
+        _says_keys(copy, "Ctrl+D")
         menu.addAction(
             tr("Définir comme menu principal"),
             lambda: view.setMainMenuRequested.emit(identifier),
@@ -37,10 +43,15 @@ def fill_context_menu(
         place = ids.index(identifier) if identifier in ids else -1
         up = menu.addAction(tr("Monter"), lambda: view.moveRequested.emit(identifier, -1))
         up.setEnabled(place > 0)
+        _says_keys(up, "Ctrl+Up")
         down = menu.addAction(tr("Descendre"), lambda: view.moveRequested.emit(identifier, 1))
         down.setEnabled(0 <= place < len(ids) - 1)
+        _says_keys(down, "Ctrl+Down")
         menu.addSeparator()
-        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("menu", identifier))
+        delete = menu.addAction(
+            tr("Supprimer"), lambda: view.deleteRequested.emit("menu", identifier)
+        )
+        _says_keys(delete, Qt.Key.Key_Delete)
     elif kind == "title":
         slot = _slot(doc, identifier)
         menu.addAction(
@@ -74,8 +85,14 @@ def fill_context_menu(
                 lambda: view.popupRemovalRequested.emit(identifier),
             )
         menu.addSeparator()
-        menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
-        menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))
+        rename = menu.addAction(
+            tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier)
+        )
+        _says_keys(rename, Qt.Key.Key_F2)
+        delete = menu.addAction(
+            tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier)
+        )
+        _says_keys(delete, Qt.Key.Key_Delete)
     elif kind == "menus":
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
     elif kind == "titles":
@@ -87,6 +104,14 @@ def fill_context_menu(
     else:
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+
+
+def _says_keys(action: QAction, keys: Qt.Key | str) -> None:
+    """``keys`` do this entry in the lists (their key presses): the menu says them. The shortcut
+    of a closed menu does nothing.
+    """
+    action.setShortcut(QKeySequence(keys))
+    action.setShortcutVisibleInContextMenu(True)
 
 
 def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
