@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QPushButton
 
@@ -31,6 +31,7 @@ from bdstyler.core import diagnosis, pipeline
 from bdstyler.core.disc_choices import DISC_SETTINGS, DiscSetting
 from bdstyler.core.pipeline import CompileJob, CompileReport, Outcome
 from bdstyler.core.settings import SettingsStore, read_settings
+from bdstyler.core.templates import get_template
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, CompileWorker, Phase
@@ -296,6 +297,25 @@ def test_the_tooltip_of_a_check_shows_a_name_as_it_is_written(
         document = QTextDocument()
         document.setHtml(item.toolTip())
         assert document.toPlainText() == item.text().split("  ", 1)[1]
+
+
+def test_every_check_is_in_view_where_the_screen_has_the_room(
+    make_dialog: Callable[..., CompileDialog],
+    on_screen: Callable[[QRect], None],
+    qapp: QApplication,
+) -> None:
+    """The dialog opens high enough for its checks, however many lines their names take: the
+    height of a list does not say what it holds."""
+    on_screen(QRect(0, 0, 1920, 1040))
+    series = get_template("series").build()  # six episodes to be filled: six errors
+    for title in series.titles:
+        title.name = f"{title.name}, au nom très long qui se replie sur plusieurs lignes " * 2
+    dialog = make_dialog(series)
+    qapp.processEvents()
+    view = dialog.checks_list
+    heights = sum(view.sizeHintForRow(row) for row in range(view.count()))
+    assert heights > view.sizeHint().height()  # the case that is meant
+    assert view.verticalScrollBar().maximum() == 0
 
 
 def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(

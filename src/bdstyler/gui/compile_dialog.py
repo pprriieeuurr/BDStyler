@@ -1218,8 +1218,13 @@ class CompileDialog(ShellDialog):
     def preferred_size(self) -> QSize:
         """Wide as the concept drawing, tall as its content, both as the screen allows."""
         width = max(940, self.minimumWidth())
-        height = self.outer_layout.totalHeightForWidth(width)
-        return QSize(width, max(height, self.sizeHint().height()))
+        height = max(self.outer_layout.totalHeightForWidth(width), self.sizeHint().height())
+        # The list of the checks hints at the height of a list, whatever it holds: what its lines
+        # lack at that width is asked for, so that they are all in view where the screen allows.
+        margins = self.body_layout.contentsMargins()
+        inside = width - margins.left() - margins.right()
+        height += max(0, self.checks_list.height_for(inside) - self.checks_list.sizeHint().height())
+        return QSize(width, height)
 
     def reject(self) -> None:
         """Esc, close button, "Close": during the compilation, only stopping is offered (and, while

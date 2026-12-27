@@ -128,6 +128,18 @@ class CheckList(Shrinkable, QListWidget):
         row = self.sizeHintForRow(0) if self.count() else self.fontMetrics().lineSpacing() + 18
         return row + 2 * self.frameWidth()
 
+    def height_for(self, width: int) -> int:
+        """The height that shows every row whole where the list is ``width`` px wide."""
+        self.ensurePolished()  # the frame of the style sheet
+        delegate = self.itemDelegate()
+        assert isinstance(delegate, CheckDelegate)
+        inside = width - 2 * self.frameWidth()
+        rows = sum(
+            delegate.row_height(self.font(), delegate.parts(self.item(row).text())[2], inside)
+            for row in range(self.count())
+        )
+        return rows + 2 * self.frameWidth()
+
 
 def settings_form(holder: QWidget) -> QFormLayout:
     """The form of a group of settings, in ``holder``."""
@@ -198,8 +210,9 @@ class CheckDelegate(QStyledItemDelegate):
             return "info", "muted", text
         return (*_MARKS[mark], words)
 
-    def _height(self, font: QFont, words: str) -> int:
-        width = self._view.viewport().width() - 2 * _PAD_X - _ICON - _GAP
+    def row_height(self, font: QFont, words: str, viewport_width: int) -> int:
+        """The height of the row of ``words`` in a view ``viewport_width`` px wide."""
+        width = viewport_width - 2 * _PAD_X - _ICON - _GAP
         area = QRect(0, 0, max(80, width), 100_000)
         flags = Qt.TextFlag.TextWordWrap
         text = QFontMetrics(font).boundingRect(area, flags, words).height()
@@ -209,7 +222,8 @@ class CheckDelegate(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         words = self.parts(str(index.data()))[2]
-        return QSize(self._view.viewport().width(), self._height(option.font, words))
+        width = self._view.viewport().width()
+        return QSize(width, self.row_height(option.font, words, width))
 
     def paint(
         self,
