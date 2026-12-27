@@ -44,7 +44,6 @@ view (:mod:`bdstyler.gui.screen_fit`).
 from __future__ import annotations
 
 import logging
-import re
 import threading
 import time
 import traceback
@@ -369,7 +368,10 @@ class CompileDialog(ShellDialog):
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=project.name))
         self.setMinimumWidth(MIN_WIDTH)
         self._build()
-        disc_dir, iso_path = suggest_outputs(base_dir, disc_label(project))
+        #: The disc folders proposed here, or to the dialogs taken over (:meth:`take_over`), with a
+        #: number: folder -> the name that the number was added to.
+        self._numbered: dict[Path, str] = {}
+        disc_dir, iso_path = self._suggest(base_dir, disc_label(project))
         self.folder_edit.setText(str(disc_dir))
         self.iso_edit.setText(str(iso_path))
         self.iso_check.setChecked(iso_backend is not None and not self._assessment.iso_errors)
@@ -1242,6 +1244,7 @@ class CompileDialog(ShellDialog):
         is kept) gives way to a free one beside it, and an image path that cannot be used any
         more to this dialog's own.
         """
+        self._numbered.update(earlier._numbered)
         self.draft_check.setChecked(earlier.draft_check.isChecked())
         self.iso_check.setChecked(earlier.iso_check.isChecked())
         self.burn_check.setChecked(earlier.burn_check.isChecked())
@@ -1260,13 +1263,20 @@ class CompileDialog(ShellDialog):
         """A free disc folder beside ``folder``, numbered after it; an image named like
         ``folder`` follows it.
         """
-        # NAME_2 beside a NAME was numbered after it: its number goes on
-        stem = re.sub(r"_\d+$", "", folder.name)
-        name = stem if (folder.parent / stem).exists() else folder.name
-        free, image = suggest_outputs(folder.parent, name or disc_label(self._project))
+        # A NAME_2 that a dialog proposed goes on from NAME. Any other number is part of the name
+        # (a year, the volume name "Serie 2"): the new number comes after it
+        name = self._numbered.get(folder, folder.name)
+        free, image = self._suggest(folder.parent, name or disc_label(self._project))
         self.folder_edit.setText(str(free))
         if Path(self.iso_edit.text().strip()) == folder.parent / f"{folder.name}.iso":
             self.iso_edit.setText(str(image))
+
+    def _suggest(self, base: Path, name: str) -> tuple[Path, Path]:
+        """``suggest_outputs``, noting the name of a folder that it had to number."""
+        disc_dir, iso_path = suggest_outputs(base, name)
+        if disc_dir.name != name:
+            self._numbered[disc_dir] = name
+        return disc_dir, iso_path
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(
@@ -1277,7 +1287,7 @@ class CompileDialog(ShellDialog):
         folder = Path(chosen)
         # a non-empty folder chosen: propose to create the disc in it under its volume name
         if folder.is_dir() and any(folder.iterdir()):
-            return suggest_outputs(folder, disc_label(self._project))[0]
+            return self._suggest(folder, disc_label(self._project))[0]
         return folder
 
     def _choose_iso_box(self, start: Path) -> Path | None:

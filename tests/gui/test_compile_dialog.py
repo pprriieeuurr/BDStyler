@@ -989,6 +989,63 @@ class TestBurn:
             assert Path(again.iso_edit.text()) == tmp_path / f"{name}_{number}.iso"
             dialog = again
 
+    @pytest.mark.parametrize("beside", ["empty", "full"])
+    @pytest.mark.parametrize("volume", ["Vacances 2023", "Serie 2"])
+    def test_a_number_that_the_name_has_of_its_own_stays(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        sample_project: Project,
+        tmp_path: Path,
+        volume: str,
+        beside: str,
+    ) -> None:
+        """A year, or the number of a volume name: no proposal wrote it, so the next folder is
+        numbered after the whole name, whatever folder stands beside it.
+        """
+        sample_project.disc.volume_label = volume
+        name = volume.upper().replace(" ", "_")
+        other = tmp_path / name.rsplit("_", 1)[0]  # VACANCES, or SERIE
+        other.mkdir()
+        if beside == "full":
+            (other / "notes.txt").write_text("à moi")
+        dialog = make_dialog(iso=FailingIso())
+        assert Path(dialog.folder_edit.text()) == tmp_path / name
+        for number in (2, 3):  # one failure after another
+            dialog.start()
+            assert dialog.wait()
+            again = make_dialog(iso=FailingIso())
+            again.take_over(dialog)
+            assert Path(again.folder_edit.text()) == tmp_path / f"{name}_{number}"
+            assert Path(again.iso_edit.text()) == tmp_path / f"{name}_{number}.iso"
+            dialog = again
+
+    def test_a_number_that_was_typed_stays(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        """The same for a folder that the user named: Noel_24 is not the 24th Noel."""
+        (tmp_path / "Noel").mkdir()
+        dialog = make_dialog(iso=FailingIso())
+        dialog.folder_edit.setText(str(tmp_path / "Noel_24"))
+        dialog.start()
+        assert dialog.wait()
+        again = make_dialog()
+        again.take_over(dialog)
+        assert Path(again.folder_edit.text()) == tmp_path / "Noel_24_2"
+
+    def test_a_number_that_was_proposed_goes_on(
+        self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
+    ) -> None:
+        """The name was taken when the dialog opened: its proposal, numbered, goes on."""
+        (tmp_path / "BDSTYLER").mkdir()
+        (tmp_path / "BDSTYLER" / "notes.txt").write_text("à moi")
+        dialog = make_dialog(iso=FailingIso())
+        assert Path(dialog.folder_edit.text()) == tmp_path / "BDSTYLER_2"
+        dialog.start()
+        assert dialog.wait()
+        again = make_dialog()
+        again.take_over(dialog)
+        assert Path(again.folder_edit.text()) == tmp_path / "BDSTYLER_3"
+
     def test_an_image_written_since_gives_way_but_not_the_folder(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
     ) -> None:
