@@ -106,6 +106,7 @@ from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
 from .properties_panel import PropertiesPanel
 from .qt_utils import (
+    IMAGE_EXTENSIONS,
     IMAGE_FILTER,
     VIDEO_EXTENSIONS,
     VIDEO_FILTER,
@@ -114,6 +115,7 @@ from .qt_utils import (
     to_qcolor,
 )
 from .recovery import RecoveryChoice, RecoveryKeeper
+from .shell.drop_overlay import DropOverlay
 from .shell.file_view import HOME, NEW, FileView
 from .shell.inspector import PROPERTIES, TITLE, Inspector
 from .shell.sidebar import Sidebar
@@ -261,6 +263,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._use_theme()  # before the widgets, which read the colors as they are built
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._on_system_scheme_changed)
         self.setAcceptDrops(True)
+        self._drop_overlay = DropOverlay(self)
         self.resize(1440, 900)
         self._metrics = tokens.metrics_for(self.width())
         self._tabs = QTabWidget()
@@ -2475,10 +2478,21 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     # ================================================================= drag and drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if self._dropped_file(event) is not None or self._video_paths(event):
-            event.acceptProposedAction()
+        dropped = self._dropped_file(event)
+        if dropped is None and not self._video_paths(event):
+            return
+        event.acceptProposedAction()
+        # Images are for the canvas, which says where they go: over it, they stay its own.
+        if any(path.suffix.lower() in IMAGE_EXTENSIONS for path in self._dropped_paths(event)):
+            return
+        self._drop_overlay.offer(
+            tr("Relâchez pour ouvrir le fichier")
+            if dropped is not None
+            else tr("Relâchez pour ajouter les vidéos")
+        )
 
     def dropEvent(self, event: QDropEvent) -> None:
+        self._drop_overlay.hide()
         self.close_backstage()
         dropped = self._dropped_file(event)
         paths = self._video_paths(event)

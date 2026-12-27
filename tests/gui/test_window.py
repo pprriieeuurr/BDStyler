@@ -18,11 +18,14 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, QRect, QSettings, Qt
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSettings, Qt, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QColor,
+    QDragEnterEvent,
+    QDragLeaveEvent,
+    QDropEvent,
     QFont,
     QIcon,
     QImage,
@@ -66,6 +69,7 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.shell import commands as commands_module
 from bdstyler.gui.shell.commands import CommandSearch
+from bdstyler.gui.shell.drop_overlay import DropOverlay
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
 from bdstyler.gui.shell.sidebar import _DETAIL
@@ -2317,3 +2321,63 @@ class TestLayout:
             assert window.width() < room.width() and window.height() < room.height()
         finally:
             i18n.install("fr")
+
+
+class TestDrop:
+    """Videos, a project or a template held over the window."""
+
+    @staticmethod
+    def held(window: MainWindow, *paths: Path) -> QDragEnterEvent:
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(path)) for path in paths])
+        event = QDragEnterEvent(
+            QPoint(10, 10),
+            Qt.DropAction.CopyAction,
+            mime,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        event.mime = mime  # type: ignore[attr-defined]  # the event does not own it
+        window.dragEnterEvent(event)
+        return event
+
+    def test_videos_and_files_are_offered_until_they_leave(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        overlay = window.findChild(DropOverlay)
+        assert overlay is not None and not overlay.isVisible()
+        assert self.held(window, tmp_path / "film.mkv").isAccepted()
+        assert overlay.isVisible() and overlay.geometry() == window.rect()
+        assert overlay.label.text() == "Relâchez pour ajouter les vidéos"
+        handle = window.windowHandle()
+        assert handle is not None
+        QApplication.sendEvent(handle, QDragLeaveEvent())  # out of the window, or cancelled
+        assert not overlay.isVisible()
+        assert self.held(window, tmp_path / "disc.bdstyler").isAccepted()
+        assert overlay.isVisible()
+        assert overlay.label.text() == "Relâchez pour ouvrir le fichier"
+
+    def test_a_drop_ends_the_offer(self, window: MainWindow, tmp_path: Path) -> None:
+        added: list[list[Path]] = []
+        window.add_title_paths = added.append  # type: ignore[method-assign]
+        event = self.held(window, tmp_path / "film.mkv")
+        overlay = window.findChild(DropOverlay)
+        assert overlay is not None and overlay.isVisible()
+        drop = QDropEvent(
+            QPointF(10, 10),
+            Qt.DropAction.CopyAction,
+            event.mimeData(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        window.dropEvent(drop)
+        QApplication.processEvents()
+        assert not overlay.isVisible() and added == [[tmp_path / "film.mkv"]]
+
+    def test_images_are_left_to_the_canvas(self, window: MainWindow, tmp_path: Path) -> None:
+        overlay = window.findChild(DropOverlay)
+        assert overlay is not None
+        assert not self.held(window, tmp_path / "logo.png").isAccepted()
+        assert not overlay.isVisible()
+        self.held(window, tmp_path / "logo.png", tmp_path / "film.mkv")
+        assert not overlay.isVisible()

@@ -134,8 +134,13 @@ def stylesheet(colors: Theme) -> str:
     parts = (style_editor, style_inspector, style_file_view, style_output, style_dialogs)
     # the words of a warning on the ground of a dialog: the amber of the light mode is too pale
     heading_warning = readable(colors.warning, colors.dialog, 4.5)
+    accent = QColor(colors.accent)
+    drop_wash = f"rgba({accent.red()}, {accent.green()}, {accent.blue()}, 40)"
     return _TEMPLATE.format(
-        **asdict(colors), **_marks(colors), heading_warning=heading_warning
+        **asdict(colors),
+        **_marks(colors),
+        heading_warning=heading_warning,
+        drop_wash=drop_wash,
     ) + "".join(part.rules(colors) for part in parts)
 
 
@@ -601,4 +606,10 @@ QToolButton#inspectorTab:checked:focus {{ border-bottom: 2px solid {accent}; pad
 }}
 #dialogHeader {{ background: {dialog_header}; border-bottom: 1px solid {border}; }}
 #dialogFooter {{ background: {dialog_header}; border-top: 1px solid {border}; }}
+/* Over the window while files are held over it: it stays readable under a light wash. */
+#dropOverlay {{ background: {drop_wash}; border: 2px dashed {accent}; border-radius: 10px; }}
+#dropOverlay QLabel {{
+    background: {panel}; color: {text}; border: 1px solid {border}; border-radius: 10px;
+    padding: 10px 18px; font-size: 15px; font-weight: 600;
+}}
 """
