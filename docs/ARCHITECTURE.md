@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (2.4.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.5.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1447,7 +1447,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **30995 tests** without a display, **69 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **31198 tests** without a display, **69 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2146,7 +2146,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.3.0, 2.3.1, 2.4.0rc1, 2.4.0 and 2.4.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.3.0, 2.3.1, 2.4.0rc1, 2.4.0, 2.4.1 and 2.5.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2452,3 +2452,14 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    menu gives (1440×1080) are not known; pictures and shapes on the buttons of a pop-up menu on a player; the
    Android screens run on a device; the new texts reviewed by native speakers; one page, no time-out, no mark
    on the track that plays.
+24. ✅ **A viewer's report** (release 2.5.0, 2026-12-27, after 2.4.0): the menus of a disc did not work in Kodi 21
+   (libbluray and FFmpeg). Three complements of the writer fix it: the menu stream of a clip is declared as data,
+   which FFmpeg had taken for an MP3 sound (`bdmv/psi.py`); the sound no longer starts before the pictures, which
+   libbluray drops (`bdmv/early_sound.py`); and large button pictures are cut into packets that announce their
+   length (`bdmv/bounded_graphics.py`). Two requests: a 1080p video at 50 or 59.94 pictures a second can be copied
+   without re-encoding when its copy is forced (**experimental**, outside the standard, `bdmv/off_standard.py`),
+   and chapter pages can be the disc's menu without a main menu, the pages of several titles making one series
+   (`core/chapter_series.py`). The arrows computed from the positions of the buttons now stay on the row. Checked
+   with Kodi 21.3 on Windows; **left**: nothing was tried on a player, nor with Kodi on Android, and the copy was
+   tried with files made by ffmpeg, not with a camera's. The lines still maintained get the Kodi fixes and that of
+   the room of a forced copy as patch releases.

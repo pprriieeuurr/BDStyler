@@ -11,7 +11,10 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.5.0 — 2026-12-27
+
+After a viewer's report on 2.4.0: the menus of a disc did not work in Kodi, and two things were missing.
+The project file and the `.bdtemplate` file do not change.
 
 ### Added
 
