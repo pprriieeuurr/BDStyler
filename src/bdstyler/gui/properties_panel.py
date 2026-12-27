@@ -1609,6 +1609,7 @@ class PropertiesPanel(QScrollArea):
         size = QLabel()
         size.setObjectName("menu-size")  # what the tests (and a stylesheet) call these widgets
         size.setWordWrap(True)
+        size.setIndent(0)  # the padding of the style gives it a frame: no indent of its own
         mismatch = QWidget()
         mismatch.setObjectName("menu-mismatch")
         mismatch_layout = QVBoxLayout(mismatch)

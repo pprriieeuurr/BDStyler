@@ -967,6 +967,15 @@ class TestWindow:
         size.ensurePolished()
         assert size.contentsMargins().left() == 0
 
+    def test_the_size_of_a_menu_stays_on_one_line_where_it_fits(self, window: MainWindow) -> None:
+        """A label with a frame indents its words by itself: they wrapped to two lines where one
+        holds them, and the value sat lower than its name."""
+        size = window._props.findChildren(QLabel, "menu-size")[0]
+        size.ensurePolished()
+        metrics = size.fontMetrics()
+        width = metrics.horizontalAdvance(size.text()) + 4
+        assert size.heightForWidth(width) < 2 * metrics.lineSpacing()
+
 
 # --------------------------------------------------------------------------- #
 # Everything that is drawn again
