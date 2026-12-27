@@ -58,6 +58,9 @@ __all__ = ["PaletteDialog", "describe_color"]
 _PREVIEW = QSize(480, 270)
 #: Height of the line above the colors and above the preview, so that both start level.
 _HEADING = 30
+#: Width of the list of the colors at the most: its descriptions read well in that, and a window
+#: made wider gives the rest to the preview.
+_WIDEST_COLORS = 480
 #: Width of the list of the menus at the most: the preview under it does not get wider for the
 #: name of a pop-up menu, which has that of its title.
 _WIDEST_NAME = 360
@@ -190,6 +193,7 @@ class PaletteDialog(ShellDialog):
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._rows)
         scroll.setMinimumWidth(360)
+        scroll.setMaximumWidth(_WIDEST_COLORS)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         # the rows on the background of the dialog, not on that of a list
         scroll.viewport().setAutoFillBackground(False)
@@ -230,7 +234,7 @@ class PaletteDialog(ShellDialog):
         side.addWidget(heading)
         side.addWidget(frame)
         side.addStretch(1)
-        body.addLayout(side, 2)  # a wider window shows the menu larger
+        body.addLayout(side, 1)  # a wider window shows the menu larger
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok

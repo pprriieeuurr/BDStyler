@@ -8,7 +8,7 @@ import weakref
 from collections.abc import Callable, Iterator
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -166,6 +166,27 @@ class TestDialog:
         qapp.processEvents()
         assert dialog.size() == size
         assert dialog.preview.pixmap().deviceIndependentSize() == before
+        dialog.close()
+
+    def test_the_descriptions_of_the_colors_get_room_before_the_menu_takes_it(
+        self, qapp: QApplication, on_screen: Callable[[QRect], None]
+    ) -> None:
+        """A window wider than its columns ask widens the descriptions first: they need no more
+        than so much, and the menu takes the rest."""
+        on_screen(QRect(0, 0, 1920, 1040))
+        dialog = dialog_for(series())
+        dialog.show()
+        qapp.processEvents()
+        colors = dialog.findChild(QScrollArea)
+        assert colors is not None
+        start = colors.width()
+        dialog.resize(dialog.sizeHint().width() + 80, dialog.height())
+        qapp.processEvents()
+        assert colors.width() >= min(start + 40, 480)
+        dialog.resize(dialog.width() + 600, dialog.height())
+        qapp.processEvents()
+        assert colors.width() == 480
+        assert dialog.preview.width() > 700
         dialog.close()
 
     def test_without_a_known_template_only_the_colors_are_offered(self, qapp: QApplication) -> None:
