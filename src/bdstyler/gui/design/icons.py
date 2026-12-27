@@ -15,7 +15,6 @@ from .tokens import Theme
 
 __all__ = [
     "ICONS",
-    "accent_icon",
     "icon",
     "muted_icon",
     "pixmap",
@@ -212,11 +211,6 @@ def themed_icon(name: str, theme: Theme) -> QIcon:
 def muted_icon(name: str, theme: Theme) -> QIcon:
     """The icon ``name`` quieter: a row of a list, a toggle that is off."""
     return icon(name, theme.muted, theme.muted, theme.disabled)
-
-
-def accent_icon(name: str, theme: Theme) -> QIcon:
-    """The icon ``name`` in the main color."""
-    return icon(name, theme.accent, theme.accent, theme.disabled)
 
 
 def primary_icon(name: str, theme: Theme) -> QIcon:

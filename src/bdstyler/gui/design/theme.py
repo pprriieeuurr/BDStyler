@@ -6,8 +6,8 @@ their object name or by a dynamic property:
 * ``QPushButton[variant="primary"]`` (the accent gradient), ``="secondary"``, ``="ghost"``,
   ``="danger"``; ``QPushButton:default`` of a dialog looks primary.
 * ``QToolButton[variant="tool"]``: an icon over its name (the toolbar), ``="icon"``: an icon alone,
-  ``="row"``: a command of a list, ``="step"``: a short text with no room to spare (the steps of
-  the preview of a title, in a panel of 310 px).
+  ``="step"``: a short text with no room to spare (the steps of the preview of a title, in a panel
+  of 310 px), ``="box"``: framed as a push button is.
 * ``QLabel[role="caption"]`` (small capitals), ``="muted"``, ``="subtle"``, ``="title"``,
   ``="heading"``, ``="section"``, ``="danger"`` (a note about what is wrong).
 * ``QFrame[card="true"]``, ``QFrame[separator="true"]``.
@@ -279,9 +279,6 @@ QPushButton[variant="link"] {{
 }}
 QPushButton[variant="link"]:hover {{ color: {text}; }}
 QPushButton[variant="danger"] {{ color: {danger}; }}
-QPushButton[variant="large"] {{
-    font-size: 14px; font-weight: 700; padding: 9px 20px; min-height: 22px; border-radius: 10px;
-}}
 
 /* ==== tool buttons ========================================================= */
 QToolButton {{
@@ -299,7 +296,6 @@ QToolButton[popupMode="1"]::menu-button {{
     border: none; width: 14px; border-top-right-radius: 7px; border-bottom-right-radius: 7px;
 }}
 QToolButton[variant="tool"] {{ padding: 6px 6px 4px 6px; font-size: 12px; }}
-QToolButton[variant="row"] {{ padding: 4px 8px; text-align: left; }}
 QToolButton[variant="step"] {{ padding: 4px 2px; }}
 QToolButton[variant="box"] {{ background: {control}; border-color: {field_border}; }}
 QToolButton[variant="box"]:hover {{ background: {hover}; }}

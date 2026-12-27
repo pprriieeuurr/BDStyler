@@ -1,24 +1,21 @@
-"""Widgets that the parts of the interface share: collapsible sections, segmented controls,
-pills, status dots, thin gauges, labels that cut their text short.
+"""Widgets that the parts of the interface share: segmented controls, pills, status dots, thin
+gauges, labels that cut their text short.
 
 Painted ones read their colors from :func:`~bdstyler.gui.design.tokens.current`.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt
 from PySide6.QtGui import QAction, QColor, QFontMetrics, QPainter, QPaintEvent, QResizeEvent
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLayout,
     QMenu,
-    QPushButton,
     QSizePolicy,
     QToolButton,
-    QVBoxLayout,
     QWidget,
     QWidgetAction,
 )
@@ -33,7 +30,6 @@ __all__ = [
     "GaugeBar",
     "IconButton",
     "Pill",
-    "Section",
     "SegmentedControl",
     "clear_layout",
     "icon_button",
@@ -281,14 +277,9 @@ class GaugeBar(QWidget):
 
 
 class SegmentedControl(QFrame):
-    """A row of choices, one of them chosen, in one rounded box.
-
-    Its segments follow checkable actions (:meth:`add_action`), or are plain buttons of one
-    group (:meth:`add_choice`).
+    """A row of choices, one of them chosen, in one rounded box: its segments follow checkable
+    actions (:meth:`add_action`).
     """
-
-    #: A plain segment was chosen: its value.
-    chosen = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -296,9 +287,7 @@ class SegmentedControl(QFrame):
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(3, 3, 3, 3)
         self._layout.setSpacing(2)
-        self._group = QButtonGroup(self)
-        self._group.setExclusive(True)
-        self.buttons: dict[str, QPushButton | QToolButton] = {}
+        self.buttons: dict[str, QToolButton] = {}
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         self._style()
 
@@ -307,17 +296,6 @@ class SegmentedControl(QFrame):
         button.setDefaultAction(action)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         button.setObjectName("segmentButton")
-        self._layout.addWidget(button)
-        self.buttons[key] = button
-        return button
-
-    def add_choice(self, key: str, text: str) -> QPushButton:
-        button = QPushButton(text)
-        button.setCheckable(True)
-        button.setAutoDefault(False)
-        button.setObjectName("segmentButton")
-        self._group.addButton(button)
-        button.clicked.connect(lambda _checked=False, k=key: self.chosen.emit(k))
         self._layout.addWidget(button)
         self.buttons[key] = button
         return button
@@ -344,70 +322,3 @@ class SegmentedControl(QFrame):
             f" background: {colors.accent_strong}; color: {colors.accent_text}; }}"
             f"#segmented #segmentButton:disabled {{ color: {colors.disabled}; }}"
         )
-
-
-class Section(QWidget):
-    """A part of a panel under a title, that a click folds away."""
-
-    toggled = Signal(bool)
-
-    def __init__(self, title: str, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
-        self.header = QToolButton()
-        self.header.setObjectName("sectionHeader")
-        self.header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.header.setCheckable(True)
-        self.header.setChecked(True)
-        self.header.setText(title.upper())
-        self.header.setAccessibleName(title)
-        self.header.setIconSize(QSize(14, 14))
-        self.header.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.header.setStyleSheet(
-            "#sectionHeader { background: transparent; border: none; padding: 10px 0 6px 0;"
-            " font-size: 11px; font-weight: 700; }"
-            "#sectionHeader:checked { background: transparent; }"
-        )
-        self.header.toggled.connect(self._follow)
-        top = QHBoxLayout()
-        top.setContentsMargins(16, 0, 12, 0)
-        top.addWidget(self.header)
-        top.addStretch(1)
-        #: What stands at the right of the title: buttons of the section.
-        self.tools = QHBoxLayout()
-        self.tools.setSpacing(2)
-        top.addLayout(self.tools)
-        outer.addLayout(top)
-        self.body = QWidget()
-        self.body_layout = QVBoxLayout(self.body)
-        self.body_layout.setContentsMargins(16, 0, 16, 10)
-        outer.addWidget(self.body)
-        self._show_arrow(True)
-
-    def set_title(self, title: str) -> None:
-        self.header.setText(title.upper())
-        self.header.setAccessibleName(title)
-
-    def add_widget(self, widget: QWidget) -> None:
-        self.body_layout.addWidget(widget)
-
-    def is_expanded(self) -> bool:
-        return self.header.isChecked()
-
-    def set_expanded(self, expanded: bool) -> None:
-        self.header.setChecked(expanded)
-
-    def _follow(self, expanded: bool) -> None:
-        self.body.setVisible(expanded)
-        self._show_arrow(expanded)
-        self.toggled.emit(expanded)
-
-    def _show_arrow(self, expanded: bool) -> None:
-        name = "chevron_down" if expanded else "chevron_right"
-        self.header.setIcon(icons.muted_icon(name, current()))
-
-    def restyle(self) -> None:
-        """The colors changed: the arrow is drawn again."""
-        self._show_arrow(self.header.isChecked())
