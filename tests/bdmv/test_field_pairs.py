@@ -42,10 +42,11 @@ def picture(
     aud: bool = True,
     recovery: bool = False,
     bits: int = 9,
+    sets: tuple[bytes, ...] = (),
 ) -> bytes:
     """A picture with its delimiter (and the parameter sets if ``sps``): a field, or a whole frame
     (``bottom`` None) of a stream whose SPS allows field pictures and codes ``frame_num`` on
-    ``bits`` bits."""
+    ``bits`` bits; ``sets``: further parameter sets ahead of its slice."""
     head = avc.BitWriter().ue(0).ue(_KINDS[kind] + 5).ue(0)
     head.u(bits, frame_num).flag(bottom is not None)
     if bottom is not None:
@@ -54,6 +55,7 @@ def picture(
     units = [avc.nal(9, avc.BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
     if sps is not None:
         units += [sps, avc.pps()]
+    units += sets
     if recovery:
         units.append(avc.sei(avc.recovery_point))
     units.append(avc.nal(5 if idr else 1, head.rbsp() + bytes(range(1, 120)), ref_idc=2))
@@ -345,6 +347,42 @@ class TestTheSpsInForce:
         assert join_field_pairs(clip, FPS_25) == 4
 
         assert len(pes_stamps(clip, PID)) == 6
+
+    @pytest.mark.parametrize("used_first", [True, False], ids=["used-first", "unused-first"])
+    @pytest.mark.parametrize("fields", [True, False], ids=["fields", "frames"])
+    def test_a_slice_is_read_with_the_sps_that_its_pps_names(
+        self, avc: SimpleNamespace, tmp_path: Path, fields: bool, used_first: bool
+    ) -> None:
+        """Two SPS sent together, of which the pictures use one: an unused one of whole frames
+        beside field pictures, an unused one of field pictures beside whole frames."""
+        whole = (avc.Sps().nal(), avc.pps())
+        paired = (interlaced(avc), avc.pps())
+        used = paired if fields else whole
+        other = (
+            avc.Sps(sps_id=1)
+            if fields
+            else avc.Sps(sps_id=1, frame_mbs_only=False, height_map_units=34, crop=(0, 0, 0, 2))
+        )
+        unused = (other.nal(), avc.pps(1, 1))
+        sets = used + unused if used_first else unused + used
+        first = picture(avc, "I", idr=True, sets=sets)
+        if fields:
+            units = field_frames(avc, 4, every=4)
+            units[0] = (first, START, True)
+        else:  # the second and third headers read as two fields under the unused SPS
+            units = [
+                (first, START, True),
+                (picture(avc, frame_num=1), START + 3600, False),
+                (picture(avc, frame_num=1, bottom=True), START + 7200, False),
+            ]
+        clip = avc.clip(tmp_path / "clip.m2ts", units)
+        frames, field_count, joins = (4, 8, 4) if fields else (3, 0, 0)
+        scan = scan_video(clip)
+        assert (scan.pictures, scan.field_pictures) == (frames, field_count)
+
+        assert join_field_pairs(clip, FPS_25) == joins
+
+        assert len(pes_stamps(clip, PID)) == frames
 
 
 def field_clip(avc: SimpleNamespace, folder: Path, *, seconds: int = 4) -> bytes:
