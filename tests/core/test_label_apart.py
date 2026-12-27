@@ -1,0 +1,335 @@
+"""A label apart from the video picture of its button (issue #47), away from the window and the
+renderers: the layout of its plate, the frame and the other buttons judged on its footprint, the
+plan of the disc, another size of menu, the four places, and what a project and the clipboard keep.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from bdstyler.bdmv import compile_project, popup_stream
+from bdstyler.core.label_placement import PLACEMENTS, Placement, placed_label
+from bdstyler.core.menu_scaling import scaled_menu
+from bdstyler.core.project_io import project_from_dict, project_to_dict
+from bdstyler.core.thumbnail_area import (
+    Area,
+    fits_lines,
+    label_font,
+    label_plate,
+    layout_of,
+    plate_height,
+    plate_text_area,
+    thumbnail_layout,
+)
+from bdstyler.gui.clipboard import decode_elements, encode_elements
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    Button,
+    ButtonStyle,
+    Chapter,
+    FontStyle,
+    Menu,
+    MenuResolution,
+    Project,
+    Rect,
+    Severity,
+    ShapeElement,
+    StateStyle,
+    Title,
+    validate_project,
+    validation,
+)
+
+FRAME = Rect(0, 0, 1920, 1080)
+#: A label from the corner of a box of 320 x 180, on each of its sides.
+SIDES = {
+    "below": Rect(0, 188, 320, 60),
+    "above": Rect(0, -68, 320, 60),
+    "right": Rect(328, 0, 200, 180),
+    "left": Rect(-208, 0, 200, 180),
+}
+#: The box of the picture whose footprint, with the label of each side, touches the edge of the
+#: menu on that side, and one pixel further.
+AT_THE_EDGE = {
+    "below": (Rect(100, 1080 - 248, 320, 180), (0, 1)),
+    "above": (Rect(100, 68, 320, 180), (0, -1)),
+    "right": (Rect(1920 - 528, 100, 320, 180), (1, 0)),
+    "left": (Rect(208, 100, 320, 180), (-1, 0)),
+}
+
+
+def video(rect: Rect, label: Rect | None = None, *, text: str = "Le départ") -> Button:
+    return Button(label=text, rect=rect, thumbnail_title_id="film", label_rect=label)
+
+
+def project_of(*buttons: Button, popup: bool = False) -> Project:
+    """A project whose main menu (or the pop-up menu of its film) has these buttons."""
+    project = Project.new("Texte")
+    film = Title(name="Film", source_path=Path("film.mkv"), chapters=[Chapter(time_ms=0)])
+    project.add_title(film)
+    for button in buttons:
+        button.actions = [Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)]
+        if button.thumbnail_title_id is not None:
+            button.thumbnail_title_id = film.id
+    if popup:
+        film.popup = Menu(name="Pop-up", elements=list(buttons))
+        play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+        project.menus[0].elements = [Button(label="Lire", actions=[play])]
+    else:
+        project.menus[0].elements = list(buttons)
+    return project
+
+
+def codes(project: Project, severity: Severity | None = None) -> list[str]:
+    return [i.code for i in validate_project(project) if severity is None or i.severity is severity]
+
+
+class TestTheLayout:
+    def test_the_picture_takes_the_whole_content_of_the_box(self) -> None:
+        button = video(Rect(0, 0, 320, 180), SIDES["below"])
+        layout = layout_of(button)
+        assert layout is not None
+        assert layout.sign == Area(8, 4, 312, 176) and layout.box == (8, 4, 312, 176)
+        attached = thumbnail_layout(320, 180, button.style)
+        assert layout.sign.height > attached.sign.height
+
+    @pytest.mark.parametrize("border, inset", [(2, (8, 4)), (10, (14, 7))])
+    def test_the_plate_is_the_label_and_its_text_inside_the_border(
+        self, border: int, inset: tuple[int, int]
+    ) -> None:
+        state = StateStyle(border_width=border)
+        style = ButtonStyle(normal=state, selected=state, activated=state)
+        button = video(Rect(0, 0, 320, 180), SIDES["right"])
+        button.style = style
+        plate = label_plate(button)
+        assert plate is not None and plate.box == Area(328, 0, 528, 180)
+        across, down = inset
+        assert plate.text == Area(328 + across, down, 528 - across, 180 - down)
+        assert plate_text_area(button) == plate.text
+
+    def test_no_plate_without_a_text_or_a_video(self) -> None:
+        assert label_plate(video(Rect(0, 0, 320, 180), SIDES["below"], text="")) is None
+        button = Button(rect=Rect(0, 0, 320, 180), label="x", label_rect=SIDES["below"])
+        assert label_plate(button) is None and plate_text_area(button) is None
+
+    @pytest.mark.parametrize(
+        "size, expected",
+        [
+            (40, "shrunk"),  # a long name in a small plate
+            (16, "kept"),  # holds as it is
+            (10, "kept"),  # already small: never made smaller
+        ],
+    )
+    def test_the_letters_are_shrunk_so_that_the_lines_fit(self, size: int, expected: str) -> None:
+        text = "Le grand voyage jusqu'au bout du fjord"
+        button = video(Rect(0, 0, 320, 180), Rect(0, 188, 320, 60), text=text)
+        button.font = FontStyle(size=size)
+        found = label_font(button).size
+        if expected == "kept":
+            assert found == size
+        else:
+            assert 12 <= found < size
+
+    def test_the_letters_are_not_shrunk_below_twelve(self) -> None:
+        button = video(Rect(0, 0, 320, 180), Rect(0, 188, 40, 20), text="Anticonstitutionnellement")
+        button.font = FontStyle(size=48)
+        assert label_font(button).size == 12
+
+    def test_fits_lines_as_the_renderers_wrap(self) -> None:
+        def measure(text: str) -> float:
+            return 10.0 * len(text)
+
+        assert fits_lines("aaa bbb", 70, 1, measure)
+        assert not fits_lines("aaa bbb", 40, 1, measure) and fits_lines("aaa bbb", 40, 2, measure)
+        assert not fits_lines("aaaaaaa", 40, 5, measure)  # a word wider than the width
+        assert fits_lines("a\nb", 10, 2, measure) and not fits_lines("a\nb", 10, 1, measure)
+
+    def test_the_height_of_a_plate_of_some_lines(self) -> None:
+        button = video(Rect(0, 0, 320, 180), SIDES["below"])
+        button.font = FontStyle(size=40)
+        padding = 8.0  # the least one
+        assert plate_height(button, 1) == int(48 + padding)
+        assert plate_height(button, 2) == int(96 + padding)
+
+
+class TestTheFrame:
+    @pytest.mark.parametrize("side", SIDES)
+    def test_the_footprint_is_judged_at_each_edge(self, side: str) -> None:
+        rect, (dx, dy) = AT_THE_EDGE[side]
+        button = video(rect, SIDES[side])
+        assert FRAME.contains(button.footprint()) and button.in_frame(rect, FRAME)
+        assert codes(project_of(button), Severity.ERROR) == []
+        button.rect = rect.moved(dx, dy)
+        assert not button.in_frame(button.rect, FRAME) and FRAME.contains(button.rect)
+        assert codes(project_of(button), Severity.ERROR) == ["element.outside"]
+        assert button.kept_inside(button.rect, FRAME) == rect
+
+    @pytest.mark.parametrize("side", SIDES)
+    def test_without_a_video_only_the_box_counts(self, side: str) -> None:
+        rect, (dx, dy) = AT_THE_EDGE[side]
+        button = video(rect.moved(dx, dy), SIDES[side])
+        button.thumbnail_title_id = None
+        assert button.in_frame(button.rect, FRAME) and button.footprint() == button.rect
+
+
+class TestOtherButtons:
+    @pytest.mark.parametrize("side", SIDES)
+    def test_a_label_over_another_button_is_an_error_of_a_disc_menu(self, side: str) -> None:
+        button = video(Rect(600, 400, 320, 180), SIDES[side], text="Vidéo")
+        label = button.active_label()
+        assert label is not None
+        other = Button(label="Autre", rect=Rect(label.x + 1, label.y + 1, 10, 10))
+        issues = [
+            issue
+            for issue in validate_project(project_of(button, other))
+            if issue.code == "button.label_overlap"
+        ]
+        (issue,) = issues
+        assert issue.severity is Severity.ERROR and issue.element_id == button.id
+        assert "« Vidéo »" in issue.message and "« Autre »" in issue.message
+
+    def test_buttons_without_a_label_apart_may_overlap_as_before(self) -> None:
+        first = Button(label="a", rect=Rect(0, 0, 100, 50))
+        second = Button(label="b", rect=Rect(0, 0, 100, 50))
+        assert "button.label_overlap" not in codes(project_of(first, second))
+
+    def test_one_issue_for_a_pair_of_labels(self) -> None:
+        first = video(Rect(100, 400, 320, 180), SIDES["right"])
+        second = video(Rect(500, 400, 320, 180), SIDES["left"])
+        assert codes(project_of(first, second)).count("button.label_overlap") == 1
+
+    def test_a_hidden_button_is_not_covered(self) -> None:
+        button = video(Rect(600, 400, 320, 180), SIDES["below"])
+        hidden = Button(label="b", rect=Rect(600, 600, 100, 50), visible=False)
+        assert "button.label_overlap" not in codes(project_of(button, hidden))
+
+    def test_a_menu_whose_pictures_hold_too_much_is_an_error(self) -> None:
+        def screens() -> list[Button]:  # buttons of the whole menu, one over another
+            return [Button(label="b", rect=Rect(0, 0, 1920, 1080)) for _ in range(3)]
+
+        apart = video(Rect(0, 0, 320, 180), Rect(0, 188, 320, 60))
+        assert "menu.pictures_too_large" not in codes(project_of(apart))
+        assert "menu.pictures_too_large" in codes(project_of(apart, *screens()))
+        # a menu without a label apart is judged as before
+        assert "menu.pictures_too_large" not in codes(project_of(*screens()))
+
+    def test_the_limit_is_that_of_pop_up_menus(self) -> None:
+        assert validation._MAX_DECODED == popup_stream.MAX_DECODED
+
+    @pytest.mark.parametrize("side", SIDES)
+    def test_a_pop_up_judges_the_footprints(self, side: str) -> None:
+        button = video(Rect(600, 400, 320, 180), SIDES[side])
+        label = button.active_label()
+        assert label is not None
+        other = Button(label="b", rect=Rect(label.x + 1, label.y + 1, 10, 10))
+        issues = [
+            issue
+            for issue in validate_project(project_of(button, other, popup=True))
+            if issue.code == "popup.buttons_overlap"
+        ]
+        (issue,) = issues
+        assert "réunit son image et son texte" in issue.message
+
+    def test_a_pop_up_button_is_as_large_as_its_footprint(self) -> None:
+        narrow = video(Rect(0, 0, 320, 4), Rect(0, 8, 320, 60))
+        assert "popup.button_small" not in codes(project_of(narrow, popup=True))
+
+
+class TestThePlan:
+    @pytest.mark.parametrize("side", SIDES)
+    def test_the_button_of_the_disc_is_its_footprint(self, side: str) -> None:
+        button = video(Rect(600, 400, 320, 180), SIDES[side])
+        for popup in (False, True):
+            plan = compile_project(project_of(button, popup=popup))
+            (planned,) = plan.titles[0].popup.buttons if popup else plan.menus[0].buttons
+            assert planned.rect == button.footprint()
+
+    def test_a_place_left_empty_beside_a_label_is_said(self) -> None:
+        button = video(Rect(400, 700, 200, 100), Rect(0, 108, 200, 40))
+        under = Button(label="B", rect=Rect(400, 852, 200, 40))  # 4 pixels under the label
+        project = project_of(button, under, popup=True)
+        popup = project.titles[0].popup
+        assert popup is not None
+        popup.elements.insert(0, ShapeElement(rect=Rect(100, 600, 1700, 400)))
+        notes = compile_project(project).warnings
+        assert "popup.empty_places" in [issue.code for issue in notes]
+
+
+class TestAnotherSizeOfMenu:
+    @pytest.mark.parametrize("side", SIDES)
+    def test_the_label_is_scaled_where_it_is_on_the_menu(self, side: str) -> None:
+        rect, _ = AT_THE_EDGE[side]  # flush with an edge of the menu
+        button = video(rect, SIDES[side])
+        menu = Menu(elements=[button])
+        (small,) = scaled_menu(menu, MenuResolution.HD_720).elements
+        assert isinstance(small, Button)
+        assert Rect(0, 0, 1280, 720).contains(small.footprint())
+        label, before = small.active_label(), button.active_label()
+        assert label is not None and before is not None
+        for found, was in zip(
+            (label.x, label.y, label.right, label.bottom),
+            (before.x, before.y, before.right, before.bottom),
+            strict=True,
+        ):
+            assert abs(found - was * 2 / 3) <= 1
+        small_menu = scaled_menu(menu, MenuResolution.HD_720)
+        (back,) = scaled_menu(small_menu, MenuResolution.HD_1080).elements
+        assert isinstance(back, Button) and FRAME.contains(back.footprint())
+
+
+class TestThePlaces:
+    BOUNDS = FRAME
+
+    def placed(self, button: Button, placement: Placement) -> Button:
+        rect, label = placed_label(button, placement, self.BOUNDS)
+        return video(rect, label, text=button.label)
+
+    @pytest.mark.parametrize("placement", [p for p in PLACEMENTS if p != "inside"])
+    def test_each_place_splits_a_box_large_enough(self, placement: Placement) -> None:
+        button = video(Rect(600, 300, 640, 360))
+        made = self.placed(button, placement)
+        label = made.active_label()
+        assert label is not None and made.footprint() == button.rect
+        assert {
+            "below": label.y >= made.rect.bottom,
+            "above": label.bottom <= made.rect.y,
+            "right": label.x >= made.rect.right,
+            "left": label.right <= made.rect.x,
+        }[placement]
+        back = self.placed(made, "inside")
+        assert back.rect == button.rect and back.label_rect is None
+
+    @pytest.mark.parametrize("placement", [p for p in PLACEMENTS if p != "inside"])
+    @pytest.mark.parametrize(
+        "corner", [(0, 0), (1600, 0), (0, 900), (1600, 900)], ids=["tl", "tr", "bl", "br"]
+    )
+    def test_a_box_too_small_keeps_its_picture_and_stays_in_the_menu(
+        self, placement: Placement, corner: tuple[int, int]
+    ) -> None:
+        button = video(Rect(*corner, 320, 180))
+        button.font = FontStyle(size=72)
+        made = self.placed(button, placement)
+        assert FRAME.contains(made.footprint())
+        assert (made.rect.width, made.rect.height) == (320, 180)
+        assert not made.rect.intersects(made.active_label() or made.rect.moved(2000, 0))
+
+    def test_a_label_far_from_its_picture_only_moves(self) -> None:
+        button = video(Rect(600, 300, 320, 180), Rect(0, 500, 320, 60))
+        rect, label = placed_label(button, "right", FRAME)
+        assert rect == button.rect and label is not None
+
+
+class TestWhatIsKept:
+    def test_a_project_keeps_the_label(self) -> None:
+        button = video(Rect(600, 300, 320, 180), SIDES["left"])
+        read = project_from_dict(project_to_dict(project_of(button)))
+        (found,) = read.menus[0].buttons()
+        assert found.label_rect == SIDES["left"]
+
+    def test_the_clipboard_keeps_it(self) -> None:
+        button = video(Rect(600, 300, 320, 180), SIDES["above"])
+        (found,) = decode_elements(encode_elements([button]))
+        assert isinstance(found, Button) and found.label_rect == SIDES["above"]

@@ -80,24 +80,32 @@ class ElementBase:
         """
         return extent
 
-    def kept_inside(self, rect: Rect, bounds: Rect) -> Rect:
-        """``rect`` moved, without a change of size, so that the box by which it would place the
-        element (:meth:`extent_of`) lies inside ``bounds``; larger than them, that box starts at
-        their corner.
+    def footprint(self, rect: Rect | None = None) -> Rect:
+        """What the element must keep inside the frame and clear of the other buttons, if ``rect``
+        (its own without it) were its own: its :meth:`extent_of`, and for a button whose label is
+        apart from its video picture, that label too (:meth:`.button.Button.footprint`).
         """
-        extent = self.extent_of(rect)
-        inside = extent.clamped_into(bounds)
-        return rect.moved(inside.x - extent.x, inside.y - extent.y)
+        return self.extent_of(self.rect if rect is None else rect)
+
+    def kept_inside(self, rect: Rect, bounds: Rect) -> Rect:
+        """``rect`` moved, without a change of size, so that the :meth:`footprint` that it would
+        give the element lies inside ``bounds``; larger than them, that box starts at their
+        corner.
+        """
+        footprint = self.footprint(rect)
+        inside = footprint.clamped_into(bounds)
+        return rect.moved(inside.x - footprint.x, inside.y - footprint.y)
 
     def in_frame(self, rect: Rect, bounds: Rect) -> bool:
         """Whether the element would be in the frame ``bounds`` of its menu if ``rect`` were its
         own: what the check of a project asks of each element (``element.outside``).
 
         ``rect`` must lie inside the frame: a button is an object of the disc, which must fit in
-        the graphics plane, and a text or an image is judged as one. Only a shape may go beyond
-        the frame (:meth:`ShapeElement.in_frame`).
+        the graphics plane (with its label if that is apart from it, see :meth:`footprint`), and
+        a text or an image is judged as one. Only a shape may go beyond the frame
+        (:meth:`ShapeElement.in_frame`).
         """
-        return bounds.contains(rect)
+        return bounds.contains(self.footprint(rect))
 
 
 @dataclass(kw_only=True)
