@@ -138,7 +138,7 @@ class ActionPushButton(QPushButton):
         self.setToolTip(tool_tip(self._action))
 
 
-#: The room of the chevron of the disc gauge at its right end, the gap before it included.
+#: The room of the chevron of the disc gauge at the end of its bar, the gap before it included.
 _CHEVRON_ROOM = 16
 
 
@@ -158,7 +158,7 @@ class DiscGauge(SizeGauge):
         self._usage_shown: DiscUsage | None = None
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)  # a click opens its menu
-        self._width = 230 + _CHEVRON_ROOM
+        self._width = 230
 
     def _ask_again(self) -> None:
         self.updateGeometry()
@@ -175,7 +175,7 @@ class DiscGauge(SizeGauge):
                 self.unsetCursor()
 
     def set_compact(self, compact: bool) -> None:
-        self._width = (212 if compact else 240) + _CHEVRON_ROOM
+        self._width = 212 if compact else 240
         self._ask_again()
 
     def set_format(self, text: str) -> None:
@@ -219,10 +219,10 @@ class DiscGauge(SizeGauge):
 
     def _texts_width(self) -> int:
         """What it takes to paint the disc and the format whole beside the sizes, 8 px from each
-        side and from each other, with the chevron after them, in the 11 px of :meth:`paintEvent`.
-        The sizes are measured at their widest (99,9 of 50,0 GB, not what the project holds now),
-        so that the width does not change with each edit: the gauge asks for as much as the font
-        wants, a wider one such as DejaVu Sans more than Segoe UI.
+        side and from each other, in the 11 px of :meth:`paintEvent`. The sizes are measured at
+        their widest (99,9 of 50,0 GB, not what the project holds now), so that the width does not
+        change with each edit: the gauge asks for as much as the font wants, a wider one such as
+        DejaVu Sans more than Segoe UI.
         """
         font = QFont(self.font())
         font.setPixelSize(11)
@@ -231,7 +231,7 @@ class DiscGauge(SizeGauge):
             size=format_size(99_900_000_000, 1), room=format_size(50_000_000_000, 1)
         )
         title = metrics.horizontalAdvance(self.short_title())
-        return math.ceil(16 + title + 8 + metrics.horizontalAdvance(amounts) + _CHEVRON_ROOM)
+        return math.ceil(16 + title + 8 + metrics.horizontalAdvance(amounts))
 
     def sizeHint(self) -> QSize:
         return QSize(max(self._width, self._texts_width()), 40)
@@ -248,10 +248,6 @@ class DiscGauge(SizeGauge):
             painter.setBrush(QColor(colors.hover) if self.underMouse() else Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
         area = QRectF(self.rect()).adjusted(8, 4, -8, -6)
-        chevron = QRectF(area.right() - 10, area.top(), 10, area.height())
-        area.setRight(area.right() - _CHEVRON_ROOM)
-        ink = QColor(colors.subtle if self.isEnabled() else colors.disabled)
-        self._paint_chevron(painter, chevron, ink)
         font = QFont(self.font())
         font.setPixelSize(11)
         painter.setFont(font)
@@ -267,7 +263,12 @@ class DiscGauge(SizeGauge):
         painter.drawText(line, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, title)
         painter.setPen(QColor(colors.subtle))
         painter.drawText(line, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, amounts)
-        self._paint_track(painter, QRectF(area.left(), area.bottom() - 6, area.width(), 6))
+        # The chevron after the bar, not beside the words: it takes no room from them, so the
+        # gauge is no wider for it, and neither is the toolbar.
+        bar = QRectF(area.left(), area.bottom() - 6, area.width() - _CHEVRON_ROOM, 6)
+        self._paint_track(painter, bar)
+        ink = QColor(colors.subtle if self.isEnabled() else colors.disabled)
+        self._paint_chevron(painter, QRectF(area.right() - 10, bar.center().y() - 5, 10, 10), ink)
         painter.end()
 
     def _paint_track(self, painter: QPainter, bar: QRectF) -> None:

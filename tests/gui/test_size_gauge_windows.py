@@ -255,12 +255,12 @@ def cut_short(bar: QWidget) -> list[str]:
 
 def short_title_fits(gauge: DiscGauge) -> bool:
     """The disc and the format of the video are painted whole beside the sizes: in 11 px, 8 px
-    from the sides of the gauge and from each other, the chevron at the right taking 16 more.
+    from the sides of the gauge and from each other.
     """
     font = QFont(gauge.font())
     font.setPixelSize(11)
     metrics = QFontMetricsF(font)
-    room = gauge.width() - 16 - metrics.horizontalAdvance(gauge.amounts()) - 8 - 16
+    room = gauge.width() - 16 - metrics.horizontalAdvance(gauge.amounts()) - 8
     return metrics.horizontalAdvance(gauge.short_title()) <= room
 
 
@@ -471,6 +471,26 @@ class TestRoom:
         more = gauge.sizeHint().width() - asked
         assert more > 0 and toolbar.minimumWidth() == usual + more
         assert window.minimumWidth() >= toolbar.minimumWidth()
+
+    @pytest.mark.parametrize("compact", [True, False], ids=["compact", "comfortable"])
+    def test_the_chevron_of_the_gauge_takes_no_room_from_the_toolbar(
+        self, window: MainWindow, compact: bool
+    ) -> None:
+        """It widened the gauge by 16 px, and every width at which the toolbar gives something up
+        with it: at 1280 px, German and Italian lost the labels under the commands. The gauge is
+        as wide as its words ask, or 212 (240) px, as it was without a chevron.
+        """
+        gauge = gauge_of(window)
+        gauge.set_compact(compact)
+        font = QFont(gauge.font())
+        font.setPixelSize(11)
+        metrics = QFontMetricsF(font)
+        widest = tr("≤ {size} / {room}").format(
+            size=format_size(99_900_000_000, 1), room=format_size(50_000_000_000, 1)
+        )
+        title = metrics.horizontalAdvance(gauge.short_title())
+        words = 16 + title + 8 + metrics.horizontalAdvance(widest)
+        assert gauge.sizeHint().width() == max(212 if compact else 240, math.ceil(words))
 
     @pytest.mark.parametrize("compact", [True, False])
     def test_the_gauge_asks_for_the_room_its_texts_need_in_a_wider_font(

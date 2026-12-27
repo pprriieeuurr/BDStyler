@@ -2403,9 +2403,9 @@ class TestLayout:
         assert gauge.cursor().shape() == Qt.CursorShape.PointingHandCursor
         image = gauge.grab().toImage()
         ratio = image.devicePixelRatio()
-        # the chevron: at the right end, between the line of the disc and the bar
+        # the chevron: at the right end, after the bar
         columns = range(int((gauge.width() - 18) * ratio), int((gauge.width() - 8) * ratio))
-        rows = range(int((gauge.height() / 2 - 4) * ratio), int((gauge.height() / 2 + 2) * ratio))
+        rows = range(int((gauge.height() - 12) * ratio), int((gauge.height() - 6) * ratio))
         assert len({image.pixelColor(x, y).rgb() for x in columns for y in rows}) > 1
         gauge.set_locked("Compilation en cours.")
         assert not gauge.testAttribute(Qt.WidgetAttribute.WA_SetCursor)  # nothing to click
