@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from bdstyler import i18n
 from bdstyler.gui.burn_dialog import BurnDialog
+from bdstyler.gui.design.dialog import SIDE_MARGIN
 
 Make = Callable[..., BurnDialog]
 Pump = Callable[..., None]
@@ -137,6 +138,21 @@ def test_the_footer_holds_only_the_buttons_that_end_the_dialog(
         assert dialog.isAncestorOf(button) and not dialog.footer.isAncestorOf(button)
     for button in (dialog.close_button, dialog.cancel_button, dialog.burn_button):
         assert dialog.footer.isAncestorOf(button)
+
+
+def test_the_footer_keeps_its_buttons_at_their_own_width_at_the_right(
+    in_state: Callable[[str, str], BurnDialog],
+) -> None:
+    """Stretched over the whole footer, "Close" and "Burn" were two slabs of half the window."""
+    dialog = in_state("fr", "idle")
+    dialog.resize(900, dialog.height())
+    QApplication.processEvents()
+    buttons = [dialog.close_button, dialog.burn_button]
+    assert [button.width() for button in buttons] == [b.sizeHint().width() for b in buttons]
+    assert dialog.close_button.x() < dialog.burn_button.x()
+    assert dialog.burn_button.geometry().right() + 1 == dialog.footer.width() - SIDE_MARGIN
+    for margins in (dialog.body_layout.contentsMargins(), dialog.footer_layout.contentsMargins()):
+        assert (margins.left(), margins.right()) == (SIDE_MARGIN, SIDE_MARGIN)
 
 
 def test_the_five_languages_are_there() -> None:

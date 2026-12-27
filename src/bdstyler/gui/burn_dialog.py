@@ -455,7 +455,8 @@ class BurnDialog(ShellDialog):
         self.cancel_button.setVisible(False)  # while it burns, or a series waits for its next disc
         self.burn_button = dialog_button(tr("Graver"), "primary", "disc_burn")
         self.burn_button.setDefault(True)
-        self.add_footer(self.close_button, self.cancel_button, self.burn_button)
+        self.footer_layout.addStretch(1)
+        self.add_footer(self.cancel_button, self.close_button, self.burn_button)
 
         self.drive_combo.currentIndexChanged.connect(self._drive_chosen)
         self.speed_combo.currentIndexChanged.connect(self._speed_chosen)
