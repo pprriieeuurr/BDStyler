@@ -462,6 +462,10 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #commandSearch {{ background: {canvas}; border-color: {border}; padding: 6px 10px; }}
 #toolbar {{ background: {toolbar}; border-bottom: 1px solid {border}; }}
 #toolbarCaption {{ color: {faint}; font-size: 9px; font-weight: 700; }}
+/* The two buttons that make the disc: the words in bold and farther from the edges. */
+#toolbar QPushButton#compileButton, #toolbar QPushButton#burnButton {{
+    font-weight: 600; padding: 6px 16px;
+}}
 #sidebar, #inspector, #fileRail {{ background: {panel}; }}
 #sidebar {{ border-right: 1px solid {border}; }}
 #inspector {{ border-left: 1px solid {border}; }}

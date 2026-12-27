@@ -377,7 +377,9 @@ class Toolbar(QWidget):
         row.addWidget(self.gauge)
         self.compile_button = ActionPushButton(compile_action, tr("Compiler"), "bolt", primary=True)
         self.compile_button.setProperty("variant", "primary")
+        self.compile_button.setObjectName("compileButton")
         self.burn_button = QPushButton(tr("Graver"))
+        self.burn_button.setObjectName("burnButton")
         self.burn_button.setIcon(icons.themed_icon("disc_burn", current()))
         self.burn_button.setIconSize(QSize(16, 16))
         self.burn_button.setAutoDefault(False)
@@ -391,7 +393,6 @@ class Toolbar(QWidget):
         self.burn_button.setAccessibleName(tr("Graver"))
         for push in (self.compile_button, self.burn_button):
             push.setMinimumHeight(36)
-            push.setStyleSheet("font-weight: 600; padding: 6px 16px;")
             row.addWidget(push)
         self._level = 0
         self._rest = 0

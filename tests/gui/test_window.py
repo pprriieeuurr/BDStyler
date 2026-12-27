@@ -19,7 +19,15 @@ from typing import Any
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSettings, Qt
-from PySide6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPalette
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QFont,
+    QImage,
+    QKeySequence,
+    QPalette,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -1725,6 +1733,22 @@ class TestControls:
         sample = icons.pixmap("check", colors.text, 14).toImage()
         region = (row.left() + 2, row.top(), row.left() + 28, row.bottom())
         assert best_overlap(image, sample, region) >= 0.9
+
+    def test_the_menu_of_the_burn_button_is_written_as_any_menu(self, window: MainWindow) -> None:
+        """A style sheet set on the button without a selector reached its menu as well, which was
+        then bold and as far from its edges as the words of the button.
+        """
+        bar = window._toolbar
+        menu = bar.burn_button.menu()
+        plain = QMenu()
+        plain.addActions(menu.actions())
+        for widget in (menu, plain, bar.compile_button, bar.burn_button):
+            widget.ensurePolished()
+        assert menu.font().weight() == plain.font().weight()
+        assert menu.sizeHint() == plain.sizeHint()
+        for button in (bar.compile_button, bar.burn_button):  # the buttons keep their weight
+            assert button.font().weight() == QFont.Weight.DemiBold
+        assert bar.compile_button.sizeHint().height() == bar.burn_button.sizeHint().height()
 
     def test_a_checked_entry_with_an_icon_is_shown_in_the_main_color(
         self, qapp: QApplication
