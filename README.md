@@ -19,8 +19,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
 > 2.0.8 fixes three faults of the menus of a disc in Kodi 21: a disc could stay behind the busy wheel, the
 > buttons of a menu with music acted only after a minute or more, and a large button full of text could be
-> missing (checked with Kodi 21.3 on Windows on the development version, not on this line): compile a disc
-> again to have the corrections ([CHANGELOG](CHANGELOG.md)).
+> missing. The fixes were checked with Kodi 21.3 on Windows on the development version, the last with a large
+> button picture, not on this line. Compile a disc again to have them ([CHANGELOG](CHANGELOG.md)).
 > 2.0 brought a new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
