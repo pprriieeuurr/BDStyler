@@ -55,6 +55,7 @@ from PySide6.QtCore import QSize, QStandardPaths, Qt, QThread, QTimer, Signal, S
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QFileDialog,
     QFrame,
@@ -1044,6 +1045,8 @@ class CompileDialog(ShellDialog):
         self.compiled.emit(report)
         if succeeded and not obstacle and report.iso is not None and self.burn_check.isChecked():
             self.burn(auto_start=True)  # asked before the compilation: it burns the image
+        else:
+            QApplication.alert(self, 0)  # it can take long: the window may be left aside
 
     # ------------------------------------------------------------------ display
     def _show_fraction(self, fraction: float) -> None:

@@ -66,6 +66,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEvent, QSize, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeyEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -774,7 +775,8 @@ class BurnDialog(ShellDialog):
             self._look_timer.start()
         if self._auto_start and not self._settling():
             self._auto_start = False  # once: what the first look of a settled drive finds decides
-            self.start()
+            if not self.start():
+                QApplication.alert(self, 0)  # the burn asked before the compilation waits
         elif next_disc and not self.obstacle():
             self._start_next_copy()
 
@@ -889,6 +891,7 @@ class BurnDialog(ShellDialog):
                 self._look_timer.start()
                 return False
         if disc is not None and disc.erases:
+            QApplication.alert(self, 0)  # a burn that starts by itself waits for the answer
             self._asking = True
             try:
                 agreed = self.confirm_overwrite(disc)
@@ -1168,6 +1171,7 @@ class BurnDialog(ShellDialog):
         self._make_room(roomy=True)  # the result has appeared
         self.close_button.setFocus()
         self._look_timer.start()
+        QApplication.alert(self, 0)  # done, or the disc of the next copy is awaited
 
     def _end_series(self) -> list[Path]:
         """The series is over, whatever its end: nothing is awaited any more, and the image of a

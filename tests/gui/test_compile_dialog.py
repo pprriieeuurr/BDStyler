@@ -660,6 +660,17 @@ class TestCompilation:
         assert opened == [tmp_path]  # the folder that contains the disc and its image
         assert dialog.diagnose_button.isVisible()  # the disc can be read back at once
 
+    def test_the_end_is_signalled_to_the_system(
+        self, make_dialog: Callable[..., CompileDialog], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        alerted: list[object] = []
+        monkeypatch.setattr(QApplication, "alert", lambda widget, msecs: alerted.append(widget))
+        dialog = make_dialog()
+        dialog.start()
+        assert alerted == []
+        assert dialog.wait()
+        assert alerted == [dialog]
+
     def test_the_verdict_comes_before_the_progress(
         self, make_dialog: Callable[..., CompileDialog]
     ) -> None:
@@ -915,7 +926,10 @@ class TestBurnWithTheEngine:
         drive: SimulatedDrive,
         burner_on: Callable[[SimulatedDrive], MmcBackend],
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        alerted: list[object] = []
+        monkeypatch.setattr(QApplication, "alert", lambda widget, msecs: alerted.append(widget))
         dialog = make_dialog()
         fake_burner(dialog, tool=None)
         dialog.burn_backend = lambda: burner_on(drive)
@@ -926,6 +940,7 @@ class TestBurnWithTheEngine:
         burning = dialog.burn_dialog
         assert burning is not None and burning.isVisible()
         assert burning.wait()  # the look at the drive, then the burn: without a click
+        assert alerted == [burning]  # once, when the disc is ready
         assert drive.image == (tmp_path / "BDSTYLER.iso").read_bytes() and drive.finalized
         assert burning.report is not None and burning.isVisible()
         assert dialog.step_label.text().startswith("Disque gravé et vérifié")
@@ -935,7 +950,10 @@ class TestBurnWithTheEngine:
         make_dialog: Callable[..., CompileDialog],
         drive: SimulatedDrive,
         burner_on: Callable[[SimulatedDrive], MmcBackend],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        alerted: list[object] = []
+        monkeypatch.setattr(QApplication, "alert", lambda widget, msecs: alerted.append(widget))
         drive.loaded = False
         dialog = make_dialog()
         dialog.burn_backend = lambda: burner_on(drive)
@@ -946,6 +964,7 @@ class TestBurnWithTheEngine:
         assert burning is not None and burning.wait()
         assert burning.disc_label.text() == "Aucun disque dans le graveur."
         assert not burning.is_running() and burning.report is None
+        assert alerted == [burning]  # the burn asked for waits for the user
         assert dialog.step_label.text() == "Terminé."
 
     def test_without_an_image_the_burn_dialog_opens_on_the_folder_and_erases_the_image(

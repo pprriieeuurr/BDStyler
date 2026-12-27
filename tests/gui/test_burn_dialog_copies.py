@@ -86,6 +86,15 @@ def test_the_next_disc_is_asked_above_the_result_of_the_copy_burned(
     assert dialog.step_label.fontInfo().pixelSize() == 14
 
 
+def test_the_disc_awaited_is_signalled_to_the_system(
+    make_burn_dialog: Make, burning: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alerted: list[object] = []
+    monkeypatch.setattr(QApplication, "alert", lambda widget, msecs: alerted.append(widget))
+    dialog, _machine, _burned = first_copy(make_burn_dialog, burning, 2)
+    assert dialog.step_label.text() == NEXT_OF_2 and alerted == [dialog]
+
+
 class TestOneDiscOrSeveral:
     def test_a_single_disc_is_the_burn_that_it_always_was(
         self, make_burn_dialog: Make, burning: SimpleNamespace
