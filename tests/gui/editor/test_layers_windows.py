@@ -632,3 +632,27 @@ def test_a_name_typed_is_written_when_the_last_redo_brings_another_menu(
     QApplication.processEvents()
     assert len(doc.project.menus) > 1 and not doc.undo_stack.canRedo()
     assert play.name == "Mon nom"
+
+
+def test_typing_taken_back_in_the_line_after_an_undo_writes_nothing(window: MainWindow) -> None:
+    doc = window.document
+    menu = doc.project.menus[0]
+    titre = menu.get_element("titre")
+    assert titre is not None
+    former = titre.name
+    layer_ops.rename_element(doc, menu.id, "titre", "Intro")
+    QApplication.processEvents()
+    panel = window._layers
+    panel.setCurrentItem(row(panel, "titre"), 0)
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    editor.selectAll()
+    QTest.keyClicks(editor, "Other")
+    doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+    QApplication.processEvents()
+    QTest.keyClick(editor, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    assert editor.text() == "Intro"  # the line's own undo
+    QTest.keyClick(editor, Qt.Key.Key_Return)
+    QApplication.processEvents()
+    assert titre.name == former and doc.undo_stack.canRedo()

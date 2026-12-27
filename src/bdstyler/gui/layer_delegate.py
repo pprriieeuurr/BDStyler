@@ -199,9 +199,13 @@ class LayerDelegate(QStyledItemDelegate):
         model: object,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        text = editor.text() if isinstance(editor, QLineEdit) else ""
-        if editor.property(_KNOWN) == text:
+        line = editor if isinstance(editor, QLineEdit) else None
+        text = line.text() if line is not None else ""
+        known = editor.property(_KNOWN)
+        if known == text:
             return  # neither typed in nor changed since it was given or written
+        if known is False and line is not None and not line.isModified():
+            return  # what was typed as the row changed under it was taken back in the line
         self.renamed.emit(str(index.data(ID)), text)
         if isValid(editor):  # the rows may have been built again for the new name
             editor.setProperty(_KNOWN, text)
