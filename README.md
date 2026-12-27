@@ -19,7 +19,7 @@ burned with it.
 
 > [!WARNING]
 > **Version 2.6.2.** It fixes a video coded as field pictures (PAFF) and copied with **Force the copy**, which
-> played at twice its speed (reported on an Xbox One; not tried on a player). 2.6.1 fixed what was typed in a
+> could play at twice its speed (most likely what was reported on an Xbox One; not tried on a player). 2.6.1 fixed what was typed in a
 > field and not entered yet, which could be lost, written to another chapter or title, or left out of the saved
 > file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can
 > be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and

@@ -2500,5 +2500,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    (`gui/pending_entry.py`), and saving, compiling and closing enter the field in use first, without
    leaving it (`enter_typed_field`). The lines still maintained get the fix as patch releases.
    Release 2.6.2 (2026-12-27), after a viewer's report (issue 41), puts the two fields of each frame of a
-   forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player showed them at
-   twice their rate. Not tried on a player. The lines still maintained get the fix as patch releases.
+   forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
+   twice their rate, most likely what the report saw. Not tried on a player. The lines still maintained get the fix as patch releases.
