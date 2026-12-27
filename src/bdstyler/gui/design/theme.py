@@ -374,24 +374,32 @@ QTimeEdit::down-arrow:disabled {{ image: url("{down_disabled}"); }}
 /* ==== check boxes, radios, sliders, progress =============================== */
 QCheckBox, QRadioButton {{ background: transparent; spacing: 8px; }}
 QCheckBox:disabled, QRadioButton:disabled {{ color: {disabled}; }}
-QCheckBox::indicator, QRadioButton::indicator, QListView::indicator, QTreeView::indicator {{
+QCheckBox::indicator, QRadioButton::indicator, QListView::indicator, QTreeView::indicator,
+QTableView::indicator {{
     width: 16px; height: 16px;
 }}
-QCheckBox::indicator, QListView::indicator, QTreeView::indicator {{
-    background: {field}; border: 1px solid {field_border}; border-radius: 4px;
+/* The outline of a box not checked is all that shows it: in the faint color, not the pale edge of
+   the fields. */
+QCheckBox::indicator, QListView::indicator, QTreeView::indicator, QTableView::indicator {{
+    background: {field}; border: 1px solid {faint}; border-radius: 4px;
 }}
-QCheckBox::indicator:hover, QListView::indicator:hover, QTreeView::indicator:hover {{
+QCheckBox::indicator:hover, QListView::indicator:hover, QTreeView::indicator:hover,
+QTableView::indicator:hover {{
     border-color: {accent};
 }}
-QCheckBox::indicator:checked, QListView::indicator:checked, QTreeView::indicator:checked {{
+QCheckBox::indicator:checked, QListView::indicator:checked, QTreeView::indicator:checked,
+QTableView::indicator:checked {{
     background: {accent_strong}; border-color: {accent_strong}; image: url("{check}");
 }}
-QCheckBox::indicator:disabled, QListView::indicator:disabled, QTreeView::indicator:disabled {{
+QCheckBox::indicator:disabled, QListView::indicator:disabled, QTreeView::indicator:disabled,
+QTableView::indicator:disabled {{
     border-color: {border}; background: {panel};
 }}
-QCheckBox::indicator:checked:disabled {{ image: url("{check_disabled}"); }}
+QCheckBox::indicator:checked:disabled, QTableView::indicator:checked:disabled {{
+    image: url("{check_disabled}");
+}}
 QRadioButton::indicator {{
-    background: {field}; border: 1px solid {field_border}; border-radius: 8px;
+    background: {field}; border: 1px solid {faint}; border-radius: 8px;
 }}
 QRadioButton::indicator:checked {{
     background: {field}; border: 5px solid {accent_strong};

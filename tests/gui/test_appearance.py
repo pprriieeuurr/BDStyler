@@ -31,12 +31,17 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QCheckBox,
     QLabel,
     QLineEdit,
+    QListWidget,
     QMenu,
     QPushButton,
+    QRadioButton,
     QStyle,
     QStyleOptionViewItem,
+    QTableWidget,
+    QTableWidgetItem,
     QWidget,
 )
 
@@ -568,6 +573,33 @@ class TestWindow:
             wanted = field.palette().color(QPalette.ColorRole.PlaceholderText)
             assert (wanted.name(), wanted.alpha()) == (colors.subtle, 255)
             assert tokens.contrast(wanted.name(), colors.field) >= 4.5
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    def test_the_outline_of_an_unchecked_box_is_seen(
+        self, qapp: QApplication, scheme: str
+    ) -> None:
+        """It was the edge of a field: 1.3:1 in dark, 1.7:1 in light, and the boxes of a table
+        those of Qt, all but unseen in dark.
+        """
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        table = QTableWidget(1, 1)
+        item = QTableWidgetItem()
+        item.setCheckState(Qt.CheckState.Unchecked)
+        table.setItem(0, 0, item)
+        listing = QListWidget()
+        listing.addItem("")
+        listing.item(0).setCheckState(Qt.CheckState.Unchecked)
+        for widget in (QCheckBox(), QRadioButton(), listing, table):
+            widget.resize(120, 60)
+            image = widget.grab().toImage()
+            drawn = {
+                image.pixelColor(x, y).name()
+                for x in range(image.width())
+                for y in range(image.height())
+            }
+            assert colors.faint in drawn, type(widget).__name__
+        assert tokens.contrast(colors.faint, colors.field) >= 3
 
     def test_a_refusal_stays_in_the_red_of_the_mode(self, window: MainWindow) -> None:
         """A message written in the dark mode stayed in its red once the light one was chosen."""
