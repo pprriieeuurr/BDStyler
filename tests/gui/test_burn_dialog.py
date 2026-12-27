@@ -26,7 +26,6 @@ from bdstyler.burn.scsi import TransportError
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.gui import burn_dialog
 from bdstyler.gui.burn_dialog import BurnDialog, Look, Sight, look_at
-from bdstyler.gui.qt_utils import tone
 
 
 # --------------------------------------------------------------------------- #
@@ -172,7 +171,7 @@ class TestTheDrive:
         drive = SimulatedDrive(loaded=False, settle_polls=0)
         dialog = make_burn_dialog(drive)
         assert dialog.disc_label.text() == "Aucun disque dans le graveur."
-        assert "color" in dialog.disc_label.styleSheet()  # what keeps from burning
+        assert dialog.disc_label.property("tone") == "error"  # what keeps from burning
         assert not dialog.burn_button.isEnabled()
         assert dialog.burn_button.toolTip() == "Aucun disque dans le graveur."
         assert burning.items(dialog.speed_combo) == ["Automatique"]
@@ -515,7 +514,7 @@ class TestTheBurn:
         dialog.look()
         assert dialog.wait()
         assert dialog.disc_label.text() == "Aucun disque dans le graveur."  # it was ejected
-        assert dialog.disc_label.styleSheet() == ""  # nothing went wrong: no color of an error
+        assert dialog.disc_label.property("tone") is None  # nothing went wrong: not an error
         machine.drives[0] = second = burning.blank()
         dialog.look()
         assert dialog.wait()
@@ -669,7 +668,7 @@ class TestARewritableDisc:
 
         dialog = make_burn_dialog(drive, confirm_overwrite=confirm)
         assert dialog.disc_label.text() == USED
-        assert dialog.disc_label.styleSheet() == f"color: {tone('warning')};"
+        assert dialog.disc_label.property("tone") == "warning"
         assert dialog.burn_button.isEnabled()
         assert not dialog.start()  # "no"
         assert [disc.state for disc in asked] == [DiscState.OVERWRITABLE]
@@ -699,7 +698,7 @@ class TestARewritableDisc:
         dialog.look()
         assert dialog.wait()
         assert dialog.disc_label.text() == USED  # the image of the test is no file system
-        assert dialog.disc_label.styleSheet() == ""
+        assert dialog.disc_label.property("tone") is None
         assert dialog.burn_button.text() == "Graver un autre disque"
         assert asked == []
         assert not dialog.start() and len(asked) == 1  # burning it again asks first

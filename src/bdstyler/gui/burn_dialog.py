@@ -113,7 +113,7 @@ from .burn_workers import BurnWorker, Look, Sight, VerifyWorker, look_at
 from .design import icons
 from .design.dialog import ShellDialog
 from .design.tokens import current
-from .design.widgets import separator
+from .design.widgets import separator, set_tone
 from .output_parts import (
     LogView,
     SectionHeading,
@@ -122,7 +122,7 @@ from .output_parts import (
     repolish,
     settings_form,
 )
-from .qt_utils import literal_tooltip, tone
+from .qt_utils import literal_tooltip
 from .screen_fit import FitScrollArea, bounded_height, settle, too_high
 
 __all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "VerifyWorker", "look_at"]
@@ -296,7 +296,7 @@ class BurnDialog(ShellDialog):
         self.folder_note.setVisible(self._folder)
         if self._folder and self._unusable:  # the reason must be seen, not found in a tooltip
             self.folder_note.setText(self._unusable)
-            self.folder_note.setStyleSheet(f"color: {tone('error')};")
+            set_tone(self.folder_note, "error")
         layout.addWidget(self.folder_note)
 
         # The choices before a burn: they scroll where the screen is too short (screen_fit), and
@@ -725,7 +725,7 @@ class BurnDialog(ShellDialog):
         self._disc = None
         self._problem = ""
         self.disc_label.setText(text)
-        self.disc_label.setStyleSheet("")
+        set_tone(self.disc_label, None)
 
     def _on_seen(self, sight: Sight) -> None:
         self._looked = True
@@ -737,7 +737,7 @@ class BurnDialog(ShellDialog):
             self._forget_disc(
                 tr("Aucun graveur n'a été trouvé. Branchez-en un, puis cliquez sur « Actualiser ».")
             )
-            self.disc_label.setStyleSheet(f"color: {tone('error')};")
+            set_tone(self.disc_label, "error")
             self._fill_speeds(())
         elif sight.drive is not None and sight.drive.address == chosen.address:
             self._show_disc(sight.disc, sight.problem)
@@ -791,7 +791,7 @@ class BurnDialog(ShellDialog):
         self._problem = problem if disc is None else ""
         if disc is None:
             self.disc_label.setText(problem)
-            self.disc_label.setStyleSheet(f"color: {tone('error')};")
+            set_tone(self.disc_label, "error")
             self._fill_speeds(())
             return
         obstacle = disc.obstacle(self._size)
@@ -799,12 +799,11 @@ class BurnDialog(ShellDialog):
         burned = (DiscState.NOT_BLANK, DiscState.NO_DISC, DiscState.OVERWRITABLE)
         if self._burns and disc.state in burned and (disc.erases or obstacle):
             # the disc that has just been burned, or its empty place: nothing went wrong
-            self.disc_label.setStyleSheet("")
+            set_tone(self.disc_label, None)
         elif not obstacle:
-            kind = "warning" if disc.erases else "success"
-            self.disc_label.setStyleSheet(f"color: {tone(kind)};")
+            set_tone(self.disc_label, "warning" if disc.erases else "success")
         else:
-            self.disc_label.setStyleSheet(f"color: {tone('error')};")
+            set_tone(self.disc_label, "error")
         self._fill_speeds(disc.speeds, disc.kind)
 
     def _fill_speeds(self, speeds: tuple[int, ...], kind: str = "") -> None:
@@ -1035,7 +1034,7 @@ class BurnDialog(ShellDialog):
         self._burns += 1
         series = self._series
         more = series is not None and series.burned(report)
-        color = tone("success") if report.closed and report.verified is not False else None
+        tone = "success" if report.closed and report.verified is not False else None
         text = f"{report.summary()}\n{report.duration()}"
         if report.ejected:
             text += "\n" + tr("Le disque a été éjecté.")
@@ -1049,7 +1048,7 @@ class BurnDialog(ShellDialog):
                 ).format(count=series.done)
             else:  # the drive did not close the disc: the series stops
                 text = self._counted(text)
-        self._finish("✓", color, text, step, more=more)
+        self._finish("✓", tone, text, step, more=more)
         self._show_fraction(1.0)
         self.burned.emit(report)
 
@@ -1069,12 +1068,12 @@ class BurnDialog(ShellDialog):
         text = f"{report.summary()}\n{report.duration()}"
         if report.ejected:
             text += "\n" + tr("Le disque a été éjecté.")
-        self._finish("✓", tone("success"), text, tr("Terminé."))
+        self._finish("✓", "success", text, tr("Terminé."))
         self._show_fraction(1.0)
 
     @Slot(str, bool)
     def _on_failed(self, message: str, written: bool) -> None:
-        self._finish("✗", tone("error"), self._counted(message), tr("Échec."))
+        self._finish("✗", "error", self._counted(message), tr("Échec."))
 
     @Slot(object)
     def _on_stopped(self, stop: BurnCancelled) -> None:
@@ -1098,7 +1097,7 @@ class BurnDialog(ShellDialog):
                 "Erreur interne pendant la gravure (détails dans le journal). Si l'écriture "
                 "avait commencé, le disque est perdu."
             )
-        self._finish("✗", tone("error"), self._counted(text), tr("Échec."))
+        self._finish("✗", "error", self._counted(text), tr("Échec."))
 
     def _counted(self, text: str) -> str:
         """``text``, said of a series that ends before its last copy: how many discs it burned."""
@@ -1111,7 +1110,7 @@ class BurnDialog(ShellDialog):
         return f"{text}\n{count}"
 
     def _finish(
-        self, symbol: str, color: str | None, text: str, step: str, *, more: bool = False
+        self, symbol: str, tone: str | None, text: str, step: str, *, more: bool = False
     ) -> None:
         """A burn, or a check, has ended — or the series was given up. ``more``: a copy was
         burned and the disc of the next one is awaited."""
@@ -1129,10 +1128,10 @@ class BurnDialog(ShellDialog):
             self._log(line)
         self.step_label.setText(step)
         outcome = {"✓": "succeeded", "■": "cancelled", "✗": "failed"}[symbol]
-        # a burn without the color of success: the drive could not close the disc
-        self._show_outcome("doubtful" if symbol == "✓" and color is None else outcome)
+        # a burn without the tone of success: the drive could not close the disc
+        self._show_outcome("doubtful" if symbol == "✓" and tone is None else outcome)
         self.result_label.setText(f"{symbol}  {text}")
-        self.result_label.setStyleSheet(f"color: {color};" if color else "")
+        set_tone(self.result_label, tone)
         self.result_label.setVisible(True)
         self.setWindowTitle(self._idle_title())
         # what the drive holds now is not what it held: looked at again, once it has settled
@@ -1162,7 +1161,7 @@ class BurnDialog(ShellDialog):
         message = handed_over(tool)
         _LOG.info("%s", message)
         self.result_label.setText(message)
-        self.result_label.setStyleSheet("")
+        set_tone(self.result_label, None)
         self.result_label.setVisible(True)
         return True
 

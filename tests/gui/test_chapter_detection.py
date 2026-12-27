@@ -117,7 +117,7 @@ def table_names(editor: ChapterEditor) -> list[str]:
 
 def is_error(editor: ChapterEditor) -> bool:
     """Whether the message under the table is shown as a refusal (red)."""
-    return bool(editor.message_label.styleSheet())
+    return editor.message_label.property("tone") == "error"
 
 
 def choose(combo: ValueCombo, value: Method | Sensitivity) -> None:

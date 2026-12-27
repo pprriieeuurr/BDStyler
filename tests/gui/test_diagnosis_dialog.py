@@ -138,7 +138,7 @@ class TestDiagnosis:
         )
         assert libbluray.targets == [disc] and libbluray.threads[0] != threading.get_ident()
         assert dialog.verdict_label.text() == f"✗  1 problème trouvé.\n{disc}"
-        assert tone("error") in dialog.verdict_label.styleSheet()
+        assert dialog.verdict_label.property("tone") == "error"
         lines = report_lines(dialog)
         assert lines[:2] == [
             "Juges indépendants",
@@ -160,7 +160,7 @@ class TestDiagnosis:
         found = dialog.found
         assert found is not None and found.kind == "image" and found.problems == []
         assert dialog.verdict_label.text() == f"✓  Aucun problème trouvé.\n{image}"
-        assert tone("success") in dialog.verdict_label.styleSheet()
+        assert dialog.verdict_label.property("tone") == "success"
         assert report_lines(dialog)[:3] == [
             "Image ISO",
             "✓  UDF 2.50 avec une partition de métadonnées, comme sur un BD-ROM.",
@@ -276,7 +276,7 @@ class TestDiagnosis:
         dialog.start()
         assert dialog.found is None and report_lines(dialog) == []
         assert dialog.verdict_label.text() == "■  Diagnostic annulé."
-        assert dialog.verdict_label.styleSheet() == ""
+        assert dialog.verdict_label.property("tone") is None
 
 
 class TestInTheWindow:

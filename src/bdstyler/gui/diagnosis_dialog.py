@@ -38,7 +38,7 @@ from bdstyler.tasks import OperationCancelled
 
 from .background import run_task
 from .design.dialog import ShellDialog
-from .design.widgets import separator
+from .design.widgets import separator, set_tone
 from .output_parts import (
     SectionHeading,
     align_form_labels,
@@ -206,22 +206,22 @@ class DiagnosisDialog(ShellDialog):
         self._show_verdict(
             "✗" if problems else "✓",
             f"{diagnosis.verdict(found)}\n{found.path}",
-            tone("error" if problems else "success"),
+            "error" if problems else "success",
         )
         self.report_view.setHtml(_html(diagnosis.report(found)))
 
     def _fail(self, message: str) -> None:
-        self._clear("✗", message, tone("error"))
+        self._clear("✗", message, "error")
 
-    def _clear(self, symbol: str, text: str, color: str | None) -> None:
+    def _clear(self, symbol: str, text: str, kind: str | None) -> None:
         """Shows ``text`` instead of a diagnosis: the previous report no longer applies."""
         self._found = None
         self.report_view.clear()
-        self._show_verdict(symbol, text, color)
+        self._show_verdict(symbol, text, kind)
 
-    def _show_verdict(self, symbol: str, text: str, color: str | None) -> None:
+    def _show_verdict(self, symbol: str, text: str, kind: str | None) -> None:
         self.verdict_label.setText(f"{symbol}  {text}")
-        self.verdict_label.setStyleSheet(f"color: {color};" if color else "")
+        set_tone(self.verdict_label, kind)
         self.verdict_label.setVisible(True)
 
     # ------------------------------------------------------------------ buttons

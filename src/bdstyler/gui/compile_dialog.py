@@ -136,7 +136,7 @@ from .burn import Burner
 from .burn_dialog import BurnDialog
 from .design.dialog import ShellDialog
 from .design.tokens import current, fits_color
-from .design.widgets import Pill, separator
+from .design.widgets import Pill, separator, set_tone
 from .disc_combos import FormatChoice, RateChoice, option_combo
 from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
@@ -410,7 +410,7 @@ class CompileDialog(ShellDialog):
         outputs_form.addRow("", self.burn_check)
         self.output_label = QLabel()
         self.output_label.setWordWrap(True)
-        self.output_label.setStyleSheet(f"color: {tone('error')};")
+        set_tone(self.output_label, "error")
         outputs_form.addRow("", self.output_label)
         settings.addWidget(SectionHeading(tr("Sortie")))
         settings.addWidget(outputs)
@@ -1007,10 +1007,10 @@ class CompileDialog(ShellDialog):
         for warning in report.warnings:
             self._log(tr("Avertissement : {warning}").format(warning=warning))
         self._log(report.message)
-        symbol, color = {
-            Outcome.SUCCEEDED: ("✓", tone("success")),
+        symbol, kind = {
+            Outcome.SUCCEEDED: ("✓", "success"),
             Outcome.CANCELLED: ("■", None),
-            Outcome.FAILED: ("✗", tone("error")),
+            Outcome.FAILED: ("✗", "error"),
         }[report.outcome]
         self.step_label.setText(
             {
@@ -1021,7 +1021,7 @@ class CompileDialog(ShellDialog):
         )
         # "Disc compiled…: <folder> — ISO image: <image>": one line per path
         self.result_label.setText(f"{symbol}  " + report.message.replace(" — ", "\n"))
-        self.result_label.setStyleSheet(f"color: {color};" if color else "")
+        set_tone(self.result_label, kind)
         # the result takes room: where the screen holds no more, the messages give way first, down
         # to the two lines of a log that says again what the result says
         self.log_view.keep_lines(_LOG_LINES_AT_THE_END)

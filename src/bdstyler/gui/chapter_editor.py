@@ -65,10 +65,11 @@ from bdstyler.tasks import OperationCancelled, ToolError
 
 from . import operations as ops
 from .background import run_task
+from .design.widgets import set_tone
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
-from .qt_utils import breakable, literal_tooltip, tone
+from .qt_utils import breakable, literal_tooltip
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 
@@ -403,7 +404,7 @@ class ChapterEditor(QWidget):
 
     # ----------------------------------------------------------------- messages
     def _show(self, text: str, *, error: bool = False) -> None:
-        self.message_label.setStyleSheet(f"color: {tone('error')};" if error else "")
+        set_tone(self.message_label, "error" if error else None)
         self.message_label.show_message(text)
 
     # ---------------------------------------------------------------- actions

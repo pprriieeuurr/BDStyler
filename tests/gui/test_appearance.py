@@ -51,6 +51,7 @@ from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.file_view import HOME
 from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
+from bdstyler.gui.track_table import TrackTable
 from bdstyler.i18n import tr
 from bdstyler.models import Project
 
@@ -422,10 +423,25 @@ class TestWindow:
         for mode in ("dark", "light", "dark"):
             window.set_appearance(mode)
             seen.append(tone("warning"))
-            assert [sentence.styleSheet() for sentence in sentences] == [
-                f"color: {tone('warning')};"
-            ] * 3, mode
+            for sentence in sentences:
+                sentence.ensurePolished()
+                ink_of_words = sentence.palette().color(QPalette.ColorRole.WindowText)
+                assert ink_of_words.name() == tone("warning"), mode
         assert seen[0] != seen[1]  # the two modes do not share it: the test would prove nothing
+
+    def test_a_refusal_stays_in_the_red_of_the_mode(self, window: MainWindow) -> None:
+        """A message written in the dark mode stayed in its red once the light one was chosen."""
+        tracks = TrackTable()
+        tracks.show_message("Code de langue refusé", error=True)
+        for mode, colors in (("dark", DARK), ("light", LIGHT), ("dark", DARK)):
+            window.set_appearance(mode)
+            tracks.message.ensurePolished()
+            ink_of_words = tracks.message.palette().color(QPalette.ColorRole.WindowText)
+            assert ink_of_words.name() == colors.danger, mode
+        tracks.show_message("1 fichier de sous-titres ajouté.")
+        tracks.message.ensurePolished()
+        ink_of_words = tracks.message.palette().color(QPalette.ColorRole.WindowText)
+        assert ink_of_words.name() == DARK.text  # no color of its own any more
 
     def test_the_note_of_a_menu_of_another_size_follows_the_style_sheet(
         self, qapp: QApplication, window: MainWindow

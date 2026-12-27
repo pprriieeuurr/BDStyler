@@ -244,6 +244,10 @@ QLabel[role="title"] {{ color: {text}; font-size: 28px; font-weight: 700; }}
 QLabel[role="heading"] {{ color: {text}; font-size: 18px; font-weight: 700; }}
 QLabel[role="name"] {{ color: {text}; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}
+/* The words of a status (widgets.set_tone). */
+QLabel[tone="error"] {{ color: {danger}; }}
+QLabel[tone="success"] {{ color: {success}; }}
+QLabel[tone="warning"] {{ color: {warning_text}; }}
 /* A word in a rounded box, of a kind (widgets.Pill). */
 QLabel[pill] {{
     background: {control}; color: {text_soft}; border: 1px solid {field_border};

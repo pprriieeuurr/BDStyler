@@ -16,8 +16,9 @@ from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS, audio_mode_option
 from bdstyler.i18n import tr
 from bdstyler.models import AudioMode
 
+from .design.widgets import set_tone
 from .properties_panel import ValueCombo
-from .qt_utils import WrappedLabel, tone
+from .qt_utils import WrappedLabel
 
 __all__ = ["AudioModeBox"]
 
@@ -44,16 +45,12 @@ class AudioModeBox(QWidget):
             self.combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
         self.label.setBuddy(self.combo)
         self.reason = WrappedLabel()
+        set_tone(self.reason, "warning")
         layout.addWidget(self.label)
         layout.addWidget(self.combo)
         layout.addWidget(self.reason)
         self.combo.activated.connect(self._activated)
-        self.restyle()
         self.show_track(None)
-
-    def restyle(self) -> None:
-        """The light or the dark mode was chosen: the sentence takes the tone of the mode."""
-        self.reason.setStyleSheet(f"color: {tone('warning')};")
 
     def show_track(self, mode: AudioMode | None, refusal: str = "") -> None:
         """Shows ``mode`` as the sound of the track selected; ``None``: no track can be chosen

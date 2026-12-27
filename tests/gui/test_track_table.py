@@ -10,7 +10,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton, QStyle
 
-from bdstyler.gui.qt_utils import tone
 from bdstyler.gui.track_table import CHECK, DISC, LANGUAGE, TRACK, TrackRow, TrackTable
 
 ROWS = [
@@ -182,9 +181,9 @@ class TestPanelParts:
     def test_message_in_red_for_a_refusal(self, tracks: TrackTable) -> None:
         assert tracks.message.isHidden()
         tracks.show_message("1 fichier de sous-titres ajouté.")
-        assert not tracks.message.isHidden() and tracks.message.styleSheet() == ""
+        assert not tracks.message.isHidden() and tracks.message.property("tone") is None
         tracks.show_message("Code de langue refusé", error=True)
-        assert tone("error") in tracks.message.styleSheet()  # the red of the theme
+        assert tracks.message.property("tone") == "error"  # the red of the theme
         tracks.show_message("")
         assert tracks.message.isHidden() and tracks.message.text() == ""
 

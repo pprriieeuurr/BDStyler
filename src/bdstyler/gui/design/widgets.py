@@ -38,6 +38,7 @@ __all__ = [
     "menu_headings",
     "repolish",
     "separator",
+    "set_tone",
 ]
 
 
@@ -47,6 +48,15 @@ def repolish(widget: QWidget) -> None:
     style.unpolish(widget)
     style.polish(widget)
     widget.update()
+
+
+def set_tone(widget: QWidget, tone: str | None) -> None:
+    """The words of ``widget`` in the color of a status, "error", "success" or "warning", or in
+    their own (``None``): the style sheet of the interface has the colors (property ``tone``).
+    """
+    if widget.property("tone") != tone:
+        widget.setProperty("tone", tone)
+        repolish(widget)
 
 
 def label(text: str = "", role: str = "") -> QLabel:

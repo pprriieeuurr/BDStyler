@@ -32,8 +32,9 @@ from bdstyler.core.subtitle_choices import (
 from bdstyler.i18n import tr
 from bdstyler.models import MAX_SUBTITLE_OFFSET_MS, SubtitleColor, SubtitleSize
 
+from .design.widgets import set_tone
 from .properties_panel import ValueCombo
-from .qt_utils import WrappedLabel, tone
+from .qt_utils import WrappedLabel
 
 __all__ = ["SubtitleTrackBox"]
 
@@ -82,7 +83,8 @@ class SubtitleTrackBox(QWidget):
         self.forced_check = _forced_check()
         self.forced_reason = WrappedLabel()
         self.styles_check = _styles_check()
-        self.restyle()
+        for sentence in (self.reason, self.forced_reason):
+            set_tone(sentence, "warning")
         layout.addWidget(self.label)
         layout.addLayout(form)
         layout.addWidget(self.reason)
@@ -141,11 +143,6 @@ class SubtitleTrackBox(QWidget):
         self.reason.setVisible(bool(reason))
         self.forced_reason.setText(forced_reason)
         self.forced_reason.setVisible(bool(forced_reason))
-
-    def restyle(self) -> None:
-        """The light or the dark mode was chosen: the sentences take the tone of the mode."""
-        for sentence in (self.reason, self.forced_reason):
-            sentence.setStyleSheet(f"color: {tone('warning')};")
 
     def show_none(self) -> None:
         """No track can be chosen (none is selected): the lists, the offset, the forced flag and the
