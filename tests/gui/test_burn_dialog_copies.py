@@ -76,9 +76,14 @@ def test_the_next_disc_is_asked_above_the_result_of_the_copy_burned(
     QApplication.processEvents()
     assert dialog.step_label.text() == NEXT_OF_2 and dialog.result_label.isVisible()
     assert dialog.progress_box.y() < dialog.result_label.y()
+    # and it stands out: the card of the progress and the words of the step
+    assert dialog.step_label.property("waiting") and dialog.progress_card.property("waiting")
+    assert dialog.step_label.fontInfo().pixelSize() == 16
     dialog.cancel_button.click()  # the series is given up: its verdict is the news
     QApplication.processEvents()
     assert dialog.result_label.y() < dialog.progress_box.y()
+    assert not dialog.step_label.property("waiting")
+    assert dialog.step_label.fontInfo().pixelSize() == 14
 
 
 class TestOneDiscOrSeveral:

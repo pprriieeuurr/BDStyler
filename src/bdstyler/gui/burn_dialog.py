@@ -412,7 +412,7 @@ class BurnDialog(ShellDialog):
         progress_layout.setContentsMargins(0, 0, 0, 0)
         progress_layout.setSpacing(6)
         progress_layout.addWidget(SectionHeading(tr("Progression")))
-        progress_card = QFrame()
+        self.progress_card = progress_card = QFrame()
         progress_card.setObjectName("progressCard")
         in_card = QVBoxLayout(progress_card)
         in_card.setContentsMargins(12, 8, 12, 8)
@@ -574,6 +574,11 @@ class BurnDialog(ShellDialog):
         idle = not self._busy
         waiting = self._waiting
         set_locked(self._settings_area, not idle or waiting)
+        # between two copies, what is asked of the user stands out
+        for widget in (self.progress_card, self.step_label):
+            if bool(widget.property("waiting")) != waiting:
+                widget.setProperty("waiting", waiting)
+                repolish(widget)
         for widget in (self.refresh_button, self.speed_combo, self.verify_check, self.eject_check):
             widget.setEnabled(idle)
         self._settings_area.setVisible(idle or not self._folded)

@@ -75,6 +75,9 @@ QLabel#formatNote, QLabel#burnSafetyNote {{
     background: {warning_soft}; color: {warning_text}; border-radius: 7px; padding: 6px 10px;
     font-size: 12px;
 }}
+/* A series waits for its next disc: the step asks the user to insert it. */
+#progressCard[waiting="true"] {{ border: 2px solid {warning}; }}
+QLabel#stepLabel[waiting="true"] {{ color: {warning_text}; font-size: 16px; }}
 #rateSuggestion {{ background: {accent_soft}; border-radius: 7px; }}
 QLabel#burnNote {{ color: {muted}; font-size: 12px; }}
 /* The look of the subtitles: the heading above is its title, not the group box. */
