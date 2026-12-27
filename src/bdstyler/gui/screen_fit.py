@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 __all__ = [
+    "BY_KEYBOARD",
     "FRAME_ROOM",
     "FitLog",
     "FitScrollArea",
@@ -78,7 +79,7 @@ _no_screen_reported = False
 _MIN_LINES = 4
 _MIN_LOG_LINES = 5
 #: What brings the focus to a control from the keyboard.
-_BY_KEYBOARD = (
+BY_KEYBOARD = (
     Qt.FocusReason.TabFocusReason,
     Qt.FocusReason.BacktabFocusReason,
     Qt.FocusReason.ShortcutFocusReason,
@@ -275,7 +276,7 @@ class _FocusFollower(QObject):
             event.type() == QEvent.Type.FocusIn
             and isinstance(watched, QWidget)
             and isinstance(event, QFocusEvent)
-            and event.reason() in _BY_KEYBOARD
+            and event.reason() in BY_KEYBOARD
         ):
             self._area.ensureWidgetVisible(watched)
         return False

@@ -79,6 +79,7 @@ from .chapter_editor import ChapterEditor
 from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
+from .design.widgets import FocusRing
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, literal_tooltip
@@ -170,6 +171,7 @@ class TitlePanel(QScrollArea):
         super().__init__(parent)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
+        FocusRing(self)  # a panel that scrolls is a stop of the keyboard of its own
         self.setMinimumWidth(310)
         self._doc: ProjectDocument | None = None
         self._title_id: str | None = None

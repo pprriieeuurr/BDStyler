@@ -88,7 +88,7 @@ from .commands import SetFieldCommand, Target
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
-from .design.widgets import Dot, IconButton, clear_layout, separator
+from .design.widgets import Dot, FocusRing, IconButton, clear_layout, separator
 from .document import ProjectDocument, get_by_path
 from .frame_picker import FramePickerDialog
 from .frame_preview import unavailable_text
@@ -854,6 +854,7 @@ class PropertiesPanel(QScrollArea):
         super().__init__(parent)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
+        FocusRing(self)  # a panel that scrolls is a stop of the keyboard of its own
         self.setMinimumWidth(310)
         self._doc: ProjectDocument | None = None
         self._menu_id: str | None = None

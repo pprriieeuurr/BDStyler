@@ -18,6 +18,7 @@ from PySide6.QtGui import (
     QAction,
     QColor,
     QEnterEvent,
+    QFocusEvent,
     QFont,
     QFontMetrics,
     QGuiApplication,
@@ -75,8 +76,11 @@ from bdstyler.gui.design.style_dialogs import section_title
 from bdstyler.gui.design.widgets import SegmentedControl
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.menu_editor.scene import MenuScene
+from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.output_parts import SectionHeading
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.properties_panel import PropertiesPanel
 from bdstyler.gui.qt_utils import tone
 from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.file_view import HOME
@@ -84,6 +88,7 @@ from bdstyler.gui.shell.sidebar import Sidebar
 from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.gui.shell.toolbar import Tool, Toolbar
 from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
+from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.gui.track_table import TrackTable
 from bdstyler.i18n import tr
 from bdstyler.models import Project
@@ -524,6 +529,55 @@ class TestFocus:
             for y in range(after.height())
         )
         assert listed.hasFocus() and ring >= 40
+        host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("name", ["properties", "title", "canvas"])
+    def test_the_keyboard_is_seen_on_what_scrolls_and_on_the_canvas(
+        self, qapp: QApplication, sample_project: Project, name: str, scheme: str
+    ) -> None:
+        """The panels of the properties and of a title, which the keyboard scrolls, and the
+        canvas of a menu are stops of the Tab key that showed nothing. A click shows nothing.
+        """
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        document = ProjectDocument(sample_project)
+        if name == "canvas":
+            target: QWidget = MenuView(MenuScene(document, sample_project.menus[0].id))
+        else:
+            target = PropertiesPanel() if name == "properties" else TitlePanel()
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        row.addWidget(elsewhere)
+        row.addWidget(target)
+        host.resize(800, 600)
+        host.show()
+        host.activateWindow()
+        QApplication.processEvents()
+
+        def edge() -> int:
+            """The pixels of the main color down the left edge of the target."""
+            QApplication.processEvents()
+            image = target.grab().toImage()
+            return sum(
+                image.pixelColor(0, y).name() == colors.accent for y in range(image.height())
+            )
+
+        def reach(reason: Qt.FocusReason) -> int:
+            elsewhere.setFocus()
+            target.setFocus(reason)
+            assert target.hasFocus()
+            return edge()
+
+        assert reach(Qt.FocusReason.MouseFocusReason) == 0
+        assert reach(Qt.FocusReason.TabFocusReason) >= target.height() - 2
+        for kind in (QEvent.Type.FocusOut, QEvent.Type.FocusIn):  # the window left and back
+            event = QFocusEvent(kind, Qt.FocusReason.ActiveWindowFocusReason)
+            QApplication.sendEvent(target, event)
+        assert edge() >= target.height() - 2
+        elsewhere.setFocus()
+        assert edge() == 0
         host.close()
 
 

@@ -1,19 +1,21 @@
 """Widgets that the parts of the interface share: segmented controls, pills, status dots, thin
-gauges, labels that cut their text short.
+gauges, labels that cut their text short, the ring of the keyboard focus.
 
 Painted ones read their colors from :func:`~bdstyler.gui.design.tokens.current`.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetrics,
     QPainter,
     QPaintEvent,
+    QPen,
     QResizeEvent,
 )
 from PySide6.QtWidgets import (
@@ -29,12 +31,14 @@ from PySide6.QtWidgets import (
 )
 
 from ..qt_utils import literal_tooltip
+from ..screen_fit import BY_KEYBOARD
 from . import icons
 from .tokens import current
 
 __all__ = [
     "Dot",
     "ElidedLabel",
+    "FocusRing",
     "GaugeBar",
     "IconButton",
     "Pill",
@@ -120,6 +124,47 @@ def clear_layout(layout: QLayout) -> None:
             widget.deleteLater()
         elif (inner := item.layout()) is not None:
             clear_layout(inner)
+
+
+#: The focus that comes back rather than is taken: a widget has it again when its window, or a
+#: popup over it, gives it back.
+_COMES_BACK = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason)
+
+
+class FocusRing(QWidget):
+    """A line of the main color inside the edges of ``target`` while the keyboard is on it, for
+    what a style sheet cannot ring without moving what it holds: a panel that scrolls, the canvas
+    of a menu. A click does not show it.
+    """
+
+    def __init__(self, target: QWidget) -> None:
+        super().__init__(target)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._by_keyboard = False
+        self.hide()
+        target.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        kind = event.type()
+        if kind == QEvent.Type.FocusIn and isinstance(event, QFocusEvent):
+            if event.reason() not in _COMES_BACK:
+                self._by_keyboard = event.reason() in BY_KEYBOARD
+            self.setVisible(self._by_keyboard)
+            self._cover()
+        elif kind == QEvent.Type.FocusOut:
+            self.hide()
+        elif kind == QEvent.Type.Resize:
+            self._cover()
+        return False
+
+    def _cover(self) -> None:
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()  # over the viewport, the scroll bars and the rulers
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setPen(QPen(QColor(current().accent), 1))
+        painter.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
 
 
 class IconButton(QToolButton):

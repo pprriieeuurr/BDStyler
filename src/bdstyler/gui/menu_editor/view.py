@@ -32,6 +32,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QFrame, QGraphicsView, QWidget
 
 from ..design.tokens import current
+from ..design.widgets import FocusRing
 from ..qt_utils import IMAGE_EXTENSIONS
 from .guides import GuideEditor
 from .rulers import Ruler, Rulers
@@ -173,6 +174,7 @@ class MenuView(QGraphicsView):
         self._rulers = Rulers(self, self._guides)
         for ruler in (self._rulers.horizontal, self._rulers.vertical):
             ruler.installEventFilter(self)  # what the mouse finds there first: see eventFilter
+        FocusRing(self)  # where the keyboard is, when it came by Tab
         self.zoomChanged.connect(self._rulers.update)
         self.cursorMoved.connect(self._rulers.set_cursor)
         scene.sceneRectChanged.connect(self._rulers.update)
