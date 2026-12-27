@@ -17,6 +17,7 @@ Pure Python, without ffmpeg: the tests write their streams bit by bit.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import IntEnum
 from fractions import Fraction
@@ -31,6 +32,7 @@ __all__ = [
     "H264Error",
     "Hrd",
     "NalType",
+    "ParameterSets",
     "Pps",
     "SliceStart",
     "SliceType",
@@ -370,6 +372,36 @@ def _note_parameter_set(nal: bytes, sps_ids: set[int], pps_names: dict[int, int]
             pps_names[pps_id] = _at_most(bits.ue(), 31, "seq_parameter_set_id")
     except H264Error:
         pass
+
+
+class ParameterSets:
+    """The parameter sets of a stream as it is read, so that a slice is read with the SPS that
+    its PPS names: a stream may hold several, and may change one as it goes.
+    """
+
+    __slots__ = ("_last", "_pps_names", "_sps")
+
+    def __init__(self) -> None:
+        self._sps: dict[int, Sps] = {}
+        self._pps_names: dict[int, int] = {}  # pic_parameter_set_id -> seq_parameter_set_id
+        self._last: Sps | None = None
+
+    def note(self, nal: bytes) -> None:
+        """Takes the SPS or the PPS ``nal``; one that cannot be read changes nothing."""
+        if nal[0] & 0x1F == NalType.PPS:
+            _note_parameter_set(nal, set(), self._pps_names)
+            return
+        with suppress(H264Error):
+            sps = parse_sps(nal)
+            self._sps[sps.sps_id] = self._last = sps
+
+    def sps_of(self, nal: bytes | bytearray) -> Sps | None:
+        """The SPS of the slice ``nal``; the last one read if its PPS or that SPS is not
+        known; ``None``: no SPS yet.
+        """
+        pps_id = _slice_pps_id(nal)
+        name = None if pps_id is None else self._pps_names.get(pps_id)
+        return self._last if name is None else self._sps.get(name, self._last)
 
 
 def parse_sps(nal: bytes | bytearray) -> Sps:
