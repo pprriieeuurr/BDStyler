@@ -12,8 +12,9 @@ they are opened). No compatibility with set-top players is promised (see the war
 
 ## 1.6.12 — 2026-12-27
 
-A fix of **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
-pictures. The project file and the `.bdtemplate` file do not change.
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
 
 ### Fixed
 
@@ -24,6 +25,8 @@ pictures. The project file and the `.bdtemplate` file do not change.
   41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
 * **The warning of such a copy counted each field as a picture**: twice as many B pictures in a row, and 20 ms
   too much between two key pictures.
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
 
 ## 1.6.11 — 2026-12-27
 

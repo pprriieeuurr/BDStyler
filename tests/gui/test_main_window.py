@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QClipboard, QKeyEvent
+from PySide6.QtGui import QClipboard, QKeyEvent, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -803,6 +803,23 @@ class TestPropertiesPanel:
         assert editor is not None and editor.toPlainText() == "Mon disque Blu-ray"
         editor.setPlainText("Autre titre")
         assert text.text == "Autre titre"
+
+    def test_a_text_edited_keeps_its_no_break_spaces(self, window: MainWindow) -> None:
+        from PySide6.QtWidgets import QPlainTextEdit
+
+        menu = window.document.project.menus[0]
+        text = next(e for e in menu.elements if isinstance(e, TextElement))
+        text.text = "Voyage\u00a0: Paris"  # as French typography writes it
+        window.current_scene().select_ids([text.id])  # type: ignore[union-attr]
+        editor = window._props.findChild(QPlainTextEdit)
+        assert editor is not None
+        editor.moveCursor(QTextCursor.MoveOperation.End)
+        QTest.keyClicks(editor, "x")
+        QTest.keyClick(editor, Qt.Key.Key_Backspace)
+        assert text.text == "Voyage\u00a0: Paris"
+        QTest.keyClick(editor, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        assert text.text == "Voyage\u00a0: Paris\n\n"
 
     def test_the_offset_of_a_subtitle_track_is_set_in_the_panel_of_the_window_with_one_undo_step(
         self, window: MainWindow
