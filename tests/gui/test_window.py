@@ -1353,6 +1353,27 @@ class TestStatusAndTitleBar:
         assert "Nouveau" in header.name_label.text()
         assert header.state_label.text() == "Enregistré"
 
+    def test_the_title_bar_does_not_repeat_the_system_one(self, window: MainWindow) -> None:
+        """Under the title bar of the system (Linux, macOS), which names the project and shows
+        the icon, the bar shows neither again, and keeps saying whether it is saved, even where a
+        window that draws its own title bar gives that up for the commands.
+        """
+        header = window._header
+        assert not window.has_custom_chrome()
+        assert header.name_label.isHidden() and header.badge.isHidden()
+        for width in (1600, 960):  # the two sizes of the bar: none shows them again
+            window.resize(width, 700)
+            QApplication.processEvents()
+            assert header.name_label.isHidden() and header.badge.isHidden()
+        assert header.width() <= 1000 and header.state_label.isVisible()
+        header.set_custom_chrome(True)
+        assert header.name_label.isVisible() and header.badge.isVisible()
+        assert header.state_label.isHidden()
+        window.open_backstage()
+        assert header.state_label.isVisible()  # "File view & templates"
+        window.close_backstage()
+        assert header.state_label.isHidden()
+
     def test_the_box_of_undo_and_redo_is_as_high_as_its_buttons(self, window: MainWindow) -> None:
         """A layout stretched it to the height of the bar: a frame of 64 px around two icons."""
         header = window._header

@@ -33,7 +33,9 @@ Projects, templates and discs also have a view of their own that takes the whole
 On Windows, BDStyler draws this bar itself, with the buttons that minimize, maximize and close the window:
 drag the window by an empty part of the bar. If you prefer the title bar of Windows, tick **Use the system
 title bar** in **File › Preferences**, then start BDStyler again. On Linux and macOS, the title bar of the
-system is above this one. On a Mac, the commands are also in the menu bar at the top of the screen.
+system is above this one. Where the system draws its title bar (on Linux and macOS, or on Windows with that
+box ticked), it shows the icon and the name of the project, and the bar of BDStyler does not repeat them.
+On a Mac, the commands are also in the menu bar at the top of the screen.
 
 ## The toolbar
 

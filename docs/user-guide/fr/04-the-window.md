@@ -36,7 +36,9 @@ Sous Windows, BDStyler dessine cette barre lui-même, avec les boutons qui rédu
 ferment la fenêtre : déplacez la fenêtre en faisant glisser une partie vide de la barre. Si vous préférez
 la barre de titre de Windows, cochez **Utiliser la barre de titre du système** dans **Fichier ›
 Préférences**, puis relancez BDStyler. Sous Linux et macOS, la barre de titre du système est au-dessus de
-celle-ci. Sur un Mac, les commandes sont aussi dans la barre des menus, en haut de l'écran.
+celle-ci. Là où le système dessine sa barre de titre (sous Linux et macOS, ou sous Windows avec cette
+case cochée), elle montre l'icône et le nom du projet : la barre de BDStyler ne les répète pas. Sur un
+Mac, les commandes sont aussi dans la barre des menus, en haut de l'écran.
 
 ## La barre d'outils
 

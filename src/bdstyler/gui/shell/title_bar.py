@@ -4,7 +4,8 @@ search, and the buttons of the window. Over the File view, a back button and the
 templates instead.
 
 It is the title bar of the window on Windows (:mod:`bdstyler.gui.design.chrome`); elsewhere the
-system draws one above it, and it leaves out the buttons of the window.
+system draws one above it, and it leaves out the buttons of the window, and the icon and the name
+of the project, which that title bar shows.
 """
 
 from __future__ import annotations
@@ -255,6 +256,7 @@ class TitleBar(QWidget):
         outer.addWidget(right, 1)
 
         self._left, self._right = left, right
+        self._custom_chrome = True  # the bar is the title bar: see set_custom_chrome
         self._backstage = False
         self._templates_search = False
         # Escape leaves the File view from the bar as it does from the pages (the shortcut of the
@@ -291,6 +293,7 @@ class TitleBar(QWidget):
         if not shown:
             self.template_search.clear()
         self._show_names()
+        self._show_state()
 
     def _escape_pressed(self) -> None:
         if self.template_search.hasFocus() and self.template_search.text():
@@ -299,8 +302,13 @@ class TitleBar(QWidget):
             self.backRequested.emit()
 
     def set_custom_chrome(self, custom: bool) -> None:
-        """Whether the bar stands for the title bar: its window buttons shown only then."""
-        self.window_buttons.setVisible(custom)
+        """Whether the bar stands for the title bar. Its window buttons, the icon and the name of
+        the project are shown only then: the title bar of the system says them otherwise.
+        """
+        self._custom_chrome = custom
+        for widget in (self.window_buttons, self.badge, self.name_label):
+            widget.setVisible(custom)
+        self._show_state()
 
     def set_metrics(self, metrics: Metrics) -> None:
         self.setFixedHeight(metrics.title_height)
@@ -313,7 +321,6 @@ class TitleBar(QWidget):
             field.setMaximumWidth(wanted)
             field.setMinimumWidth(min(wanted, _SEARCH_LEAST))
         self.names_box.setMaximumWidth(260 if metrics.compact else 380)
-        self.badge.setVisible(True)
 
     def _show_names(self) -> None:
         name, state = getattr(self, "_name", ""), getattr(self, "_state", "")
@@ -322,8 +329,14 @@ class TitleBar(QWidget):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        # Narrow windows give up the state of the project before the commands.
-        self.state_label.setVisible(event.size().width() > 1000 or self._backstage)
+        self._show_state()
+
+    def _show_state(self) -> None:
+        # Narrow windows give up the state of the project before the commands, but for one under
+        # the title bar of the system, where the state is all that this bar says of the project.
+        self.state_label.setVisible(
+            self.width() > 1000 or self._backstage or not self._custom_chrome
+        )
 
     def restyle(self) -> None:
         """The colors changed: the icons of the bar are drawn again."""
