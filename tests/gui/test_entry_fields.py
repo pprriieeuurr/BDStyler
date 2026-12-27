@@ -20,10 +20,19 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFontComboBox, QLineEdit
 
 from bdstyler.core.chapters import format_timecode
+from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import BackgroundKind, Button, ImageElement, Project, Rect, Title
+from bdstyler.models import (
+    BackgroundKind,
+    Button,
+    ElementKind,
+    ImageElement,
+    Project,
+    Rect,
+    Title,
+)
 
 #: The instant of the thumbnail of ``btn-play``, the one typed, and the files.
 INSTANT, TYPED = 51_000, 42_000
@@ -367,6 +376,50 @@ def test_an_undone_family_is_not_written_back(
     select(window, "btn-scenes")
     assert family_of(window, "btn-play") == before
     assert stack.canRedo() and stack.count() == 1
+    assert raised == []
+
+
+def test_a_family_typed_is_not_written_over_an_undo_that_takes_its_form_down(
+    window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    """The Undo of another menu added builds the form again: writing the family typed after it
+    would drop that step, which can be redone."""
+    ops.add_menu(window.document)
+    open_form(window, 0, "btn-play")
+    before = family_of(window, "btn-play")
+    stack = window.document.undo_stack
+    type_in(font_list(window).lineEdit(), family_to_type(window), enter=False)
+
+    stack.undo()
+    QApplication.processEvents()
+    assert stack.canRedo() and stack.count() == 1
+    assert family_of(window, "btn-play") == before
+    assert raised == []
+
+
+@pytest.mark.parametrize("gesture", ["duplicate", "add"])
+def test_a_family_typed_is_entered_before_an_element_is_added(
+    gesture: str, window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    typed = family_to_type(window)
+    type_in(font_list(window).lineEdit(), typed, enter=False)
+    menu = window.document.project.menus[0]
+    count = len(menu.elements)
+
+    if gesture == "duplicate":
+        window.duplicate_selection()  # as Ctrl+D does: it takes no focus
+    else:
+        assert window.add_element(ElementKind.TEXT) is not None
+    QApplication.processEvents()
+    assert family_of(window, "btn-play") == typed
+    scene = window.current_scene()
+    assert scene is not None
+    [added] = scene.selected_ids()
+    if gesture == "duplicate":
+        assert family_of(window, added) == typed
+    window.document.undo_stack.undo()  # the element added, not the family
+    assert len(menu.elements) == count and family_of(window, "btn-play") == typed
     assert raised == []
 
 
