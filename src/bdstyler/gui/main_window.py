@@ -16,7 +16,17 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPoint, QPointF, QSettings, QSize, Qt, QTimer
+from PySide6.QtCore import (
+    QByteArray,
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QSettings,
+    QSize,
+    Qt,
+    QTimer,
+)
 from PySide6.QtGui import (
     QAction,
     QCloseEvent,
@@ -26,6 +36,7 @@ from PySide6.QtGui import (
     QImageReader,
     QKeySequence,
     QResizeEvent,
+    QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -616,6 +627,20 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         metrics = tokens.metrics_for(event.size().width())
         if self._backstage is not None and metrics != self._metrics:
             self._apply_metrics(metrics)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        # The window of the system hears of a drag before the widget under the pointer: see
+        # eventFilter.
+        if (handle := self.windowHandle()) is not None:
+            handle.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # A drag that comes in over a text field, from a window that covered this one: the field
+        # would take the files for text. The offer covers it first, and the window gets them.
+        if event.type() == QEvent.Type.DragEnter and isinstance(event, QDragEnterEvent):
+            self._offer_drop(event)
+        return False
 
     def toolbar_commands(self) -> list[str]:
         """The labels of the commands of the toolbar."""
@@ -2566,18 +2591,24 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     # ================================================================= drag and drop
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        if self._offer_drop(event):
+            event.acceptProposedAction()
+
+    def _offer_drop(self, event: QDragEnterEvent) -> bool:
+        """Shows over the window what dropping the files held would do; False where the window
+        takes none of them.
+        """
         dropped = self._dropped_file(event)
         if dropped is None and not self._video_paths(event):
-            return
-        event.acceptProposedAction()
+            return False
         # Images are for the canvas, which says where they go: over it, they stay its own.
-        if any(path.suffix.lower() in IMAGE_EXTENSIONS for path in self._dropped_paths(event)):
-            return
-        self._drop_overlay.offer(
-            tr("Relâchez pour ouvrir le fichier")
-            if dropped is not None
-            else tr("Relâchez pour ajouter les vidéos")
-        )
+        if not any(p.suffix.lower() in IMAGE_EXTENSIONS for p in self._dropped_paths(event)):
+            self._drop_overlay.offer(
+                tr("Relâchez pour ouvrir le fichier")
+                if dropped is not None
+                else tr("Relâchez pour ajouter les vidéos")
+            )
+        return True
 
     def dropEvent(self, event: QDropEvent) -> None:
         self._drop_overlay.hide()

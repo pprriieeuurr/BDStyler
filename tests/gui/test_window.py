@@ -2646,11 +2646,13 @@ class TestDrop:
         assert not overlay.isVisible() and added == [[tmp_path / "film.mkv"]]
 
     @pytest.mark.parametrize("field", ["name of a title", "content of a text"])
+    @pytest.mark.parametrize("entering", ["over the menu", "over the field"])
     def test_over_a_field_a_drop_does_what_the_offer_says(
-        self, window: MainWindow, tmp_path: Path, field: str
+        self, window: MainWindow, tmp_path: Path, field: str, entering: str
     ) -> None:
         """Held over the window, then over a text field, files were typed into it as their
-        address when released, while the offer said that they were added.
+        address when released, while the offer said that they were added. So were files that
+        came in over the field itself, from a window that covered this one.
         """
         film = tmp_path / "film.mkv"
         added: list[list[Path]] = []
@@ -2685,8 +2687,9 @@ class TestDrop:
         assert handle is not None
         held = (Qt.DropAction.CopyAction, mime, Qt.MouseButton.LeftButton)
         keys = Qt.KeyboardModifier.NoModifier
-        QApplication.sendEvent(handle, QDragEnterEvent(canvas, *held, keys))
-        for position in (canvas, over):
+        first = canvas if entering == "over the menu" else over
+        QApplication.sendEvent(handle, QDragEnterEvent(first, *held, keys))
+        for position in (first, over):
             QApplication.sendEvent(handle, QDragMoveEvent(position, *held, keys))
         overlay = window.findChild(DropOverlay)
         assert overlay is not None and overlay.isVisible()
