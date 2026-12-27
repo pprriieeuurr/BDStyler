@@ -21,6 +21,7 @@ make its pictures shown in their time.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -166,26 +167,27 @@ def _video_pes(clip: Path, pid: int, step: Callable[[float], None]) -> Iterator[
         yield pes
 
 
-def _fields(stream: bytearray, sps: Sps) -> list[FieldSlice | None]:
+def _fields(stream: bytearray, sps: Sps | None) -> tuple[list[FieldSlice | None], Sps | None]:
     """For each picture that starts in ``stream``, the field that it is (``None``: a frame, or a
-    header that does not say)."""
-    return [
-        parse_field(bytes(stream[start : min(end, start + 64)]), sps)
-        for start, end in nal_units(stream)
-        if stream[start] & 0x1F in (NalType.SLICE, NalType.IDR)
-        and end - start > 1
-        and stream[start + 1] & 0x80  # first_mb_in_slice = 0: it opens a picture
-    ]
-
-
-def _sps(stream: bytearray) -> Sps | None:
+    header that does not say), read with the SPS in force: a stream may change its SPS as it goes
+    (two recordings one after the other). ``sps``: the one in force where ``stream`` starts.
+    Returns the fields, and the SPS in force where ``stream`` ends. A picture ahead of the first
+    SPS is not counted.
+    """
+    fields: list[FieldSlice | None] = []
     for start, end in nal_units(stream):
-        if stream[start] & 0x1F == NalType.SPS:
-            try:
-                return parse_sps(bytes(stream[start:end]))
-            except H264Error:
-                return None
-    return None
+        kind = stream[start] & 0x1F
+        if kind == NalType.SPS:
+            with suppress(H264Error):  # the one before stays in force
+                sps = parse_sps(bytes(stream[start:end]))
+        elif (
+            kind in (NalType.SLICE, NalType.IDR)
+            and sps is not None
+            and end - start > 1
+            and stream[start + 1] & 0x80  # first_mb_in_slice = 0: it opens a picture
+        ):
+            fields.append(parse_field(bytes(stream[start : min(end, start + 64)]), sps))
+    return fields, sps
 
 
 def _second_fields(
@@ -202,8 +204,7 @@ def _second_fields(
     previous: int | None = None  # the time of the last picture
     joins: list[_Join] = []
     for pes in _video_pes(clip, pid, step):
-        sps = sps or _sps(pes.stream)
-        fields = [] if sps is None else _fields(pes.stream, sps)
+        fields, sps = _fields(pes.stream, sps)
         if len(fields) != 1 or fields[0] is None:  # a frame, or both fields already
             open_field = None
         elif open_field is not None and complementary_fields(open_field[0], fields[0]):
