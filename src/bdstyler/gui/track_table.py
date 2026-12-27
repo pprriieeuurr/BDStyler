@@ -6,25 +6,39 @@ user asks for: burn a track or not, change its language, move it. It never chang
 itself; the panel does, then gives it its rows again. The panel adds its own buttons before the
 arrows (the subtitles' "Add…" and "Remove") and its own rows below them ("At startup").
 
-The "Track" column takes the room that the others leave; the "On the disc" column asks for the
-width of its longest text, and no more than leaves the "Track" column its minimum: the table
-never scrolls sideways because of it (a text that is cut is whole in the tooltip of its cell). The
-title of the first column, which holds a box, gives way before the words of a track do. A row is
-as tall as the lines of its "On the disc" cell (a track with a look of its own has two).
+The "Track" column takes the room that the others leave; the "Disc" column asks for the width of
+its longest text, and no more than leaves the "Track" column its minimum: the table never scrolls
+sideways because of it (a text that is cut is whole in the tooltip of its cell). The first column,
+which holds a box, has no title: the word took the room of the names of the tracks; its tooltip
+says what the box does. A name too long for its column goes on to the next lines, and a row is as
+tall as its lines (a track with a look of its own has two in "Disc"). The table is as tall as its
+rows, and scrolls only past the height of ten single ones.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRect,
+    Qt,
+    Signal,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLayout,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -40,6 +54,24 @@ __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 
 CHECK, TRACK, LANGUAGE, DISC = range(4)  # columns of the table
 _READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+_LEAST_HEIGHT = 110  # of the table, with one track or none
+_NAME_LINES = 3  # of a name in "Track": a sound with its bit rate takes three in a narrow panel
+_UNIT = re.compile(r"(?<=\d) (?=kHz|kb/s)")  # the space between a number and its unit
+
+
+def _unbroken(name: str) -> str:
+    """``name`` as it is wrapped and painted: a number stays on the line of its unit."""
+    return _UNIT.sub("\u00a0", name)
+
+
+class _NameDelegate(QStyledItemDelegate):
+    """Paints the name of a track; the text of the item stays as the panel wrote it."""
+
+    def initStyleOption(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        super().initStyleOption(option, index)
+        option.text = _unbroken(option.text)
 
 
 @dataclass(frozen=True)
@@ -56,7 +88,7 @@ class TrackRow:
 
 
 class TrackTable(QWidget):
-    """Table "Burned · Track · Language · On the disc", ↑ ↓ arrows and a message line."""
+    """Table "(burned) · Track · Language · Disc", ↑ ↓ arrows and a message line."""
 
     burnToggled = Signal(int, bool)  # row, checked
     languageEdited = Signal(int, str)  # row, text typed
@@ -67,9 +99,10 @@ class TrackTable(QWidget):
         super().__init__(parent)
         self.table = QTableWidget(0, 4)
         self.table.setObjectName("trackTable")
-        self.table.setHorizontalHeaderLabels(
-            [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
-        )
+        self.table.setItemDelegateForColumn(TRACK, _NameDelegate(self.table))
+        self.table.setHorizontalHeaderLabels(["", tr("Piste"), tr("Langue"), tr("Disque")])
+        self._describe_header(CHECK, tr("Gravée sur le disque"))
+        self._describe_header(DISC, tr("Numéro de la piste sur le disque, et ce qu'elle y devient"))
         header = self.table.horizontalHeader()
         for column in (LANGUAGE, DISC):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
@@ -81,7 +114,7 @@ class TrackTable(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setTabKeyNavigation(False)  # Tab leaves the table; the arrows move in it
-        self.table.setMinimumHeight(110)
+        self.table.setMinimumHeight(_LEAST_HEIGHT)
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
         self.table.viewport().installEventFilter(self)  # the width that the columns share
@@ -109,6 +142,16 @@ class TrackTable(QWidget):
         self._rows.addWidget(self.message)
         self.show_message("")
         self._update_arrows()
+
+    def _describe_header(self, column: int, text: str) -> None:
+        """What the title of ``column``, empty or short, does not say: in its tooltip, and for a
+        screen reader."""
+        item = self.table.horizontalHeaderItem(column)
+        assert item is not None  # the labels of the header made it
+        item.setToolTip(text)
+        item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, text)
+        if not item.text():
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, text)
 
     # ---------------------------------------------------------- the panel's own parts
     def add_buttons(self, *buttons: QWidget) -> None:
@@ -147,47 +190,65 @@ class TrackTable(QWidget):
         a vertical scroll bar comes or goes)."""
         if watched is self.table.viewport() and event.type() == QEvent.Type.Resize:
             self._fit_columns()
+            self._fit_rows()  # a narrower column wraps a name, a wider one does not
+            self._fit_height()
         return False
 
     def _fit_columns(self) -> None:
-        """Gives each column but "Track" the width of its contents, and the "On the disc" one no
+        """Gives each column but "Track" the width of its contents, and the "Disc" one no
         more than leaves the "Track" column its minimum width. The table is then never wider
         than its room, whatever the language, the font or the text of a cell.
 
-        The first column holds a box, and its title can be long ("Masterizzata"): where the room
-        is short, the title is cut (down to the box) before the words of a track are.
+        The first column holds a box: it is as wide as the box.
         """
         header = self.table.horizontalHeader()
         least = header.minimumSectionSize()
         header.setMaximumSectionSize(-1)  # Qt's default: the limit of the last time no longer holds
         for column in (LANGUAGE, DISC):  # even if the table is not displayed yet
             self.table.resizeColumnToContents(column)
-        box = max(self.table.sizeHintForColumn(CHECK), least)
-        titled = max(box, header.sectionSizeHint(CHECK))
+        header.resizeSection(CHECK, max(self.table.sizeHintForColumn(CHECK), least))
         shared = self.table.viewport().width() - header.sectionSize(LANGUAGE) - least
-        header.resizeSection(CHECK, min(titled, max(shared - header.sectionSize(DISC), box)))
         room = shared - header.sectionSize(CHECK)
         if header.sectionSize(DISC) > room:
             header.setMaximumSectionSize(max(room, least))
             self.table.resizeColumnToContents(DISC)
 
     def _fit_rows(self) -> None:
-        """Gives each row the height of the lines of its "On the disc" cell: a table keeps the
-        height of one line whatever the text of its cells, and the second one (the look of its own
-        that a subtitle track says) was cut, the first ending in "…"."""
+        """Gives each row the height of its lines. A table keeps the height of one line whatever
+        the text of its cells: the name of a track goes on to more where the column is narrow (cut
+        after the third, and whole in the tooltip), and the "Disc" cell of a subtitle track with a
+        look of its own has two, which were cut, the first ending in "…"."""
         usual = self.table.verticalHeader().defaultSectionSize()
         line = self.table.fontMetrics().lineSpacing()
         for row in range(self.table.rowCount()):
-            item = self.table.item(row, DISC)
-            more = item.text().count("\n") if item is not None else 0
-            self.table.setRowHeight(row, usual + more * line)
+            name, disc = self.table.item(row, TRACK), self.table.item(row, DISC)
+            lines = max(
+                self._name_lines(name.text()) if name is not None else 1,
+                disc.text().count("\n") + 1 if disc is not None else 1,
+            )
+            self.table.setRowHeight(row, usual + (lines - 1) * line)
+
+    def _name_lines(self, name: str) -> int:
+        """The lines that ``name`` takes in the "Track" column, ``_NAME_LINES`` at most."""
+        header = self.table.horizontalHeader()
+        # the width that the column has, which a stretched one only takes at the next layout
+        others = sum(header.sectionSize(column) for column in (CHECK, LANGUAGE, DISC))
+        column = max(self.table.viewport().width() - others, header.minimumSectionSize())
+        style = self.table.style()
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self.table) + 1
+        metrics = self.table.fontMetrics()
+        area = QRect(0, 0, column - 2 * margin - 1, 10_000)  # one pixel for the grid
+        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, _unbroken(name)).height()
+        return min(_NAME_LINES, max(1, round(height / metrics.lineSpacing())))
 
     def _fit_height(self) -> None:
-        """No taller than its rows: a short list keeps its minimum, without blank room."""
+        """As tall as its rows, no more: a short list keeps the least height, without blank room,
+        and one of a few tracks is read whole, without scrolling in the middle of the panel."""
         rows = sum(self.table.rowHeight(row) for row in range(self.table.rowCount()))
-        height = self.table.horizontalHeader().sizeHint().height() + rows
-        height += 2 * self.table.frameWidth()
-        self.table.setMaximumHeight(max(self.table.minimumHeight(), height))
+        head = self.table.horizontalHeader().sizeHint().height() + 2 * self.table.frameWidth()
+        most = head + 10 * self.table.verticalHeader().defaultSectionSize()
+        self.table.setMaximumHeight(max(_LEAST_HEIGHT, head + rows))
+        self.table.setMinimumHeight(max(_LEAST_HEIGHT, min(head + rows, most)))
 
     @staticmethod
     def _items(row: TrackRow) -> tuple[QTableWidgetItem, ...]:
@@ -196,6 +257,7 @@ class TrackTable(QWidget):
         check.setFlags(_READ_ONLY | Qt.ItemFlag.ItemIsUserCheckable)
         check.setCheckState(Qt.CheckState.Checked if row.burned else Qt.CheckState.Unchecked)
         check.setToolTip(row.burn_tip)
+        check.setData(Qt.ItemDataRole.AccessibleTextRole, tr("Gravée"))  # a box with no words
         name = QTableWidgetItem(row.name)
         name.setFlags(_READ_ONLY)
         name.setToolTip(literal_tooltip(row.name_tip))

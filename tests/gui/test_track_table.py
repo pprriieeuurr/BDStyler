@@ -6,9 +6,17 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QTextDocument
-from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton, QStyle
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFormLayout,
+    QPushButton,
+    QScrollArea,
+    QStyle,
+    QStyleOptionViewItem,
+)
 
 from bdstyler.gui.track_table import CHECK, DISC, LANGUAGE, TRACK, TrackRow, TrackTable
 
@@ -72,6 +80,85 @@ def checked(tracks: TrackTable, row: int) -> bool:
     item = tracks.table.item(row, CHECK)
     assert item is not None
     return item.checkState() == Qt.CheckState.Checked
+
+
+def painted_name(tracks: TrackTable, row: int) -> str:
+    """The name of the track of ``row`` as it is drawn, whose spaces may differ from its text."""
+    option = QStyleOptionViewItem()
+    delegate = tracks.table.itemDelegateForColumn(TRACK)
+    delegate.initStyleOption(option, tracks.table.model().index(row, TRACK))
+    return str(option.text)
+
+
+class TestTheHeader:
+    """The column of the boxes has no title, which took the room of the names of the tracks, and
+    the last column a short one: their tooltips and names for a screen reader say what they are."""
+
+    def test_what_the_titles_do_not_say_is_in_their_tooltips(self, tracks: TrackTable) -> None:
+        check = tracks.table.horizontalHeaderItem(CHECK)
+        disc = tracks.table.horizontalHeaderItem(DISC)
+        assert check is not None and disc is not None
+        assert check.text() == "" and check.toolTip() == "Gravée sur le disque"
+        assert check.data(Qt.ItemDataRole.AccessibleTextRole) == "Gravée sur le disque"
+        assert disc.text() == "Disque"
+        assert disc.toolTip() == "Numéro de la piste sur le disque, et ce qu'elle y devient"
+
+    def test_a_box_has_a_name_for_a_screen_reader(self, tracks: TrackTable) -> None:
+        item = tracks.table.item(0, CHECK)
+        assert item is not None
+        assert item.data(Qt.ItemDataRole.AccessibleTextRole) == "Gravée"
+
+
+class TestALongName:
+    """The name of a sound, with its bit rate, is far longer than a narrow panel gives the
+    "Track" column: it goes on to the next lines, and its row grows with it."""
+
+    NAME = "#1 · AC-3 5.1 · 640 kb/s · 48 kHz"
+    LONG = TrackRow(True, NAME, "fre", disc="1 · copiée")
+
+    @pytest.fixture
+    def shown(self, qapp: QApplication) -> Iterator[TrackTable]:
+        widget = TrackTable()
+        widget.set_rows([self.LONG, TrackRow(True, "#2 · DTS", "eng", disc="2 · copiée")])
+        widget.resize(300, 400)
+        widget.show()
+        qapp.processEvents()
+        yield widget
+        widget.close()
+
+    def test_the_whole_name_has_room_on_the_lines_of_its_row(self, shown: TrackTable) -> None:
+        table = shown.table
+        margin = table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        area = QRect(0, 0, table.columnWidth(TRACK) - 2 * margin - 1, 10_000)
+        flags = Qt.TextFlag.TextWordWrap
+        drawn = table.fontMetrics().boundingRect(area, flags, painted_name(shown, 0))
+        assert drawn.width() <= area.width() and drawn.height() <= table.rowHeight(0)
+        assert table.rowHeight(0) > table.rowHeight(1)  # a short name keeps one line
+        assert cell(shown, 0, TRACK) == self.NAME  # the text itself is not changed
+
+    def test_a_number_stays_on_the_line_of_its_unit(self, shown: TrackTable) -> None:
+        drawn = painted_name(shown, 0)
+        assert "640\u00a0kb/s" in drawn and "48\u00a0kHz" in drawn
+
+    def test_the_row_comes_back_to_one_line_with_the_room(
+        self, shown: TrackTable, qapp: QApplication
+    ) -> None:
+        shown.resize(900, 400)
+        qapp.processEvents()
+        assert shown.table.rowHeight(0) == shown.table.rowHeight(1)
+
+    def test_a_few_tracks_are_read_without_scrolling_the_table(self, qapp: QApplication) -> None:
+        panel = QScrollArea()  # as the panel of a title, which gives its parts their least height
+        panel.setWidgetResizable(True)
+        tracks = TrackTable()
+        tracks.set_rows([self.LONG] * 4)
+        panel.setWidget(tracks)
+        panel.resize(300, 150)
+        panel.show()
+        for _ in range(3):  # the layout grows the table, then the table drops its scroll bar
+            qapp.processEvents()
+        assert not tracks.table.verticalScrollBar().isVisible()
+        panel.close()
 
 
 class TestRows:
