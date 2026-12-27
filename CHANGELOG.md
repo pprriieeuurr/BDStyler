@@ -20,8 +20,8 @@ series of copies. The project file and the `.bdtemplate` file do not change.
 
 * **Menus in Kodi.** Some menus of a disc that BDStyler wrote did not work in Kodi 21.3: a disc whose first
   menu had no music stayed behind the busy dialog. FFmpeg, which Kodi uses to read the clips, took the menu
-  of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data, which
-  changes nothing else of the disc.
+  of a clip for an MP3 sound track and waited for it. The clips of the menus (not those of the pop-up menus)
+  now declare it as data, which changes nothing else of the disc.
 * **Buttons of a menu with music in Kodi.** They acted only after a minute or more. The AC-3 sound that
   BDStyler encodes started 5 ms before its pictures, as the encoder writes it, and libbluray, which Kodi
   reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read

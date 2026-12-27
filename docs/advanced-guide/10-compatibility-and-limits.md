@@ -13,7 +13,7 @@ pre-releases included, only two test discs of the pop-up menu have been played, 
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0 and 2.0 to 2.4 write them in the same way, but for the menus with music (last line) and the PGS tracks
-that come from a video (see the Panasonic). Since 2.4.2 they also differ in what Kodi needs (the menu clips,
+that come from a video (see the Panasonic). Since 2.4.2 the discs of this line also differ in what Kodi needs (the menu clips,
 large button pictures and the first milliseconds of a sound), which no set-top player has tried:
 
 | What | Result |
