@@ -25,9 +25,11 @@
   button (which opens the File view), save, undo, redo, the name of the project and whether it is
   saved, the choice between editing and simulation and a search of commands (Alt+Q); on Windows
   BDStyler draws it itself (a preference, "Use the system title bar", gives back that of the system
-  from the next start), elsewhere it sits under that of the system. Below it, a **toolbar** (add a
-  text, an image, a shape or a button; add videos or a menu; align, order and group; how full the disc
-  is; compile and burn) that gives up its labels as the window narrows, a **side panel** on the left
+  from the next start), elsewhere it sits under that of the system. Where the system draws its title
+  bar, that one shows the icon and the name of the project, which this bar then leaves out. Below it,
+  a **toolbar** (add a text, an image, a shape or a button; add videos or a menu; align, order and
+  group; how full the disc is; compile and burn) that gives up its labels as the window narrows, a
+  **side panel** on the left
   (the menus as numbered thumbnails, the titles with their state, duration and chapters, and the
   **layers list** with a filter and a "Background" row), the menu being edited, without tabs, an
   **inspector** on the right (tabs "Properties", "Title", "Navigation" and "Style", in sections that
@@ -1024,9 +1026,11 @@ BDStyler/
 │     │  ├─ project_menu.py          ✅ right-click menu of the menus and the titles of that panel, with the
 │     │  │                              entry that starts the disc with a title
 │     │  ├─ inspector.py             ✅ right panel: the tabs "Properties", "Title", "Navigation" and "Style"
-│     │  ├─ status_bar.py            ✅ the hint, the "View" button, Edit / Simulation and the zoom
+│     │  ├─ status_bar.py            ✅ the hint, the "View" button and the zoom
 │     │  ├─ file_view.py             ✅ File view: the rail, the pages (Home, New, Open, Information, Help); the
 │     │  │                              Information page says how the disc starts
+│     │  ├─ drop_overlay.py          ✅ what the window shows over itself while videos, or a project or
+│     │  │                              template file, are held over it: dropping them there takes them
 │     │  └─ commands.py              ✅ the names of the commands and the search that runs one (Alt+Q)
 │     ├─ design/                     ✅ the look of the interface; knows nothing of projects or discs
 │     │  ├─ tokens.py                ✅ colors and sizes (dark and light; compact below 1500 px), the main color
@@ -1036,8 +1040,8 @@ BDStyler/
 │     │  ├─ style_*.py               ✅ the style rules of each part: editor, side panels, File view, the dialogs
 │     │  │                              of compiling, burning and diagnosing, and the others
 │     │  ├─ icons.py                 ✅ the icons, SVG paths drawn by Qt in the colors of the theme
-│     │  ├─ widgets.py               ✅ collapsible sections, segmented controls, pills, dots, thin gauges,
-│     │  │                              elided labels
+│     │  ├─ widgets.py               ✅ segmented controls, pills, dots, thin gauges, elided labels, headings
+│     │  │                              of the dialogs, the ring of the keyboard focus
 │     │  ├─ chrome.py                ✅ the title bar that BDStyler draws itself on Windows
 │     │  ├─ dialog.py                ✅ `ShellDialog`: header, body and footer of BDStyler's dialogs, on a
 │     │  │                              `FittedDialog` (it holds on a small screen)
@@ -1087,7 +1091,7 @@ BDStyler/
 │     ├─ button_picture_rows.py      ✅ the rows of the picture of a button (the three states, the fit, each state), added to the Style tab
 │     ├─ descriptions.py · qt_utils.py   ✅ (`start_mark`: the words that the lists of the window use for the
 │     │                                 title or the menu that starts the disc)
-│     ├─ screen_fit.py               ✅ windows that hold on a small screen: `room`, `moved_inside`, `FitScrollArea` (no stop of the keyboard, no bar where it asks for all its contents, the background of its dialog) and `FitLog` (parts that give way where the screen is short), `FittedDialog` (the base of `ShellDialog`: opens inside its screen, as high as its wrapped texts need, comes back inside it; best effort: a failure is logged and the dialog is shown); imports nothing of `gui`, so that it is copied as it is onto the older lines
+│     ├─ screen_fit.py               ✅ windows that hold on a small screen: `room`, `moved_inside`, `FitScrollArea` (no stop of the keyboard, no bar where it asks for all its contents, the background of its dialog) and `FitLog` (parts that give way where the screen is short), `WheelGuard` (while its panel scrolls, a list, number box or slider without the focus leaves the wheel to it), `FittedDialog` (the base of `ShellDialog`: opens inside its screen, as high as its wrapped texts need, comes back inside it; best effort: a failure is logged and the dialog is shown); imports nothing of `gui`, so that it is copied as it is onto the older lines
 │     ├─ menu_editor/
 │     │  ├─ scene.py                 ✅ MenuScene: model → items, selection (a group is selected as one), snapping,
 │     │  │                              simulation (movie over it)
