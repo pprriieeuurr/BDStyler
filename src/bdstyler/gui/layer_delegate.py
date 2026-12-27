@@ -232,6 +232,13 @@ class LayerDelegate(QStyledItemDelegate):
             return None  # type: ignore[return-value]
         return super().createEditor(parent, option, index)
 
+    def setEditorData(self, editor: QWidget, index: QModelIndex | QPersistentModelIndex) -> None:
+        # The row can change while its name is typed (choosing a DVD remakes a standard pop-up
+        # menu, whose buttons can be renamed with it): what was typed is kept.
+        if isinstance(editor, QLineEdit) and editor.isModified():
+            return
+        super().setEditorData(editor, index)
+
     def updateEditorGeometry(
         self,
         editor: QWidget,
