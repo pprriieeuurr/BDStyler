@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QStyle,
     QStyleOptionComboBox,
+    QToolButton,
     QWidget,
 )
 
@@ -221,8 +222,6 @@ def held_by_the_controls(window: MainWindow) -> list[QAction]:
         header.undo_button,
         header.redo_button,
         *header.modes.buttons.values(),
-        window._zoom_controls.edit_button,
-        window._zoom_controls.simulation_button,
     ]
     actions = [button.defaultAction() for button in buttons]
     actions += window._toolbar.burn_button.menu().actions()
@@ -1299,14 +1298,9 @@ class TestStatusAndTitleBar:
         window.act_zoom_100.trigger()
         assert view.zoom == pytest.approx(1.0) and "100" in window._zoom_label.text()
 
-    @pytest.mark.parametrize("where", ["status bar", "title bar"])
-    def test_the_two_modes(self, window: MainWindow, where: str) -> None:
-        if where == "status bar":
-            controls = window._zoom_controls
-            edit, simulation = controls.edit_button, controls.simulation_button
-        else:
-            modes = window._header.modes.buttons
-            edit, simulation = modes["edit"], modes["simulation"]
+    def test_the_two_modes(self, window: MainWindow) -> None:
+        modes = window._header.modes.buttons
+        edit, simulation = modes["edit"], modes["simulation"]
         assert window.act_edit_view.isChecked()
         simulation.click()
         assert window.act_simulation.isChecked() and not window.act_edit_view.isChecked()
@@ -1314,6 +1308,13 @@ class TestStatusAndTitleBar:
         assert not window.act_simulation.isChecked() and window.act_edit_view.isChecked()
         edit.click()  # stays: one mode or the other
         assert window.act_edit_view.isChecked()
+
+    def test_the_status_bar_does_not_repeat_the_choice_of_the_mode(
+        self, window: MainWindow
+    ) -> None:
+        """The title bar holds it; the status bar had a second pair of buttons."""
+        shown = {button.defaultAction() for button in window.statusBar().findChildren(QToolButton)}
+        assert window.act_edit_view not in shown and window.act_simulation not in shown
 
     def test_the_title_bar_names_the_project(self, window: MainWindow, tmp_path: Path) -> None:
         header = window._header

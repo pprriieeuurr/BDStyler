@@ -12,7 +12,7 @@ tables:
 * **side panel** is on the left: the menus as pictures, the titles and videos, and the layers of the open
   menu;
 * **Properties**, **Title**, **Navigation** and **Style** are the tabs of the pane on the right;
-* **status bar** is at the bottom: the **View** button, **Edit** and **Simulation**, and the zoom;
+* **status bar** is at the bottom: the **View** button and the zoom;
 * **File view** takes the whole window: the **File** button of the title bar opens it, **Esc** or the arrow
   of the title bar goes back to the project. Its pages are **Home**, **New**, **Open**, **Info** and
   **Help**; the commands of the project and of the disc are in the same column.
@@ -159,8 +159,8 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 | **Navigation links** between the buttons | **View** | |
 | **Button numbers** | **View** | |
 | **Normal state**, **Selected state**, **Activated state**: how the buttons are drawn in the editor | **View** | |
-| **Editing mode** (**Edit**) | the title bar; the status bar | |
-| **Simulation mode (remote control)** (**Simulation**) | the title bar; the status bar | F5, again to come back |
+| **Editing mode** (**Edit**) | the title bar | |
+| **Simulation mode (remote control)** (**Simulation**) | the title bar | F5, again to come back |
 | The **Menus and titles pane**, the **Layers pane**, the **Properties pane**: show or hide | **View** | |
 | **Appearance** of the interface: **Dark mode**, **Light mode**, **System mode** (the one the system is in, and again when it changes) | **View** › **Appearance**; **Preferences**; the search of commands | |
 | **Main color** of the interface: **Blue**, **Teal**, **Green**, **Purple**, **Pink**, **Red**, **Orange**, **Graphite**, **Other main color…** | **View** › **Main color**; **Preferences** | |

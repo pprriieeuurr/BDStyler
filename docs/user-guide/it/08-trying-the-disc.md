@@ -7,7 +7,7 @@ ogni freccia, che cosa fa ogni pulsante, che cosa viene dopo la fine di ogni tit
 
 ## Avviare e fermare
 
-Premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra o nella barra di stato.
+Premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra.
 L'editor smette di modificare: il menu mostrato diventa uno schermo televisivo, con il suo pulsante
 predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il tasto **Top Menu**. Se
 l'editor mostra il [menu a comparsa di un titolo](06-menus.md#il-menu-a-comparsa-di-un-titolo), quel titolo

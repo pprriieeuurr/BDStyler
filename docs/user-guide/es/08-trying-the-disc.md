@@ -7,7 +7,7 @@ lleva cada flecha, qué hace cada botón, qué viene después del final de cada 
 
 ## Iniciar y detener
 
-Pulsa **F5**, o haz clic en **Simulación** arriba en la ventana o en la barra de estado. El editor deja de
+Pulsa **F5**, o haz clic en **Simulación** arriba en la ventana. El editor deja de
 editar: el menú mostrado se convierte en una pantalla de televisor, con su botón predeterminado resaltado.
 Pulsa **Inicio** para empezar por el menú principal, como hace la tecla **Top Menu**. Si el editor muestra el
 [menú emergente de un título](06-menus.md#el-menú-emergente-de-un-título), ese título se reproduce desde el

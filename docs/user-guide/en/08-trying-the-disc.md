@@ -6,7 +6,7 @@ button does, what follows the end of each title, and what the **Top Menu** key d
 
 ## Starting and stopping
 
-Press **F5**, or click **Simulation** at the top of the window or in the status bar. The editor stops editing:
+Press **F5**, or click **Simulation** at the top of the window. The editor stops editing:
 the menu shown becomes a television screen, its default button highlighted. Press **Home** to start from
 the main menu, as the **Top Menu** key does. If the editor shows the
 [pop-up menu of a title](06-menus.md#the-pop-up-menu-of-a-title), that title plays from its beginning with its

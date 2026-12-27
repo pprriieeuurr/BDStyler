@@ -7,7 +7,7 @@ ce que fait la touche **Top Menu**.
 
 ## Lancer et arrêter
 
-Appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre ou dans la barre d'état.
+Appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre.
 L'éditeur cesse d'éditer : le menu affiché devient un écran de téléviseur, son bouton par défaut en
 surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait la touche **Top Menu**.
 Si l'éditeur montre le [menu pop-up d'un titre](06-menus.md#le-menu-pop-up-dun-titre), ce titre est lu depuis

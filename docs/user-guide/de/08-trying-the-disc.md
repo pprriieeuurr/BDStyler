@@ -7,7 +7,7 @@ Ende jedes Titels folgt und was die Taste **Top Menu** bewirkt.
 
 ## Starten und beenden
 
-Drücken Sie **F5** oder klicken Sie oben im Fenster oder in der Statusleiste auf **Simulation**. Der
+Drücken Sie **F5** oder klicken Sie oben im Fenster auf **Simulation**. Der
 Editor hört auf zu bearbeiten: Das angezeigte Menü wird zum Fernsehbild, seine Standardschaltfläche ist
 hervorgehoben. Drücken Sie **Pos1**, um wie mit der Taste **Top Menu** beim Hauptmenü zu beginnen.
 Zeigt der Editor das [Pop-up-Menü eines Titels](06-menus.md#das-pop-up-menü-eines-titels), läuft dieser Titel

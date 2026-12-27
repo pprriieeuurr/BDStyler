@@ -1,5 +1,5 @@
 """The status bar, as in the concept drawing: what to do next, then where the mouse is, the view
-options, the choice of editing or simulation, and the zoom.
+options and the zoom. Editing or simulation is chosen in the title bar.
 
 The zoom slider has 100 % in its middle: 10 % to 100 % on its left half, 100 % to 400 % on its
 right half.
@@ -107,9 +107,7 @@ def _follow(button: QToolButton, action: QAction) -> None:
 
 
 class ZoomControls(QWidget):
-    """The view buttons, the zoom out, slider, zoom in, percentage and fit; follows the actions
-    of the window.
-    """
+    """The zoom out, slider, zoom in, percentage and fit; follows the actions of the window."""
 
     #: The user moved the slider: this zoom is asked for.
     zoomRequested = Signal(float)
@@ -117,8 +115,6 @@ class ZoomControls(QWidget):
     def __init__(
         self,
         *,
-        edit: QAction,
-        simulation: QAction,
         zoom_out: QAction,
         zoom_in: QAction,
         fit: QAction,
@@ -133,17 +129,7 @@ class ZoomControls(QWidget):
         layout.setContentsMargins(0, 0, 4, 0)
         layout.setSpacing(2)
 
-        def view_button(action: QAction) -> QToolButton:
-            button = QToolButton()
-            button.setDefaultAction(action)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            button.setIconSize(QSize(14, 14))
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            layout.addWidget(button)
-            return button
-
-        self.edit_button = view_button(edit)
-        layout.addSpacing(10)
+        layout.addSpacing(10)  # apart from the view options on the left
         self.zoom_out_button = IconButton("minus")
         _follow(self.zoom_out_button, zoom_out)
         layout.addWidget(self.zoom_out_button)
@@ -167,8 +153,6 @@ class ZoomControls(QWidget):
         self.fit_button = IconButton("zoom_fit")
         _follow(self.fit_button, fit)
         layout.addWidget(self.fit_button)
-        layout.addSpacing(10)
-        self.simulation_button = view_button(simulation)
 
     def set_zoom(self, zoom: float | None) -> None:
         """Shows ``zoom`` on the slider without asking for it (``None``: no menu shown)."""

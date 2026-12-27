@@ -116,8 +116,8 @@ avertissements.
 Glissez-déposez vos vidéos**), remplacé un instant par des messages : ce qu'une commande vient de faire, ou
 ce qu'a fait une touche dans la simulation. Plus à droite, quel menu est ouvert (**Menu 1 sur 2**, ou
 **Menu pop-up de « Film »**), combien d'éléments sont sélectionnés et où est la souris sur le menu. Puis le
-bouton **Affichage**, **Édition**, le zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste
-le menu à la fenêtre, **Ctrl+0**) et **Simulation**.
+bouton **Affichage** et le zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste le menu à la
+fenêtre, **Ctrl+0**).
 
 **Affichage** ouvre les options de l'éditeur :
 

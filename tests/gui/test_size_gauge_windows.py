@@ -333,6 +333,18 @@ def window(qapp: QApplication, project: Project, tmp_path: Path) -> MainWindow:
     return make_window(project, tmp_path)
 
 
+@pytest.fixture
+def crowded(window: MainWindow) -> MainWindow:
+    """A window whose status bar holds more than it can give the position at its narrowest, as a
+    bar with longer words or a larger font would: a block of that width stands for them.
+    """
+    filler = QWidget()
+    filler.setFixedWidth(200)
+    window.statusBar().addPermanentWidget(filler)
+    QApplication.processEvents()
+    return window
+
+
 # --------------------------------------------------------------------------- #
 class TestPlace:
     def test_the_window_has_one_gauge_that_it_feeds(self, window: MainWindow) -> None:
@@ -482,8 +494,9 @@ class TestRoom:
         assert gauge.width() == gauge.sizeHint().width() and short_title_fits(gauge)
 
     def test_the_position_leaves_the_bar_that_has_no_room_and_comes_back_with_it(
-        self, window: MainWindow
+        self, crowded: MainWindow
     ) -> None:
+        window = crowded
         point_and_select(window, "btn-play", "btn-scenes")
         status, position = window.statusBar(), window._position
         asked = status.minimumSizeHint().width()  # with the position, which is there
@@ -501,8 +514,9 @@ class TestRoom:
         assert window._cursor_label.text() == "10, 20"
 
     def test_the_window_is_never_narrower_than_the_bar_without_the_position(
-        self, window: MainWindow
+        self, crowded: MainWindow
     ) -> None:
+        window = crowded
         point_and_select(window)
         status, position = window.statusBar(), window._position
         assert position.isVisible()
@@ -513,13 +527,14 @@ class TestRoom:
 
     @pytest.mark.parametrize("offset", [-60, -10, 5, 40])
     def test_a_status_tip_makes_the_position_neither_come_nor_go(
-        self, window: MainWindow, offset: int
+        self, crowded: MainWindow, offset: int
     ) -> None:
         """A tip hides the widgets on the left of the bar, which then asks for less: measured
         then, the position would come and go with every button that the pointer crosses. It goes
         for a tip only when the tip would be cut by it and is whole without it, and moves
         nothing else.
         """
+        window = crowded
         point_and_select(window, "btn-play")
         status, position, controls = window.statusBar(), window._position, window._zoom_controls
         asked = status.minimumSizeHint().width()
@@ -544,7 +559,7 @@ class TestRoom:
             position.isVisible()
             and position.x() < message_width(status, tip) <= position.x() + takes
         )
-        QApplication.sendEvent(controls.edit_button, QStatusTipEvent(tip))  # as hovering does
+        QApplication.sendEvent(controls.fit_button, QStatusTipEvent(tip))  # as hovering does
         assert tip and status.currentMessage() == tip
         during = places()
         assert during[1:] == before[1:]  # nothing else moves
@@ -682,7 +697,7 @@ class TestRoom:
 
     @pytest.mark.parametrize("how", ["simulation", "message"])
     def test_a_window_narrowed_during_a_message_squeezes_nothing(
-        self, window: MainWindow, how: str
+        self, crowded: MainWindow, how: str
     ) -> None:
         """The bar needs the same room whether it shows a message or not: a window that is
         narrowed while one is shown has no room for the position either, and the buttons and the
@@ -695,6 +710,7 @@ class TestRoom:
         there without the room, and to be there with the room that any font leaves for the
         message.
         """
+        window = crowded
         point_and_select(window)
         status, position = window.statusBar(), window._position
         if how == "simulation":
@@ -723,8 +739,9 @@ class TestRoom:
             assert not position.isVisible()
 
     def test_a_window_widened_during_a_message_has_the_position_back(
-        self, window: MainWindow
+        self, crowded: MainWindow
     ) -> None:
+        window = crowded
         point_and_select(window)
         status, position = window.statusBar(), window._position
         resize(window, status.minimumWidth() + takes_of(window) - 30)

@@ -534,8 +534,6 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         )
         status.addPermanentWidget(view_button)
         self._zoom_controls = ZoomControls(
-            edit=self.act_edit_view,
-            simulation=self.act_simulation,
             zoom_out=self.act_zoom_out,
             zoom_in=self.act_zoom_in,
             fit=self.act_zoom_fit,

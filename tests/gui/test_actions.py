@@ -193,8 +193,6 @@ def test_the_commands_of_the_toolbars_of_1x_are_one_click_away(
         window.act_add_button,
     ]
     assert window._toolbar.compile_button.text() == "Compiler"
-    assert zoom.edit_button.defaultAction() is window.act_edit_view
-    assert zoom.simulation_button.defaultAction() is window.act_simulation
     view_button = window.statusBar().findChild(ViewButton)
     assert view_button is not None
     assert set(window.state_actions.values()) <= set(view_button.menu().actions())
