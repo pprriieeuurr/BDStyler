@@ -16,9 +16,14 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.3.1, of the 2.3 line**, which only receives the fixes of the later versions, until
+> **Version 2.3.2, of the 2.3 line**, which only receives the fixes of the later versions, until
 > 2027-01-02 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.3.2 fixes three faults of the menus of a disc in **Kodi** 21: a disc could stay behind the busy wheel, the
+> buttons of a menu with music acted only after a minute or more, and a button with a large picture could be
+> missing. These fixes were checked with Kodi 21.3 on Windows on the development version, not on this line,
+> on no set-top player and not with Kodi for Android: **compile a disc again** to have them
+> ([CHANGELOG](CHANGELOG.md)).
 > New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
 > **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
 > works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
@@ -35,7 +40,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, and what follows is about them. **A project saved by this version no longer opens in
+> frame of a video or a button of another shape, and for the changes of 2.3.2 for Kodi, which no set-top
+> player has tried, and what follows is about them. **A project saved by this version no longer opens in
 > 2.2, in 2.1, in 2.0 or in 1.x** (the project file is at schema 10). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
