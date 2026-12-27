@@ -245,6 +245,36 @@ class TestALengthAndFades:
         QTest.keyClick(spin, Qt.Key.Key_Return)
         assert menu.clip_duration_ms == 45_000
 
+    def test_an_arrow_after_typing_steps_from_the_number_typed(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        spin = length_spin(window)
+        window.activateWindow()
+        spin.setFocus()
+        spin.selectAll()
+        QTest.keyClicks(spin, "45")  # no Enter
+        QTest.keyClick(spin, Qt.Key.Key_Up)
+        assert (spin.value(), menu.clip_duration_ms) == (50, 50_000)
+
+    def test_a_length_left_in_a_menu_that_an_undo_makes_still_is_not_written(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        spin = length_spin(window)
+        window.activateWindow()
+        spin.setFocus()
+        spin.selectAll()
+        QTest.keyClicks(spin, "45")  # no Enter
+        window.document.undo_stack.undo()  # the music goes
+        QApplication.processEvents()
+        assert menu.music is None and menu.clip_duration_ms is None
+        assert window.document.undo_stack.canRedo()
+        window.document.undo_stack.redo()  # and can come back
+        assert menu.music is not None
+
     def test_the_fades_are_typed_in_seconds_and_stay_with_another_file(
         self, window: MainWindow, choose: Path
     ) -> None:

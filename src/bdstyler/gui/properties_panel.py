@@ -217,6 +217,8 @@ class _ClipLengthSpin(QSpinBox):
     """
 
     def stepBy(self, steps: int) -> None:
+        # a number typed and not entered is the one to step from (keyboard tracking is off)
+        self.interpretText()
         value = self.value() + steps * self.singleStep()
         if 0 < value < CLIP_OFFERED_S:
             value = CLIP_OFFERED_S if steps > 0 else 0
@@ -2043,6 +2045,9 @@ class PropertiesPanel(QScrollArea):
             form.setRowVisible(spin, menu.moves)
 
         def choose_length(seconds: int) -> None:
+            menu = self._menu()
+            if menu is None or not menu.moves:
+                return  # typed, and left in a menu that an undo has made still
             length = _clip_length(seconds)
             if length is not None and length > seconds * 1000:  # typed too short
                 _quiet(spin, spin.setValue, length // 1000)
@@ -2074,7 +2079,8 @@ class PropertiesPanel(QScrollArea):
         """Writes the length of a clip typed in a form taken down before the entry ended."""
         if doc is None or menu_id is None or doc is not self._doc:
             return  # another project is open
-        if doc.project.get_menu(menu_id) is None:
+        menu = doc.project.get_menu(menu_id)
+        if menu is None or not menu.moves:
             return
         command = SetFieldCommand.for_menu(
             doc, menu_id, "clip_duration_ms", length, tr("Durée du menu"), mergeable=True
