@@ -313,6 +313,97 @@ def test_an_undo_that_removes_what_is_typed_in_drops_it(
     QApplication.processEvents()
     assert focused_line() is None  # nothing typed on goes to the chapter that takes its row
     assert [c.name for c in film.chapters] == ["D\u00e9but", "Milieu"]
+    elements = element_ids(window)
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements  # and no key typed on is a shortcut of the window
+    assert window.document.undo_stack.canRedo()
+
+    table = window._title_panel.chapters.table
+    first = table.visualItemRect(table.item(0, 1)).center()
+    QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=first)
+    press(Qt.Key.Key_B)  # a chapter chosen: the keys are those of the window again
+    assert len(element_ids(window)) == len(elements) + 1
+    assert raised == []
+
+
+def test_an_undo_that_removes_the_track_of_a_language_typed_holds_the_keys(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    subtitles = tmp_path / "added.srt"
+    subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+    ops.add_subtitle_files(window.document, film_of(window).id, [subtitles])
+    QApplication.processEvents()
+    type_in_cell(window._title_panel.subtitle_tracks.table, 2, LANGUAGE, "ger")
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    assert focused_line() is None
+    elements = element_ids(window)
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements
+    assert window.document.undo_stack.canRedo()
+    assert raised == []
+
+
+def test_a_cell_double_clicked_from_the_one_entered_is_kept(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    table = window._title_panel.chapters.table
+    type_in_cell(table, 1, 0, "00:12:00.000")
+    name = table.visualItemRect(table.item(1, 1)).center()
+    QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=name)
+    QApplication.processEvents()  # the time entered: the table is filled again
+    QTest.mouseDClick(table.viewport(), Qt.MouseButton.LeftButton, pos=name)
+    QApplication.processEvents()
+    line = focused_line()
+    assert line is not None
+    line.selectAll()
+    QTest.keyClicks(line, "Passage")
+
+    rename_the_menu(window)  # a change that takes no focus
+    QApplication.processEvents()
+    line = focused_line()
+    assert line is not None and line.text() == "Passage"
+    enter()
+    QApplication.processEvents()
+    chapters = [(c.time_ms, c.name) for c in film_of(window).chapters]
+    assert chapters == [(0, "D\u00e9but"), (720_000, "Passage")]
+    assert raised == []
+
+
+@pytest.mark.parametrize("name", ["audio_tracks", "subtitle_tracks"])
+def test_the_current_cell_of_the_tracks_stays_as_the_panel_is_filled_again(
+    name: str, window: MainWindow, raised: list[BaseException]
+) -> None:
+    table = getattr(window._title_panel, name).table
+    table.setFocus()
+    table.setCurrentCell(1, LANGUAGE)
+    QApplication.processEvents()
+
+    rename_the_menu(window)
+    QApplication.processEvents()
+    assert (table.currentRow(), table.currentColumn()) == (1, LANGUAGE)
+    press(Qt.Key.Key_Space)  # on the box of the track, it would leave the track out of the disc
+    film = film_of(window)
+    assert all(t.enabled for t in (*film.audio_tracks, *film.subtitle_tracks))
+    assert raised == []
+
+
+def test_the_current_cell_goes_with_its_chapter_in_the_same_column(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    ops.add_chapter(window.document, film.id, 1_200_000, "Final")
+    ops.add_chapter(window.document, film.id, 900_000, "Passage")
+    QApplication.processEvents()
+    table = window._title_panel.chapters.table
+    table.setFocus()
+    table.setCurrentCell(3, 1)
+
+    window.document.undo_stack.undo()  # "Passage", above it, goes
+    QApplication.processEvents()
+    assert (table.currentRow(), table.currentColumn()) == (2, 1)
+    assert selected_chapters(window) == [2]
     assert raised == []
 
 
