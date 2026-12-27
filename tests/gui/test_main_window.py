@@ -33,6 +33,7 @@ from bdstyler.core.templates import BLANK
 from bdstyler.gui import operations as ops
 from bdstyler.gui import project_files
 from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.design.widgets import FocusRing
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -1148,6 +1149,61 @@ class TestPropertiesPanel:
         press_space()  # the copies selected go, and their buttons with them
         assert len(elements) == before + 2
         assert QApplication.focusWidget() is window.current_view()
+
+    def test_the_menu_given_the_keyboard_back_is_ringed_after_the_keys_only(
+        self, window: MainWindow, qapp: QApplication
+    ) -> None:
+        """Delete run from the keyboard gave the focus back to the menu without a ring: nothing
+        said where it had gone. A click shows none, as anywhere else.
+        """
+        scene = window.current_scene()
+        view = window.current_view()
+        assert scene is not None and view is not None
+        window.activateWindow()
+        (ring,) = view.findChildren(FocusRing)
+        handle = window.windowHandle()  # what is typed and clicked comes through it
+        assert handle is not None
+
+        def offered(action: QAction) -> QToolButton:
+            (button,) = [
+                each
+                for each in window._props.findChildren(QToolButton)
+                if each.isVisible() and each.defaultAction() is action
+            ]
+            return button
+
+        def select_with_the_keyboard_on(action: QAction) -> None:
+            scene.select_ids(["btn-play", "btn-extras"])
+            qapp.processEvents()
+            offered(action).setFocus(Qt.FocusReason.TabFocusReason)
+            assert not ring.isVisible()
+
+        def menu_has_the_keyboard() -> bool:
+            qapp.processEvents()
+            assert QApplication.focusWidget() is view
+            return ring.isVisible()
+
+        select_with_the_keyboard_on(window.act_delete)
+        QTest.keyClick(handle, Qt.Key.Key_Space)
+        assert menu_has_the_keyboard()
+
+        window.document.undo_stack.undo()
+        select_with_the_keyboard_on(window.act_duplicate)
+        # "Delete" of the layers takes no focus: the click leaves it on the button of the panel
+        (delete,) = [
+            each
+            for each in window._navigation.layer_tools
+            if each.defaultAction() is window.act_delete
+        ]
+        place = delete.mapTo(window, delete.rect().center())
+        no_modifier = Qt.KeyboardModifier.NoModifier
+        QTest.mouseClick(handle, Qt.MouseButton.LeftButton, no_modifier, place)
+        assert not menu_has_the_keyboard()
+
+        window.document.undo_stack.undo()
+        select_with_the_keyboard_on(window.act_duplicate)
+        QTest.keyClick(handle, Qt.Key.Key_Delete)  # a shortcut, the keys again
+        assert menu_has_the_keyboard()
 
     def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QPlainTextEdit

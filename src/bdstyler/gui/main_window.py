@@ -278,6 +278,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._on_system_scheme_changed)
         self.setAcceptDrops(True)
         self._drop_overlay = DropOverlay(self)
+        #: Whether a click came after the last key of the window: see _focus_canvas.
+        self._mouse_last = False
         self.resize(1440, 900)
         self._metrics = tokens.metrics_for(self.width())
         self._tabs = QTabWidget()
@@ -636,9 +638,15 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             handle.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # The window of the system, where every press comes through: the keys or the mouse.
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonPress:
+            self._mouse_last = True
+        elif kind in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride):
+            self._mouse_last = False  # a key that is a shortcut comes as the latter alone
         # A drag that comes in over a text field, from a window that covered this one: the field
         # would take the files for text. The offer covers it first, and the window gets them.
-        if event.type() == QEvent.Type.DragEnter and isinstance(event, QDragEnterEvent):
+        elif kind == QEvent.Type.DragEnter and isinstance(event, QDragEnterEvent):
             self._offer_drop(event)
         return False
 
@@ -1136,8 +1144,16 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self._menu_label.setVisible(self._menu_told and not self.statusBar().currentMessage())
 
     def _focus_canvas(self) -> None:
+        """The keyboard goes back to the menu from a button of a command, where only the
+        keyboard puts it: the menu is ringed, to show where it went, unless the command was
+        clicked.
+        """
         if (view := self.current_view()) is not None:
-            view.setFocus()
+            view.setFocus(
+                Qt.FocusReason.MouseFocusReason
+                if self._mouse_last
+                else Qt.FocusReason.TabFocusReason
+            )
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
