@@ -21,7 +21,6 @@ make its pictures shown in their time.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import suppress
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -29,13 +28,11 @@ from typing import BinaryIO
 
 from bdstyler.bdmv.h264 import (
     FieldSlice,
-    H264Error,
     NalType,
-    Sps,
+    ParameterSets,
     complementary_fields,
     nal_units,
     parse_field,
-    parse_sps,
 )
 from bdstyler.bdmv.pes_check import read_timestamp
 from bdstyler.bdmv.video_copy import VIDEO_PID, VideoCopyError
@@ -167,27 +164,26 @@ def _video_pes(clip: Path, pid: int, step: Callable[[float], None]) -> Iterator[
         yield pes
 
 
-def _fields(stream: bytearray, sps: Sps | None) -> tuple[list[FieldSlice | None], Sps | None]:
+def _fields(stream: bytearray, sets: ParameterSets) -> list[FieldSlice | None]:
     """For each picture that starts in ``stream``, the field that it is (``None``: a frame, or a
-    header that does not say), read with the SPS in force: a stream may change its SPS as it goes
-    (two recordings one after the other). ``sps``: the one in force where ``stream`` starts.
-    Returns the fields, and the SPS in force where ``stream`` ends. A picture ahead of the first
-    SPS is not counted.
+    header that does not say), read with the SPS that its PPS names; ``sets``: the parameter sets
+    read so far, which the ones of ``stream`` join. A picture ahead of the first SPS is not
+    counted.
     """
     fields: list[FieldSlice | None] = []
     for start, end in nal_units(stream):
         kind = stream[start] & 0x1F
-        if kind == NalType.SPS:
-            with suppress(H264Error):  # the one before stays in force
-                sps = parse_sps(bytes(stream[start:end]))
+        if kind in (NalType.SPS, NalType.PPS):
+            sets.note(bytes(stream[start:end]))
         elif (
             kind in (NalType.SLICE, NalType.IDR)
-            and sps is not None
             and end - start > 1
             and stream[start + 1] & 0x80  # first_mb_in_slice = 0: it opens a picture
         ):
-            fields.append(parse_field(bytes(stream[start : min(end, start + 64)]), sps))
-    return fields, sps
+            head = bytes(stream[start : min(end, start + 64)])
+            if (sps := sets.sps_of(head)) is not None:
+                fields.append(parse_field(head, sps))
+    return fields
 
 
 def _second_fields(
@@ -198,13 +194,13 @@ def _second_fields(
     PES packets of the joined clip) do not each go a whole number of frames, of ``period`` ticks
     each, further.
     """
-    sps: Sps | None = None
+    sets = ParameterSets()
     open_field: tuple[FieldSlice, int] | None = None  # a first field alone, and its packet
     origin: int | None = None  # the time of the first picture
     previous: int | None = None  # the time of the last picture
     joins: list[_Join] = []
     for pes in _video_pes(clip, pid, step):
-        fields, sps = _fields(pes.stream, sps)
+        fields = _fields(pes.stream, sets)
         if len(fields) != 1 or fields[0] is None:  # a frame, or both fields already
             open_field = None
         elif open_field is not None and complementary_fields(open_field[0], fields[0]):
