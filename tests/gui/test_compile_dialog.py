@@ -910,9 +910,7 @@ class TestBurn:
         later.take_over(dialog)
         assert later.folder_edit.text() == own and later.compile_button.isEnabled()
 
-    def test_a_success_offers_no_way_back(
-        self, make_dialog: Callable[..., CompileDialog]
-    ) -> None:
+    def test_a_success_offers_no_way_back(self, make_dialog: Callable[..., CompileDialog]) -> None:
         dialog = make_dialog()
         dialog.start()
         assert dialog.wait()

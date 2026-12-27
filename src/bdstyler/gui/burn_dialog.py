@@ -576,10 +576,10 @@ class BurnDialog(ShellDialog):
         waiting = self._waiting
         set_locked(self._settings_area, not idle or waiting)
         # between two copies, what is asked of the user stands out
-        for widget in (self.progress_card, self.step_label):
-            if bool(widget.property("waiting")) != waiting:
-                widget.setProperty("waiting", waiting)
-                repolish(widget)
+        for part in (self.progress_card, self.step_label):
+            if bool(part.property("waiting")) != waiting:
+                part.setProperty("waiting", waiting)
+                repolish(part)
         for widget in (self.refresh_button, self.speed_combo, self.verify_check, self.eject_check):
             widget.setEnabled(idle)
         self._settings_area.setVisible(idle or not self._folded)

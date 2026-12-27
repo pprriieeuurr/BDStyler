@@ -238,7 +238,7 @@ class TestDiagnosis:
         title = next(block for block in shown if block.text() == "Juges indépendants")
         for block in (title, first):
             place = view.cursorRect(QTextCursor(block))
-            assert 0 <= place.top() and place.bottom() <= view.viewport().height()
+            assert place.top() >= 0 and place.bottom() <= view.viewport().height()
         assert not view.textCursor().hasSelection()
 
     def test_compared_with_the_open_project(
