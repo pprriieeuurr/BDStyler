@@ -114,6 +114,17 @@ class ChapterMenuDialog(ShellDialog):
                 )
             )
         )
+        self.beside = QCheckBox(tr("Le &texte à côté de l'image"))
+        self.beside.setToolTip(
+            literal_tooltip(
+                tr(
+                    "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, sur "
+                    "plusieurs lignes s'il le faut, au lieu du nom sous l'image."
+                )
+            )
+        )
+        self.beside.setEnabled(False)
+        self.thumbnails.toggled.connect(self.beside.setEnabled)
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -165,6 +176,7 @@ class ChapterMenuDialog(ShellDialog):
         layout.addWidget(self.kept_menu)
         layout.addWidget(self.start_note)
         layout.addWidget(self.thumbnails)
+        layout.addWidget(self.beside)
         layout.addWidget(self.notes)
         layout.addStretch(1)
         add_footer_box(self, self.buttons)
@@ -215,6 +227,7 @@ class ChapterMenuDialog(ShellDialog):
             back_menu_id=self._back_ids[max(0, self.back.currentIndex())],
             thumbnails=self.thumbnails.isChecked(),
             standalone=self.standalone,
+            labels_beside=self.thumbnails.isChecked() and self.beside.isChecked(),
         )
 
     def _refresh(self, *_args: object) -> None:

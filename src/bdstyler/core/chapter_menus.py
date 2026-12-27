@@ -23,6 +23,10 @@ interactive page in a clip of its own.
   the text comes from a function that the caller gives (``measure``): the desktop application
   measures with the font that it draws with, Android with the font that it bundles; there is no
   font in the core, so that without one an estimate of the width is used.
+* **Labels beside pictures** (``ChapterMenuOptions.labels_beside``, with thumbnails). Each cell
+  of the grid holds a 16:9 picture at its left and the name of the chapter on a plate at its
+  right (``Button.label_rect``): the two fill the cell. The name wraps on the lines that the
+  plate holds, and only what does not fit them is cut.
 
 A page with a "Retour" button cannot be the first menu of a project (it would become its main
 menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
@@ -39,7 +43,15 @@ from dataclasses import dataclass
 
 from bdstyler.core.menu_scaling import ratio, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
-from bdstyler.core.thumbnail_area import fitting_size, label_room, thumbnail_layout
+from bdstyler.core.thumbnail_area import (
+    LINE_HEIGHT,
+    fits_lines,
+    fitting_size,
+    label_room,
+    plate_text_area,
+    thumbnail_layout,
+)
+from bdstyler.core.thumbnail_area import estimated_width as estimated_text
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     ELLIPSIS,
@@ -80,6 +92,7 @@ __all__ = [
     "draft_pages",
     "elide_label",
     "estimated_width",
+    "fitted_label",
     "link_button",
     "link_rect",
     "link_words",
@@ -119,6 +132,13 @@ _LOW_CELL = 100
 #: What the elision keeps free beside the padding of a button, and beside a heading (pixels).
 _MARGIN = 4
 _HEADING_MARGIN = 8
+#: A label beside its picture: the share of the cell that the picture takes at most, the room
+#: between the picture and the plate (pixels), the letters that a line of the plate holds at least,
+#: and the smallest letters given to a plate that cannot hold them.
+_PICTURE_SHARE = 0.6
+_BESIDE_GAP = 8
+_LINE_LETTERS = 10
+_LEAST_BESIDE_SIZE = 16
 #: What a character is wide, in ems, in the estimate that stands for a measure: more than the
 #: average letter of the usual sans-serif fonts (0.5), less than the widest capitals.
 _ESTIMATED_EM = 0.62
@@ -141,7 +161,9 @@ class ChapterMenuOptions:
     that "Retour" leads to (``None``: the main menu); ``style_from``: the id of the menu whose
     background, buttons and font the pages take (``None``: the main menu); ``thumbnails``: each
     chapter button shows a picture of the video at the start of its chapter (experimental, not
-    tried on a player yet); ``standalone``: the pages are the disc's menu, so they have no
+    tried on a player yet); ``labels_beside``: with thumbnails, the name of the chapter is at the
+    right of the picture instead of under it; ``standalone``: the pages are the disc's menu, so
+    they have no
     "Retour" button (``back_menu_id`` is not used then), no menu is needed before them, and the
     pages of the other titles made that way are joined to them
     (:mod:`bdstyler.core.chapter_series`). It is a choice of the generation: the project does not
@@ -154,6 +176,7 @@ class ChapterMenuOptions:
     style_from: str | None = None
     thumbnails: bool = False
     standalone: bool = False
+    labels_beside: bool = False
 
     def __post_init__(self) -> None:
         check_range("ChapterMenuOptions.columns", self.columns, 1, MAX_COLUMNS)
@@ -189,6 +212,51 @@ def room(button: Button) -> float:
     """
     layout = thumbnail_layout(button.rect.width, button.rect.height, button.style)
     return layout.label.width - _MARGIN
+
+
+def fitted_label(button: Button, text: str, measure: TextMeasure) -> str:
+    """``text`` cut to what ``button`` shows of it (:func:`elide_label`): one line in its box, or,
+    for a label apart from the picture, the lines that its plate holds in the letters of the
+    button.
+    """
+    if button.active_label() is None:
+        return elide_label(text, button.font, room(button), measure)
+    area = plate_text_area(button)
+    if area is None:  # too small a plate to show a letter: nothing to cut for
+        return text
+    size = button.font.size
+    lines = max(1, int(area.height / (LINE_HEIGHT * size)))
+
+    def holds(candidate: str) -> bool:
+        # both by the measure of the caller and by the estimate that shrinks the letters of a
+        # plate whose label does not fit it (so that none of the page is drawn smaller)
+        return fits_lines(
+            candidate, area.width - _MARGIN, lines, lambda piece: measure(piece, button.font)
+        ) and fits_lines(candidate, area.width, lines, lambda piece: estimated_text(piece, size))
+
+    if holds(text):
+        return text
+    for end in range(len(text) - 1, 0, -1):
+        cut = text[:end].rstrip() + ELLIPSIS
+        if holds(cut):
+            return cut
+    return ELLIPSIS
+
+
+def _beside(cell: Rect) -> tuple[Rect, Rect]:
+    """The box of the picture of a chapter button whose name is beside it, and the box of the
+    plate of that name (from the corner of the picture's): a 16:9 picture at the left of ``cell``,
+    as high as it (at most :data:`_PICTURE_SHARE` of its width), and the plate for the rest, as
+    high as the cell. The two cover the cell.
+    """
+    width = max(1, min(round(cell.height * 16 / 9), round(cell.width * _PICTURE_SHARE)))
+    height = max(1, min(cell.height, round(width * 9 / 16)))
+    top = (cell.height - height) // 2
+    plate = max(1, cell.width - width - _BESIDE_GAP)
+    return (
+        Rect(cell.x, cell.y + top, width, height),
+        Rect(cell.width - plate, -top, plate, cell.height),
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -295,12 +363,20 @@ def _cells(columns: int, rows: int) -> list[Rect]:
     )
 
 
-def _label_size(cell: Rect, style: ButtonStyle, thumbnails: bool) -> int:
+def _label_size(cell: Rect, style: ButtonStyle, thumbnails: bool, beside: bool) -> int:
     """The size of the letters of the chapter buttons: 40, or 32 in cells that are low; under a
-    thumbnail, what one line of the room that is left for the label takes.
+    thumbnail, what one line of the room that is left for the label takes; beside it, smaller on
+    a narrow plate, so that a line holds some ten letters.
     """
     size = _LABEL_SIZE if cell.height >= _LOW_CELL else _SMALL_LABEL_SIZE
-    if thumbnails:
+    if thumbnails and beside:
+        picture, label = _beside(cell)
+        sample = Button(rect=picture, label_rect=label, thumbnail_title_id="sample", style=style)
+        area = plate_text_area(sample)
+        if area is not None:
+            narrow = max(_LEAST_BESIDE_SIZE, int(area.width / (_LINE_LETTERS * _ESTIMATED_EM)))
+            size = min(size, narrow, fitting_size(area.height))
+    elif thumbnails:
         size = min(size, fitting_size(label_room(cell.width, cell.height, style)))
     return max(1, size)
 
@@ -454,7 +530,8 @@ def _page(
     """
     name = title.name.strip() or tr("Chapitres")
     cells = _cells(options.columns, options.rows)
-    size = _label_size(cells[0], look.style, options.thumbnails)
+    beside = options.thumbnails and options.labels_beside
+    size = _label_size(cells[0], look.style, options.thumbnails, beside)
     heading = TextElement(
         name=name,
         rect=_HEADING,
@@ -488,6 +565,8 @@ def _page(
         if options.thumbnails:
             button.thumbnail_title_id = title.id
             button.thumbnail_time_ms = item.instant_ms
+        if beside:
+            button.rect, button.label_rect = _beside(cell)
         built.grid.append(button)
         menu.elements.append(button)
     if number > 1 or before:
@@ -515,7 +594,7 @@ def _cut(built: _Built, page: Menu, measure: TextMeasure) -> None:
     for stand, item in zip(built.grid, built.items, strict=True):
         button = page.get_button(stand.id)
         assert button is not None
-        button.label = elide_label(item.label, button.font, room(button), measure)
+        button.label = fitted_label(button, item.label, measure)
 
 
 def draft_pages(
