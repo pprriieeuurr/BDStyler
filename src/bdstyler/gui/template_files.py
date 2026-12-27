@@ -37,6 +37,7 @@ from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import Project
 
 from .document import ProjectDocument
+from .pending_entry import enter_typed_field
 from .project_files import ProjectFiles
 from .qt_utils import picture_readable
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
@@ -118,6 +119,7 @@ class TemplateFiles(ProjectFiles):
         store = self.template_store
         if not store.available:
             return
+        enter_typed_field(self)
         project = self.document.project
         form = self.ask_new_template(project)
         if form is None:

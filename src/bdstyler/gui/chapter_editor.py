@@ -27,7 +27,9 @@ under the table and change nothing.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
+from collections.abc import Hashable
+
+from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, QTimer
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -67,6 +69,7 @@ from . import operations as ops
 from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
+from .pending_entry import SELECT_ALONE, put_cell_entry, take_cell_entry
 from .properties_panel import ValueCombo
 from .qt_utils import breakable, literal_tooltip, tone
 
@@ -107,6 +110,12 @@ class ChapterEditor(QWidget):
         self._loading = False
         self._busy = False  # true during a change coming from the table itself
         self._select_after: int | None = None
+        self._edited: int | None = None  # the row entered, if _select_after is its new row
+        #: The chapter of each row, by its project, title, video and instant, and the name that
+        #: the row was given.
+        self._row_keys: list[Hashable] = []
+        self._row_names: list[str] = []
+        self._instant_dropped = False  # see set_context
 
         self.table = QTableWidget(0, 2)
         self.table.setObjectName("chapterTable")
@@ -130,7 +139,8 @@ class ChapterEditor(QWidget):
         self.time_input.setToolTip(
             tr("L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier.")
         )
-        self.time_input.returnPressed.connect(self._add)
+        self.time_input.returnPressed.connect(self._on_time_entered)
+        self.time_input.installEventFilter(self)  # see _on_time_entered
         self.time_input.textChanged.connect(self._on_time_typed)
         self.add_button = QPushButton(tr("Ajouter"))
         self.add_button.clicked.connect(self._add)
@@ -241,6 +251,10 @@ class ChapterEditor(QWidget):
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
         if title_id != self._title_id:
             self.table.clearSelection()  # a row of another title is no row of this one
+            self._select_after = self._edited = None  # asked for by a change of that title
+            if self.time_input.hasFocus() and self.time_input.text():
+                self.time_input.clear()  # typed for the title shown, not for this one
+                self._instant_dropped = True
         self._doc, self._title_id = doc, title_id
         self._show("")
         self.refresh()
@@ -250,6 +264,9 @@ class ChapterEditor(QWidget):
             return None
         return self._doc.project.get_title(self._title_id)
 
+    def _row_key(self, title: Title | None, time_ms: int) -> Hashable:
+        return (self._doc, self._title_id, title and title.source_path, time_ms)
+
     def refresh(self) -> None:
         """Reads the chapters from the model again (after a change, an undo…)."""
         if self._busy or not isValid(self.table):
@@ -258,6 +275,25 @@ class ChapterEditor(QWidget):
         chapters = sorted(title.chapters, key=lambda c: c.time_ms) if title is not None else []
         self._loading = True
         try:
+            # The selection goes with its chapter. A cell left by clicking another row leaves it
+            # there: the row entered is selected only while the selection is still on it.
+            rows = self._selected_rows()
+            chosen = None
+            if len(rows) == 1 and rows[0] < len(self._row_keys):
+                chosen = self._row_keys[rows[0]]
+            if self._edited is not None and rows not in ([], [self._edited]):
+                self._select_after = None
+            self._edited = None
+            # A cell being typed in is taken out of the table, which would write over it, and put
+            # back for the same chapter.
+            entry = take_cell_entry(self.table)
+            key, given, shown = None, "", ""
+            if entry is not None and entry.row < len(self._row_keys):
+                key, given = self._row_keys[entry.row], self._row_names[entry.row]
+                cell = self.table.item(entry.row, _NAME_COLUMN)
+                shown = cell.text() if cell is not None else ""
+            self._row_keys = [self._row_key(title, chapter.time_ms) for chapter in chapters]
+            self._row_names = [chapter.name for chapter in chapters]
             self.table.setRowCount(len(chapters))
             for row, chapter in enumerate(chapters):
                 time_item = QTableWidgetItem(format_timecode(chapter.time_ms))
@@ -266,8 +302,26 @@ class ChapterEditor(QWidget):
                 )
                 self.table.setItem(row, _TIME_COLUMN, time_item)
                 self.table.setItem(row, _NAME_COLUMN, QTableWidgetItem(chapter.name))
+            if entry is not None and key in self._row_keys:
+                row = self._row_keys.index(key)
+                # What is typed stays while the chapter has the name that the row was given, or
+                # the one just entered (typing goes on after Save). An Undo, or another chapter at
+                # that instant, shows its own.
+                entered = entry.line.text if entry.column == _NAME_COLUMN else shown
+                keep = chapters[row].name in (given, entered.strip())
+                put_cell_entry(self.table, row, entry, keep=keep)
+                self._select_after = None  # moving the selection would end the entry
+            elif entry is not None:  # its chapter is gone: typing on edits none that took its row
+                self.table.clearSelection()
+                self.table.setCurrentIndex(QModelIndex())
+            elif (
+                self._select_after is None
+                and chosen in self._row_keys
+                and (moved := self._row_keys.index(chosen)) != rows[0]
+            ):
+                self._select_row(moved)
             if self._select_after is not None and 0 <= self._select_after < len(chapters):
-                self.table.selectRow(self._select_after)
+                self._select_row(self._select_after)
             self._select_after = None
         finally:
             self._loading = False
@@ -366,6 +420,9 @@ class ChapterEditor(QWidget):
         self.here_button.setEnabled(placing)
         self.move_button.setEnabled(placing and len(rows) == 1)
 
+    def _select_row(self, row: int) -> None:
+        self.table.setCurrentCell(row, _TIME_COLUMN, SELECT_ALONE)
+
     def _selected_rows(self) -> list[int]:
         return sorted({index.row() for index in self.table.selectedIndexes()})
 
@@ -394,6 +451,8 @@ class ChapterEditor(QWidget):
 
     def _on_time_typed(self, text: str) -> None:
         """A timecode typed in the input moves the preview; text that is not (yet) one does not."""
+        if text:
+            self._instant_dropped = False
         try:
             time_ms = parse_timecode(text)
         except ValueError:
@@ -406,6 +465,20 @@ class ChapterEditor(QWidget):
         self.message_label.show_message(text)
 
     # ---------------------------------------------------------------- actions
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.time_input and event.type() == QEvent.Type.FocusOut:
+            self._instant_dropped = False  # an Enter later is one of its own
+        return False
+
+    def _on_time_entered(self) -> None:
+        """Enter in the field of the new chapter. None right after the instant was dropped as
+        another title came: it would add a chapter after the last one there.
+        """
+        if self._instant_dropped and not self.time_input.text():
+            self._instant_dropped = False
+        else:
+            self._add()
+
     def _add(self) -> None:
         if self._doc is None or self._title_id is None:
             return
@@ -433,7 +506,7 @@ class ChapterEditor(QWidget):
             self._show(str(exc), error=True)
             return False
         self._show("")
-        self._select_after = index
+        self._select_after, self._edited = index, None
         self.refresh()
         return True
 
@@ -450,7 +523,7 @@ class ChapterEditor(QWidget):
             self._show(str(exc), error=True)
             return
         self._show("")
-        self._select_after = position
+        self._select_after, self._edited = position, None
         self.refresh()
 
     def _remove(self) -> None:
@@ -573,9 +646,11 @@ class ChapterEditor(QWidget):
             self._show("")
             if column == _TIME_COLUMN:
                 self.preview.seek(parse_timecode(text))  # the picture of the new start
+                if row < len(self._row_keys):  # the row holds the chapter at its new instant
+                    self._row_keys[row] = self._row_key(self._title(), parse_timecode(text))
         finally:
             self._busy = False
-        self._select_after = position
+        self._select_after, self._edited = position, row
         # Never rebuild the table while it emits ``itemChanged`` (the edit in progress still
         # refers to it): the model is read again at the next turn of the event loop.
         QTimer.singleShot(0, self.refresh)
