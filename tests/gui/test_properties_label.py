@@ -145,7 +145,7 @@ class TestOneButton:
         self, doc: ProjectDocument, panel: PropertiesPanel
     ) -> None:
         show(panel, doc, "btn-play")
-        assert not box(panel).isEnabled() and not place(panel, "below").isEnabled()
+        assert box(panel).isHidden() and place(panel, "below").parentWidget().isHidden()
         assert fields_hidden(panel)
 
     def test_the_fields_of_the_label_move_and_resize_it_alone(
@@ -214,7 +214,7 @@ class TestOneButton:
         button = button_of(doc)
         button.rect, button.label_rect = PICTURE, Rect(0, 368, 640, 60)
         show(panel, doc, button.id)
-        assert fields_hidden(panel)
+        assert box(panel).isHidden() and fields_hidden(panel)
         titles = [
             c
             for c in panel.findChildren(ValueCombo)
@@ -224,6 +224,7 @@ class TestOneButton:
         title_combo.setCurrentIndex(1)
         title_combo.activated.emit(1)
         assert button.thumbnail_title_id is not None
+        assert not box(panel).isHidden() and not place(panel, "below").parentWidget().isHidden()
         assert box(panel).isChecked() and not fields_hidden(panel)
 
 

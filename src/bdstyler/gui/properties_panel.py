@@ -1580,8 +1580,8 @@ class PropertiesPanel(QScrollArea):
             shown = button.thumbnail_title_id is not None
             detached = button.active_label() is not None
             _quiet(apart, apart.setChecked, detached)
-            apart.setEnabled(shown)
-            places.setEnabled(shown)
+            for row in (apart, places):  # nothing to place without the picture of a video
+                form.setRowVisible(row, shown)
             for row in (caption, place, size):
                 form.setRowVisible(row, detached)
 
