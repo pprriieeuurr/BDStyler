@@ -73,8 +73,9 @@ class ActionButton(QToolButton):
 
 
 #: The narrowest a search field of the bar gets (px), and its stretch against the space before it:
-#: it takes the room first, up to the width its placeholder wants.
-_SEARCH_LEAST = 150
+#: it takes the room first, up to the width its placeholder wants. Its narrowest makes up for the
+#: room that the bar keeps for the mark of unsaved changes.
+_SEARCH_LEAST = 104
 _SEARCH_STRETCH = 100
 
 
@@ -312,6 +313,10 @@ class TitleBar(QWidget):
         self._custom_chrome = custom
         for widget in (self.window_buttons, self.badge, self.name_label):
             widget.setVisible(custom)
+        # The mark of unsaved changes has its room from the start: shown where the bar had none,
+        # it would make a window at its narrowest grow by itself.
+        self.modified_pill.ensurePolished()
+        self.names_box.setMinimumWidth(self.modified_pill.sizeHint().width() if custom else 0)
         self._show_state()
 
     def set_metrics(self, metrics: Metrics) -> None:

@@ -1487,6 +1487,24 @@ class TestStatusAndTitleBar:
         assert window.save_to(tmp_path / "vacances.bdstyler")
         assert header.modified_pill.isHidden()
 
+    def test_the_mark_of_changes_does_not_widen_the_window(self, window: MainWindow) -> None:
+        """Shown in a narrow window, it asked for room that the box of the names did not have: a
+        window at its narrowest grew by itself at the first change.
+        """
+        header = window._header
+        header.set_custom_chrome(True)
+        window.resize(300, 700)  # the narrowest the window can be
+        for _ in range(3):
+            QApplication.processEvents()
+        assert header.modified_pill.isHidden()
+        width, least = window.width(), window.minimumSizeHint().width()
+        window.new_menu()  # a change that is not saved
+        for _ in range(3):
+            QApplication.processEvents()
+        assert header.modified_pill.isVisible()
+        assert header.modified_pill.width() == header.modified_pill.sizeHint().width()  # whole
+        assert (window.width(), window.minimumSizeHint().width()) == (width, least)
+
     def test_the_box_of_undo_and_redo_is_as_high_as_its_buttons(self, window: MainWindow) -> None:
         """A layout stretched it to the height of the bar: a frame of 64 px around two icons."""
         header = window._header
