@@ -1468,7 +1468,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **31503 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **31534 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2501,4 +2501,5 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    leaving it (`enter_typed_field`). The lines still maintained get the fix as patch releases.
    Release 2.6.2 (2026-12-28), after a viewer's report (issue 41), puts the two fields of each frame of a
    forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
-   twice their rate, most likely what the report saw. Not tried on a player. The lines still maintained get the fix as patch releases.
+   twice their rate, most likely what the report saw. Not tried on a player;
+   the fix reaches the lines still maintained as patch releases.
