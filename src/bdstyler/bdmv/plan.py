@@ -1050,20 +1050,18 @@ def _other_disc(
     """What to say to a user whose video is the format of a disc that is not the project's: which
     disc takes it, as its settings say it (nothing: no disc takes it, or this one does). A video
     beyond the standard whose copy is ``forced`` is told of the 1080 disc that takes it, whatever
-    its rate, when the analysis finds nothing else against it; not on a DVD (``avchd``), which
-    takes no video beyond the standard.
+    its rate, when the analysis finds nothing else against it: on a DVD (``avchd``), which takes
+    no video beyond the standard, that is a Blu-ray disc.
     """
     text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
     rule = rule_on_some_disc(video)
     if rule is None:
         other = VideoFormat.HD_1080
-        if (
-            forced
-            and not avchd
-            and video_format is not other
-            and not check_copy(video, None, other, True)
-        ):
-            return [text.format(disc="1080p")]
+        if forced and not check_copy(video, None, other, True):
+            if avchd:  # a DVD takes nothing beyond the standard: a Blu-ray disc does
+                return [text.format(disc="Blu-ray 1080p")]
+            if video_format is not other:
+                return [text.format(disc="1080p")]
         return []
     if rule.video_format is video_format and (disc_rate is None or rule.rate == disc_rate):
         return []

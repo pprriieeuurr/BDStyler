@@ -1055,6 +1055,19 @@ class TestOnADvd:
         assert "16 Mb/s au plus sur un disque AVCHD" in warning(plan, "title.copy_refused")
         assert "title.copy_forceable" not in film_warnings(plan, film)
 
+    @pytest.mark.parametrize("rate", [FPS_50, FPS_59_94], ids=["50", "59.94"])
+    def test_a_forced_copy_beyond_the_standard_names_the_blu_ray_that_takes_it(
+        self, sample_project: Project, rate: FrameRate
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", frame_rate=rate)
+        film.copy_unchecked = True
+        sample_project.disc.disc_type = DiscType.DVD5
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        assert "il faut un disque Blu-ray 1080p" in str(stopped.value)
+        sample_project.disc.disc_type = DiscType.BD25  # which takes it
+        assert compile_project(sample_project).titles[0].copy_video
+
     @pytest.mark.parametrize(
         ("size", "copied"),
         [(21_000_000_000, False), (17_000_000_000, True)],
