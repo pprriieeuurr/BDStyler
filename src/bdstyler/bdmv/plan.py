@@ -449,8 +449,13 @@ class MenuPlan:
     buttons: tuple[ButtonPlan, ...]
     #: Sound file played while the menu is shown, again and again; ``None``: a silent menu.
     music: Path | None = None
-    #: Length of the music (s) from its analysis; ``None``: unknown, or no music.
+    #: Length of the music (s) from its analysis; ``None``: unknown, or no music. The writer
+    #: replaces it by the length that the file decodes to.
     music_s: float | None = None
+    #: What the header of the file of the music says of its length (s), once the writer has
+    #: decoded it: off by minutes for some files, which ``bdmvkit`` would take for its clip;
+    #: ``None``: not decoded.
+    music_header_s: float | None = None
     #: Gain (dB) that the writer gives the music to bring it to the loudness of the disc (since
     #: 1.3.0, :mod:`bdstyler.bdmv.loudness`), from its measure; ``None``: none, which the plan
     #: leaves it as: it is the writer that measures.

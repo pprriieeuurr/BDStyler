@@ -9,7 +9,8 @@ error output to explain a failure).
 
 *Building* the disc-specific commands stays with their users (e.g. the Blu-ray clip of
 ``bdmv/bdmvkit_writer.py``); this module only builds generic commands, such as
-:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass) and
+:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass),
+:func:`sound_length` (the length of a sound file as it decodes) and
 :func:`extract_frame` (one picture of a video at an instant, as raw RGBA bytes: the preview of
 the chapter editor and, since 2.2.0, the video thumbnails of the buttons, which cover the area of
 their button, :attr:`FrameFit.COVER`; see :func:`frame_command` for the exact seek). The pass that
@@ -36,7 +37,7 @@ from bdstyler.encoders.runner import (
     run_process,
     timed_out,
 )
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
 
@@ -57,6 +58,8 @@ __all__ = [
     "frame_command",
     "pgs_extraction_command",
     "run_ffmpeg",
+    "sound_length",
+    "sound_length_command",
 ]
 
 #: Global options added to each command: report on the standard output, without the usual
@@ -93,6 +96,12 @@ _REPORT_LINES = 200
 _TIME_BASE = re.compile(r"config in time_base: (\d+)/(\d+)")
 _FIRST_PICTURE = re.compile(r"\bn:\s*0 pts:\s*(-?\d+) pts_time:(\S+)")
 _OUT_TIME = re.compile(r"^(-)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
+#: The rate at which :func:`sound_length` counts the samples of a sound.
+_COUNTED_RATE: Final = 48_000
+#: The line of ``astats`` that gives the samples counted, one channel's worth, after the name of
+#: the filter in brackets (which changes with the version of ffmpeg). A line of the metadata of
+#: the file, indented, is not one.
+_SAMPLE_COUNT = re.compile(r"^\[[^\]]*\] Number of samples: (\d+)\s*$")
 
 
 class FfmpegError(ToolError):
@@ -218,6 +227,54 @@ def find_ffmpeg(ffmpeg: str | None = None) -> str:
             tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
         )
     return executable
+
+
+def sound_length_command(ffmpeg: str, source: Path) -> list[str]:
+    """The command that decodes the first audio track of ``source``, a sound file
+    (:data:`~bdstyler.encoders.tools.SOUND_INPUT`), to nowhere, and reports its samples
+    (``astats``, hence the ``info`` log level).
+    """
+    return [
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "info", *SOUND_INPUT, "-i", str(source),
+        "-map", "0:a:0", "-af", f"aresample={_COUNTED_RATE},astats=measure_perchannel=none",
+        "-f", "null", "-",
+    ]  # fmt: skip
+
+
+def sound_length(
+    source: Path,
+    *,
+    duration_s: float,
+    ffmpeg: str | None = None,
+    on_fraction: Callable[[float], None] | None = None,
+    cancel: CancelCheck | None = None,
+) -> float:
+    """The length (s) of the first audio track of the sound file ``source`` as it decodes: what
+    something made of it plays. Its header can say something else by far: it is an estimate for
+    a raw AAC file or an MP3 of variable rate without a Xing header, and a video file gives its
+    own length for the sound in it. ``0``: it decodes to nothing. ``duration_s``: what the header
+    says, for the progress.
+
+    The samples are counted: the timestamps of some formats start late, leave gaps, or are wrong
+    where the file is cut. Raises as :func:`run_ffmpeg`.
+    """
+    counts: list[int] = []  # one for each part of a sound whose format changes in the middle
+
+    def count(line: str) -> bool:
+        found = _SAMPLE_COUNT.match(line)
+        if found is None:
+            return False
+        counts.append(int(found[1]))
+        return True
+
+    run_ffmpeg(
+        sound_length_command(find_ffmpeg(ffmpeg), source),
+        duration_s=duration_s,
+        on_fraction=on_fraction,
+        cancel=cancel,
+        stderr_sink=count,
+    )
+    return sum(counts) / _COUNTED_RATE
 
 
 def extraction_command(

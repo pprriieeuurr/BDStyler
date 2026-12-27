@@ -100,9 +100,10 @@ PlayList again with a moment of black: the clip plays the music several times in
 it lasts at least :data:`MUSIC_AT_LEAST_S` (5 minutes), from a file of the working folder
 (:meth:`BdmvkitWriter._looped_music`). And the button chosen stays chosen when the clip starts
 again (:mod:`bdstyler.bdmv.kept_selection`). The length of each music is measured before
-anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip is encoded by ``bdmvkit``
-in step 3, without progress: about a quarter of its length on the development machine (75 s for
-5 minutes), which the message of that step announces.
+anything is encoded (:meth:`BdmvkitWriter._measured_music`), by decoding it: the header of a
+file can misstate it. The clip is encoded by ``bdmvkit`` in step 3, without progress: about a
+quarter of its length on the development machine (75 s for 5 minutes), which the message of
+that step announces.
 
 Since 2.8.0 a length can be chosen for that clip (``MenuPlan.length_s``): the music is then
 repeated and cut there, instead of played a whole number of times. And the music can fade in at the
@@ -227,7 +228,12 @@ from bdstyler.bdmv.video_copy import (
     scan_video,
 )
 from bdstyler.bdmv.writer_loudness import measure_all
-from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
+from bdstyler.encoders.ffmpeg import (
+    FfmpegError,
+    pgs_extraction_command,
+    run_ffmpeg,
+    sound_length,
+)
 from bdstyler.encoders.ffprobe import (
     MenuVideo,
     ProbeError,
@@ -288,6 +294,15 @@ MUSIC_AT_LEAST_S = 300.0
 #: The longest that a video background alone makes the automatic clip of its menu (s): a longer
 #: video is cut there. Also what an estimate counts for a video whose length is not known.
 VIDEO_AT_MOST_S = 600.0
+#: A music whose decoded length is within this of what its header says is taken as long as the
+#: header says (s): ffprobe gives whole milliseconds, and counting at 48 kHz rounds by a sample.
+_SAME_LENGTH_S = 0.002
+#: A music whose header says a length further than this from the decoded one (s) is not given as
+#: it is to ``bdmvkit``, which makes the clip of a still menu as long as the header says.
+_HEADER_OFF_S = 0.5
+#: The part of the progress bar that the measure of the musics takes: they are decoded, about 10 s
+#: for an hour of sound on the development machine.
+_MUSIC_SHARE = 0.01
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
@@ -1379,7 +1394,9 @@ class BdmvkitWriter:
         context.report(tr("Analyse des sources"), 0.0)
         pages = self._popup_pages(kit, encode, plan, assets_dir)  # before writing anything
         jobs = self._clip_jobs(plan, assets_dir, context)
-        plan = self._measured_music(plan, context)
+        if any(menu.music is not None for menu in plan.menus):
+            plan = self._measured_music(plan, context.scaled(0.0, _MUSIC_SHARE))
+            context = context.scaled(_MUSIC_SHARE, 1.0)
         plan = self._measured_videos(plan, context)
         lead = 0.0  # the part of the bar that the measure of the loudness takes
         levels: list[str] = []  # what it could not do
@@ -1589,10 +1606,14 @@ class BdmvkitWriter:
 
     def _measured_music(self, plan: DiscPlan, context: TaskContext) -> DiscPlan:
         """The plan with the length of the music of each menu as measured just now (once per
-        file): bdmvkit makes the clip of the menu that long, and "fit to disc" counts it. A
+        file), as it decodes: the clip of the menu is made of what it plays, which the header of
+        a file can misstate by minutes (a raw AAC file, an MP3 of variable rate without a Xing
+        header, a video used as a music). bdmvkit makes the clip of the menu that long, and "fit
+        to disc" counts it; what the header says is kept beside (``MenuPlan.music_header_s``). A
         file without sound is refused here, before anything is encoded.
         """
-        lengths: dict[Path, float] = {}
+        musics = len({menu.music for menu in plan.menus if menu.music is not None})
+        lengths: dict[Path, tuple[float, float]] = {}  # as decoded, as the header says
         menus: list[MenuPlan] = []
         for menu in plan.menus:
             music = menu.music
@@ -1608,14 +1629,24 @@ class BdmvkitWriter:
                             menu=menu.name, file=music.name
                         )
                     )
-                if info.duration_ms <= 0:
-                    raise BackendError(
-                        tr("Menu « {menu} » : durée de {file} inconnue.").format(
-                            menu=menu.name, file=music.name
-                        )
+                unknown = tr("Menu « {menu} » : durée de {file} inconnue.").format(
+                    menu=menu.name, file=music.name
+                )
+                header = info.duration_ms / 1000
+                done = len(lengths)
+                try:
+                    decoded = self._decoded_length(
+                        music, header, context.scaled(done / musics, (done + 1) / musics)
                     )
-                lengths[music] = info.duration_ms / 1000
-            menus.append(replace(menu, music_s=lengths[music]))
+                except FfmpegError as exc:
+                    raise BackendError(f"{unknown} {exc}") from exc
+                if decoded <= 0:
+                    raise BackendError(unknown)
+                if header > 0 and abs(decoded - header) <= _SAME_LENGTH_S:
+                    decoded = header
+                lengths[music] = decoded, header
+            decoded, header = lengths[music]
+            menus.append(replace(menu, music_s=decoded, music_header_s=header))
         return replace(plan, menus=tuple(menus))
 
     def _measured_videos(self, plan: DiscPlan, context: TaskContext) -> DiscPlan:
@@ -1927,7 +1958,8 @@ class BdmvkitWriter:
         takes to last :data:`MUSIC_AT_LEAST_S`; the music itself when once is enough — unless the
         disc brings its loudness to a level (:attr:`MenuPlan.music_gain_db`, since 1.3.0): the
         gain is written into the file, which is then made even for one play, ``bdmvkit`` having
-        no gain of its own to give.
+        no gain of its own to give; and unless its header says a length far from what it decodes
+        to (:data:`_HEADER_OFF_S`), which bdmvkit would give the clip.
 
         With a length chosen (:attr:`MenuPlan.length_s`, since 2.8.0): the music repeated and cut
         there, its fades at the two ends. With fades only: those whole plays first, then the
@@ -1952,7 +1984,9 @@ class BdmvkitWriter:
         fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
         total = _clip_length(menu)  # whole plays of the music
         plays = 1 if total is None or not length else round(total / length)
-        if gain is None and plays == 1 and not fades:
+        header = menu.music_header_s
+        misstated = header is not None and abs(header - (length or 0.0)) > _HEADER_OFF_S
+        if gain is None and plays == 1 and not fades and not misstated:
             return music
         whole = work_dir / f"menu{menu.number:02d}-plays.flac" if fades else looped
         self._write_music(
@@ -2549,6 +2583,17 @@ class BdmvkitWriter:
             return probe_sound(music)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc
+
+    def _decoded_length(self, music: Path, header_s: float, context: TaskContext) -> float:
+        """The length (s) of the music of a menu as it decodes (:func:`sound_length`);
+        ``header_s``: what its header says, for the progress.
+        """
+        return sound_length(
+            music,
+            duration_s=header_s,
+            cancel=context.cancel,
+            on_fraction=context.window(0.0, 1.0, tr("Analyse des sources")),
+        )
 
     def _probe_video(self, video: Path) -> MenuVideo:
         """:meth:`_probe` of the video behind a menu: ``probe_menu_video``."""
