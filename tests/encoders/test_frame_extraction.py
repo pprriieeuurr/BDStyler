@@ -67,6 +67,18 @@ class TestFrameCommand:
             "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-",
         ]  # fmt: skip
 
+    def test_the_video_behind_a_menu_is_read_as_the_disc_reads_it(self) -> None:
+        options = ("-format_whitelist", "mov")
+        arguments = command(
+            stream="V:0", deinterlace=True, flagged_only=True, input_options=options
+        )
+        assert arguments[arguments.index("-i") - 2 : arguments.index("-i")] == list(options)
+        assert graph(stream="V:0").startswith("[0:V:0]split=2")
+        assert "bwdif=mode=send_frame:parity=auto:deint=interlaced," in graph(
+            deinterlace=True, flagged_only=True
+        )
+        assert "bwdif" not in graph(flagged_only=True)  # no deinterlacing was asked
+
     def test_the_first_video_stream_is_the_default(self) -> None:
         assert graph().startswith("[0:v:0]split=2")
         assert graph(stream=3).startswith("[0:3]split=2")

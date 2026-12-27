@@ -27,7 +27,7 @@ from bdstyler.core.slots import empty_slots
 from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
-from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -465,6 +465,52 @@ class TestNew:
         assert (main.clip_duration_ms, chapters.clip_duration_ms) == (90_000, None)
         assert main.music is not None
         assert (main.music.fade_in_ms, main.music.fade_out_ms) == (1_500, 3_000)
+
+    def test_a_video_behind_a_menu(
+        self, run_cli: Run, folder: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (folder / "loop.mp4").write_bytes(b"x")
+        monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 7.5))
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "movie"]
+        args += ["--video-background", "1=loop.mp4", "--background", "2=back.png"]
+        args += ["--menu-length", "1=45"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        main, chapters = project_at(folder).menus
+        background = main.background
+        assert (background.kind, background.video_path, background.video_duration_ms) == (
+            BackgroundKind.VIDEO,
+            folder / "loop.mp4",
+            7_500,
+        )
+        assert main.clip_duration_ms == 45_000
+        assert chapters.background.image_path == folder / "back.png"
+
+    @pytest.mark.parametrize(
+        ("options", "message"),
+        [
+            (
+                ["--video-background", "loop.mp4", "--background", "back.png"],
+                "une image et une vidéo sont données pour le fond de tous les menus",
+            ),
+            (["--video-background", "missing.mp4"], "Fichier introuvable"),
+            (["--video-background", "Nulle part=loop.mp4"], "aucun menu « Nulle part »"),
+        ],
+    )
+    def test_a_video_that_cannot_be_put_behind_a_menu_writes_nothing(
+        self,
+        run_cli: Run,
+        folder: Path,
+        options: list[str],
+        message: str,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        (folder / "loop.mp4").write_bytes(b"x")
+        monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 7.5))
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "movie", *options]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert message in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
 
     def test_the_pop_up_menu_offers_the_subtitle_file(self, run_cli: Run, folder: Path) -> None:
         args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]

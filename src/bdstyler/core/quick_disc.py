@@ -1,7 +1,7 @@
 """A disc made from a template and videos without the editor, as the Android application makes it
 and as ``bdstyler-cli new`` does: the slots of the template are filled with the videos, those left
-empty removed, and the pictures, musics, texts and subtitles that are asked for put in place of
-those of the template. No Qt.
+empty removed, and the pictures, videos behind the menus, musics, texts and subtitles that are
+asked for put in place of those of the template. No Qt.
 """
 
 from __future__ import annotations
@@ -14,7 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
-from bdstyler.core.media_import import Analysis, disc_frame_rate, keeping_fades, menu_music
+from bdstyler.core.media_import import (
+    Analysis,
+    disc_frame_rate,
+    keeping_fades,
+    menu_music,
+    menu_video,
+)
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
@@ -232,6 +238,7 @@ class Changes:
     lengths: Sequence[tuple[str, int]] = ()  # (menu, ms of its clip; 0: automatic)
     fades_in: Sequence[tuple[str, int]] = ()  # (menu, ms of the fade of its music)
     fades_out: Sequence[tuple[str, int]] = ()  # (menu, ms of the fade of its music)
+    videos: Sequence[tuple[str, Path]] = ()  # (menu, video that plays behind it)
 
 
 def apply_changes(
@@ -247,8 +254,8 @@ def apply_changes(
     whether a picture can be read). ``linked``: the file that each copy of a linked picture
     stands for (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name
     it is named. Returns, for each text and then each picture changed, its reference and the
-    identifiers of the elements that it named; then, for each menu named for a background or a
-    music, its reference and its identifier.
+    identifiers of the elements that it named; then, for each menu named for a background, a
+    video, a music, a length or a fade, its reference and its identifier.
     """
     linked = linked or {}
     pictures, texts = picture_items(project), text_items(project)
@@ -263,12 +270,13 @@ def apply_changes(
         changes.texts, texts, lambda item: originals[item.element.id]
     )
     new_pictures, named_pictures = _resolved(changes.pictures, pictures, file_name)
-    backgrounds = _by_menu(project, changes.backgrounds)
+    backgrounds, videos = _backgrounds(project, changes)
     musics = _by_menu(project, changes.musics)
     named_menus = dict.fromkeys(
         (reference, tuple(menu.id for menu in find_menus(project, reference)))
         for reference, _value in (
             *changes.backgrounds,
+            *changes.videos,
             *changes.musics,
             *changes.lengths,
             *changes.fades_in,
@@ -281,6 +289,7 @@ def apply_changes(
     for path in dict.fromkeys(files):
         _check(path, "image", readable)
     sounds = {path: _music(path) for path in dict.fromkeys(p for _menu, p in changes.musics)}
+    lengths = {path: _video(path) for path in dict.fromkeys(p for _menu, p in changes.videos)}
     set_texts(project, new_texts)
     for menu in project.menus:
         for element in menu.elements:
@@ -289,12 +298,16 @@ def apply_changes(
         if menu.id in backgrounds:
             menu.background.kind = BackgroundKind.IMAGE
             menu.background.image_path = backgrounds[menu.id]
+        if menu.id in videos:
+            menu.background.kind = BackgroundKind.VIDEO
+            menu.background.video_path = videos[menu.id]
+            menu.background.video_duration_ms = lengths[videos[menu.id]]
         if menu.id in musics:
             sound = sounds[musics[menu.id]]
             menu.music = keeping_fades(
                 MenuMusic(path=sound.path, duration_ms=sound.duration_ms), menu.music
             )
-    _set_motion(project, changes)  # once the musics that make menus move are there
+    _set_motion(project, changes)  # once the musics and videos that make menus move are there
     return [*named_texts, *named_pictures, *named_menus]
 
 
@@ -306,11 +319,12 @@ def _set_motion(project: Project, changes: Changes) -> None:
         "--menu-length",
         applies=lambda menu: menu.moves,
         refused=tr(
-            "le menu « {name} » ne s'anime pas (il n'a pas de musique) : il n'a pas de durée à "
-            "choisir"
+            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas de "
+            "durée à choisir"
         ),
         nothing=tr(
-            "aucun menu ne s'anime (aucun n'a de musique) : --menu-length ne peut rien changer"
+            "aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut rien "
+            "changer"
         ),
     )
     fades: dict[str, dict[str, int]] = {}
@@ -412,6 +426,31 @@ def _resolved(
     return found, targets
 
 
+def _backgrounds(project: Project, changes: Changes) -> tuple[dict[str, Path], dict[str, Path]]:
+    """The picture and the video put behind each menu (:func:`_by_menu`): a menu named takes
+    precedence over every menu, and none is given both.
+    """
+    pictures, videos = _by_menu(project, changes.backgrounds), _by_menu(project, changes.videos)
+    named_pictures = _by_menu(project, [change for change in changes.backgrounds if change[0]])
+    named_videos = _by_menu(project, [change for change in changes.videos if change[0]])
+    if all(any(not menu for menu, _ in given) for given in (changes.backgrounds, changes.videos)):
+        raise QuickDiscError(
+            tr("une image et une vidéo sont données pour le fond de tous les menus")
+        )
+    for menu in project.menus:
+        if menu.id in named_pictures:
+            if menu.id in named_videos:
+                raise QuickDiscError(
+                    tr(
+                        "une image et une vidéo sont données pour le fond du menu « {name} »"
+                    ).format(name=menu.name)
+                )
+            videos.pop(menu.id, None)
+        elif menu.id in named_videos:
+            pictures.pop(menu.id, None)
+    return pictures, videos
+
+
 def _by_menu(project: Project, changes: Sequence[tuple[str, Path]]) -> dict[str, Path]:
     """The file of each menu named, by its identifier; a menu named takes precedence over every
     menu (""), and none is given two files.
@@ -455,6 +494,16 @@ def _check(path: Path, kind: str, readable: Callable[[Path], bool] | None) -> No
         raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
     if readable is not None and not readable(path):
         raise QuickDiscError(tr("Image illisible : {path}").format(path=path))
+
+
+def _video(path: Path) -> int | None:
+    """:func:`~bdstyler.core.media_import.menu_video` of a video given for a menu."""
+    if not path.is_file():
+        raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+    try:
+        return menu_video(path)
+    except ToolError as exc:
+        raise QuickDiscError(str(exc)) from exc
 
 
 def _music(path: Path) -> MenuMusic:

@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from PySide6.QtCore import QLineF, QObject, QPoint, QPointF, QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsItem,
@@ -39,6 +39,7 @@ from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing, paint_movie_place
 from ..qt_utils import load_pixmap, to_qcolor
 from ..thumbnail_loader import ThumbnailLoader
+from ..thumbnail_painting import frame_image
 from .drag import SNAP_PX, DragSession, Snapper, menu_lines
 from .items import ButtonItem, ElementItem, create_item
 from .overlay import GuidePreview, paint_guides, paint_hit_lines
@@ -126,6 +127,8 @@ class MenuScene(QGraphicsScene):
         self._guide_preview: GuidePreview | None = None
         #: Where the buttons that show a video get their picture, if the window has one.
         self._thumbnails: ThumbnailLoader | None = None
+        #: The frame of the video behind the menu, as it was last painted.
+        self._poster: tuple[Frame, QPixmap] | None = None
 
         # Display settings (driven by the main window)
         self.snap_enabled = True
@@ -188,6 +191,7 @@ class MenuScene(QGraphicsScene):
             with contextlib.suppress(RuntimeError, TypeError):
                 self._thumbnails.changed.disconnect(self._on_thumbnails_changed)
         self._thumbnails = loader
+        self._poster = None
         if loader is not None:
             loader.changed.connect(self._on_thumbnails_changed)
         self.update()
@@ -196,6 +200,17 @@ class MenuScene(QGraphicsScene):
         """The picture that ``button`` shows of its video now, ``None`` if there is none yet."""
         loader = self._thumbnails
         return loader.frame_for(self._menu_id, button) if loader is not None else None
+
+    def _video_frame(self, menu: Menu) -> QPixmap | None:
+        """The first picture of the video behind ``menu``, ``None`` if there is none yet."""
+        if self._thumbnails is None:
+            return None
+        frame = self._thumbnails.background_frame(menu)
+        if frame is None:
+            return None
+        if self._poster is None or self._poster[0] is not frame:
+            self._poster = (frame, QPixmap.fromImage(frame_image(frame)))
+        return self._poster[1]
 
     def _on_thumbnails_changed(self, menu_ids: object) -> None:
         if isinstance(menu_ids, tuple) and self._menu_id in menu_ids:
@@ -921,8 +936,16 @@ class MenuScene(QGraphicsScene):
             else:
                 paint_missing(painter, canvas, tr("Image de fond introuvable"))
         elif background.kind is BackgroundKind.VIDEO:
-            name = background.video_path.name if background.video_path else tr("aucune vidéo")
-            paint_missing(painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name))
+            poster = self._video_frame(menu)
+            if poster is not None:  # as burned: the color over black around it, the video over
+                painter.fillRect(canvas, QColor("black"))
+                painter.fillRect(canvas, to_qcolor(background.color))
+                draw_pixmap_fitted(painter, poster, canvas, background.fit)
+            else:
+                name = background.video_path.name if background.video_path else tr("aucune vidéo")
+                paint_missing(
+                    painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name)
+                )
         painter.restore()
         if self.show_grid and not self.simulation:
             light = (

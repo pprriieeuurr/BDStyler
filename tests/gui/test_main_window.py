@@ -1046,7 +1046,7 @@ class TestPropertiesPanel:
 
         solid = ("Couleur unie", ["Type", "Couleur"])
         image = ("Image fixe", ["Type", "Couleur", "Image", "Ajustement"])
-        video = ("Vidéo en boucle", ["Type", "Couleur", "Vidéo"])
+        video = ("Vidéo en boucle", ["Type", "Couleur", "Vidéo", "Ajustement"])
         assert background() == solid
         choose("Image fixe")  # the menu is not selected again
         assert menu.background.kind is BackgroundKind.IMAGE

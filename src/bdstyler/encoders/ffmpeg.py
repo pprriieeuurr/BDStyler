@@ -70,6 +70,8 @@ PROGRESS_ARGUMENTS: Final = ("-progress", "pipe:1", "-nostats")
 #: ``interlaced``, leaves alone the pictures that are not flagged as interlaced, which is
 #: what a file that is wrongly flagged gives).
 DEINTERLACE_FILTER: Final = "bwdif=mode=send_frame:parity=auto:deint=all"
+#: The same, for the pictures that say they are interlaced only.
+_FLAGGED_DEINTERLACE: Final = "bwdif=mode=send_frame:parity=auto:deint=interlaced"
 #: Lines of the error output quoted in the message of a failure.
 _ERROR_LINES = 6
 #: Seconds decoded before the wanted instant of a frame (see :func:`frame_command`).
@@ -279,11 +281,13 @@ def frame_command(
     source: Path,
     time_s: float,
     *,
-    stream: int | None = None,
+    stream: int | str | None = None,
     width: int,
     height: int | None = None,
     fit: FrameFit = FrameFit.WIDTH,
     deinterlace: bool = False,
+    flagged_only: bool = False,
+    input_options: Sequence[str] = (),
     seek_margin_s: float = SEEK_MARGIN_S,
 ) -> list[str]:
     """Command that writes to the standard output the picture of ``source`` at ``time_s``, as
@@ -291,8 +295,10 @@ def frame_command(
 
     The picture is *the first one whose time is at least* ``time_s``: where a forced key frame
     lands at a chapter time, so a chapter starts on the picture shown. ``stream`` is the index
-    of the video stream in the file (``None``: the first one). ``deinterlace`` runs ``bwdif``
-    (one picture per frame) on interlaced sources.
+    of the video stream in the file (``None``: the first one), or a specifier of it (``"V:0"``:
+    the first that is not a cover picture). ``deinterlace`` runs ``bwdif`` (one picture per frame)
+    on interlaced sources; ``flagged_only``: on the pictures that say they are interlaced only.
+    ``input_options`` go before the input (its formats, say).
 
     The exact choice is made by a ``select`` filter on the real timestamps (``-copyts
     -start_at_zero``), not by ``-ss``: measured on ffmpeg 6.1, ``-ss`` alone is exact on mkv and
@@ -330,7 +336,7 @@ def frame_command(
 
     filters = [f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"]
     if deinterlace:
-        filters.append(DEINTERLACE_FILTER)
+        filters.append(_FLAGGED_DEINTERLACE if flagged_only else DEINTERLACE_FILTER)
     # the width of the display aspect (a no-op on square pixels), then the size asked
     filters += ["scale=trunc(iw*sar/2)*2:ih,setsar=1", size]
     # one branch gives the picture, the other only reports the first picture that came
@@ -344,7 +350,7 @@ def frame_command(
     command += ["-copyts", "-start_at_zero"]
     if time_s - seek_margin_s > 0:
         command += ["-ss", _time_argument(time_s - seek_margin_s)]
-    command += ["-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
+    command += [*input_options, "-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
     return [*command, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"]
 
 
@@ -352,11 +358,13 @@ def extract_frame(
     source: Path,
     time_s: float,
     *,
-    stream: int | None = None,
+    stream: int | str | None = None,
     width: int,
     height: int | None = None,
     fit: FrameFit = FrameFit.WIDTH,
     deinterlace: bool = False,
+    flagged_only: bool = False,
+    input_options: Sequence[str] = (),
     ffmpeg: str | None = None,
     timeout: float = FRAME_TIMEOUT_S,
     cancel: CancelCheck | None = None,
@@ -393,6 +401,8 @@ def extract_frame(
             height=height,
             fit=fit,
             deinterlace=deinterlace,
+            flagged_only=flagged_only,
+            input_options=input_options,
             seek_margin_s=margin,
         )
         # never more than the whole: on a clock that has not moved, the rounding of the sum

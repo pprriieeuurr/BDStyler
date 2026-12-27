@@ -18,10 +18,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.chapter_series import is_blank_menu, series_neighbors
-from bdstyler.i18n import tr, trn
-from bdstyler.models import MAX_COLUMNS, MAX_ROWS, Project, Title, needs_from_start
+from bdstyler.core.pipeline import format_duration
+from bdstyler.i18n import format_size, tr, trn
+from bdstyler.models import MAX_COLUMNS, MAX_ROWS, Menu, Project, Title, needs_from_start
 
 from .design.dialog import ShellDialog
 from .design.style_dialogs import add_footer_box, grow_to_content, size_to_content
@@ -145,6 +147,18 @@ class ChapterMenuDialog(ShellDialog):
             )
         )
         self.start_note.setVisible(needs_from_start(title))
+        #: Says that each page gets the video behind the main menu, and what each takes.
+        self.video_note = self._text(role="subtle")
+        self._source = main.name if main is not None else ""
+        #: How long the clip of a page lasts and the room it may take; ``None``: no video.
+        self._page_clip = (
+            None
+            if main is None
+            else video_menu_estimate(
+                Menu(background=main.background), avchd=project.disc.disc_type.avchd
+            )
+        )
+        self.video_note.setVisible(self._page_clip is not None)
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         self.accept_button = self.buttons.addButton(
@@ -164,6 +178,7 @@ class ChapterMenuDialog(ShellDialog):
         layout.addWidget(self.warning)
         layout.addWidget(self.kept_menu)
         layout.addWidget(self.start_note)
+        layout.addWidget(self.video_note)
         layout.addWidget(self.thumbnails)
         layout.addWidget(self.notes)
         layout.addStretch(1)
@@ -250,6 +265,21 @@ class ChapterMenuDialog(ShellDialog):
                 ).format(name=self._left)
             )
         self.kept_menu.setVisible(standalone and self._left is not None)
+        if self._page_clip is not None:
+            seconds, room = self._page_clip
+            self.video_note.setText(
+                trn(
+                    "La page reprend la vidéo de fond de « {name} » : son clip dure {duration} et "
+                    "prend au plus environ {size}.",
+                    "Chaque page reprend la vidéo de fond de « {name} » et a son clip de "
+                    "{duration} : au plus environ {size} chacune.",
+                    pages,
+                ).format(
+                    name=self._source,
+                    duration=format_duration(seconds),
+                    size=format_size(room, 1),
+                )
+            )
         self.notes.setText(self._notes(standalone))
         if self._sized:  # the warning, or a sentence on more lines, asks for room
             grow_to_content(self)

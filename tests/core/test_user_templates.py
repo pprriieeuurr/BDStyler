@@ -87,7 +87,10 @@ def holiday(files: dict[str, Path]) -> Project:
     main.elements.append(ImageElement(path=files["us.jpeg"]))
     chapters.elements.append(ImageElement(path=files["beach.png"]))  # the same picture again
     chapters.background = Background(
-        kind=BackgroundKind.VIDEO, video_path=Path("videos/loop.mp4"), image_path=files["us.jpeg"]
+        kind=BackgroundKind.VIDEO,
+        video_path=Path("videos/loop.mp4"),
+        image_path=files["us.jpeg"],
+        video_duration_ms=4_000,
     )
     film = project.titles[0]
     film.name = "Notre été"
@@ -175,6 +178,7 @@ def test_a_template_keeps_the_menus_and_empty_slots(files: dict[str, Path]) -> N
     background = kept.menus[1].background
     assert background.kind is BackgroundKind.COLOR
     assert background.video_path is None and background.image_path is None
+    assert background.video_duration_ms is None  # the length went with the video
     # the project itself is left alone
     assert project.titles[0].source_path is not None
     assert project.menus[1].background.kind is BackgroundKind.VIDEO

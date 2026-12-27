@@ -54,13 +54,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
 from bdstyler.core.palette import palette_of
+from bdstyler.core.pipeline import format_duration
 from bdstyler.core.slots import picture_following_actions
 from bdstyler.core.title_names import name_following_actions
-from bdstyler.i18n import tr, tr_noop, trn
+from bdstyler.i18n import format_size, tr, tr_noop, trn
 from bdstyler.models import (
     RGBA,
     Action,
@@ -1587,7 +1589,8 @@ class PropertiesPanel(QScrollArea):
             tr(
                 "À la fin de cette durée, la platine relance le menu après un court moment de "
                 "noir : plus elle est courte, plus cela arrive souvent. En automatique, le menu "
-                "dure au moins 5 minutes, sa musique jouée en entier."
+                "dure au moins 5 minutes, sa musique jouée en entier ; sans musique, sa vidéo "
+                "l'est, jusqu'à 10 minutes."
             )
         )
         form.addRow(tr("Durée du menu"), spin)
@@ -1606,6 +1609,7 @@ class PropertiesPanel(QScrollArea):
                 _quiet(spin, spin.setValue, seconds)
             length = seconds * 1000 if seconds else None
             self._push_menu("clip_duration_ms", length, tr("Durée du menu"), mergeable=True)
+            self.refresh()  # what a video behind the menu takes follows its length
 
         show_length()
         self._refreshers.append(show_length)
@@ -1650,6 +1654,7 @@ class PropertiesPanel(QScrollArea):
         opacity, show_opacity = self._opacity_row(color)
         form.addRow(opacity)
         image = self._menu_path_row(form, tr("Image"), "background.image_path", tr(IMAGE_FILTER))
+        video = self._menu_video_row(form)
         fit = ValueCombo()
         fit.set_options(
             [
@@ -1663,13 +1668,17 @@ class PropertiesPanel(QScrollArea):
             lambda i: self._push_menu("background.fit", fit.value_at(i), tr("Ajustement du fond"))
         )
         form.addRow(tr("Ajustement"), fit)
-        video = self._menu_path_row(form, tr("Vidéo"), "background.video_path", tr(VIDEO_FILTER))
-        # Rows of one type only: all built, those of the other types hidden.
-        kind_rows: list[tuple[QWidget, BackgroundKind]] = [
-            (opacity, BackgroundKind.COLOR),
-            (image, BackgroundKind.IMAGE),
-            (fit, BackgroundKind.IMAGE),
-            (video, BackgroundKind.VIDEO),
+        estimate = QLabel()
+        estimate.setObjectName("menu-video-estimate")
+        estimate.setProperty("role", "muted")
+        estimate.setWordWrap(True)
+        form.addRow(estimate)
+        # Rows of some types only: all built, those of the other types hidden.
+        kind_rows: list[tuple[QWidget, set[BackgroundKind]]] = [
+            (opacity, {BackgroundKind.COLOR}),
+            (image, {BackgroundKind.IMAGE}),
+            (video, {BackgroundKind.VIDEO}),
+            (fit, {BackgroundKind.IMAGE, BackgroundKind.VIDEO}),
         ]
 
         def choose_color(value: str) -> None:
@@ -1683,17 +1692,68 @@ class PropertiesPanel(QScrollArea):
             kind.select_value(current.background.kind)
             color.set_color(current.background.color)
             show_opacity()
-            for field, row_kind in kind_rows:
-                form.setRowVisible(field, current.background.kind is row_kind)
+            for field, row_kinds in kind_rows:
+                form.setRowVisible(field, current.background.kind in row_kinds)
+            self._show_video_estimate(form, estimate, current)
 
         def choose_kind(index: int) -> None:
             self._push_menu("background.kind", kind.value_at(index), tr("Type de fond"))
-            show_background()  # the panel ignores its own changes: show the rows of the new type
+            # the panel ignores its own changes: the rows of the new type, and the length of the
+            # menu, which a video makes move
+            self.refresh()
 
         color.colorChanged.connect(choose_color)
         show_background()
         self._refreshers.append(show_background)
         kind.activated.connect(choose_kind)
+
+    def _show_video_estimate(self, form: QFormLayout, estimate: QLabel, menu: Menu) -> None:
+        """How long the clip of a menu with a video behind it lasts, and the room it may take."""
+        found = None
+        if self._doc is not None:
+            found = video_menu_estimate(menu, avchd=self._doc.project.disc.disc_type.avchd)
+        form.setRowVisible(estimate, found is not None)
+        if found is not None:
+            seconds, room = found
+            estimate.setText(
+                tr("Clip du menu : {duration}, au plus environ {size} sur le disque.").format(
+                    duration=format_duration(seconds), size=format_size(room, 1)
+                )
+            )
+
+    def _menu_video_row(self, form: QFormLayout) -> QWidget:
+        """:meth:`_menu_path_row` for the video behind the menu, whose length is measured and kept
+        with it: a file that cannot be read is told of, and the video stays what it was.
+        """
+        doc, menu_id = self._doc, self._menu_id
+        label = tr("Vidéo")
+
+        def step(entry: str) -> SetFieldCommand | None:
+            if doc is None or menu_id is None:
+                return None
+            menu = doc.project.find_menu(menu_id)
+            if menu is None:
+                return None
+            path = _file_of(entry)
+            try:
+                length = None if path is None else media_import.menu_video(path)
+            except ToolError as exc:
+                QMessageBox.warning(self, tr("Vidéo de fond"), str(exc))
+                return None
+            background = dataclasses.replace(
+                menu.background, video_path=path, video_duration_ms=length
+            )
+            return SetFieldCommand.for_menu(doc, menu_id, "background", background, label)
+
+        def show_chosen() -> None:
+            menu = self._menu()
+            if menu is not None:
+                edit.show_value(str(menu.background.video_path or ""))
+            self.refresh()  # the estimate of its clip
+
+        host, edit = self._path_row(form, label, "background.video_path", tr(VIDEO_FILTER), step,
+                                    show_chosen)  # fmt: skip
+        return host
 
     def _opacity_row(self, swatch: ColorButton) -> tuple[QWidget, Callable[[], None]]:
         """The opacity of the color of the background, and what reads it again from the model."""
@@ -1968,6 +2028,22 @@ class PropertiesPanel(QScrollArea):
 
     def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QWidget:
         """Adds a "path + browse" row bound to a menu field; returns its field widget."""
+        step = self._menu_step(path, label)
+        host, _edit = self._path_row(form, label, path, file_filter, step)
+        return host
+
+    def _path_row(
+        self,
+        form: QFormLayout,
+        label: str,
+        path: str,
+        file_filter: str,
+        step: Callable[[str], SetFieldCommand | None],
+        entered: Callable[[], None] | None = None,
+    ) -> tuple[QWidget, _ValueEdit]:
+        """A "path + browse" row for the menu field ``path``, written as ``step`` says (see
+        :meth:`_bind_entry`); returns the row and its field.
+        """
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
@@ -1979,7 +2055,7 @@ class PropertiesPanel(QScrollArea):
         browse.setProperty("variant", "box")
         row.addWidget(edit, 1)
         row.addWidget(browse)
-        finished = self._bind_entry(edit, self._menu_step(path, label))
+        finished = self._bind_entry(edit, step, entered)
 
         def choose() -> None:
             chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
@@ -1989,7 +2065,7 @@ class PropertiesPanel(QScrollArea):
 
         browse.clicked.connect(lambda _checked=False: choose())
         form.addRow(label, host)
-        return host
+        return host, edit
 
     # ------------------------------------------------------------ form: element
     def _build_element_form(self, element: MenuElement) -> None:

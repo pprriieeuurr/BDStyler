@@ -177,6 +177,7 @@ def template_project(project: Project) -> Project:
         if background.kind is BackgroundKind.VIDEO:
             background.kind = BackgroundKind.COLOR
         background.video_path = None
+        background.video_duration_ms = None
         if background.kind is not BackgroundKind.IMAGE:
             background.image_path = None
     return kept

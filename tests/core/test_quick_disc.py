@@ -19,7 +19,7 @@ from bdstyler.core.slots import empty_slots, natural_order
 from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import BLANK, build_template, get_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
-from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -286,6 +286,77 @@ class TestChanges:
         given = [(menu, files["song"]) for menu in musics]
         with pytest.raises(QuickDiscError, match=message):
             quick_disc.apply_changes(build_template("movie"), Changes(musics=given, **changes))
+
+    def test_videos_behind_the_menus(
+        self, files: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        video = tmp_path / "art" / "loop.mp4"
+        video.write_bytes(b"x")
+        monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 7.5))
+        project = build_template("movie")
+        main, chapters = project.menus
+        quick_disc.apply_changes(
+            project,
+            Changes(
+                videos=[("", video)],
+                backgrounds=[("2", files["other"])],  # the menu named wins
+                lengths=[("1", 45_000)],  # a video makes a menu move
+            ),
+        )
+        background = main.background
+        assert (background.kind, background.video_path, background.video_duration_ms) == (
+            BackgroundKind.VIDEO,
+            video,
+            7_500,
+        )
+        assert main.clip_duration_ms == 45_000
+        assert (chapters.background.kind, chapters.background.image_path) == (
+            BackgroundKind.IMAGE,
+            files["other"],
+        )
+
+    @pytest.mark.parametrize(
+        ("videos", "backgrounds", "message"),
+        [
+            (
+                [""],
+                [""],
+                "une image et une vidéo sont données pour le fond de tous les menus",
+            ),
+            (["1"], ["1"], "pour le fond du menu « Menu principal »"),
+            (["9"], [], "aucun menu « 9 »"),
+        ],
+    )
+    def test_a_video_that_cannot_be_put_behind_a_menu(
+        self,
+        videos: list[str],
+        backgrounds: list[str],
+        message: str,
+        files: dict[str, Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(media_import, "probe_menu_video", lambda _: MenuVideo(0, 7.5))
+        changes = Changes(
+            videos=[(menu, files["song"]) for menu in videos],
+            backgrounds=[(menu, files["back"]) for menu in backgrounds],
+        )
+        with pytest.raises(QuickDiscError, match=message):
+            quick_disc.apply_changes(build_template("movie"), changes)
+
+    def test_an_unreadable_or_absent_video_is_refused(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        video = tmp_path / "notes.txt"
+        with pytest.raises(QuickDiscError, match="Fichier introuvable"):
+            quick_disc.apply_changes(build_template("movie"), Changes(videos=[("", video)]))
+        video.write_text("x", encoding="utf-8")
+
+        def refused(path: Path) -> MenuVideo:
+            raise ProbeError("« notes.txt » ne contient aucune image vidéo.")
+
+        monkeypatch.setattr(media_import, "probe_menu_video", refused)
+        with pytest.raises(QuickDiscError, match="aucune image vidéo"):
+            quick_disc.apply_changes(build_template("movie"), Changes(videos=[("", video)]))
 
     def test_a_picture_by_the_name_of_the_file_that_its_copy_stands_for(
         self, files: dict[str, Path], tmp_path: Path

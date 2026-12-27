@@ -25,7 +25,7 @@ from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.models import Button, ShapeKind
 from bdstyler.models.shapes import button_figure
 
-__all__ = ["fill_outline", "paint_frame", "punch_hole"]
+__all__ = ["fill_outline", "frame_image", "paint_frame", "punch_hole"]
 
 
 def fill_outline(button: Button, stroke: int) -> QPainterPath:
@@ -45,6 +45,16 @@ def fill_outline(button: Button, stroke: int) -> QPainterPath:
         path.addPolygon(QPolygonF([QPointF(x, y) for x, y in made.area]))
         path.closeSubpath()
     return path
+
+
+def frame_image(frame: Frame) -> QImage:
+    """``frame`` as an image of its own, its transparency kept: a frame of the video behind a
+    menu, through which the color of the menu shows (a transparent GIF).
+    """
+    data = frame.rgba
+    return QImage(
+        data, frame.width, frame.height, 4 * frame.width, QImage.Format.Format_RGBA8888
+    ).copy()
 
 
 def paint_frame(painter: QPainter, button: Button, frame: Frame, box: Box) -> None:
