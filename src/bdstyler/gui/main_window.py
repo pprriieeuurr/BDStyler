@@ -1069,6 +1069,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         """Adds an element at the center of the visible area (or at ``at``) and selects it;
         ``shape``: that of a shape.
         """
+        enter_typed_field(self)  # first: the form of the element is replaced by the new one's
         scene, view = self.current_scene(), self.current_view()
         menu = scene.menu() if scene is not None else None
         if scene is None or view is None or menu is None:
@@ -1109,6 +1110,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             ops.delete_elements(self.document, scene.menu_id, scene.selected_ids())
 
     def duplicate_selection(self) -> None:
+        enter_typed_field(self)  # first, as its own step: the copy takes it too
         scene = self.current_scene()
         if scene is not None and scene.selected_ids():
             scene.select_ids(

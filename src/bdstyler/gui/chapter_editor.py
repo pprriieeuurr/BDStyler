@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 
-from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QObject, Qt, QTimer
 from PySide6.QtGui import QFocusEvent, QFontMetrics
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -62,14 +62,14 @@ from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability, unavailable_text
 from bdstyler.core.slots import chapters_needed
 from bdstyler.i18n import format_decimal, tr, trn
-from bdstyler.models import EncodingMode, Title
+from bdstyler.models import Chapter, EncodingMode, Title
 from bdstyler.tasks import OperationCancelled, ToolError
 
 from . import operations as ops
 from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
-from .pending_entry import SELECT_ALONE, put_cell_entry, take_cell_entry
+from .pending_entry import SELECT_ALONE, CellEntry, put_cell_entry, take_cell_entry
 from .properties_panel import ValueCombo
 from .qt_utils import breakable, literal_tooltip
 
@@ -77,6 +77,39 @@ _ERROR_STYLE = "color: #d32f2f;"
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 #: The focus lent to a menu or to another window, and given back to the same field.
 _PASSING_FOCUS = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
+#: Selects a row too, keeping those selected already.
+_ADD_ROW = QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows
+
+
+def _same_chapters(before: list[tuple[int, str]], now: list[tuple[int, str]]) -> dict[int, int]:
+    """The row of ``now`` that the chapter of each row of ``before`` is in; those that are gone are
+    left out. A chapter, told as its instant and name, is the same one with both, or with one of
+    the two when it is the only one that differs: it was renamed, or moved.
+    """
+    rows = {chapter: row for row, chapter in enumerate(now)}
+    same = {row: rows[chapter] for row, chapter in enumerate(before) if chapter in rows}
+    gone = [row for row in range(len(before)) if row not in same]
+    new = sorted(set(range(len(now))) - set(same.values()))
+    if len(gone) == 1 and len(new) == 1:
+        (time_ms, name), (new_time_ms, new_name) = before[gone[0]], now[new[0]]
+        if time_ms == new_time_ms or name == new_name:
+            same[gone[0]] = new[0]
+    return same
+
+
+def _still_holds(entry: CellEntry, given: tuple[int, str], chapter: Chapter) -> bool:
+    """Whether the value of the cell being typed in is still the one that its row was ``given``
+    (instant and name), or what was typed, entered meanwhile (typing goes on after Save): the text
+    typed then stays. Else the cell shows the new value, as after an Undo of it.
+    """
+    if entry.column == _NAME_COLUMN:
+        return chapter.name in (given[1], entry.line.text.strip())
+    if chapter.time_ms == given[0]:
+        return True
+    try:
+        return chapter.time_ms == parse_timecode(entry.line.text)
+    except ValueError:
+        return False
 
 
 class _Message(QLabel):
@@ -114,10 +147,10 @@ class ChapterEditor(QWidget):
         self._busy = False  # true during a change coming from the table itself
         self._select_after: int | None = None
         self._edited: int | None = None  # the row entered, if _select_after is its new row
-        #: The chapter of each row, by its project, title, video and instant, and the name that
-        #: the row was given.
-        self._row_keys: list[Hashable] = []
-        self._row_names: list[str] = []
+        #: The instant and the name that each row was given, and the project, title and video
+        #: whose chapters these are.
+        self._rows: list[tuple[int, str]] = []
+        self._rows_of: Hashable = None
         self._instant_dropped = False  # see set_context
 
         self.table = QTableWidget(0, 2)
@@ -263,9 +296,6 @@ class ChapterEditor(QWidget):
             return None
         return self._doc.project.get_title(self._title_id)
 
-    def _row_key(self, title: Title | None, time_ms: int) -> Hashable:
-        return (self._doc, self._title_id, title and title.source_path, time_ms)
-
     def refresh(self) -> None:
         """Reads the chapters from the model again (after a change, an undo…)."""
         if self._busy or not isValid(self.table):
@@ -277,22 +307,17 @@ class ChapterEditor(QWidget):
             # The selection goes with its chapter. A cell left by clicking another row leaves it
             # there: the row entered is selected only while the selection is still on it.
             rows = self._selected_rows()
-            chosen = None
-            if len(rows) == 1 and rows[0] < len(self._row_keys):
-                chosen = self._row_keys[rows[0]]
             if self._edited is not None and rows not in ([], [self._edited]):
                 self._select_after = None
             self._edited = None
             # A cell being typed in is taken out of the table, which would write over it, and put
             # back for the same chapter.
             entry = take_cell_entry(self.table)
-            key, given, shown = None, "", ""
-            if entry is not None and entry.row < len(self._row_keys):
-                key, given = self._row_keys[entry.row], self._row_names[entry.row]
-                cell = self.table.item(entry.row, _NAME_COLUMN)
-                shown = cell.text() if cell is not None else ""
-            self._row_keys = [self._row_key(title, chapter.time_ms) for chapter in chapters]
-            self._row_names = [chapter.name for chapter in chapters]
+            now = [(chapter.time_ms, chapter.name) for chapter in chapters]
+            of = (self._doc, self._title_id, title and title.source_path)
+            before, self._rows = self._rows, now
+            same = _same_chapters(before, now) if of == self._rows_of else {}
+            self._rows_of = of
             self.table.setRowCount(len(chapters))
             for row, chapter in enumerate(chapters):
                 time_item = QTableWidgetItem(format_timecode(chapter.time_ms))
@@ -301,24 +326,18 @@ class ChapterEditor(QWidget):
                 )
                 self.table.setItem(row, _TIME_COLUMN, time_item)
                 self.table.setItem(row, _NAME_COLUMN, QTableWidgetItem(chapter.name))
-            if entry is not None and key in self._row_keys:
-                row = self._row_keys.index(key)
-                # What is typed stays while the chapter has the name that the row was given, or
-                # the one just entered (typing goes on after Save). An Undo, or another chapter at
-                # that instant, shows its own.
-                entered = entry.line.text if entry.column == _NAME_COLUMN else shown
-                keep = chapters[row].name in (given, entered.strip())
+            if entry is not None and entry.row in same:
+                row = same[entry.row]
+                keep = _still_holds(entry, before[entry.row], chapters[row])
                 put_cell_entry(self.table, row, entry, keep=keep)
                 self._select_after = None  # moving the selection would end the entry
             elif entry is not None:  # its chapter is gone: typing on edits none that took its row
                 self.table.clearSelection()
                 self.table.setCurrentIndex(QModelIndex())
-            elif (
-                self._select_after is None
-                and chosen in self._row_keys
-                and (moved := self._row_keys.index(chosen)) != rows[0]
-            ):
-                self._select_row(moved)
+            elif self._select_after is None:
+                moved = sorted(same[row] for row in rows if row in same)
+                if moved != rows:
+                    self._select_rows(moved)
             if self._select_after is not None and 0 <= self._select_after < len(chapters):
                 self._select_row(self._select_after)
             self._select_after = None
@@ -421,6 +440,17 @@ class ChapterEditor(QWidget):
 
     def _select_row(self, row: int) -> None:
         self.table.setCurrentCell(row, _TIME_COLUMN, SELECT_ALONE)
+
+    def _select_rows(self, rows: list[int]) -> None:
+        """Selects ``rows`` and no other: where the chapters that were selected are now."""
+        if not rows:
+            self.table.clearSelection()
+            self.table.setCurrentIndex(QModelIndex())
+            return
+        self._select_row(rows[0])
+        model, selection = self.table.model(), self.table.selectionModel()
+        for row in rows[1:]:
+            selection.select(model.index(row, _TIME_COLUMN), _ADD_ROW)
 
     def _selected_rows(self) -> list[int]:
         return sorted({index.row() for index in self.table.selectedIndexes()})
@@ -534,6 +564,7 @@ class ChapterEditor(QWidget):
         rows = self._selected_rows()
         if self._doc is None or self._title_id is None or not rows:
             return
+        self._select_after, self._edited = rows[0], None  # the chapter that takes their place
         ops.delete_chapters(self._doc, self._title_id, rows)
         self._show("")
         self.refresh()
@@ -648,8 +679,6 @@ class ChapterEditor(QWidget):
             self._show("")
             if column == _TIME_COLUMN:
                 self.preview.seek(parse_timecode(text))  # the picture of the new start
-                if row < len(self._row_keys):  # the row holds the chapter at its new instant
-                    self._row_keys[row] = self._row_key(self._title(), parse_timecode(text))
         finally:
             self._busy = False
         self._select_after, self._edited = position, row

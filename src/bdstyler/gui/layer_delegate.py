@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
     QWidget,
 )
+from shiboken6 import isValid
 
 from bdstyler.models import ElementKind
 
@@ -48,6 +49,10 @@ __all__ = [
     "LayerColors",
     "LayerDelegate",
 ]
+
+#: The property of a line for a name: the text that it was last given, or wrote. It holds another
+#: one while it is typed in.
+_KNOWN = "knownName"
 
 #: The columns: name (with the kind), eye, lock.
 NAME, EYE, LOCK = 0, 1, 2
@@ -169,10 +174,14 @@ class LayerDelegate(QStyledItemDelegate):
 
     def setEditorData(self, editor: QWidget, index: QModelIndex | QPersistentModelIndex) -> None:
         # The row can change while its name is typed (an Undo or a Redo made with a button that
-        # takes no focus leaves the editor open): what was typed is kept.
-        if isinstance(editor, QLineEdit) and editor.isModified():
+        # takes no focus leaves the editor open): what was typed is kept. A name that was written
+        # follows the row again, so that an Undo of it shows.
+        line = editor if isinstance(editor, QLineEdit) else None
+        if line is not None and line.property(_KNOWN) not in (None, line.text()):
             return
         super().setEditorData(editor, index)
+        if line is not None:
+            line.setProperty(_KNOWN, line.text())
 
     def updateEditorGeometry(
         self,
@@ -190,3 +199,5 @@ class LayerDelegate(QStyledItemDelegate):
     ) -> None:
         text = editor.text() if isinstance(editor, QLineEdit) else ""
         self.renamed.emit(str(index.data(ID)), text)
+        if isValid(editor):  # the rows may have been built again for the new name
+            editor.setProperty(_KNOWN, text)

@@ -490,3 +490,27 @@ def test_an_undo_after_saving_a_layer_name_is_not_written_over(
     view.setFocus()  # leaves the line
     QApplication.processEvents()
     assert stack.canRedo() and stack.count() == 1
+
+
+def test_a_letter_typed_and_erased_in_a_name_saved_leaves_it_to_an_undo(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    panel = window._layers
+    panel.editItem(row(panel, "titre"), 0)
+    editor = panel.viewport().findChild(QLineEdit)
+    assert editor is not None and QApplication.focusWidget() is editor
+    label = editor.text()
+    editor.selectAll()
+    QTest.keyClicks(editor, "Mon titre")
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QTest.keyClick(editor, Qt.Key.Key_X)
+    QTest.keyClick(editor, Qt.Key.Key_Backspace)  # the line holds the name written again
+    stack = window.document.undo_stack
+    stack.undo()
+    QApplication.processEvents()
+    assert editor.text() == label
+    view = window.current_view()
+    assert view is not None
+    view.setFocus()
+    QApplication.processEvents()
+    assert stack.canRedo() and stack.count() == 1
