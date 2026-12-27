@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 from bdstyler.i18n import tr
 
 from .design.widgets import icon_button
-from .pending_entry import put_cell_entry, take_cell_entry
+from .pending_entry import SELECT_ALONE, hold_keys, put_cell_entry, take_cell_entry
 from .qt_utils import literal_tooltip, tone
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
@@ -142,6 +142,7 @@ class TrackTable(QWidget):
         selected = self.selected_row()
         if select is None and selected is not None and selected < len(old):
             select = self._keys.index(old[selected]) if old[selected] in self._keys else None
+        current = self.table.currentColumn()  # kept: selecting a row would move it to the box
         blocked = self.table.blockSignals(True)
         try:
             entry = take_cell_entry(self.table)  # closed first: the rows would write over it
@@ -156,7 +157,10 @@ class TrackTable(QWidget):
             self._fit_rows()
             self._fit_height()
             if select is not None and rows:
-                self.table.selectRow(min(select, len(rows) - 1))
+                if current < 0:
+                    self.table.selectRow(min(select, len(rows) - 1))
+                else:
+                    self.table.setCurrentCell(min(select, len(rows) - 1), current, SELECT_ALONE)
             if entry is not None and key in self._keys:
                 moved = self._keys.index(key)
                 entered = entry.line.text.strip().lower()  # as a language is taken in
@@ -165,6 +169,7 @@ class TrackTable(QWidget):
             elif entry is not None:  # its track is gone: typing on edits none that took its row
                 self.table.clearSelection()
                 self.table.setCurrentIndex(QModelIndex())
+                hold_keys(self.table)
         finally:
             self.table.blockSignals(blocked)
         self._update_arrows()
