@@ -28,7 +28,7 @@ from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.group_resize import changed_fields
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
-from bdstyler.core.label_placement import Placement, placed_label
+from bdstyler.core.label_placement import Placement
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
@@ -480,15 +480,15 @@ def place_labels(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], placement: Placement
 ) -> int:
     """Puts the label of the buttons of ``element_ids`` that show a video, the locked ones left
-    alone, where ``placement`` says (:func:`~bdstyler.core.label_placement.placed_label`), in
-    one undo step; returns the number of buttons changed.
+    alone, where ``placement`` says (:meth:`~bdstyler.core.label_placement.PlacementMemory.place`,
+    with the memory of the document), in one undo step; returns the number of buttons changed.
     """
     menu = doc.require_menu(menu_id)
     text = tr("Texte dans le bouton") if placement == "inside" else tr("Placer le texte")
     commands: list[SetPlaceCommand] = []
     for element in _selected(menu, element_ids):
         if isinstance(element, Button) and element.thumbnail_title_id and not element.locked:
-            rect, label = placed_label(element, placement, menu.bounds)
+            rect, label = doc.placement_memory.place(menu_id, element, placement, menu.bounds)
             command = SetPlaceCommand(doc, menu_id, element.id, rect, label, text)
             if not command.changes_nothing:
                 commands.append(command)
