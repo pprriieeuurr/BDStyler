@@ -1259,10 +1259,15 @@ class PropertiesPanel(QScrollArea):
 
         def leave() -> None:
             entry = edit.take_entry()
-            if entry is not None:
-                # Once the change that takes the form down is over: a step is not pushed into an
-                # undo or a redo under way.
-                QTimer.singleShot(0, self, partial(self._write_left_entry, doc, step, entry))
+            if entry is None:
+                return
+            # A font name is not written after an undo or a redo that leaves steps to redo: the
+            # write would drop them.
+            if isinstance(edit, _FamilyCombo) and doc is not None and doc.undo_stack.redo_remains:
+                return
+            # Once the change that takes the form down is over: a step is not pushed into an undo
+            # or a redo under way.
+            QTimer.singleShot(0, self, partial(self._write_left_entry, doc, step, entry))
 
         edit.write = write
         edit.editingFinished.connect(finished)
