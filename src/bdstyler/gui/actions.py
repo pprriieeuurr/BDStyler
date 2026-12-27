@@ -160,6 +160,7 @@ class WindowActions(QMainWindow):
         action = QAction(text, self)
         if shortcut is not None:
             action.setShortcut(QKeySequence(shortcut))
+            action.setShortcutVisibleInContextMenu(True)  # macOS leaves them out otherwise
         if tip:
             action.setStatusTip(tip)
         if checkable:

@@ -6,8 +6,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QToolButton
+from PySide6.QtCore import QCoreApplication, QPoint, Qt
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QStyleOptionMenuItem, QToolButton
 
 from bdstyler import __version__, i18n
 from bdstyler.core.settings import ACCENT_COLORS
@@ -92,6 +93,50 @@ def test_every_action_is_in_the_menu_bar_of_macos(mac_window: MainWindow) -> Non
     assert sorted(name for name, action in ours.items() if action not in reachable) == []
     titles = [entry.text() for entry in mac_window.menuBar().actions()]
     assert titles == ["&Fichier", "&Édition", "&Menu", "&Titres", "&Affichage", "A&ide"]
+
+
+@pytest.fixture
+def without_keys_in_right_clicks() -> Iterator[None]:
+    """The application as Qt sets it up on macOS: its context menus leave the shortcuts out."""
+    attribute = Qt.ApplicationAttribute.AA_DontShowShortcutsInContextMenus
+    before = QCoreApplication.testAttribute(attribute)
+    QCoreApplication.setAttribute(attribute, True)
+    yield
+    QCoreApplication.setAttribute(attribute, before)
+
+
+def test_a_right_click_on_the_elements_says_their_keys_on_macos(
+    qapp: QApplication, without_keys_in_right_clicks: None, window: MainWindow
+) -> None:
+    """The menus of the canvas and of the layers said none there, unlike those of the lists."""
+    view = window.current_view()
+    assert view is not None
+    canvas = window.context_menu(view, QPoint(0, 0))
+    layers = window.layers_context_menu()
+    keys = {
+        action: action.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        for action in our_actions(window).values()
+    }
+    for menu in (canvas, layers):
+        assert menu is not None
+        said = {}
+        for action in menu.actions():
+            painted = QStyleOptionMenuItem()
+            menu.initStyleOption(painted, action)
+            if keys.get(action):
+                said[action] = painted.text.partition("\t")[2]
+        assert window.act_cut in said and window.act_back in said
+        assert said == {action: keys[action] for action in said}
+
+
+def test_the_keys_of_the_elements_do_not_wait_for_a_right_click_on_macos(
+    qapp: QApplication, without_keys_in_right_clicks: None, window: MainWindow
+) -> None:
+    """The actions are those of the folded menus of the toolbar too, which said their keys only
+    once a right click on the elements had asked for them.
+    """
+    for action in (window.act_cut, window.act_group, window.act_ungroup, window.act_back):
+        assert action.isShortcutVisibleInContextMenu(), action.text()
 
 
 def test_without_a_menu_bar_every_action_has_its_place(window: MainWindow) -> None:
