@@ -19,6 +19,9 @@ from .guides import Guide
 #: The length of the clip of a menu that moves, in ms (:attr:`Menu.clip_duration_ms`).
 CLIP_MS_MIN = 1_000
 CLIP_MS_MAX = 3_600_000
+#: The shortest length that the properties of the desktop and of the phone offer (s; 0 being
+#: automatic).
+CLIP_OFFERED_S = 5
 #: The longest fade of the music of a menu, in ms.
 FADE_MS_MAX = 60_000
 
@@ -94,6 +97,13 @@ class Menu:
     def bounds(self) -> Rect:
         width, height = self.size
         return Rect(0, 0, width, height)
+
+    @property
+    def moves(self) -> bool:
+        """Whether the disc shows it as a clip that plays again and again, which its length
+        (:attr:`clip_duration_ms`) is about: a menu with a music. A still menu holds one picture.
+        """
+        return self.music is not None
 
     # -- access ---------------------------------------------------------------
     def buttons(self) -> list[Button]:

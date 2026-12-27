@@ -446,6 +446,13 @@ class MenuPlan:
     #: 1.3.0, :mod:`bdstyler.bdmv.loudness`), from its measure; ``None``: none, which the plan
     #: leaves it as: it is the writer that measures.
     music_gain_db: float | None = None
+    #: Length chosen for the clip of a menu that moves (s); ``None``: automatic
+    #: (:func:`~bdstyler.bdmv.bdmvkit_writer.clip_seconds`), or a still menu. Since 2.8.0.
+    length_s: float | None = None
+    #: Fade of the music at the start and at the end of that clip (s), once for the clip; 0: none.
+    #: Since 2.8.0.
+    fade_in_s: float = 0.0
+    fade_out_s: float = 0.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1698,6 +1705,7 @@ def _menu_plan(
     width, height = menu.size
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
+    chosen_ms = menu.clip_duration_ms if menu.moves else None
     plan = MenuPlan(
         number=number,
         slug=slug,
@@ -1710,6 +1718,9 @@ def _menu_plan(
         buttons=tuple(buttons),
         music=music.path if music is not None else None,
         music_s=length_ms / 1000 if length_ms is not None else None,
+        length_s=chosen_ms / 1000 if chosen_ms is not None else None,
+        fade_in_s=music.fade_in_ms / 1000 if music is not None else 0.0,
+        fade_out_s=music.fade_out_ms / 1000 if music is not None else 0.0,
     )
     return plan, notes
 

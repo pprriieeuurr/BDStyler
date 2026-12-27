@@ -877,3 +877,36 @@ class TestMenuMusic:
         assert info.duration_ms == pytest.approx(9000, abs=200)  # the music three times
         assert pitch(sound(clip, "0:a:0", 0.5, 2.0)) == pytest.approx(660, abs=5)
         assert pitch(sound(clip, "0:a:0", 6.5, 2.0)) == pytest.approx(660, abs=5)  # third time
+
+    def test_a_menu_of_a_chosen_length_fades_in_and_out(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        """Its clip lasts what was chosen, the music looped under it, and fades once: at its start
+        and at its end, not where the file starts again (issue #45).
+        """
+        assert FFMPEG is not None
+        music = tmp_path / "theme.wav"  # 660 Hz for 3 s
+        tone = ["-f", "lavfi", "-i", "sine=frequency=660:duration=3"]
+        subprocess.run(
+            [FFMPEG, "-hide_banner", "-v", "error", "-y", *tone, str(music)], check=True, timeout=60
+        )
+        project = one_film(tmp_path, 4)
+        menu = project.menus[0]
+        menu.music = MenuMusic(path=music, fade_in_ms=1_000, fade_out_ms=1_000)
+        menu.clip_duration_ms = 8_000
+        built = build_disc(tmp_path, project)
+        judge(built.plan, built.disc, built.iso.path)
+
+        clip = built.disc / "BDMV" / "STREAM" / "00002.m2ts"
+        assert probe_media(clip).duration_ms == pytest.approx(8000, abs=200)
+        samples = sound(clip, "0:a:0")
+
+        def level(part: array[int]) -> float:
+            return math.sqrt(sum(sample * sample for sample in part) / len(part))
+
+        full = level(samples[3 * 48000 : 4 * 48000])
+        assert level(samples[:4800]) < 0.15 * full
+        assert level(samples[-4800:]) < 0.15 * full
+        # where the file starts again, the music goes on as loud
+        assert level(samples[round(2.95 * 48000) :][:4800]) == pytest.approx(full, rel=0.1)
+        assert pitch(sound(clip, "0:a:0", 5.0, 2.0)) == pytest.approx(660, abs=5)

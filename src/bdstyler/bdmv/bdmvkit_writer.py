@@ -104,6 +104,11 @@ anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip is encoded
 in step 3, without progress: about a quarter of its length on the development machine (75 s for
 5 minutes), which the message of that step announces.
 
+Since 2.8.0 a length can be chosen for that clip (``MenuPlan.length_s``): the music is then
+repeated and cut there, instead of played a whole number of times. And the music can fade in at the
+start of the clip and out at its end (``MenuPlan.fade_in_s``, ``fade_out_s``), once for the clip,
+not at each repetition. One helper says how long the clip of a menu lasts (:func:`clip_seconds`).
+
 Pop-up menu of a movie (``TitlePlan.popup``, **experimental**): ``bdmvkit`` can multiplex one at
 the start of the clip of the movie, which only a player that has read that start then shows.
 BDStyler makes it a small clip of its own that the player reads before the movie starts, and that
@@ -226,7 +231,14 @@ from bdstyler.tasks import (
     UnsupportedPlanError,
 )
 
-__all__ = ["MUSIC_AT_LEAST_S", "BdmvkitWriter", "max_video_bps", "music_plays"]
+__all__ = [
+    "MUSIC_AT_LEAST_S",
+    "VIDEO_AT_MOST_S",
+    "BdmvkitWriter",
+    "clip_seconds",
+    "max_video_bps",
+    "music_plays",
+]
 
 #: Frame rates accepted by ``Disc.add_title`` of bdmvkit 0.8.0 (1080 disc only).
 _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
@@ -253,6 +265,9 @@ _MENU_PICTURE_BPS = 8_000_000
 #: The object of the menu plays the clip again once it has ended, and a player starts it again
 #: with a moment of black (docs/QUALIFICATION.md §5, test H2): the longer the clip, the rarer.
 MUSIC_AT_LEAST_S = 300.0
+#: The longest that a video background alone makes the automatic clip of its menu (s): a longer
+#: video is cut there. Also what an estimate counts for a video whose length is not known.
+VIDEO_AT_MOST_S = 600.0
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
@@ -693,13 +708,76 @@ def _over_dvd_rate(scan: VideoScan, peak: int, duration_s: float) -> bool:
     return announced > peak or scan.video_bytes * 8 > avchd.AVCHD_VIDEO_BPS * duration_s
 
 
+def _plays(length_s: float, at_least_s: float) -> int:
+    """How many plays in a row of ``length_s`` seconds it takes to last ``at_least_s``."""
+    return 1 if length_s <= 0 else max(1, math.ceil(at_least_s / length_s))
+
+
 def music_plays(length_s: float) -> int:
     """How many times in a row the clip of a menu plays a music of ``length_s`` seconds: enough
     to last :data:`MUSIC_AT_LEAST_S`.
     """
-    if length_s <= 0:
-        return 1
-    return max(1, math.ceil(MUSIC_AT_LEAST_S / length_s))
+    return _plays(length_s, MUSIC_AT_LEAST_S)
+
+
+def clip_seconds(
+    *,
+    music: bool,
+    music_s: float | None = None,
+    chosen_s: float | None = None,
+    video_s: float | None = None,
+) -> float | None:
+    """How long the clip of a menu lasts (s); ``None`` for a still menu, whose clip is one second
+    of picture, and while the length of its music is not known.
+
+    ``chosen_s``, the length chosen for a menu that moves, when it has one. Else long enough that
+    the player seldom starts the menu again: at least :data:`MUSIC_AT_LEAST_S`, and with a video
+    (``video_s``, its length) at least as long as it, up to :data:`VIDEO_AT_MOST_S`. A music
+    is played whole, as many times as it takes, the video looping under it and cut at its end; a
+    video alone is played whole too, unless it is longer than :data:`VIDEO_AT_MOST_S`.
+
+    ``music``: the menu has a music, of ``music_s`` seconds (``None``: not analyzed). ``video_s``:
+    ``None`` without a video background; for one whose length is not known, give
+    :data:`VIDEO_AT_MOST_S` (an estimate then counts the most that it may take).
+    """
+    if not music and video_s is None:
+        return None
+    if chosen_s is not None:
+        return chosen_s
+    at_least = MUSIC_AT_LEAST_S
+    if video_s is not None:
+        if video_s <= 0:  # not a length: counted as long as it may be
+            video_s = VIDEO_AT_MOST_S
+        at_least = max(at_least, min(video_s, VIDEO_AT_MOST_S))
+    if music:
+        return None if music_s is None else music_s * _plays(music_s, at_least)
+    assert video_s is not None
+    if video_s > VIDEO_AT_MOST_S:
+        return VIDEO_AT_MOST_S
+    return video_s * _plays(video_s, at_least)
+
+
+def _clip_length(menu: MenuPlan) -> float | None:
+    """:func:`clip_seconds` of ``menu``."""
+    return clip_seconds(music=menu.music is not None, music_s=menu.music_s, chosen_s=menu.length_s)
+
+
+def _fades(menu: MenuPlan, total_s: float) -> list[str]:
+    """The filters of the fades of the music of ``menu``, once for a clip of ``total_s`` seconds: a
+    fade-in at its start, a fade-out that ends with it, each only when it has a length
+    (``afade`` given ``d=0`` fades for about a second). In whole milliseconds, so that no length
+    too small to write is left.
+    """
+    total = round(total_s * 1000)
+    fade_in = min(round(menu.fade_in_s * 1000), total)
+    fade_out = min(round(menu.fade_out_s * 1000), total - fade_in)
+    filters = []
+    if fade_in > 0:
+        filters.append(f"afade=t=in:st=0:d={fade_in / 1000:.3f}")
+    if fade_out > 0:
+        start = (total - fade_out) / 1000
+        filters.append(f"afade=t=out:st={start:.3f}:d={fade_out / 1000:.3f}")
+    return filters
 
 
 def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
@@ -804,12 +882,12 @@ def _plan_idr_start(
 
 def _menu_bytes(menu: MenuPlan) -> int:
     """Room allowed for the clip of a menu: with music, its picture and its sound (AC-3 stereo)
-    for as long as the clip lasts, its music played as many times as it takes — a length still
-    unknown counts for nothing: see :func:`_durations`.
+    for as long as the clip lasts (:func:`clip_seconds`) — a length still unknown counts for
+    nothing: see :func:`_durations`.
     """
-    if menu.music is None or menu.music_s is None:
+    seconds = _clip_length(menu)
+    if seconds is None:
         return _MENU_BYTES
-    seconds = menu.music_s * music_plays(menu.music_s)
     bits = (_MENU_PICTURE_BPS + AC3_STEREO_BPS) * seconds
     return _MENU_BYTES + math.ceil(bits / 8 * _MUX_OVERHEAD)
 
@@ -825,9 +903,10 @@ def _fixed_bytes(plan: DiscPlan) -> int:
 
 def _durations(plan: DiscPlan) -> list[float] | None:
     """Length of each movie from the analysis; ``None`` while one is unknown, or the length of
-    the music of a menu: nothing can be counted yet.
+    the clip of a menu with music (that of its music, unless one is chosen): nothing can be
+    counted yet.
     """
-    if any(menu.music is not None and menu.music_s is None for menu in plan.menus):
+    if any(menu.music is not None and _clip_length(menu) is None for menu in plan.menus):
         return None
     found: list[float] = []
     for title in plan.titles:
@@ -1177,8 +1256,8 @@ class BdmvkitWriter:
         a copy too: its examination holds it to it — a forced copy, which nothing holds, at its
         own average rate when that is more), or at its average rate when the video is fitted to
         the disc (the reserve of the disc takes the encoder missing it; a copy at its own), its
-        sound at the rate of its codec, plus room for the menus (with music: for as long as it
-        lasts) and the navigation files.
+        sound at the rate of its codec, plus room for the menus (with music: for as long as their
+        clips last) and the navigation files.
         """
         if _durations(plan) is None:
             return None
@@ -1622,11 +1701,14 @@ class BdmvkitWriter:
                         subtitle=subtitle,
                     )
                 )
-            # with music, bdmvkit makes the clip as long as the sound file and plays it again
-            sound: dict[str, str] = {}
+            # with music, bdmvkit makes the clip as long as the sound file, or as the length
+            # chosen, and plays it again
+            sound: dict[str, Any] = {}
             if menu.music is not None:
                 looped = self._looped_music(ffmpeg, menu, menu.music, work_dir, context)
                 sound["music"] = str(looped)
+                if menu.length_s is not None:
+                    sound["seconds"] = menu.length_s
             try:
                 disc.add_menu(
                     menu.slug,
@@ -1731,37 +1813,90 @@ class BdmvkitWriter:
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
     ) -> Path:
-        """The sound file of the clip of ``menu``: its ``music`` played as many times in a row as
-        it takes to last :data:`MUSIC_AT_LEAST_S`, written into the working folder (its first
-        audio track, in FLAC: without loss); the music itself when once is enough — unless the
+        """The sound file of the clip of ``menu``, written into the working folder (the first
+        audio track of its ``music``, in FLAC: without loss).
+
+        With neither a length chosen nor a fade: the music played as many times in a row as it
+        takes to last :data:`MUSIC_AT_LEAST_S`; the music itself when once is enough — unless the
         disc brings its loudness to a level (:attr:`MenuPlan.music_gain_db`, since 1.3.0): the
         gain is written into the file, which is then made even for one play, ``bdmvkit`` having
         no gain of its own to give.
+
+        With a length chosen (:attr:`MenuPlan.length_s`, since 2.8.0): the music repeated and cut
+        there, its fades at the two ends. With fades only: those whole plays first, then the
+        fades, so that the fade-out ends where the last play does, whatever the length that the
+        analysis gave the file.
         """
         length = menu.music_s  # measured by _measured_music
-        plays = 1 if length is None else music_plays(length)
         gain = menu.music_gain_db
-        if gain is None and plays == 1:
-            return music
+        level = [] if gain is None else [volume_filter(gain)]
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
-        level = [] if gain is None else ["-af", volume_filter(gain)]
+        if menu.length_s is not None and length is not None:
+            # plays to spare, so that -t is always reached; the timestamps counted from the
+            # samples, a format such as WMA leaving gaps where it starts again
+            self._write_music(
+                ffmpeg, menu, music, looped, context,
+                loops=math.ceil(1.1 * menu.length_s / length) + 1,
+                filters=["asetpts=N/SR/TB", *level, *_fades(menu, menu.length_s)],
+                cut_s=menu.length_s,
+                duration_s=menu.length_s,
+            )  # fmt: skip
+            return looped
+        fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
+        plays = 1 if length is None else music_plays(length)
+        if gain is None and plays == 1 and not fades:
+            return music
+        whole = work_dir / f"menu{menu.number:02d}-plays.flac" if fades else looped
+        self._write_music(
+            ffmpeg, menu, music, whole, context,
+            loops=plays - 1, filters=level, duration_s=(length or 0.0) * plays,
+        )  # fmt: skip
+        if fades:
+            total = self._probe_sound(whole).duration_ms / 1000  # to the sample
+            self._write_music(
+                ffmpeg, menu, whole, looped, context,
+                filters=_fades(menu, total), duration_s=total,
+            )  # fmt: skip
+            whole.unlink(missing_ok=True)
+        return looped
+
+    def _write_music(
+        self,
+        ffmpeg: str,
+        menu: MenuPlan,
+        source: Path,
+        target: Path,
+        context: TaskContext,
+        *,
+        filters: list[str],
+        duration_s: float,
+        loops: int | None = None,
+        cut_s: float | None = None,
+    ) -> None:
+        """Writes into ``target`` the first audio track of ``source``, in FLAC, through
+        ``filters``, played ``loops`` more times after the first and cut at ``cut_s``;
+        ``duration_s``: what it lasts, for the progress.
+        """
+        repeat = [] if loops is None else ["-stream_loop", str(loops)]
+        chain = ["-af", ",".join(filters)] if filters else []
+        cut = [] if cut_s is None else ["-t", f"{cut_s:.3f}"]
         try:
             run_ffmpeg(
                 [
                     ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
-                    "-stream_loop", str(plays - 1), *SOUND_INPUT, "-i", str(music),
-                    "-map", "0:a:0", *level, "-c:a", "flac", str(looped),
+                    *repeat, *SOUND_INPUT, "-i", str(source),
+                    "-map", "0:a:0", *chain, *cut, "-c:a", "flac", str(target),
                 ],
-                duration_s=(length or 0.0) * plays,
+                duration_s=duration_s,
                 cancel=context.cancel,
             )  # fmt: skip
         except FfmpegError as exc:
+            assert menu.music is not None
             raise BackendError(
                 tr("Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error}).").format(
-                    menu=menu.name, file=music.name, error=exc
+                    menu=menu.name, file=menu.music.name, error=exc
                 )
             ) from exc
-        return looped
 
     def _copy_clip(
         self,

@@ -406,7 +406,10 @@ jobs:
           done
           # The normalization of the volume: the meter that measures a sound (ebur128, with the
           # aformat that lays it out as the disc will) and the gain that is applied to it (volume).
-          for filter in aformat ebur128 volume; do
+          # The music of a menu fades in and out (afade), and is cut at the length chosen for it
+          # with its samples counted from zero (asetpts): a file that loops leaves gaps between
+          # their times.
+          for filter in aformat afade asetpts ebur128 volume; do
             ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +A->"
           done
           # The picture subtitles of a DVD or a DVB recording are converted to PGS: the decoders of
