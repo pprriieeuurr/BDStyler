@@ -281,7 +281,7 @@ def give(widget: QWidget, value: Any) -> None:
 # The rows
 # --------------------------------------------------------------------------- #
 def test_the_field_of_a_color_leaves_out_the_alpha_of_an_opaque_one(qapp: QApplication) -> None:
-    """"FF" at the end of every code said nothing; a color that is not opaque keeps it."""
+    """An "FF" at the end of every code said nothing; a color that is not opaque keeps it."""
     opaque, short, veiled = (ColorButton(code) for code in ("#112233FF", "#112233", "#11223380"))
     for button in (opaque, short, veiled):
         button.resize(200, 30)
