@@ -21,6 +21,10 @@ from bdstyler.tasks import BackendError
 from .open_gop_support import forced, with_chapters, write
 from .writer_support import FRAME, Prepared
 
+#: ``bdmv/bounded_graphics.py`` imports it while a disc is written, and the simulated kit of the
+#: writer's tests has none: imported here, the real one is there whatever tests ran before.
+pytest.importorskip("bdmvkit.pgs")
+
 PID = 0x1011
 START = 126_000
 _KINDS = {"P": 0, "B": 1, "I": 2}
