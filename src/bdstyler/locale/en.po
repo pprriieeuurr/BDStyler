@@ -1125,6 +1125,28 @@ msgstr "average frame rate of the source unknown (analyze the file again)"
 msgid "cadence de la source inconnue, le disque est à {disc} i/s"
 msgstr "source frame rate unknown, the disc is at {disc} fps"
 
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid "Réunion des trames de chaque image : {name}"
+msgstr "Joining the two fields of each frame: {name}"
+
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid ""
+"les deux trames de chaque image ne peuvent pas être réunies : les "
+"horodatages ne vont pas d'une image à la suivante (vers {time})"
+msgstr ""
+"the two fields of each frame cannot be joined: the time stamps do not go "
+"from one frame to the next (around {time})"
+
+#: bdstyler/bdmv/field_pairs.py
+msgid ""
+"les deux trames de ses images ne peuvent pas être réunies dans un même "
+"paquet : l'en-tête d'un paquet occupe à lui seul un paquet de transport"
+msgstr ""
+"the two fields of its frames cannot be joined in one packet: a packet header "
+"takes a transport packet on its own"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "not a sequence parameter set (SPS)"
@@ -12454,6 +12476,13 @@ msgstr "“{name}” contains no readable SRT subtitles."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan not supported: {problems}"
+
+#~ msgid ""
+#~ "les deux trames de chaque image ne peuvent pas être réunies : les "
+#~ "horodatages ne vont pas d'une image à la suivante"
+#~ msgstr ""
+#~ "the two fields of each frame cannot be joined: the time stamps do not go "
+#~ "from one frame to the next"
 
 #~ msgid ""
 #~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "

@@ -1145,6 +1145,28 @@ msgstr "mittlere Bildrate der Quelle unbekannt (Datei erneut analysieren)"
 msgid "cadence de la source inconnue, le disque est à {disc} i/s"
 msgstr "Bildrate der Quelle unbekannt, die Disc hat {disc} fps"
 
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid "Réunion des trames de chaque image : {name}"
+msgstr "Die Halbbilder jedes Bildes werden zusammengefügt: {name}"
+
+#: bdstyler/bdmv/field_pairs.py
+#, python-brace-format
+msgid ""
+"les deux trames de chaque image ne peuvent pas être réunies : les "
+"horodatages ne vont pas d'une image à la suivante (vers {time})"
+msgstr ""
+"die beiden Halbbilder jedes Bildes können nicht zusammengefügt werden: die "
+"Zeitstempel laufen nicht von einem Bild zum nächsten (bei {time})"
+
+#: bdstyler/bdmv/field_pairs.py
+msgid ""
+"les deux trames de ses images ne peuvent pas être réunies dans un même "
+"paquet : l'en-tête d'un paquet occupe à lui seul un paquet de transport"
+msgstr ""
+"die beiden Halbbilder seiner Bilder können nicht in einem Paket "
+"zusammengefügt werden: der Kopf eines Pakets füllt allein ein Transportpaket"
+
 #: bdstyler/bdmv/h264.py
 msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "kein Sequenzparametersatz (SPS)"
@@ -12724,6 +12746,13 @@ msgstr "„{name}“ enthält keine lesbaren SRT-Untertitel."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan nicht unterstützt: {problems}"
+
+#~ msgid ""
+#~ "les deux trames de chaque image ne peuvent pas être réunies : les "
+#~ "horodatages ne vont pas d'une image à la suivante"
+#~ msgstr ""
+#~ "die beiden Halbbilder jedes Bildes können nicht zusammengefügt werden: die "
+#~ "Zeitstempel laufen nicht von einem Bild zum nächsten"
 
 #~ msgid ""
 #~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "

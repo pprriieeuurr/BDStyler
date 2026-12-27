@@ -160,6 +160,7 @@ from bdstyler.bdmv.audio_chain import (
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bounded_graphics import bounded_graphics
 from bdstyler.bdmv.early_sound import delay_sound, early_sound
+from bdstyler.bdmv.field_pairs import field_pairs_problem, join_field_pairs
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     IdrStartResult,
@@ -1759,6 +1760,14 @@ class BdmvkitWriter:
         forced = title.copy_unchecked
         peak = _max_video_bps(title)
         later = rewrite or (lambda: (end, end))
+        reached = end  # where the bar is: a second copy moves it past the first one
+
+        def second_pass(encoded: bool) -> tuple[float, float]:
+            nonlocal reached
+            window = again(encoded)
+            reached = window[1]
+            return window
+
         if (early := self._refuse_before_conversion(clip, plan, job, scan, peak)) is not None:
             return early
         head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, scan, forced)
@@ -1801,7 +1810,15 @@ class BdmvkitWriter:
                 )
             )
             second, why_not = self._repeat_parameter_sets(
-                encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), first
+                encode,
+                formats,
+                ffmpeg,
+                plan,
+                job,
+                clip,
+                context,
+                partial(second_pass, encoded),
+                first,
             )
             if second is not None:
                 # the conversion of the second clip is the whole work that the first early look
@@ -1845,24 +1862,30 @@ class BdmvkitWriter:
                 )
         problems += _merged_problems(aligned, scan, why_not)
         if problems:
-            clip.unlink(missing_ok=True)
-            # forcing the copy takes it if only what a forced copy skips refuses it, and the first
-            # picture can be made an IDR picture
-            forceable = (
-                not forced
-                and aligned.merged is None
-                and head.why is None
-                and not head.unprobed
-                and not copy_problems(
-                    scan,
-                    plan.rate_of(title),
-                    peak,
-                    plan.video_format,
-                    True,
-                    idr_start=True,
-                    off_standard=title.video_rate is not None,
+            # forcing the copy takes it if only what a forced copy skips refuses it, the first
+            # picture can be made an IDR picture, and its field pictures can be joined
+            try:
+                forceable = (
+                    not forced
+                    and aligned.merged is None
+                    and head.why is None
+                    and not head.unprobed
+                    and not copy_problems(
+                        scan,
+                        plan.rate_of(title),
+                        peak,
+                        plan.video_format,
+                        True,
+                        idr_start=True,
+                        off_standard=title.video_rate is not None,
+                    )
+                    and not (
+                        scan.field_pictures
+                        and field_pairs_problem(clip, plan.rate_of(title), context=context)
+                    )
                 )
-            )
+            finally:
+                clip.unlink(missing_ok=True)
             return _Refused(tuple(problems), forceable, aligned.merged is not None)
         skipped = (
             copy_problems(
@@ -1875,6 +1898,17 @@ class BdmvkitWriter:
             if forced
             else []
         )
+        if scan.field_pictures:  # a disc has both fields of a frame in one PES packet
+            try:
+                join_field_pairs(
+                    clip, plan.rate_of(title), context=context.scaled(reached, reached)
+                )
+            except VideoCopyError as exc:
+                clip.unlink(missing_ok=True)
+                return _Refused((str(exc),))
+            except BaseException:
+                clip.unlink(missing_ok=True)  # a clip half rewritten
+                raise
         rate = round(scan.video_bytes * 8 / job.duration_s)
         return _Copy(
             aligned.times,
