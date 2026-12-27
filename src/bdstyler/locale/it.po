@@ -11192,7 +11192,7 @@ msgid ""
 "vignette."
 msgstr ""
 "Un menu a comparsa non mostra l'immagine di un video: al suo posto viene "
-"masterizzato il simbolo di riproduzione. Scegli «(nessuna — solo testo)» per "
+"masterizzato il simbolo di riproduzione. Scegli «(nessuna: solo testo)» per "
 "togliere la miniatura."
 
 #: bdstyler/gui/properties_panel.py
@@ -11209,7 +11209,7 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "(aucune — texte seul)"
-msgstr "(nessuna — solo testo)"
+msgstr "(nessuna: solo testo)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Titre source"

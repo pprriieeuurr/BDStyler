@@ -165,7 +165,7 @@ qualche differenza:
 * **Niente immagine di un video.** Una [miniatura video](#le-miniature-video) viene masterizzata nello sfondo
   di un menu, e un menu a comparsa non ha sfondo: i suoi pulsanti non hanno la sezione **Miniatura video**. Un
   pulsante che ha già una miniatura (copiato da un altro menu, per esempio) mostra il simbolo di riproduzione,
-  anche sul disco, e le verifiche lo dicono; scegli **(nessuna — solo testo)** in **Titolo di origine** per
+  anche sul disco, e le verifiche lo dicono; scegli **(nessuna: solo testo)** in **Titolo di origine** per
   toglierla. Un'[immagine](#le-immagini-su-un-pulsante) e una [forma](#la-forma-di-un-pulsante) funzionano
   come su qualsiasi pulsante.
 

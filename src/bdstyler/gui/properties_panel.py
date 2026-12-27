@@ -135,7 +135,7 @@ _STATE_LABELS = {
 
 #: Width given to the names of the rows, so that the fields line up from a section to the next; a
 #: longer name widens its column, and past the second width it widens no other.
-_NAME_WIDTH = 104
+_NAME_WIDTH = 96
 _WIDEST_NAME = 128
 #: Property of a label that names a row without being its label in a form.
 _ROW_NAME = "rowName"

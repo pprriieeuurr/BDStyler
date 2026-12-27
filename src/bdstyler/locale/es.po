@@ -11169,7 +11169,7 @@ msgid ""
 "vignette."
 msgstr ""
 "Un menú emergente no muestra la imagen de un vídeo: en su lugar se graba el "
-"símbolo de reproducción. Elige «(ninguna — solo texto)» para quitar la "
+"símbolo de reproducción. Elige «(ninguna: solo texto)» para quitar la "
 "miniatura."
 
 #: bdstyler/gui/properties_panel.py
@@ -11186,7 +11186,7 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "(aucune — texte seul)"
-msgstr "(ninguna — solo texto)"
+msgstr "(ninguna: solo texto)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Titre source"

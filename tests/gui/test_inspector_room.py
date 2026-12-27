@@ -1,5 +1,6 @@
 """The room of the inspector: at its narrowest width, its forms neither scroll sideways nor cut
-their boxes, in any language.
+their boxes, and at its default width the default of the thumbnail's source reads whole, in any
+language.
 """
 
 from __future__ import annotations
@@ -8,11 +9,14 @@ from collections.abc import Callable, Iterator
 
 import pytest
 import shiboken6
-from PySide6.QtWidgets import QApplication, QCheckBox
+from PySide6.QtWidgets import QApplication, QCheckBox, QStyle, QStyleOptionComboBox
 
 from bdstyler import i18n
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.gui.properties_panel import PropertiesPanel
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
+from bdstyler.i18n import tr
+from bdstyler.models import Project
 
 #: A height at which a form is longer than the panel: its vertical scroll bar takes some width.
 _HEIGHT = 500
@@ -60,3 +64,32 @@ def test_no_form_scrolls_sideways_nor_cuts_its_boxes(
         for box in panel.findChildren(QCheckBox):
             if box.isVisible():
                 assert box.width() >= box.sizeHint().width(), (tab, box.text())
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+def test_the_default_source_of_a_thumbnail_reads_whole_at_the_default_width(
+    qapp: QApplication, sample_project: Project, language: None, language_name: str
+) -> None:
+    assert i18n.install(language_name) == language_name
+    window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+    window.resize(1280, 800)  # the inspector has its default width, and is longer than the window
+    window.show()
+    qapp.processEvents()
+    view = window.current_view()
+    assert view is not None
+    view.scene().select_ids(["btn-play"])
+    qapp.processEvents()
+    panel = window._props
+    assert panel.verticalScrollBar().isVisible()  # which takes its width from the list
+    none = tr("(aucune — texte seul)")
+    combo = next(each for each in panel.findChildren(ValueCombo) if each.currentText() == none)
+    metrics = combo.fontMetrics()
+    if metrics.horizontalAdvance("(aucune — texte seul)") > 134:  # as in Inter, at 13 px
+        pytest.skip("a font wider than the interface's, as DejaVu Sans, cuts this entry anyway")
+    option = QStyleOptionComboBox()
+    combo.initStyleOption(option)
+    field = combo.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
+    )
+    # Fusion keeps one pixel of the field on each side of the text
+    assert metrics.horizontalAdvance(none) <= field.width() - 2, field.width()

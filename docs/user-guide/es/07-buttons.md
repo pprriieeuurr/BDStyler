@@ -165,7 +165,7 @@ algunas diferencias:
 * **Sin imagen de un vídeo.** Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se graba en el fondo de un
   menú, y un menú emergente no tiene fondo: sus botones no tienen la sección **Miniatura de vídeo**. Un botón
   que ya tiene una miniatura (copiado de otro menú, por ejemplo) muestra el símbolo de reproducción, también
-  en el disco, y las comprobaciones lo dicen; elige **(ninguna — solo texto)** en **Título de origen** para
+  en el disco, y las comprobaciones lo dicen; elige **(ninguna: solo texto)** en **Título de origen** para
   quitarla. Una [imagen](#imágenes-en-un-botón) y una [forma](#la-forma-de-un-botón) funcionan como en
   cualquier botón.
 
