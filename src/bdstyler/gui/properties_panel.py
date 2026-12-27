@@ -156,6 +156,16 @@ def _percent(alpha: int) -> int:
     return round(alpha * 100 / 255)
 
 
+def _show_number(spin: QSpinBox, value: int) -> None:
+    """Gives ``spin``, whose number is taken once entered (keyboard tracking off), the value of
+    the project. A number being typed in it is left there while that value has not changed, as
+    a text of :class:`_ValueEdit`.
+    """
+    if spin.value() == value and spin.hasFocus() and spin.lineEdit().isModified():
+        return
+    _quiet(spin, spin.setValue, value)
+
+
 def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
     """Applies ``setter`` without ``widget`` emitting a signal (update from the model)."""
     blocker = QSignalBlocker(widget)
@@ -1687,7 +1697,7 @@ class PropertiesPanel(QScrollArea):
                 admitted = (min(low, value), max(high, value))
                 if (spin.minimum(), spin.maximum()) != admitted:
                     _quiet(spin, spin.setRange, *admitted)
-                _quiet(spin, spin.setValue, value)
+                _show_number(spin, value)
             imposed = imposes_proportions(shown.elements, self._ids)
             keep.setEnabled(not imposed)
             keep.setToolTip(
@@ -2029,7 +2039,7 @@ class PropertiesPanel(QScrollArea):
             if menu is None:
                 return
             length = menu.clip_duration_ms
-            _quiet(spin, spin.setValue, 0 if length is None else max(1, round(length / 1000)))
+            _show_number(spin, 0 if length is None else max(1, round(length / 1000)))
             form.setRowVisible(spin, menu.moves)
 
         def choose_length(seconds: int) -> None:

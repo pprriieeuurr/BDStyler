@@ -231,6 +231,20 @@ class TestALengthAndFades:
         assert (menu.clip_duration_ms, other.clip_duration_ms) == (5_000, None)
         assert window.document.undo_stack.undoText() == "Durée du menu"
 
+    def test_a_length_being_typed_stays_while_the_panel_is_refreshed(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        spin = length_spin(window)
+        window.activateWindow()
+        spin.setFocus()
+        spin.selectAll()
+        QTest.keyClicks(spin, "45")
+        window._props.refresh()  # anything that changes the project elsewhere
+        QTest.keyClick(spin, Qt.Key.Key_Return)
+        assert menu.clip_duration_ms == 45_000
+
     def test_the_fades_are_typed_in_seconds_and_stay_with_another_file(
         self, window: MainWindow, choose: Path
     ) -> None:
