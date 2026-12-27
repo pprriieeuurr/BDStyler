@@ -285,16 +285,12 @@ class TitleBar(QWidget):
         """
         self._backstage, self._templates_search = shown, templates
         self._escape.setEnabled(shown)  # over the editor, the search of commands has its own
-        self.back_button.setVisible(shown)
-        for widget in (
-            self.file_button,
-            self.save_button,
-            self.history_box,
-            self.modes,
-            self.search,
-        ):
-            widget.setVisible(not shown)
-        self.template_search.setVisible(shown and templates)
+        editor = (self.file_button, self.save_button, self.history_box, self.modes, self.search)
+        parts: list[tuple[QWidget, bool]] = [(widget, not shown) for widget in editor]
+        parts += [(self.back_button, shown), (self.template_search, shown and templates)]
+        # What goes is hidden before what comes is shown: both at once widened a narrow window
+        for widget, visible in sorted(parts, key=lambda part: part[1]):
+            widget.setVisible(visible)
         if not shown:
             self.template_search.clear()
         self._show_names()
@@ -313,10 +309,6 @@ class TitleBar(QWidget):
         self._custom_chrome = custom
         for widget in (self.window_buttons, self.badge, self.name_label):
             widget.setVisible(custom)
-        # The mark of unsaved changes has its room from the start: shown where the bar had none,
-        # it would make a window at its narrowest grow by itself.
-        self.modified_pill.ensurePolished()
-        self.names_box.setMinimumWidth(self.modified_pill.sizeHint().width() if custom else 0)
         self._show_state()
 
     def set_metrics(self, metrics: Metrics) -> None:
@@ -333,6 +325,10 @@ class TitleBar(QWidget):
             field.setMaximumWidth(wanted)
             field.setMinimumWidth(min(wanted, _SEARCH_LEAST))
         self.names_box.setMaximumWidth(260 if metrics.compact else 380)
+        # The mark of unsaved changes has its room from the start: shown where the bar had none,
+        # it would move the commands after it, and could make a window at its narrowest grow.
+        self.modified_pill.ensurePolished()
+        self.names_box.setMinimumWidth(self.modified_pill.sizeHint().width())
 
     def _show_names(self) -> None:
         name, state = getattr(self, "_name", ""), getattr(self, "_state", "")
@@ -345,10 +341,9 @@ class TitleBar(QWidget):
         self._show_state()
 
     def _show_state(self) -> None:
-        # Narrow windows give up the state of the project before the commands, but for one under
-        # the title bar of the system, where the state is all that this bar says of the project.
-        # A mark stays where changes are not saved.
-        whole = self.width() > 1000 or self._backstage or not self._custom_chrome
+        # Narrow windows give up the state of the project before the commands, under the title
+        # bar of the system too. A mark stays where changes are not saved.
+        whole = self.width() > 1000 or self._backstage
         self.state_label.setVisible(whole)
         self.modified_pill.setVisible(not whole and self._modified)
 

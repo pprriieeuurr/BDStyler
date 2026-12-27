@@ -1443,8 +1443,8 @@ class TestStatusAndTitleBar:
 
     def test_the_title_bar_does_not_repeat_the_system_one(self, window: MainWindow) -> None:
         """Under the title bar of the system (Linux, macOS), which names the project and shows
-        the icon, the bar shows neither again, and keeps saying whether it is saved, even where a
-        window that draws its own title bar gives that up for the commands.
+        the icon, the bar shows neither again. Narrow, it gives up the state of the project as
+        the title bar of BDStyler does: the line was cut there to a lone "…".
         """
         header = window._header
         assert not window.has_custom_chrome()
@@ -1453,7 +1453,15 @@ class TestStatusAndTitleBar:
             window.resize(width, 700)
             QApplication.processEvents()
             assert header.name_label.isHidden() and header.badge.isHidden()
-        assert header.width() <= 1000 and header.state_label.isVisible()
+        assert header.width() <= 1000 and header.state_label.isHidden()
+        assert header.modified_pill.isHidden()  # nothing changed yet
+        window.new_menu()  # a change that is not saved
+        assert header.modified_pill.isVisible() and header.state_label.isHidden()
+        window.resize(1600, 700)
+        QApplication.processEvents()
+        assert header.modified_pill.isHidden() and header.state_label.isVisible()
+        window.resize(960, 700)
+        QApplication.processEvents()
         header.set_custom_chrome(True)
         assert header.name_label.isVisible() and header.badge.isVisible()
         assert header.state_label.isHidden()
@@ -1488,23 +1496,51 @@ class TestStatusAndTitleBar:
         assert window.save_to(tmp_path / "vacances.bdstyler")
         assert header.modified_pill.isHidden()
 
-    def test_the_mark_of_changes_does_not_widen_the_window(self, window: MainWindow) -> None:
+    @pytest.mark.parametrize("custom", [True, False], ids=["its title bar", "the system's"])
+    def test_the_mark_of_changes_does_not_widen_the_window(
+        self, window: MainWindow, custom: bool
+    ) -> None:
         """Shown in a narrow window, it asked for room that the box of the names did not have: a
-        window at its narrowest grew by itself at the first change.
+        window at its narrowest grew by itself at the first change. Nor do the commands after it
+        move.
         """
         header = window._header
-        header.set_custom_chrome(True)
+        header.set_custom_chrome(custom)
         window.resize(300, 700)  # the narrowest the window can be
         for _ in range(3):
             QApplication.processEvents()
         assert header.modified_pill.isHidden()
         width, least = window.width(), window.minimumSizeHint().width()
+        place = header.file_button.pos()
         window.new_menu()  # a change that is not saved
         for _ in range(3):
             QApplication.processEvents()
         assert header.modified_pill.isVisible()
         assert header.modified_pill.width() == header.modified_pill.sizeHint().width()  # whole
         assert (window.width(), window.minimumSizeHint().width()) == (width, least)
+        assert header.file_button.pos() == place
+
+    def test_a_round_trip_through_the_file_view_does_not_widen_the_window(
+        self, window: MainWindow
+    ) -> None:
+        """The commands of the editor were shown while the search of the templates still was:
+        under the title bar of the system, a narrow window grew to hold both, and stayed so.
+        """
+        header = window._header
+        header.set_custom_chrome(False)
+        window.resize(300, 700)  # the narrowest the window can be
+        for _ in range(3):
+            QApplication.processEvents()
+        width = window.width()
+        window.act_new.trigger()
+        for _ in range(3):
+            QApplication.processEvents()
+        assert header.template_search.isVisible() and header.file_button.isHidden()
+        header.back_button.click()
+        for _ in range(3):
+            QApplication.processEvents()
+        assert header.file_button.isVisible() and header.template_search.isHidden()
+        assert window.width() == width
 
     def test_the_box_of_undo_and_redo_is_as_high_as_its_buttons(self, window: MainWindow) -> None:
         """A layout stretched it to the height of the bar: a frame of 64 px around two icons."""
