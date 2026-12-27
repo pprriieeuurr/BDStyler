@@ -14,10 +14,10 @@ row is as tall as the lines of its "On the disc" cell (a track with a look of it
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 
 from bdstyler.i18n import tr
 
+from .pending_entry import put_cell_entry, take_cell_entry
 from .qt_utils import literal_tooltip
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
@@ -65,6 +66,8 @@ class TrackTable(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._keys: list[Hashable] = []  # what track each row is, as set_rows was told
+        self._languages: list[str] = []  # the language that each row was given
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(
             [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
@@ -115,14 +118,31 @@ class TrackTable(QWidget):
         self._rows.insertLayout(self._rows.indexOf(self.message), row)
 
     # ------------------------------------------------------------------- contents
-    def set_rows(self, rows: Sequence[TrackRow], *, select: int | None = None) -> None:
+    def set_rows(
+        self,
+        rows: Sequence[TrackRow],
+        *,
+        select: int | None = None,
+        keys: Sequence[Hashable] = (),
+    ) -> None:
         """Shows ``rows``, then selects the row ``select`` (the last one if there are fewer).
 
         The table's signals are blocked meanwhile: filling it is not an edit by the user. The
-        selection of a row that is still there is kept.
+        selection of a row that is still there is kept. ``keys`` say what track each row is:
+        the selection goes with its track when the rows move, and a language being typed stays
+        with it while the track has the language that the row was given, or the one just entered.
         """
+        old, self._keys = self._keys, list(keys) or list(range(len(rows)))
+        given, self._languages = self._languages, [row.language for row in rows]
+        selected = self.selected_row()
+        if select is None and selected is not None and selected < len(old):
+            select = self._keys.index(old[selected]) if old[selected] in self._keys else None
         blocked = self.table.blockSignals(True)
         try:
+            entry = take_cell_entry(self.table)  # closed first: the rows would write over it
+            key, language = None, ""
+            if entry is not None and entry.row < len(old):
+                key, language = old[entry.row], given[entry.row]
             self.table.setRowCount(len(rows))
             for number, row in enumerate(rows):
                 for column, item in enumerate(self._items(row)):
@@ -131,6 +151,14 @@ class TrackTable(QWidget):
             self._fit_rows()
             if select is not None and rows:
                 self.table.selectRow(min(select, len(rows) - 1))
+            if entry is not None and key in self._keys:
+                moved = self._keys.index(key)
+                entered = entry.line.text.strip().lower()  # as a language is taken in
+                keep = rows[moved].language in (language, entered)
+                put_cell_entry(self.table, moved, entry, keep=keep)
+            elif entry is not None:  # its track is gone: typing on edits none that took its row
+                self.table.clearSelection()
+                self.table.setCurrentIndex(QModelIndex())
         finally:
             self.table.blockSignals(blocked)
         self._update_arrows()

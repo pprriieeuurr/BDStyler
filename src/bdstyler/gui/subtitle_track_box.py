@@ -93,6 +93,7 @@ class SubtitleTrackBox(QWidget):
         self.color_combo.activated.connect(self._activated)
         self.size_combo.activated.connect(self._activated)
         self.offset_spin.valueChanged.connect(self.offsetChosen)
+        self._offset_key: object = None  # the track whose offset the spin box shows
         self.forced_check.clicked.connect(self.forcedChosen)  # the user's click, not show_track
         self.styles_check.clicked.connect(self.stylesChosen)
         self.show_none()
@@ -122,6 +123,7 @@ class SubtitleTrackBox(QWidget):
         keep_styles: bool = False,
         keep_styles_editable: bool = False,
         color_editable: bool | None = None,
+        key: object = None,
     ) -> None:
         """Shows the settings of the track selected: its ``color`` and ``size`` (``None``: the
         disc's), its ``offset_ms``, whether it is ``forced`` and whether it ``keep_styles``.
@@ -139,10 +141,17 @@ class SubtitleTrackBox(QWidget):
         self._show(self.size_combo, SUBTITLE_TRACK_SIZES, size)
         self.color_combo.setEnabled(editable if color_editable is None else color_editable)
         self.size_combo.setEnabled(editable)
-        was = self.offset_spin.blockSignals(True)
-        self.offset_spin.setValue(offset_ms)
-        self.offset_spin.blockSignals(was)
-        self.offset_spin.setEnabled(offset_editable)
+        # An offset being typed stays while the same track (``key``) keeps the same one: the
+        # spin box holds the offset entered last until then.
+        spin = self.offset_spin
+        if key != self._offset_key or spin.value() != offset_ms or not offset_editable:
+            was = spin.blockSignals(True)
+            spin.setValue(offset_ms)
+            spin.blockSignals(was)
+            if key != self._offset_key and spin.hasFocus():
+                spin.selectAll()  # another track: typing replaces its offset, Delete stays here
+        self._offset_key = key
+        spin.setEnabled(offset_editable)
         self.forced_check.setChecked(forced)  # ``clicked`` is the user's: this announces nothing
         self.forced_check.setEnabled(forced_editable)
         self.styles_check.setChecked(keep_styles)

@@ -1,5 +1,5 @@
 """The fields of the properties panel that are written when their entry ends: the instant of a
-video thumbnail, the file of a picture, the background of a menu.
+video thumbnail, the file of a picture, the background of a menu, the font family typed.
 
 A field that merely shows a value writes nothing back (an Undo would be undone as the field is
 left), and a text being entered goes to what it was typed for, even when its form is taken down
@@ -13,9 +13,11 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit
+from PySide6.QtWidgets import QApplication, QFontComboBox, QLineEdit
 
 from bdstyler.core.chapters import format_timecode
 from bdstyler.gui.commands import SetFieldCommand
@@ -147,6 +149,30 @@ def test_an_undone_entry_is_not_written_back_when_the_field_is_left(
 
 
 @pytest.mark.parametrize("name", ["instant", "picture"])
+def test_a_field_left_as_it_was_shows_what_an_undo_gave_back(
+    name: str, window: MainWindow, raised: list[BaseException]
+) -> None:
+    """A text typed is left in the field as the value is undone under it; typed back to what the
+    field was given, nothing was entered, and the field shows the value again."""
+    menu, ids, shows, typed, value, before, _after = FIELDS[name]
+    open_form(window, menu, *ids)
+    stack = window.document.undo_stack
+    edit = field(window, shows)
+    type_in(edit, typed, enter=True)
+    type_in(edit, "00:00:43.000" if name == "instant" else str(Path("autre.png")), enter=False)
+
+    stack.undo()
+    QApplication.processEvents()
+    assert value(window) == before
+    type_in(edit, typed, enter=False)
+    leave(window)
+    assert value(window) == before
+    assert edit.text() == shows
+    assert stack.canRedo() and stack.count() == 1
+    assert raised == []
+
+
+@pytest.mark.parametrize("name", ["instant", "picture"])
 def test_an_entry_under_way_goes_to_the_element_it_was_typed_for(
     name: str, window: MainWindow, raised: list[BaseException]
 ) -> None:
@@ -204,4 +230,294 @@ def test_an_undo_is_not_pushed_into_by_a_form_that_it_replaces(
     assert stack.count() == stack.index() == 1 and not stack.isClean()
     stack.undo()
     assert background(window) == FIRST
+    assert raised == []
+
+
+#: A family that the test adds to the list: those of the machine differ from system to system.
+ADDED = "Liberation Sans"
+
+
+@pytest.fixture
+def added_family(qapp: QApplication, bundled_fonts: Path) -> Iterator[str]:
+    font = QFontDatabase.addApplicationFont(str(bundled_fonts / "LiberationSans-Regular.ttf"))
+    assert ADDED in QFontDatabase.applicationFontFamilies(font)
+    yield ADDED
+    QFontDatabase.removeApplicationFont(font)
+
+
+def font_list(window: MainWindow) -> QFontComboBox:
+    """The font list of the element whose form is shown."""
+    [found] = [c for c in window._props.findChildren(QFontComboBox) if c.isVisible()]
+    return found
+
+
+def family_of(window: MainWindow, element_id: str) -> str:
+    element = window.document.project.menus[0].get_button(element_id)
+    assert element is not None
+    return element.font.family
+
+
+def select(window: MainWindow, element_id: str) -> None:
+    """As "Duplicate" or a tool of the ribbon change the selection: no focus is taken."""
+    scene = window.current_scene()
+    assert scene is not None
+    scene.select_ids([element_id])
+    QApplication.processEvents()
+
+
+def test_a_family_typed_goes_to_the_element_it_was_typed_for(
+    window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    before = family_of(window, "btn-play")
+    assert before != added_family
+    type_in(font_list(window).lineEdit(), added_family.lower(), enter=False)
+    assert family_of(window, "btn-play") == before
+
+    select(window, "btn-scenes")
+    assert family_of(window, "btn-play") == added_family
+    assert family_of(window, "btn-scenes") == before
+    assert window.document.undo_stack.count() == 1
+    assert raised == []
+
+
+def test_a_family_typed_and_entered_is_one_step(
+    window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    fonts = font_list(window)
+    type_in(fonts.lineEdit(), added_family, enter=True)
+    assert family_of(window, "btn-play") == added_family
+    leave(window)
+    select(window, "btn-scenes")
+    assert window.document.undo_stack.count() == 1
+    assert raised == []
+
+
+@pytest.mark.parametrize("typed", ["Nope Sans", "", "\n"], ids=["unknown", "left", "entered"])
+def test_no_family_is_written_that_was_not_chosen(
+    typed: str, window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    """A name that no family has, or nothing typed for a family not installed (the list shows
+    another one), even entered: none is written, as the form is taken down under the list."""
+    button = window.document.project.menus[0].get_button("btn-play")
+    assert button is not None
+    button.font.family = "Nope Sans Nowhere"
+    open_form(window, 0, "btn-play")
+    fonts = font_list(window)
+    fonts.setFocus()
+    if typed == "\n":
+        QTest.keyClick(fonts.lineEdit(), Qt.Key.Key_Return)
+    elif typed:
+        type_in(fonts.lineEdit(), typed, enter=False)
+    select(window, "btn-scenes")
+    assert family_of(window, "btn-play") == "Nope Sans Nowhere"
+    assert window.document.undo_stack.count() == 0
+    assert raised == []
+
+
+def test_a_family_typed_stays_while_another_step_is_undone(
+    window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    stack = window.document.undo_stack
+    menu = window.document.project.menus[0]
+    stack.push(
+        SetFieldCommand.for_element(window.document, menu.id, "btn-play", "name", "Play", "Nom")
+    )
+    fonts = font_list(window)
+    type_in(fonts.lineEdit(), added_family, enter=False)
+
+    stack.undo()
+    QApplication.processEvents()
+    assert fonts.lineEdit().text() == added_family
+    leave(window)
+    assert family_of(window, "btn-play") == added_family
+    assert raised == []
+
+
+def test_an_undone_family_is_not_written_back(
+    window: MainWindow, added_family: str, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    stack = window.document.undo_stack
+    before = family_of(window, "btn-play")
+    fonts = font_list(window)
+    type_in(fonts.lineEdit(), added_family, enter=True)
+    type_in(fonts.lineEdit(), before, enter=False)
+
+    stack.undo()
+    QApplication.processEvents()
+    assert family_of(window, "btn-play") == before
+    leave(window)
+    select(window, "btn-scenes")
+    assert family_of(window, "btn-play") == before
+    assert stack.canRedo() and stack.count() == 1
+    assert raised == []
+
+
+@pytest.mark.parametrize("name", [*FIELDS, "family"])
+def test_saving_the_project_enters_what_is_typed(
+    name: str, window: MainWindow, added_family: str, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    if name == "family":
+        open_form(window, 0, "btn-play")
+        type_in(font_list(window).lineEdit(), added_family, enter=False)
+    else:
+        menu, ids, shows, typed, value, _before, after = FIELDS[name]
+        open_form(window, menu, *ids)
+        type_in(field(window, shows), typed, enter=False)
+
+    assert window.save_to(tmp_path / "film.bdstyler")  # Ctrl+S takes no focus
+    QApplication.processEvents()
+    if name == "family":
+        assert family_of(window, "btn-play") == added_family
+    else:
+        assert value(window) == after
+    assert not window.document.is_modified
+    assert window.document.undo_stack.count() == 1
+    assert QApplication.focusWidget() is not None
+    assert raised == []
+
+
+def test_saving_keeps_the_selection_of_the_field(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """Ctrl+S leaves the field as it was: what is typed next replaces what was selected."""
+    open_form(window, 0, "picture")
+    edit = field(window, str(FIRST))
+    type_in(edit, str(Path("menus/autre.png")), enter=False)
+    edit.setSelection(0, 5)
+
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert edit.hasFocus() and edit.selectedText() == "menus"
+    QTest.keyClicks(edit, "images")
+    leave(window)
+    assert picture(window) == Path("images/autre.png")
+    assert raised == []
+
+
+def test_a_window_destroyed_in_the_font_list_raises_nothing(
+    project: Project, added_family: str, raised: list[BaseException]
+) -> None:
+    win = MainWindow(ProjectDocument(project), restore_state=False)
+    win.show()
+    win.activateWindow()
+    QApplication.processEvents()
+    open_form(win, 0, "btn-play")
+    type_in(font_list(win).lineEdit(), added_family, enter=False)
+    win.document.undo_stack.setClean()
+
+    shiboken6.delete(win)
+    QApplication.processEvents()
+    assert raised == []
+
+
+def test_saving_in_an_untouched_font_list_writes_no_family(
+    window: MainWindow, added_family: str, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    button = window.document.project.menus[0].get_button("btn-play")
+    assert button is not None
+    button.font.family = "Nope Sans Nowhere"  # the list shows another one
+    open_form(window, 0, "btn-play")
+    font_list(window).setFocus()
+
+    assert window.save_to(tmp_path / "film.bdstyler")
+    assert family_of(window, "btn-play") == "Nope Sans Nowhere"
+    assert window.document.undo_stack.count() == 0
+    assert raised == []
+
+
+def test_saving_an_instant_half_typed_leaves_it_to_be_finished(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    edit = field(window, format_timecode(INSTANT))
+    type_in(edit, "00:05:", enter=False)
+
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert edit.text() == "00:05:" and instant(window) == INSTANT
+    QTest.keyClicks(edit, "30")
+    leave(window)
+    assert instant(window) == 330_000
+    assert raised == []
+
+
+def test_saving_a_path_leaves_the_cursor_where_it_was(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "picture")
+    edit = field(window, str(FIRST))
+    type_in(edit, "images/photo.png", enter=False)  # a "/" that the project writes otherwise
+    edit.setCursorPosition(2)
+
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert picture(window) == Path("images/photo.png")
+    assert edit.text() == "images/photo.png" and edit.cursorPosition() == 2
+    QTest.keyClicks(edit, "X")
+    leave(window)
+    assert picture(window) == Path("imXages/photo.png")
+    assert raised == []
+
+
+def test_an_undo_after_saving_an_entry_is_not_written_over(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """The field still holds what was typed, not as the project writes it: an Undo shows the
+    value that it gives back, and leaving the field writes nothing.
+    """
+    open_form(window, 0, "btn-play")
+    edit = field(window, format_timecode(INSTANT))
+    type_in(edit, "1:30", enter=False)
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert instant(window) == 90_000 and edit.text() == "1:30"
+    stack = window.document.undo_stack
+    assert stack.count() == 1
+
+    stack.undo()
+    QApplication.processEvents()
+    assert edit.text() == format_timecode(INSTANT)
+    leave(window)
+    assert instant(window) == INSTANT and stack.canRedo()
+    assert raised == []
+
+
+def test_saving_in_the_font_list_keeps_a_name_half_typed(
+    window: MainWindow, added_family: str, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    edit = font_list(window).lineEdit()
+    edit.setFocus()
+    edit.selectAll()
+    QTest.keyClick(edit, Qt.Key.Key_Delete)
+
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert edit.text() == ""
+    QTest.keyClicks(edit, added_family)
+    leave(window)
+    assert family_of(window, "btn-play") == added_family
+    assert raised == []
+
+
+def test_an_undo_after_saving_a_family_is_not_written_over(
+    window: MainWindow, added_family: str, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    open_form(window, 0, "btn-play")
+    before = family_of(window, "btn-play")
+    edit = font_list(window).lineEdit()
+    type_in(edit, added_family.lower(), enter=False)
+    assert window.save_to(tmp_path / "film.bdstyler")
+    QApplication.processEvents()
+    assert family_of(window, "btn-play") == added_family
+    assert edit.text().lower() == added_family.lower() and window.document.undo_stack.count() == 1
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    leave(window)
+    assert family_of(window, "btn-play") == before and window.document.undo_stack.canRedo()
     assert raised == []
