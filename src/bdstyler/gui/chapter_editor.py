@@ -206,6 +206,7 @@ class ChapterEditor(QWidget):
         self.info_label.setProperty("role", "subtle")  # quiet: just information
 
         here_row = QHBoxLayout()
+        here_row.setSpacing(4)  # the two names fill the narrowest panel, in German
         here_row.addWidget(self.here_button, 1)
         here_row.addWidget(self.move_button, 1)
         add_row = QHBoxLayout()

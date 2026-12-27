@@ -1339,7 +1339,12 @@ class PropertiesPanel(QScrollArea):
         )
         form.addRow(tr("Police"), family)
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
-        self._add_checks(form, ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")))
+        # across the panel: under the fields only, the two boxes are cut in some languages
+        self._add_checks(
+            form,
+            ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")),
+            across=True,
+        )
 
     def _add_path(
         self,
@@ -1439,6 +1444,9 @@ class PropertiesPanel(QScrollArea):
             spin.setSuffix(tr(" px"))
             spin.setToolTip(name)
             spin.setAccessibleName(name)
+            # A spin box asks for the room of its longest value: it may take less, or the two
+            # side by side widen a panel that has no room.
+            spin.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
             read = partial(self._refresh_rect_spin, spin, attr, low, high)
             read()
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
