@@ -395,7 +395,7 @@ specification**):
   packet (`bdmv/field_pairs.py`, since 2.1.9): ffmpeg splits the field pair of a transport stream into two
   packets, even when one packet carried both (a Matroska or MP4 file that holds a pair in one block is copied as
   one packet), while a disc has one PES packet a frame (what tsMuxeR writes), and a copy of one field a packet
-  was reported to play twice too fast on an Xbox One. No transport packet is added or moved (the header
+  may play twice too fast: most likely what was reported on an Xbox One (issue 41). No transport packet is added or moved (the header
   of the second field's packet becomes stuffing of the adaptation field). Two fields are a frame when they have
   the same `frame_num` and opposite parities, and the second is not an IDR picture (§ 7.4.1.2.4); if the DTS of
   the pictures do not then go a whole number of frames at a time, the copy is refused. Tried on streams written
