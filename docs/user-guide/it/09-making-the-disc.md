@@ -257,7 +257,8 @@ la include). Falla prima di masterizzare: un minuto ora può salvare un disco.
 Il rapporto dice ciò che il disco contiene (titoli, menu, tracce), ogni verifica fatta e il suo
 risultato, ciò che libbluray ha trovato, e ciò che nessuna di queste verifiche può dimostrare: solo un
 lettore può mostrare come si comporta un lettore. Leggere un disco pieno richiede qualche minuto; puoi
-fermarlo.
+fermarlo. I nomi delle verifiche sono in inglese, qualunque sia la lingua di BDStyler; ogni verifica
+non superata è preceduta da **Verifica non riuscita**.
 
 Puoi anche diagnosticare un disco dopo averlo masterizzato: scegli l'unità del masterizzatore (come
 `D:\`) con **Cartella…**.

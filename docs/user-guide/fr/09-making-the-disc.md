@@ -255,7 +255,8 @@ votre ffprobe l'inclut). Faites-le avant de graver : une minute maintenant peut 
 Le rapport dit ce que contient le disque (titres, menus, pistes), chaque vérification faite et son
 résultat, ce qu'a trouvé libbluray, et ce qu'aucune de ces vérifications ne peut prouver : seul un
 lecteur peut montrer comment se comporte un lecteur. La lecture d'un disque plein prend quelques
-minutes ; vous pouvez l'arrêter.
+minutes ; vous pouvez l'arrêter. Les intitulés des vérifications sont en anglais, quelle que soit la
+langue de BDStyler ; chaque échec est précédé de **Vérification en échec**.
 
 Vous pouvez aussi diagnostiquer un disque après l'avoir gravé : choisissez le lecteur du graveur (comme
 `D:\`) avec **Dossier…**.

@@ -34,7 +34,7 @@ from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.diagnostics.popup import menu_clip_of
 from bdstyler.encoders.runner import ProcessResult, run_process
 from bdstyler.encoders.tools import TOOL_HINT
-from bdstyler.i18n import format_size, join_list, tr, trn
+from bdstyler.i18n import current_language, format_size, join_list, tr, trn
 from bdstyler.models import Project
 from bdstyler.tasks import CancelCheck, TaskContext, ToolError
 
@@ -345,6 +345,8 @@ def report(diagnosis: Diagnosis) -> list[Section]:
     if diagnosis.udf is not None:
         details += [Line(text) for text in diagnosis.udf.lines]
     if details:
+        if current_language() != "en":  # the judges write in English only
+            details.insert(0, Line(tr("Les intitulés des contrôles sont en anglais.")))
         sections.append(Section(tr("Détail des contrôles"), tuple(details)))
     return sections
 
@@ -440,7 +442,14 @@ def _judges(diagnosis: Diagnosis) -> Iterator[Line]:
         ).format(passed=passed, total=len(checks)),
         passed == len(checks),
     )
-    yield from (Line(check.text, False) for check in checks if not check.ok)
+    yield from (_failure(check.text) for check in checks if not check.ok)
+
+
+def _failure(found: str) -> Line:
+    """A failure, introduced in the language of the interface: what the judge found is in
+    English, and a check that failed is worded as what it looked for.
+    """
+    return Line(tr("Vérification en échec : {check}").format(check=found), False)
 
 
 def _image(udf: udfcheck.UdfReport) -> Iterator[Line]:
@@ -462,7 +471,7 @@ def _image(udf: udfcheck.UdfReport) -> Iterator[Line]:
         )
     if udf.revision is not None and not udf.problems:
         yield Line(tr("Descripteurs intacts."), True)
-    yield from (Line(problem, False) for problem in udf.problems)
+    yield from (_failure(problem) for problem in udf.problems)
 
 
 def _libbluray(found: Libbluray) -> Iterator[Line]:

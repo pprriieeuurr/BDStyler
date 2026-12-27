@@ -265,7 +265,8 @@ retten.
 Der Bericht sagt, was die Disc enthält (Titel, Menüs, Spuren), jede durchgeführte Prüfung und ihr
 Ergebnis, was libbluray gefunden hat und was keine dieser Prüfungen beweisen kann: Nur ein Player kann
 zeigen, wie sich ein Player verhält. Das Lesen einer vollen Disc dauert ein paar Minuten; Sie können es
-anhalten.
+anhalten. Die Bezeichnungen der Prüfungen sind in jeder Sprache von BDStyler englisch; jeder
+fehlgeschlagenen Prüfung steht **Prüfung fehlgeschlagen** voran.
 
 Sie können eine Disc auch nach dem Brennen diagnostizieren: Wählen Sie das Laufwerk des Brenners (etwa
 `D:\`) mit **Ordner…**.

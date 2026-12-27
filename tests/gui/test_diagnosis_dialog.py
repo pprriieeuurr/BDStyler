@@ -196,7 +196,7 @@ class TestDiagnosis:
             "•  Sans projet : seule la cohérence des fichiers est contrôlée (longueurs, tables "
             "EP, paquets, CRC, copies BACKUP).",
             "✗  1 contrôle réussi sur 2.",
-            "✗  BACKUP/index.bdmv identical to index.bdmv",
+            "✗  Vérification en échec : BACKUP/index.bdmv identical to index.bdmv",
             "libbluray",
             "✓  libbluray ouvre le disque.",
             "•  Titres d'au moins 3 minutes : 00001.mpls (3:05).",
@@ -205,6 +205,7 @@ class TestDiagnosis:
             "•  Ces contrôles vérifient la structure du disque ; seul un essai sur une platine "
             "prouve qu'elle le lit.",
             "Détail des contrôles",
+            "•  Les intitulés des contrôles sont en anglais.",
             "✓  index.bdmv: consistent lengths",
             "✗  BACKUP/index.bdmv identical to index.bdmv",
         ]

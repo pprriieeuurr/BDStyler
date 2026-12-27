@@ -423,9 +423,10 @@ class TestReport:
         assert judges[0].text.startswith("Sans projet : seule la cohérence des fichiers")
         assert judges[1:] == (
             Line("1 contrôle réussi sur 2.", False),
-            Line("clip 00001: …", False),
+            Line("Vérification en échec : clip 00001: …", False),
         )
         assert report_["Détail des contrôles"] == (
+            Line("Les intitulés des contrôles sont en anglais."),
             Line("index.bdmv: consistent lengths", True),
             Line("clip 00001: …", False),
         )
@@ -491,14 +492,17 @@ class TestReport:
         report_ = sections(Diagnosis(Path("disque.iso"), "image", udf=udf))
         assert list(report_) == ["Image ISO", "libbluray", "Limites", "Détail des contrôles"]
         assert report_["Image ISO"] == (first, Line("Descripteurs intacts.", True))
-        assert texts(report_["Détail des contrôles"]) == ["disque.iso: 2,048 bytes"]
+        assert texts(report_["Détail des contrôles"]) == [
+            "Les intitulés des contrôles sont en anglais.",
+            "disque.iso: 2,048 bytes",
+        ]
 
     def test_a_damaged_image(self) -> None:
         udf = udf_report(revision=None, problems=("no valid anchor (AVDP)",))
         found = Diagnosis(Path("disque.iso"), "image", udf=udf)
         assert sections(found)["Image ISO"] == (
             Line("Aucune structure UDF lisible.", False),
-            Line("no valid anchor (AVDP)", False),
+            Line("Vérification en échec : no valid anchor (AVDP)", False),
         )
         assert verdict(found) == "1 problème trouvé."
 
@@ -567,6 +571,8 @@ class TestReport:
             "00001.mpls: 1:02:03, 12 chapters, 2 audio tracks (fre, eng), 1 subtitle (fre)",
         ]
         assert report_["Independent judges"][1] == Line("0 checks out of 1 passed.", False)
+        # no note that the checks are in English: so is the rest
+        assert texts(report_["Details of the checks"]) == ["x"]
 
 
 @pytest.fixture

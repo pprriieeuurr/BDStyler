@@ -237,7 +237,8 @@ includes it). Do it before burning: a minute now can save a disc.
 
 The report says what the disc holds (titles, menus, tracks), every check made and its result, what
 libbluray found, and what none of these checks can prove: only a player can show how a player behaves.
-Reading a full disc takes a few minutes; you can stop it.
+Reading a full disc takes a few minutes; you can stop it. Each check that failed is introduced with
+**Failed check**, then named by what it looked for.
 
 You can also diagnose a disc after burning it: choose the burner's drive (such as `D:\`) with
 **Folder…**.

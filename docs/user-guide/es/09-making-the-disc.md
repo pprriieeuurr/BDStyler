@@ -254,7 +254,8 @@ que lo escribió, y después lo abre con **libbluray**, la biblioteca que usan m
 El informe dice lo que contiene el disco (títulos, menús, pistas), cada comprobación hecha y su resultado,
 lo que ha encontrado libbluray, y lo que ninguna de estas comprobaciones puede demostrar: solo un
 reproductor puede mostrar cómo se comporta un reproductor. Leer un disco lleno lleva unos minutos; puedes
-detenerlo.
+detenerlo. Los nombres de las comprobaciones están en inglés, sea cual sea el idioma de BDStyler;
+cada fallo va precedido de **Comprobación fallida**.
 
 También puedes diagnosticar un disco después de grabarlo: elige la unidad de la grabadora (como `D:\`) con
 **Carpeta…**.
