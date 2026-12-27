@@ -488,6 +488,44 @@ class TestFocus:
         assert (asked_size(control), after.size()) == (hint, before.size())  # nothing moves
         host.close()
 
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("name", ["menu_list", "video_list"])
+    def test_the_keyboard_is_seen_on_the_current_row_of_a_list_of_the_panel(
+        self, qapp: QApplication, sample_project: Project, name: str, scheme: str
+    ) -> None:
+        """With a current row, the lists of the menus and of the videos showed nothing."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(ProjectDocument(sample_project))
+        row.addWidget(elsewhere)
+        row.addWidget(panel)
+        host.resize(600, 900)
+        host.show()
+        host.activateWindow()
+        listed: QListWidget = getattr(panel, name)
+        listed.setCurrentRow(0)
+        elsewhere.setFocus()
+        QApplication.processEvents()
+        card = listed.visualItemRect(listed.item(0))
+        before = listed.viewport().grab(card).toImage()
+
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        after = listed.viewport().grab(card).toImage()
+        ring = sum(
+            after.pixelColor(x, y).name() == colors.accent
+            and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert listed.hasFocus() and ring >= 40
+        host.close()
+
 
 # --------------------------------------------------------------------------- #
 # Which mode an appearance is

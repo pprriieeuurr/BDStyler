@@ -485,6 +485,16 @@ class _MenuList(_ProjectList):
         painter.end()
 
 
+def _ring_of_focus(
+    painter: QPainter, option: QStyleOptionViewItem, rect: QRectF, radius: float
+) -> None:
+    """The line around the current card or row of a list while the keyboard is on the list."""
+    if option.state & QStyle.StateFlag.State_HasFocus:
+        painter.setPen(QPen(QColor(current().accent), 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+
+
 class _MenuDelegate(QStyledItemDelegate):
     """A card: the thumbnail framed (in the main color when chosen), its number on it, and the
     name below; the last card adds a menu.
@@ -545,6 +555,7 @@ class _MenuDelegate(QStyledItemDelegate):
                     int(frame.width()) - 8,
                 ),
             )
+            _ring_of_focus(painter, option, QRectF(rect), 8)
             painter.restore()
             return
         if isinstance(picture, QPixmap):
@@ -593,6 +604,7 @@ class _MenuDelegate(QStyledItemDelegate):
             label_rect.width(),
         )
         painter.drawText(label_rect, Qt.AlignmentFlag.AlignHCenter, text)
+        _ring_of_focus(painter, option, QRectF(rect), 8)
         painter.restore()
 
 
@@ -694,6 +706,7 @@ class _TitleDelegate(QStyledItemDelegate):
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                 metrics.elidedText(detail, Qt.TextElideMode.ElideRight, width - used),
             )
+        _ring_of_focus(painter, option, rect, 6)
         painter.restore()
 
 
