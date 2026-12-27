@@ -194,6 +194,13 @@
     <string name="button_thumbnail_title">Source title</string>
     <string name="button_no_thumbnail">(none — text only)</string>
     <string name="button_thumbnail_time">Time of the picture</string>
+    <string name="button_label_place">Label</string>
+    <string name="label_place_inside">In the button</string>
+    <string name="label_place_below">Under the picture</string>
+    <string name="label_place_right">Right of the picture</string>
+    <string name="label_place_left">Left of the picture</string>
+    <string name="label_place_above">Above the picture</string>
+    <string name="label_place_custom">Placed by hand</string>
     <string name="titles_add_videos">Add videos</string>
     <string name="titles_none">No title yet: add videos.</string>
     <string name="title_choose_video">Choose the video…</string>

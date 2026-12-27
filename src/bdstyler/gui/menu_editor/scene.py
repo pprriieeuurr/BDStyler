@@ -1,5 +1,10 @@
 """Editing scene of a menu: reflects the model; selection, snapping, preview, simulation.
 
+A button whose label is apart from its picture, already selected alone, has its label selected by
+a click on the plate (:meth:`MenuScene.select_label`): the plate has its own frame and handles,
+the arrows move it, Escape goes back to the button, and nothing deletes the button. The label
+goes back to being a part of it on any change of the selection or of what it was on.
+
 The pop-up menu of a title is edited as the other menus. The movie is behind it on the disc: the
 scene draws what stands for the movie, never the background of the menu, which is not used.
 
@@ -26,6 +31,7 @@ from PySide6.QtWidgets import (
     QGraphicsView,
 )
 
+from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
@@ -34,14 +40,16 @@ from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Direction, Menu
 
 from .. import operations as ops
+from ..commands import SetPlaceCommand
 from ..design.tokens import current
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing, paint_movie_place
 from ..qt_utils import load_pixmap, to_qcolor
 from ..thumbnail_loader import ThumbnailLoader
 from ..thumbnail_painting import frame_image
-from .drag import SNAP_PX, DragSession, Snapper, menu_lines
-from .items import ButtonItem, ElementItem, create_item
+from .drag import SNAP_PX, DragSession, Snapper, margins_of, menu_lines
+from .group_handles import GroupHandles
+from .items import ButtonItem, ElementItem, GroupHandle, create_item
 from .overlay import GuidePreview, paint_guides, paint_hit_lines
 
 _DIRECTION_COLORS = {
@@ -109,6 +117,10 @@ class MenuScene(QGraphicsScene):
         self._rebuilding = False
         self._connections: list[tuple[Any, Callable[..., Any]]] = []
         self._press_positions: dict[str, QPointF] = {}
+        #: The button whose label apart from its picture is selected (:meth:`select_label`), and
+        #: the one that a press on its plate is to select so, at the release, if it drags nothing.
+        self._label_of: str | None = None
+        self._plate_press: str | None = None
         #: The selection as it was left (see ``_settled_selection``) and whether the mouse is
         #: being released with Ctrl held, which toggles the item under it.
         self._chosen: set[str] = set()
@@ -129,6 +141,10 @@ class MenuScene(QGraphicsScene):
         self._thumbnails: ThumbnailLoader | None = None
         #: The frame of the video behind the menu, as it was last painted.
         self._poster: tuple[Frame, QPixmap] | None = None
+        #: The handles around several selected elements, and what the window says of the resizes
+        #: that they make.
+        self._group = GroupHandles(self)
+        self.resize_options = ResizeOptions()
 
         # Display settings (driven by the main window)
         self.snap_enabled = True
@@ -287,6 +303,7 @@ class MenuScene(QGraphicsScene):
                 self.removeItem(item)
             self._items.clear()
             self._chosen.clear()
+            self._label_of = self._plate_press = None
             menu = self.menu()
             if menu is None:
                 return
@@ -329,6 +346,11 @@ class MenuScene(QGraphicsScene):
         item = self._items.pop(element_id, None)
         if item is not None:
             self.removeItem(item)
+        if element_id == self._label_of:
+            self._label_of = None
+        if element_id in self._group.member_ids:
+            self._group.cancel()  # a resize of several holds it
+        self._group.place()
         self.update()
 
     def _on_element_changed(self, menu_id: str, element_id: str) -> None:
@@ -337,6 +359,10 @@ class MenuScene(QGraphicsScene):
         item = self._items.get(element_id)
         if item is not None:
             item.sync_from_model()
+        if element_id in self._group.member_ids:
+            self._group.cancel()  # changed under the resize, which is given up
+        self._group.place()
+        self._check_label_selection()
         self.update()
 
     def _on_menu_changed(self, menu_id: str) -> None:
@@ -346,9 +372,12 @@ class MenuScene(QGraphicsScene):
         new_rect = QRectF(0, 0, *menu.size)
         if self.sceneRect() != new_rect:
             self.setSceneRect(new_rect)
+        self._group.cancel()
         for item in self._items.values():
             item.sync_from_model()
         self._restack()
+        self._group.refresh()
+        self._check_label_selection()
         if self._sim_focus is not None and menu.get_element(self._sim_focus) is None:
             self.restart_simulation()  # the button that had the focus is gone
         self.update()
@@ -363,21 +392,138 @@ class MenuScene(QGraphicsScene):
         self._chosen = self._settled_selection()
         if self._drag is None:
             self.set_hit_lines(())
+        self._group.cancel()  # Ctrl+A keeps the handles shown, not what they were resizing
+        self._check_label_selection()
         self.refresh_handles()
         self.update()
 
     def refresh_handles(self) -> None:
         """Puts the handles on the one element that is selected, unless it is locked (or the
-        remote control is simulated): they follow the selection, and the lock of the element that
-        is selected, which an element asks for when it is locked or unlocked
-        (:meth:`ElementItem.apply_interaction_mode`).
+        remote control is simulated), or those around several (:class:`.GroupHandles`): they
+        follow the selection, and the lock of the elements that are selected, which an element
+        asks for when it is locked or unlocked (:meth:`ElementItem.apply_interaction_mode`).
         """
         if self._rebuilding:
             return
         selected = self._selected_items()
         single = selected[0] if len(selected) == 1 and not self.simulation else None
         for item in self._items.values():
-            item.set_handles_visible(item is single and not item.element.locked)
+            item.set_handles_visible(
+                item is single and not item.element.locked and item.element_id != self._label_of
+            )
+        self._group.refresh()
+
+    # ---------------------------------------- the label apart from its picture
+    def label_selected(self) -> str | None:
+        """The button whose label apart from its picture is selected, ``None`` if none is."""
+        return self._label_of
+
+    def select_label(self, element_id: str | None) -> None:
+        """Selects the label of the button ``element_id``, apart from its picture, which must be
+        selected alone (``None``, or a button whose label cannot be selected: none is).
+        """
+        if element_id is not None and not self._can_select_label(element_id):
+            element_id = None
+        previous, self._label_of = self._label_of, element_id
+        for changed in {previous, element_id} - {None}:
+            item = self._items.get(changed) if changed is not None else None
+            if isinstance(item, ButtonItem):
+                item.set_label_selected(changed == element_id)
+        if previous != element_id:
+            self.refresh_handles()
+            self.update()
+
+    def _can_select_label(self, element_id: str) -> bool:
+        item = self._items.get(element_id)
+        return (
+            not self.simulation
+            and isinstance(item, ButtonItem)
+            and item.isVisible()
+            and not item.element.locked
+            and item.label_box() is not None
+            and self.selected_ids() == [element_id]
+        )
+
+    def _check_label_selection(self) -> None:
+        """Lets the selected label go once it is no longer to be selected (another selection, a
+        label back inside its button, a locked or hidden button), or draws its frame again where
+        it is now.
+        """
+        if self._label_of is not None and not self._rebuilding:
+            self.select_label(self._label_of)
+
+    def _plate_under(self, event: QGraphicsSceneMouseEvent) -> str | None:
+        """The button selected alone, if the mouse of ``event`` is on the plate of its label."""
+        ids = self.selected_ids()
+        if len(ids) != 1:
+            return None
+        item = self._items.get(ids[0])
+        if not isinstance(item, ButtonItem) or item.element.locked:
+            return None
+        box = item.label_box()
+        if box is None or not box.contains(item.mapFromScene(event.scenePos())):
+            return None
+        return ids[0]
+
+    def _plate_candidate(self, event: QGraphicsSceneMouseEvent) -> str | None:
+        """The button whose label a click where ``event`` is would select: the only one selected,
+        if the press is on the plate of its label, with no modifier, and its label is not yet.
+        """
+        if event.modifiers() or self._label_of is not None:
+            return None
+        return self._plate_under(event)
+
+    def _on_label(self) -> bool:
+        """Whether the mouse is held by the plate or a handle of the selected label."""
+        grabber = self.mouseGrabberItem()
+        owner = grabber.parentItem() if grabber is not None else None
+        return (
+            isinstance(owner, ButtonItem)
+            and owner.element_id == self._label_of
+            and grabber in owner.label_parts()
+        )
+
+    def commit_label(self, item: ButtonItem, text: str) -> None:
+        """Writes the plate that ``item`` shows for its label (one undo step)."""
+        rect = item.label_preview()
+        element = item.element
+        if rect is not None and isinstance(element, Button):
+            command = SetPlaceCommand(
+                self._doc,
+                self._menu_id,
+                element.id,
+                element.rect,
+                rect,
+                text,
+                kind="label",
+            )
+            if not command.changes_nothing:
+                self._doc.undo_stack.push(command)
+                return
+        item.sync_from_model()
+
+    def _nudge_label(self, dx: int, dy: int) -> None:
+        """Moves the selected label by the arrows, kept inside the menu."""
+        menu = self.menu()
+        button = menu.get_button(self._label_of) if menu is not None and self._label_of else None
+        if menu is None or button is None:
+            return
+        label = button.active_label()
+        if label is None:
+            return
+        moved = label.moved(dx, dy).clamped_into(menu.bounds)
+        command = SetPlaceCommand(
+            self._doc,
+            self._menu_id,
+            button.id,
+            button.rect,
+            moved.moved(-button.rect.x, -button.rect.y),
+            tr("Déplacer le texte"),
+            kind="label",
+            mergeable=True,
+        )
+        if not command.changes_nothing:
+            self._doc.undo_stack.push(command)
 
     # --------------------------------------------------------------- selection
     def _selected_items(self) -> list[ElementItem]:
@@ -476,7 +622,7 @@ class MenuScene(QGraphicsScene):
             return QPointF(item.pos())
         size = item.placed_rect().size()
         box = Box(pos.x() + offset.x(), pos.y() + offset.y(), size.width(), size.height())
-        placed = self.snapper({item.element_id}).place(box)
+        placed = self.snapper({item.element_id}).place(box, margins_of(item.element))
         return QPointF(placed.x, placed.y) - offset
 
     def commit_geometries(self, items: Iterable[ElementItem]) -> None:
@@ -514,6 +660,7 @@ class MenuScene(QGraphicsScene):
                 item.sync_from_model()
 
     def item_geometry_changed(self) -> None:
+        self._group.place()  # around the elements, where they are shown now
         if self.show_navigation:
             self.update()
 
@@ -552,6 +699,14 @@ class MenuScene(QGraphicsScene):
         return self.preview_state
 
     # ------------------------------------------------------------- mouse / keyboard
+    def group_handles(self) -> list[GroupHandle]:
+        """The handles around several selected elements, when they show."""
+        return self._group.handles()
+
+    def group_resizing(self) -> bool:
+        """Whether a resize of several elements is under way."""
+        return self._group.active
+
     def banding(self) -> bool:
         """Whether a view is drawing a rubber band."""
         return any(not view.rubberBandRect().isNull() for view in self.views())
@@ -564,7 +719,8 @@ class MenuScene(QGraphicsScene):
         given up (Escape, the simulation beginning).
         """
         held, self._press_positions, self._drag = self._press_positions, {}, None
-        self._background_press = self._double_clicked = None
+        self._background_press = self._double_clicked = self._plate_press = None
+        self._group.cancel()
         grabber = self.mouseGrabberItem()
         while grabber is not None:  # a handle that lets go of the mouse drops its preview
             grabber.ungrabMouse()
@@ -588,7 +744,8 @@ class MenuScene(QGraphicsScene):
         the panning and the scene never sees it.
         """
         others = buttons & ~(Qt.MouseButton.LeftButton | Qt.MouseButton.MiddleButton)
-        if self._press_positions or self._drag is not None or not others:
+        held = self._press_positions or self._drag is not None or self._group.active
+        if held or not others:
             self.cancel_gesture()
 
     def _background_at(self, event: QGraphicsSceneMouseEvent) -> str | None:
@@ -650,19 +807,38 @@ class MenuScene(QGraphicsScene):
                 self._background_press = (locked, set(self.selected_ids()))
                 event.ignore()
                 return
+        left = event.button() == Qt.MouseButton.LeftButton and not self.simulation
+        plate = self._plate_candidate(event) if left else None
         super().mousePressEvent(event)
-        if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
+        if left:
+            grabbed = self._grabbed()
+            on_plate = grabbed is not None and grabbed.element_id == plate
+            self._plate_press = plate if on_plate else None
+            if self._label_of is not None and not self._on_label():
+                self.select_label(None)  # a press beside the plate: the button again
             self._hold_for_drag(event)
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        left = event.button() == Qt.MouseButton.LeftButton and not self.simulation
+        # A double click on a plate is one on its button, whose label the first click has
+        # selected: Qt would give this press to the frame of the label.
+        plate = self._plate_under(event) if left and not event.modifiers() else None
+        if plate is not None:
+            self.select_label(None)
         super().mouseDoubleClickEvent(event)  # to the item under the mouse, as a press
-        if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
+        if left:
+            grabbed = self._grabbed()
+            if plate is not None and grabbed is not None and grabbed.element_id == plate:
+                self.double_clicked(plate)  # as Qt tells it to the item that gets it twice
             self._hold_for_drag(event)  # for a drag too, see double_clicked
 
     def _hold_for_drag(self, event: QGraphicsSceneMouseEvent) -> None:
         """Takes what a drag from this press of the left button moves, once Qt has given the
         press to an item: the element grabbed and the selection, where they are now.
         """
+        if isinstance(self.mouseGrabberItem(), GroupHandle):  # it resizes, and drags nothing
+            self._press_positions, self._drag = {}, None
+            return
         held = self._held()
         if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
             for item in held:  # from the sizes of the model, which a resize whose release
@@ -717,6 +893,7 @@ class MenuScene(QGraphicsScene):
             self._press_positions
             or self._drag is not None
             or self._background_press is not None
+            or self._group.active
             or self.banding()
         ):
             # No button down: the release of the gesture went elsewhere (a menu, another
@@ -735,6 +912,7 @@ class MenuScene(QGraphicsScene):
             self._drag.moved(event.scenePos())  # before Qt moves the items, which ask where
             self.set_hit_lines(self._drag.hit_lines)
         super().mouseMoveEvent(event)
+        self._group.settle()  # the handles around several go with them, in this frame
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         left = event.button() == Qt.MouseButton.LeftButton
@@ -761,15 +939,21 @@ class MenuScene(QGraphicsScene):
                         item.setPos(self._drag.position(item.element_id) - item.placed_offset())
             self._drag = None
             self.set_hit_lines(())
+        plate = None
+        if left:
+            plate, self._plate_press = self._plate_press, None
         if left and self._press_positions:
             start, self._press_positions = self._press_positions, {}
             dragged = [item for item in self._items.values() if item.element_id in start]
             # a double click moves nothing, however the mouse jittered
             if double_clicked is None and any(i.pos() != start[i.element_id] for i in dragged):
                 self.commit_geometries(dragged)  # all of them: the others tell who moves whole
+                plate = None
             else:  # nothing moved: each is drawn where the model has it (an arrow key may have
                 for item in dragged:  # moved it while the button was held, the drag put it back)
                     item.sync_from_model()
+        if plate is not None and double_clicked is None and not _dragged(event):
+            self.select_label(plate)  # a click on the plate of the button selected alone
         if double_clicked is not None and double_clicked in self._items:
             self.narrow_to(double_clicked)
             self.request_edit(double_clicked)
@@ -778,6 +962,8 @@ class MenuScene(QGraphicsScene):
         key = event.key()
         if self.simulation:
             self._simulation_key(event)
+            return
+        if self._label_of is not None and self._label_key(event):
             return
         if key in _NUDGE_KEYS and self.selectedItems():
             step = 10 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1
@@ -794,6 +980,23 @@ class MenuScene(QGraphicsScene):
         else:
             super().keyPressEvent(event)
 
+    def _label_key(self, event: QKeyEvent) -> bool:
+        """The keys while a label is selected: the arrows move it, Escape goes back to its
+        button, and Delete deletes nothing.
+        """
+        key = event.key()
+        if key in _NUDGE_KEYS:
+            step = 10 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1
+            dx, dy = _NUDGE_KEYS[Qt.Key(key)]
+            self._nudge_label(dx * step, dy * step)
+        elif key == Qt.Key.Key_Escape:
+            self.cancel_gesture()
+            self.select_label(None)
+        elif key not in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            return False
+        event.accept()
+        return True
+
     # ------------------------------------------------------------------ simulation
     def set_simulation(self, enabled: bool) -> None:
         """Remote control mode: arrows = navigation, Enter = activate; no more editing."""
@@ -801,6 +1004,7 @@ class MenuScene(QGraphicsScene):
             return
         if enabled:  # F5 with a button down: what the mouse was doing is given up, not written
             self.cancel_gesture()
+            self.select_label(None)
         self.simulation = enabled
         self.simulationChanged.emit(enabled)
         self._sim_activated = None
@@ -1005,6 +1209,7 @@ class MenuScene(QGraphicsScene):
         if self.show_navigation:
             self._paint_navigation(painter)
         paint_hit_lines(painter, self._hit_lines, self.sceneRect())
+        self._group.paint_frame(painter)
         painter.restore()
 
     def _paint_playback(self, painter: QPainter, state: Playback) -> None:

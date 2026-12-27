@@ -12,7 +12,8 @@ Rasterization choices:
   video behind the menu (since 2.8.0, experimental), it is a transparent PNG of the elements
   alone, which the clip of the menu lays over the video and the color;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
-  button, drawn by ``paint_button``; hidden buttons are absent from the plan;
+  button (of its footprint when its label is apart from its video picture, since 2.8.0), drawn
+  by ``paint_button``; hidden buttons are absent from the plan;
 * the picture of a **video** that a button shows (extracted beforehand: nothing here runs ffmpeg)
   is laid in the background, where the button is, and the same area of the three pictures of the
   button is made transparent: the picture is in the menu video, so it takes none of the 254
@@ -165,19 +166,22 @@ def render_button(
     frame: Frame | None = None,
     hole: bool = False,
 ) -> QImage:
-    """RGBA image (straight alpha) of the size of the button, in the requested state; in a pop-up
-    menu, over what its ``panel`` (:func:`render_panel`) shows in its place.
+    """RGBA image (straight alpha) of the button in the requested state, of the size of its box,
+    or, with a label apart from the picture, of its ``footprint``; in a pop-up menu, over what
+    its ``panel`` (:func:`render_panel`) shows in its place.
 
     The area of a video: the play sign, or its picture ``frame``, or, with ``hole``, nothing
     (what the disc has, the picture being in the background); see ``paint_button``.
     """
+    whole = button.footprint()
     if panel is None:
-        image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
+        image = QImage(whole.width, whole.height, RASTER_FORMAT)
         image.fill(Qt.GlobalColor.transparent)
     else:
-        image = panel.copy(button.rect.x, button.rect.y, button.rect.width, button.rect.height)
+        image = panel.copy(whole.x, whole.y, whole.width, whole.height)
     painter = QPainter(image)
     try:
+        painter.translate(button.rect.x - whole.x, button.rect.y - whole.y)
         paint_button(painter, button, state, frame=frame, hole=hole)
     finally:
         painter.end()  # a painter that is still on a picture when it goes takes the process down
@@ -209,9 +213,8 @@ def render_menu_preview(
             selected = default is not None and button.id == default.id
             state = ButtonState.SELECTED if selected else ButtonState.NORMAL
             frame = frames.get(button.id) if frames and not popup else None
-            painter.drawImage(
-                button.rect.x, button.rect.y, render_button(button, state, frame=frame)
-            )
+            whole = button.footprint()
+            painter.drawImage(whole.x, whole.y, render_button(button, state, frame=frame))
     painter.end()
     if width is None or width >= image.width():
         return image
@@ -274,7 +277,7 @@ def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
         )
     for button_plan in menu_plan.buttons:
         button = menu.get_button(button_plan.id)
-        if button is None or button.rect != button_plan.rect:
+        if button is None or button.footprint() != button_plan.rect:
             raise RasterError(
                 tr(
                     "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."

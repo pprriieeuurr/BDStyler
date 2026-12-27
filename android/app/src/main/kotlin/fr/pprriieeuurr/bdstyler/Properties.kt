@@ -263,7 +263,7 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             val popup = editor.project.popupOwner(menu.id) != null
             if (!popup || content.thumbnailTitleId != null) {
                 SectionTitle(stringResource(R.string.button_thumbnail))
-                ButtonThumbnailFields(editor, content, sync, set, popup)
+                ButtonThumbnailFields(editor, menu, element, content, sync, set, popup)
             }
         }
     }
@@ -763,11 +763,14 @@ internal fun ButtonNavigationFields(
     }
 }
 
-/** The frame of a title shown in the button, and the instant it is taken at; in a pop-up menu
- * ([popup]), which shows no picture, the title alone, to take it away. */
+/** The frame of a title shown in the button, the instant it is taken at and where the label of the
+ * button is beside it; in a pop-up menu ([popup]), which shows no picture, the title alone, to take
+ * it away. */
 @Composable
 internal fun ButtonThumbnailFields(
     editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
     button: ElementContent.Push,
     sync: Any,
     set: FieldSetter,
@@ -784,7 +787,30 @@ internal fun ButtonThumbnailFields(
         FinishedTextField(stringResource(R.string.button_thumbnail_time), button.thumbnailTime, sync) {
             set("thumbnail_time", it, "")
         }
+        LabelPlaceField(editor, menu, element, button)
     }
+}
+
+/** Where the label of a video button is: in the button, or on a plate apart from the picture, on
+ * one side of it. */
+@Composable
+private fun LabelPlaceField(editor: EditorContext, menu: MenuState, element: ElementState, button: ElementContent.Push) {
+    val places = listOf(
+        Choice("inside", stringResource(R.string.label_place_inside)),
+        Choice("below", stringResource(R.string.label_place_below)),
+        Choice("right", stringResource(R.string.label_place_right)),
+        Choice("left", stringResource(R.string.label_place_left)),
+        Choice("above", stringResource(R.string.label_place_above)),
+    )
+    // a label placed by hand over the picture (on the desktop) has no place of its own to choose
+    val custom = if (button.labelPlace.isEmpty()) listOf(Choice("", stringResource(R.string.label_place_custom))) else emptyList()
+    ChoiceField(
+        stringResource(R.string.button_label_place),
+        places + custom,
+        button.labelPlace,
+        { editor.model.edit("place_label", "menu_id" to menu.id, "element_id" to element.id, "placement" to it) },
+        enabled = !element.locked,
+    )
 }
 
 /** What the button does, in order, as the player runs the commands. Every button of a pop-up menu

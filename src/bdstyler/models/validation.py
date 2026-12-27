@@ -25,6 +25,11 @@ from .title import Title
 #: The least width and height of a picture of a menu, in pixels: what the authoring tools of the
 #: format accept (``bdstyler.bdmv.popup_stream`` cuts none that is smaller).
 _LEAST_PICTURE = 8
+#: The pixels that the pictures of the buttons of a menu take once decoded, three states each, that
+#: a player is taken to hold: the limit of the pop-up menus
+#: (``bdstyler.bdmv.popup_stream.MAX_DECODED``), asked too of a menu of the disc whose labels are
+#: apart from their video pictures, which makes their pictures large.
+_MAX_DECODED = 16 * 1024 * 1024
 
 
 class Severity(StrEnum):
@@ -123,6 +128,7 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
         )
     if owner is None:
         issues.extend(_check_motion(menu))
+        issues.extend(_check_labels_apart(menu))
     disc_resolution = project.disc.menu_resolution
     if menu.resolution is not disc_resolution:
         # One video format for the whole disc (bdmvkit writes one): every menu has its size.
@@ -228,6 +234,65 @@ def _check_motion(menu: Menu) -> list[Issue]:
     return issues
 
 
+def _check_labels_apart(menu: Menu) -> list[Issue]:
+    """The buttons of a menu of the disc whose label is apart from their video picture: the
+    pictures of such a button hold both, so that it must cover no other button, and all the
+    pictures of the menu must fit the memory of a player. A menu without such a button, which
+    every menu was before 2.8.0, is asked nothing.
+    """
+    shown = [button for button in menu.buttons() if button.visible]
+    apart = [button for button in shown if button.active_label() is not None]
+    if not apart:
+        return []
+    issues: list[Issue] = []
+    reported: set[frozenset[str]] = set()
+    for button in apart:
+        footprint = button.footprint()
+        other = next(
+            (
+                each
+                for each in shown
+                if each.id != button.id
+                and footprint.intersects(each.footprint())
+                and frozenset((button.id, each.id)) not in reported
+            ),
+            None,
+        )
+        if other is None:
+            continue
+        reported.add(frozenset((button.id, other.id)))
+        message = tr(
+            "Menu « {name} » : la zone du bouton « {first} », qui réunit son image et son texte "
+            "séparé, chevauche le bouton « {second} » ; écartez-les."
+        )
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                "button.label_overlap",
+                message.format(name=menu.name, first=button.label, second=other.label),
+                menu.id,
+                button.id,
+            )
+        )
+    pixels = 3 * sum(each.footprint().width * each.footprint().height for each in shown)
+    if pixels > _MAX_DECODED:
+        message = tr(
+            "Menu « {name} » : avec des textes séparés de leur image, les images de ses boutons "
+            "sont trop grandes pour la mémoire d'une platine ({most} millions de pixels au plus, "
+            "en comptant les trois états de chaque bouton) ; rapprochez les textes de leur image "
+            "ou réduisez-les."
+        )
+        issues.append(
+            Issue(
+                Severity.ERROR,
+                "menu.pictures_too_large",
+                message.format(name=menu.name, most=_MAX_DECODED // 1_000_000),
+                menu.id,
+            )
+        )
+    return issues
+
+
 def _called(element: MenuElement) -> str:
     """What a message calls an element: its name or, without one, what it shows, as the lists of
     the window do."""
@@ -249,16 +314,25 @@ def _check_overlaps(menu: Menu, popup: str) -> list[Issue]:
     issues: list[Issue] = []
     shown = [button for button in menu.buttons() if button.visible]
     for position, button in enumerate(shown):
-        under = next((b for b in shown[:position] if b.rect.intersects(button.rect)), None)
+        area = button.footprint()
+        under = next((b for b in shown[:position] if b.footprint().intersects(area)), None)
         if under is not None:
+            if under.active_label() is None and button.active_label() is None:
+                message = tr(
+                    "{popup} : les boutons « {first} » et « {second} » se chevauchent ; le "
+                    "format des disques ne le permet pas, écartez-les."
+                )
+            else:
+                message = tr(
+                    "{popup} : les boutons « {first} » et « {second} » se chevauchent (la zone "
+                    "d'un bouton au texte séparé réunit son image et son texte) ; le format des "
+                    "disques ne le permet pas, écartez-les."
+                )
             issues.append(
                 Issue(
                     Severity.ERROR,
                     "popup.buttons_overlap",
-                    tr(
-                        "{popup} : les boutons « {first} » et « {second} » se chevauchent ; le "
-                        "format des disques ne le permet pas, écartez-les."
-                    ).format(popup=popup, first=under.label, second=button.label),
+                    message.format(popup=popup, first=under.label, second=button.label),
                     menu.id,
                     button.id,
                 )
@@ -267,8 +341,8 @@ def _check_overlaps(menu: Menu, popup: str) -> list[Issue]:
 
 
 def _check_small_buttons(menu: Menu, popup: str) -> list[Issue]:
-    """The buttons of a pop-up menu less than 8 pixels wide or high: their pictures are written as
-    they are, and some decoders are said to take none that small.
+    """The buttons of a pop-up menu whose pictures are less than 8 pixels wide or high: they are
+    written as they are, and some decoders are said to take none that small.
     """
     return [
         Issue(
@@ -280,15 +354,15 @@ def _check_small_buttons(menu: Menu, popup: str) -> list[Issue]:
             ).format(
                 popup=popup,
                 label=button.label,
-                width=button.rect.width,
-                height=button.rect.height,
+                width=area.width,
+                height=area.height,
                 least=_LEAST_PICTURE,
             ),
             menu.id,
             button.id,
         )
-        for button in menu.buttons()
-        if button.visible and min(button.rect.width, button.rect.height) < _LEAST_PICTURE
+        for button, area in ((each, each.footprint()) for each in menu.buttons() if each.visible)
+        if min(area.width, area.height) < _LEAST_PICTURE
     ]
 
 

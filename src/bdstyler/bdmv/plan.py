@@ -1826,7 +1826,7 @@ def _button_plan(
     return ButtonPlan(
         id=button.id,
         label=button.label,
-        rect=button.rect,
+        rect=button.footprint(),  # with a label apart from the picture: it is in its pictures
         images=ButtonImages(
             normal=f"{stem}_{ButtonState.NORMAL.value}.png",
             selected=f"{stem}_{ButtonState.SELECTED.value}.png",
@@ -1939,11 +1939,13 @@ def _beside_empty_places(menu: Menu, buttons: Sequence[Button]) -> list[Button]:
     drawn = [each.rect for each in menu.elements if each.visible and not isinstance(each, Button)]
     empty = [
         place
-        for place in places_left_empty(menu.size, [button.rect for button in buttons])
+        for place in places_left_empty(menu.size, [button.footprint() for button in buttons])
         if any(rect.intersects(place) for rect in drawn)
     ]
     around = [Rect(place.x - 1, place.y - 1, place.width + 2, place.height + 2) for place in empty]
-    return [button for button in buttons if any(button.rect.intersects(each) for each in around)]
+    return [
+        button for button in buttons if any(button.footprint().intersects(each) for each in around)
+    ]
 
 
 def _popup_size_notes(title: Title, popup: MenuPlan) -> list[Issue]:

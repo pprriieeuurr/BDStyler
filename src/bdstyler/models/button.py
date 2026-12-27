@@ -176,11 +176,17 @@ class Button(ElementBase):
         """The box of the label placed apart from the picture, in menu coordinates, for the
         picture box ``rect`` (the button's without it); ``None`` for a button whose label is
         inside its box: one without :attr:`label_rect`, or that shows no video.
+
+        A ``rect`` of another size than the button's is the button as it would be resized: the
+        label is where :func:`label_after_resize` puts it, as whatever resizes the button writes
+        it.
         """
         if self.label_rect is None or self.thumbnail_title_id is None:
             return None
         base = self.rect if rect is None else rect
         label = self.label_rect
+        if (base.width, base.height) != (self.rect.width, self.rect.height):
+            label = label_after_resize(self.rect, base, label)
         return clamped_rect(base.x + label.x, base.y + label.y, label.width, label.height)
 
     def footprint(self, rect: Rect | None = None) -> Rect:

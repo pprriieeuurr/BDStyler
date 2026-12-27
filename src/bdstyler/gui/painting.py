@@ -45,6 +45,7 @@ from bdstyler.core.thumbnail_area import (
     frame_box,
     label_font,
     label_for,
+    label_plate,
     layout_of,
     one_line_label,
     one_line_text,
@@ -601,6 +602,38 @@ def _paint_button_picture(
     painter.restore()
 
 
+def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) -> None:
+    """The plate of a label placed apart from the picture (``thumbnail_area.label_plate``), from
+    the corner of the picture box: the fill of the state and its border, as those of a rectangle
+    button with the same corners, then the label in the color of the text of the state, centred,
+    cut at the text area of the plate; a label higher than that area is written from its top.
+    """
+    plate = label_plate(button)
+    if plate is None:
+        return
+    style = button.style.for_state(state)
+    radius = button.style.corner_radius
+    half = style.border_width / 2
+    box = QRectF(plate.box.left, plate.box.top, plate.box.width, plate.box.height)
+    body = box.adjusted(half, half, -half, -half)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QBrush(to_qcolor(style.fill)))
+    painter.drawRoundedRect(body, radius, radius)
+    if style.border_width > 0:
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
+        painter.drawRoundedRect(body, radius, radius)
+    if plate.text is None:
+        return
+    area = QRectF(plate.text.left, plate.text.top, plate.text.width, plate.text.height)
+    font = label_font(button)
+    higher = _label_size(button.label, font, area.width()).height() > area.height()
+    down = Qt.AlignmentFlag.AlignTop if higher else Qt.AlignmentFlag.AlignVCenter
+    painter.setPen(to_qcolor(style.text_color))
+    painter.setFont(make_font(font))
+    painter.drawText(area, button.label, _wrapped(Qt.AlignmentFlag.AlignHCenter | down))
+
+
 def paint_button(
     painter: QPainter,
     button: Button,
@@ -619,6 +652,10 @@ def paint_button(
     with ``hole``, nothing: the pixels are made transparent, which is what the disc carries, the
     picture of the video being in the background of its menu. Not both. A ``frame`` of another
     size is not drawn, and the sign stays. Nothing here ever asks for a picture: the caller has it.
+
+    The box of the picture is at the origin of the painter. A label placed apart from the picture
+    is drawn on its plate (:func:`_paint_label_plate`), which may go beyond that box, to the left
+    and above it too: the button covers its ``footprint``.
     """
     if frame is not None and hole:
         raise ValueError("a button shows the picture of its video or a hole in its place, not both")
@@ -670,6 +707,16 @@ def paint_button(
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(to_qcolor(style.border_color))
             painter.drawPath(shape_path(made.ring))
+
+    if layout is not None and button.label_rect is not None:  # the label is apart from the box
+        if not shown and not cut:
+            sign = layout.sign
+            _paint_thumbnail_placeholder(
+                painter, QRectF(sign.left, sign.top, sign.width, sign.height)
+            )
+        _paint_label_plate(painter, button, state)
+        painter.restore()
+        return
 
     font = label_font(button)
     label = button.label

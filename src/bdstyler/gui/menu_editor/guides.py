@@ -27,7 +27,7 @@ from PySide6.QtCore import QPointF, Qt
 from bdstyler.models import Guide, GuideOrientation
 
 from .. import guide_ops
-from .items import ElementItem
+from .items import ElementItem, GroupHandle
 from .overlay import GuidePreview
 
 if TYPE_CHECKING:
@@ -104,7 +104,9 @@ class GuideEditor:
         if menu is None or not self._live():
             return None
         item = view.itemAt(viewport_pos.toPoint())
-        if item is not None and isinstance(item.parentItem(), ElementItem):  # a resize handle
+        if item is not None and (
+            isinstance(item.parentItem(), ElementItem) or isinstance(item, GroupHandle)
+        ):  # a resize handle
             return None
         origin = view.viewportTransform().map(QPointF(0.0, 0.0))
         return grabbed_guide(

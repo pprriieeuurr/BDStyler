@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -58,6 +59,14 @@ from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
+from bdstyler.core.group_resize import (
+    GroupResize,
+    ResizeOptions,
+    Scaling,
+    imposes_proportions,
+    selection_box,
+)
+from bdstyler.core.label_placement import Placement
 from bdstyler.core.palette import palette_of
 from bdstyler.core.pipeline import format_duration
 from bdstyler.core.slots import picture_following_actions
@@ -81,6 +90,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    label_after_resize,
 )
 from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
 from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
@@ -89,7 +99,7 @@ from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .button_picture_rows import add_shared_rows, add_state_row, fit_options
-from .commands import SetFieldCommand, Target
+from .commands import ResizeElementsCommand, SetFieldCommand, SetPlaceCommand, Target
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
@@ -860,8 +870,31 @@ def _several_selected(count: int) -> str:
     ).format(count=count)
 
 
+@dataclasses.dataclass
+class _GroupEdit:
+    """A move or a resize of the elements selected being entered in the fields of their box:
+    from what they were when it started, and what it has done. Its steps merge into one undo
+    step, which ``token`` tells from others.
+    """
+
+    resize: GroupResize
+    scaling: Scaling = dataclasses.field(default_factory=Scaling)
+    token: object = dataclasses.field(default_factory=object)
+
+
+def _goes_on(doc: ProjectDocument, edit: _GroupEdit) -> bool:
+    """Whether the elements still are as the last step of ``edit`` left them: nothing was done,
+    or undone, since.
+    """
+    stack = doc.undo_stack
+    top = stack.command(stack.index() - 1) if stack.index() > 0 else None
+    return not stack.busy and isinstance(top, ResizeElementsCommand) and top.session is edit.token
+
+
 class PropertiesPanel(QScrollArea):
-    """Inspector: menu (no selection), element (one selection) or message (several)."""
+    """Inspector: menu (no selection), element (one selection), or (several) where their commands
+    are and the box of those that can be moved and resized as one block.
+    """
 
     #: "Details" of the check of the disc was clicked.
     checkDetailsRequested = Signal()
@@ -877,8 +910,13 @@ class PropertiesPanel(QScrollArea):
         self._menu_id: str | None = None
         self._ids: list[str] = []
         self._refreshers: list[Callable[[], None]] = []
+        #: Those of the rows of the label of a video button, apart from its picture.
+        self._label_readers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
+        #: What the resizes of several elements keep: the window shares it with the menus.
+        self.resize_options = ResizeOptions()
+        self._group_edit: _GroupEdit | None = None
         # What writes the entry under way of each field written when its entry ends: run when
         # the form is taken down
         self._entries: list[Callable[[], None]] = []
@@ -928,6 +966,8 @@ class PropertiesPanel(QScrollArea):
             self._build_element_form(element)
         else:
             self._show_message(_several_selected(len(self._ids)))
+            self._build_group_of_several(menu)
+            self._build_labels_of_several(menu)
         if self._sections:
             # Each tab on its own: a long name on one would narrow the fields of the others.
             for tab in {section.tab for section in self._sections}:
@@ -1077,7 +1117,7 @@ class PropertiesPanel(QScrollArea):
             )
         )
 
-    def _push(self, command: SetFieldCommand) -> None:
+    def _push(self, command: SetFieldCommand | SetPlaceCommand) -> None:
         assert self._doc is not None
         if command.changes_nothing:
             return  # the entry a list already shows, chosen again: not an undo step
@@ -1109,7 +1149,9 @@ class PropertiesPanel(QScrollArea):
                 widget.setParent(None)
                 widget.deleteLater()
         self._refreshers.clear()
+        self._label_readers.clear()
         self._primary_field = None
+        self._group_edit = None
         self._sections.clear()
         self._nothing = None
         self._show_check = None
@@ -1471,7 +1513,386 @@ class PropertiesPanel(QScrollArea):
         if element is None:
             return
         extent = dataclasses.replace(element.extent, **{attr: value})
-        self._push_element("rect", element.rect_of(extent), tr("Géométrie"))
+        rect = element.rect_of(extent)
+        if not isinstance(element, Button) or element.label_rect is None:
+            self._push_element("rect", rect, tr("Géométrie"))
+            return
+        if self._doc is None or self._menu_id is None:
+            return
+        # The label follows from where it was before the number being typed, not from the
+        # sizes that its first digits give.
+        before, label = SetPlaceCommand.base(self._doc, self._menu_id, element.id)
+        label = label_after_resize(before, rect, label or element.label_rect)
+        self._push(
+            SetPlaceCommand(
+                self._doc,
+                self._menu_id,
+                element.id,
+                rect,
+                label,
+                tr("Géométrie"),
+                mergeable=True,
+            )
+        )
+        for read in self._label_readers:  # the fields of the label show where it went
+            read()
+
+    # -- the label of a video button apart from its picture ------------------------
+    def _build_label_rows(self, form: QFormLayout) -> None:
+        """Where the label of the button selected is: inside it or apart from its picture, the
+        four places it can be put in, and its box, in the pixels of the menu, while it is apart.
+        """
+        menu = self._menu()
+        assert menu is not None
+        apart = QCheckBox(tr("Texte séparé de l'image"))
+        apart.setToolTip(
+            tr(
+                "Le texte est écrit sur une plaque à part, qu'on place autour de l'image : la "
+                "zone du bouton, sur le disque, réunit les deux."
+            )
+        )
+        form.addRow(apart)
+        places = self._placement_buttons(self._ids[:1])
+        form.addRow(places)
+        caption = QLabel(tr("Zone du texte"))
+        caption.setProperty("role", "muted")
+        form.addRow(caption)
+        width, height = menu.size
+        place = self._label_row(
+            (
+                ("x", "X ", tr("Position horizontale du texte"), 0, width),
+                ("y", "Y ", tr("Position verticale du texte"), 0, height),
+            )
+        )
+        form.addRow(place)
+        size = self._label_row(
+            (
+                ("width", "↔ ", tr("Largeur du texte"), 1, width),
+                ("height", "↕ ", tr("Hauteur du texte"), 1, height),
+            )
+        )
+        form.addRow(size)
+
+        def follow() -> None:
+            button = self._element()
+            if not isinstance(button, Button):
+                return
+            shown = button.thumbnail_title_id is not None
+            detached = button.active_label() is not None
+            _quiet(apart, apart.setChecked, detached)
+            apart.setEnabled(shown)
+            places.setEnabled(shown)
+            for row in (caption, place, size):
+                form.setRowVisible(row, detached)
+
+        def toggled(checked: bool) -> None:
+            self._place_labels(self._ids[:1], "below" if checked else "inside")
+
+        apart.toggled.connect(toggled)
+        follow()
+        self._label_readers.append(follow)
+        self._refreshers.append(follow)
+
+    def _placement_buttons(self, ids: Sequence[str]) -> QWidget:
+        """The four places around the picture that the label of the buttons ``ids`` can be put
+        in, two by two so that they fit the narrowest panel.
+        """
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(6)
+        chosen = list(ids)
+        for index, (placement, text) in enumerate(
+            (
+                ("below", tr("Dessous")),
+                ("right", tr("À droite")),
+                ("left", tr("À gauche")),
+                ("above", tr("Au-dessus")),
+            )
+        ):
+            button = QPushButton(text)
+            button.setObjectName(f"labelPlace-{placement}")
+            button.clicked.connect(
+                lambda _checked=False, p=placement: self._place_labels(chosen, p)
+            )
+            grid.addWidget(button, index // 2, index % 2)
+        return host
+
+    # -- several elements moved and resized as one ---------------------------------
+    def _build_group_of_several(self, menu: Menu) -> None:
+        """With several elements selected, the place and the size of the box of those that are not
+        locked, which move them or resize them as one block (:mod:`bdstyler.core.group_resize`),
+        and what a resize of them does. They hide while there are none.
+        """
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(16, 0, 16, 16)
+        rows.setSpacing(8)
+        caption = QLabel(tr("Zone de la sélection"))
+        caption.setProperty("role", "muted")
+        rows.addWidget(caption)
+        width, height = menu.size
+        spins: list[tuple[QSpinBox, str, int, int]] = []
+        for fields in (
+            (
+                ("x", "X ", tr("Position horizontale de la sélection"), 0, width),
+                ("y", "Y ", tr("Position verticale de la sélection"), 0, height),
+            ),
+            (
+                ("width", "↔ ", tr("Largeur de la sélection"), 1, width),
+                ("height", "↕ ", tr("Hauteur de la sélection"), 1, height),
+            ),
+        ):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            for attr, mark, name, low, high in fields:
+                spin = QSpinBox()
+                spin.setRange(low, high)
+                spin.setPrefix(mark)
+                spin.setSuffix(tr(" px"))
+                spin.setToolTip(name)
+                spin.setAccessibleName(name)
+                # a step for each number entered, not for each of its digits
+                spin.setKeyboardTracking(False)
+                spins.append((spin, attr, low, high))
+                row.addWidget(spin, 1)
+            rows.addLayout(row)
+        keep = QCheckBox(tr("Conserver les proportions"))
+        texts = QCheckBox(tr("Redimensionner aussi les textes"))
+        texts.setToolTip(
+            tr(
+                "Les lettres, les bordures, les coins arrondis, les contours et les ombres "
+                "changent aussi, du plus petit des deux facteurs."
+            )
+        )
+        rows.addWidget(keep)
+        rows.addWidget(texts)
+        self._layout.insertWidget(self._layout.count() - 1, host)  # above the room left
+
+        def follow() -> None:
+            shown = self._menu()
+            box = None if shown is None else selection_box(shown.elements, self._ids)
+            host.setVisible(box is not None)
+            if shown is None or box is None:
+                return
+            for spin, attr, low, high in spins:
+                value: int = getattr(box, attr)
+                admitted = (min(low, value), max(high, value))
+                if (spin.minimum(), spin.maximum()) != admitted:
+                    _quiet(spin, spin.setRange, *admitted)
+                _quiet(spin, spin.setValue, value)
+            imposed = imposes_proportions(shown.elements, self._ids)
+            keep.setEnabled(not imposed)
+            keep.setToolTip(
+                tr("Une forme inclinée impose les mêmes proportions à toute la sélection.")
+                if imposed
+                else tr(
+                    "La largeur et la hauteur, ou un coin tiré, gardent leurs proportions. "
+                    "Maj, en tirant un coin, fait le contraire."
+                )
+            )
+            _quiet(keep, keep.setChecked, imposed or self.resize_options.keep_proportions)
+            _quiet(texts, texts.setChecked, self.resize_options.texts)
+
+        follow()
+        self._refreshers.append(follow)
+        for spin, attr, _low, _high in spins:
+            spin.valueChanged.connect(lambda value, a=attr: self._set_group(a, value))
+            spin.editingFinished.connect(follow)  # the range of before, once it is back in
+        keep.toggled.connect(partial(setattr, self.resize_options, "keep_proportions"))
+        texts.toggled.connect(partial(setattr, self.resize_options, "texts"))
+        doc, menu_id, ids = self._doc, self._menu_id, tuple(self._ids)
+
+        def leave() -> None:
+            # A number typed but not entered (keyboard tracking off) when the form is taken
+            # down is written to the elements that the form was made for, once the change that
+            # takes it down is over (see _write_left_entry).
+            for spin, attr, _low, _high in spins:
+                with QSignalBlocker(spin):
+                    before = spin.value()
+                    spin.interpretText()
+                    typed = spin.value()
+                if typed != before:
+                    edit = self._group_edit
+                    QTimer.singleShot(
+                        0,
+                        self,
+                        partial(self._write_left_group, doc, menu_id, ids, edit, attr, typed),
+                    )
+
+        self._entries.append(leave)
+
+    def _set_group(self, attr: str, value: int) -> None:
+        """Gives ``attr`` of the box of the elements selected ``value`` (:meth:`_write_group`)."""
+        doc = self._doc
+        if doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            self._group_edit = self._write_group(
+                doc, self._menu_id, self._ids, self._group_edit, attr, value
+            )
+        finally:
+            self._pushing = False
+        self.refresh()  # the fields show what was held within the limits
+
+    def _write_left_group(
+        self,
+        doc: ProjectDocument | None,
+        menu_id: str | None,
+        ids: Sequence[str],
+        edit: _GroupEdit | None,
+        attr: str,
+        value: int,
+    ) -> None:
+        """Writes what was typed in a field of the box of a selection whose form was taken down
+        before the entry ended.
+        """
+        if doc is None or menu_id is None or doc is not self._doc:
+            return  # another project is open
+        self._write_group(doc, menu_id, ids, edit, attr, value)
+
+    def _write_group(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        ids: Sequence[str],
+        edit: _GroupEdit | None,
+        attr: str,
+        value: int,
+    ) -> _GroupEdit | None:
+        """Gives ``attr`` of the box of the elements ``ids`` ``value``: moves them, or resizes
+        them about its top left corner, from what they were when the editing ``edit`` started,
+        so that an arrow held down drifts by nothing. The steps of one editing make one undo
+        step; it ends with the form, or once anything else is done. Returns the editing under
+        way.
+        """
+        menu = doc.project.find_menu(menu_id)
+        if menu is None or selection_box(menu.elements, ids) is None:
+            return edit
+        if edit is None or not _goes_on(doc, edit):
+            edit = _GroupEdit(GroupResize(menu.elements, ids, menu.bounds))
+        resize, now = edit.resize, edit.scaling
+        box = resize.box
+        anchor = (Fraction(box.x), Fraction(box.y))
+        if attr == "x":
+            scaling = resize.moved(anchor, value - box.x, now.dy, now)
+        elif attr == "y":
+            scaling = resize.moved(anchor, now.dx, value - box.y, now)
+        else:
+            factor = Fraction(value, getattr(box, attr))
+            uniform = self.resize_options.keep_proportions or resize.uniform
+            sx = factor if uniform or attr == "width" else now.sx
+            sy = factor if uniform or attr == "height" else now.sy
+            scaling = resize.scaled(anchor, sx, sy, now, uniform=uniform)
+        edit.scaling = scaling
+        elements = resize.elements(anchor, scaling, texts=self.resize_options.texts)
+        step = tr("Déplacer") if scaling.sx == 1 == scaling.sy else tr("Redimensionner")
+        ops.resize_elements(doc, menu_id, elements, text=step, session=edit.token)
+        return edit
+
+    def _build_labels_of_several(self, menu: Menu) -> None:
+        """With several elements selected, the places of the labels of the buttons among them
+        that show a video: none for a pop-up menu, which shows no picture of a video.
+        """
+        chosen = set(self._ids)
+        videos = [
+            element.id
+            for element in menu.elements
+            if element.id in chosen
+            and isinstance(element, Button)
+            and element.thumbnail_title_id is not None
+            and not element.locked
+        ]
+        if not videos or self._owner() is not None:
+            return
+        stretch = self._layout.takeAt(self._layout.count() - 1)
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(16, 0, 16, 16)
+        rows.setSpacing(8)
+        caption = QLabel(tr("Texte des boutons vidéo"))
+        caption.setProperty("role", "muted")
+        caption.setWordWrap(True)
+        rows.addWidget(caption)
+        rows.addWidget(self._placement_buttons(videos))
+        inside = QPushButton(tr("Dans le bouton"))
+        inside.setObjectName("labelPlace-inside")
+        inside.clicked.connect(lambda _checked=False: self._place_labels(videos, "inside"))
+        rows.addWidget(inside)
+        self._layout.addWidget(host)
+        if stretch is not None:
+            self._layout.addItem(stretch)
+
+    def _place_labels(self, ids: Sequence[str], placement: Placement) -> None:
+        if self._doc is None or self._menu_id is None:
+            return
+        self._pushing = True
+        try:
+            ops.place_labels(self._doc, self._menu_id, ids, placement)
+        finally:
+            self._pushing = False
+        self.refresh()
+
+    def _label_row(self, fields: Sequence[tuple[str, str, str, int, int]]) -> QWidget:
+        """Spin boxes of the place or of the size of the label apart, as :meth:`_geometry_row`
+        makes those of the element, in the coordinates of the menu.
+        """
+        shown = self._element()
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+
+        def entered(read: Callable[[], None]) -> None:
+            if shown is not None and self._element() is shown:
+                read()
+
+        for attr, mark, name, low, high in fields:
+            spin = QSpinBox()
+            spin.setRange(low, high)
+            spin.setPrefix(mark)
+            spin.setSuffix(tr(" px"))
+            spin.setToolTip(name)
+            spin.setAccessibleName(name)
+            read = partial(self._refresh_label_spin, spin, attr, low, high)
+            read()
+            spin.valueChanged.connect(lambda value, a=attr: self._set_label(a, value))
+            spin.editingFinished.connect(partial(entered, read))
+            self._label_readers.append(read)
+            self._refreshers.append(read)
+            row.addWidget(spin, 1)
+        return host
+
+    def _refresh_label_spin(self, spin: QSpinBox, attr: str, low: int, high: int) -> None:
+        element = self._element()
+        label = element.active_label() if isinstance(element, Button) else None
+        if label is None:
+            return
+        value: int = getattr(label, attr)
+        admitted = (min(low, value), max(high, value))
+        if (spin.minimum(), spin.maximum()) != admitted:
+            _quiet(spin, spin.setRange, *admitted)
+        _quiet(spin, spin.setValue, value)
+
+    def _set_label(self, attr: str, value: int) -> None:
+        element = self._element()
+        label = element.active_label() if isinstance(element, Button) else None
+        if element is None or label is None or self._doc is None or self._menu_id is None:
+            return
+        moved = dataclasses.replace(label, **{attr: value}).moved(-element.rect.x, -element.rect.y)
+        self._push(
+            SetPlaceCommand(
+                self._doc,
+                self._menu_id,
+                element.id,
+                element.rect,
+                moved,
+                tr("Géométrie du texte"),
+                kind="label",
+                mergeable=True,
+            )
+        )
 
     # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
@@ -2458,6 +2879,8 @@ class PropertiesPanel(QScrollArea):
         def choose_title(index: int) -> None:
             set_title(index)
             refresh_choose()  # the panel does not refresh itself for its own change
+            for read in self._label_readers:
+                read()
 
         title_combo.activated.connect(choose_title)
         choose.clicked.connect(lambda _checked=False: choose_on_picture())
@@ -2467,6 +2890,7 @@ class PropertiesPanel(QScrollArea):
         # on a line of its own: beside the field it would leave it narrower than its timecode
         # at the narrowest width of the panel (the field is 43 px wide in English, 60 in French)
         form.addRow(choose)
+        self._build_label_rows(form)
 
     def _add_navigation_combo(self, form: QFormLayout, direction: Direction) -> None:
         path = f"navigation.{direction.value}"

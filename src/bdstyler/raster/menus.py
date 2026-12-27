@@ -36,6 +36,7 @@ from bdstyler.core.thumbnail_area import (
     frames_of,
     label_font,
     label_for,
+    label_plate,
     layout_of,
     one_line_label,
     one_line_text,
@@ -176,7 +177,7 @@ def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
         )
     for button_plan in menu_plan.buttons:
         button = menu.get_button(button_plan.id)
-        if button is None or button.rect != button_plan.rect:
+        if button is None or button.footprint() != button_plan.rect:
             raise RasterError(
                 tr(
                     "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
@@ -302,7 +303,9 @@ def draw_button(
     frame: Frame | None = None,
     hole: bool = False,
 ) -> Canvas:
-    """A button in ``state``, at its size, as the disc shows it.
+    """A button in ``state``, at its size, as the disc shows it: that of its box, or, with a
+    label apart from the picture, that of its ``footprint`` (the picture's ``left`` and ``top``
+    then tell where its corner is from the corner of the box, 0 or negative).
 
     ``read``: the pictures already read by ffmpeg for what is drawn with this one, and where it
     puts those it reads (:data:`~bdstyler.raster.picture_decode.Decoded`); none are kept without.
@@ -324,18 +327,77 @@ def _button(
     frame: Frame | None = None,
     hole: bool = False,
 ) -> _Painter:
-    """The fill of the state, the picture of the button in it, what a video has in its box, the
-    border, then the label: the border is over the picture, which is over the fill, and a picture
-    that cannot be read leaves the plain box.
-
-    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
-    outline of the fill of the button with the widest border of its states), else a hole if
-    ``hole``, else the play sign, which is drawn over the border as it always was.
+    """The button on a picture of its footprint: its box (:func:`_box_of_button`), then, if its
+    label is apart from the picture, that label on its plate, around or over the box.
 
     In a pop-up menu all of it is drawn over what ``panel`` shows in the place of the button.
     """
     if frame is not None and hole:
         raise ValueError("a button shows the picture of its video or a hole in its place, not both")
+    # The picture of its box, without a label apart.
+    box = _box_of_button(button, state, fonts, read, panel=panel, frame=frame, hole=hole)
+    if button.active_label() is None:
+        return box
+    rect, whole = button.rect, button.footprint()
+    dx, dy = rect.x - whole.x, rect.y - whole.y
+    painter = _Painter(whole.width, whole.height, fonts, read)
+    if panel is not None:
+        painter.copy(panel, whole.x, whole.y)
+    painter.put(box, dx, dy)
+    _label_on_plate(painter, button, state, dx, dy)
+    painter.left, painter.top = -dx, -dy
+    return painter
+
+
+def _label_on_plate(
+    painter: _Painter, button: Button, state: ButtonState, dx: int, dy: int
+) -> None:
+    """The plate of a label apart from the picture (``thumbnail_area.label_plate``), the corner
+    of the box of the button being at (``dx``, ``dy``): the fill of the state and its border, as
+    those of a rectangle button with the same corners, then the label in the color of the text of
+    the state, centred, cut at the text area; a label higher than that area is written from its
+    top.
+    """
+    plate = label_plate(button)
+    if plate is None:
+        return
+    style = button.style.for_state(state)
+    box = _Area(*plate.box)
+    box = _Area(box.left + dx, box.top + dy, box.right + dx, box.bottom + dy)
+    painter.box(
+        box,
+        style.fill,
+        button.style.corner_radius,
+        style.border_color,
+        style.border_width,
+    )
+    if plate.text is None:
+        return
+    area = _Area(*plate.text)
+    area = _Area(area.left + dx, area.top + dy, area.right + dx, area.bottom + dy)
+    font = label_font(button)
+    down = 0.0 if painter.text_height(button.label, font, area.width) > area.height else 0.5
+    painter.text(area, button.label, font, style.text_color, 0.5, down)
+
+
+def _box_of_button(
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None,
+    *,
+    panel: Canvas | None,
+    frame: Frame | None,
+    hole: bool,
+) -> _Painter:
+    """The fill of the state, the picture of the button in it, what a video has in its box, the
+    border, then the label: the border is over the picture, which is over the fill, and a picture
+    that cannot be read leaves the plain box. A label apart from the picture is not drawn here.
+
+    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
+    outline of the fill of the button with the widest border of its states), else a hole if
+    ``hole``, else the play sign, which is drawn over the border as it always was.
+    """
     style = button.style.for_state(state)
     painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     if panel is not None:
@@ -364,6 +426,10 @@ def _button(
         painter.sign(_Area(*layout.sign), within)
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
+    if layout is not None and button.label_rect is not None:  # the label is apart from the box
+        if not shown and not cut:
+            painter.sign(_Area(*layout.sign))
+        return painter
     font = label_font(button)
     one_line = one_line_label(button)
     label = one_line_text(button.label) if one_line else button.label
