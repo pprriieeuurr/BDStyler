@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.8.3 — 2026-12-29
 
 **1920 × 1080 H.264 videos in progressive pictures at 25 and 29.97 a second can now be copied without
 re-encoding** (experimental), after a user's comment on a forum: BDStyler never copied those (interlaced
