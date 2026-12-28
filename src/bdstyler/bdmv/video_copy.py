@@ -32,7 +32,7 @@ A forced copy beyond the standard, 1080p at 50 or 59.94 pictures a second
 (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`), keeps what the files of the title say of
 it, which no disc does: Main or High at level 4.2 at most, 4:2:0 in 8 bits, progressive coding and
 pictures at that rate, on average, over the whole clip. Its video takes on average no more than what
-the stream of a disc has room for (40 Mbit/s, less beside a heavy sound that is kept).
+the stream of a disc has room for (40 Mbit/s, less beside a heavy kept sound or many sounds).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes
 them: :func:`align_chapters` moves each one onto the nearest key picture that a decoder can start
@@ -600,7 +600,7 @@ def _uneven_rate(scan: VideoScan, frame_rate: FrameRate) -> str | None:
 
 def _heavy_rate(scan: VideoScan, frame_rate: FrameRate, peak_limit: int) -> str | None:
     """Why the video of the clip takes more, on average, than ``peak_limit`` (bit/s): 40 Mbit/s,
-    less beside a heavy sound that is kept, which the 48 Mbit/s that the clip information declares
+    less beside heavy or many sounds, which the 48 Mbit/s that the clip information declares
     for the whole stream leave the picture. Cameras record 50 Mbit/s and more. ``None``: it does
     not. A forced copy does not read the peaks that the stream announces (its HRD): only the
     average is looked at. ``frame_rate``: the rate of the pictures where they have no times.
@@ -655,10 +655,10 @@ def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
     problems: list[str] = []
     peak = max(hrd.bit_rates)
     if peak > peak_limit:
-        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sound that is kept takes room from the stream
+        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sounds take room from the stream
             text = tr(
-                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-                "gardé tel quel)"
+                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+                "pistes audio de ce titre)"
             )
         else:
             text = tr("débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)")

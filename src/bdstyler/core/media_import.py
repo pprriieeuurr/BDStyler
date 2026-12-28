@@ -44,6 +44,7 @@ from bdstyler.bdmv.field_coding import (
     first_field_name,
 )
 from bdstyler.bdmv.plan import (
+    MAX_AUDIO_TRACKS,
     SubtitleSource,
     audio_decision,
     copy_refusals,
@@ -615,7 +616,8 @@ def describe_title(
             lines.append(rate)
         if deinterlacing := _deinterlacing(title, info.video, disc_rate, video_format):
             lines.append(deinterlacing)
-    selected = {t.stream_index for t in title.audio_tracks if t.enabled}
+    checked = [t.stream_index for t in title.audio_tracks if t.enabled]
+    selected, ignored = set(checked), set(checked[MAX_AUDIO_TRACKS:])
     modes = {t.stream_index: t.audio_mode for t in title.audio_tracks}
     for stream in info.audio:
         audio_check = report.audio_check(stream.index)
@@ -623,6 +625,8 @@ def describe_title(
         if title.audio_tracks and stream.index not in selected:
             action = tr("non retenue")
             reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
+        elif stream.index in ignored:
+            action, reasons = tr("ignorée"), ""
         else:
             action, reasons = _audio_fate(
                 stream, modes.get(stream.index, AudioMode.AUTO), audio_check.reasons, normalize

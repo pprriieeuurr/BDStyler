@@ -788,9 +788,10 @@ forced is never copied this way, and a 720p disc does not take it.
   The other checks of a copy (reference frames, the peak rate and buffer that the stream announces, slices, key
   pictures) are skipped, as for any forced copy, and the warning of the writer lists what the clip went without.
 * The video takes on average no more than what the stream of a disc leaves it: 40 Mbit/s, less beside a heavy
-  sound that is kept (the clip information declares 48 Mbit/s for the whole stream). The analysis refuses a
-  video whose bit rate it knows to be higher; the clip that is copied is measured too, for a `.MTS` file says
-  no rate.
+  sound that is kept, or beside AC-3 sounds of more than 5.76 Mbit/s together (the clip information
+  declares 48 Mbit/s for the whole stream). The analysis refuses a video whose bit rate it knows to be above
+  40 Mbit/s; the clip that is copied is measured too, against the lower limit where there is one, for a
+  `.MTS` file says no rate.
 * A video that its file says to turn (a phone held upright, or upside down) is refused when the disc is
   written: a copy cannot turn its pictures, encoding does.
 * The clip information file and the PlayList of the title declare 1080p (format 6) and rate 6 (50) or 7
@@ -1053,7 +1054,11 @@ Nothing here measures the real stream.
 The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
 headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
 sound leaves a movie **less than 4 Mbit/s** is not written: the compilation stops with the title and the
-reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
+reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s, while they take no
+more than 5.76 Mbit/s together (nine tracks of 640 kbit/s, or twelve converted at 448 kbit/s; a copied
+AC-3 track counts for 640 kbit/s whatever its rate). Past that, a movie has what
+their rates leave of the stream (48 Mbit/s ÷ 1.08 less the rates of the sounds, the subtitles apart: 38.0 Mbit/s
+with ten tracks of 640 kbit/s, 36.8 with twelve, 24.0 with thirty-two).
 
 When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
 [the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
