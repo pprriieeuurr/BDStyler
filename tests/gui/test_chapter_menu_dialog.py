@@ -499,6 +499,33 @@ class TestOnASmallScreen:
             assert widget.height() >= widget.minimumSizeHint().height(), widget
         assert dialog.warning.heightForWidth(dialog.warning.width()) <= dialog.warning.height()
 
+    @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.parametrize("behind", [False, True], ids=["plain", "video behind"])
+    def test_the_dialog_opens_no_higher_than_what_it_says(
+        self,
+        qapp: QApplication,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        behind: bool,
+        name: str,
+    ) -> None:
+        """No empty band above the buttons: the texts are measured at the width they are
+        given, not at the narrower width that the scrolling part would prefer."""
+        i18n.install(name)
+        on_screen(QRect(0, 0, 1920, 1040))
+        project, title = world(13)
+        if behind:
+            project.menus[0].background = Background(
+                kind=BackgroundKind.VIDEO, video_path=Path("loop.mp4"), video_duration_ms=30_000
+            )
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            shown(dialog)
+            content = dialog.scroll_area.widget()
+            assert content.height() <= content.heightForWidth(content.width()) + 1
+        finally:
+            shiboken6.delete(dialog)
+
     def test_the_dialog_is_not_wider_than_it_asks_for(
         self, make: Make, on_screen: Callable[[QRect], None]
     ) -> None:

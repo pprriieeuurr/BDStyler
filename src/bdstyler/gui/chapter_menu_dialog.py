@@ -210,7 +210,7 @@ class ChapterMenuDialog(ShellDialog):
         self.back.currentIndexChanged.connect(self._refresh)
         self._sized = False
         self._refresh()
-        size_to_content(self)
+        size_to_content(self, scrolled=content)
         self._sized = True
 
     @staticmethod

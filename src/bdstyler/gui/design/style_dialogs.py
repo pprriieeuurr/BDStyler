@@ -33,10 +33,14 @@ def add_footer_box(dialog: ShellDialog, buttons: QDialogButtonBox) -> None:
     dialog.add_footer(buttons)
 
 
-def size_to_content(dialog: ShellDialog) -> None:
+def size_to_content(dialog: ShellDialog, scrolled: QWidget | None = None) -> None:
     """Opens ``dialog`` as high as its content, within its screen: the size that Qt gives a
     window stops at two thirds of the screen, which would squeeze the wrapped texts of a dialog
     on a small one. Once built, before it is shown.
+
+    ``scrolled``: what a :class:`~bdstyler.gui.screen_fit.FitScrollArea` of the dialog holds
+    across its whole width. Until it is shown, the area hints at its height at its preferred
+    width, narrower, where a wrapped text takes more lines.
     """
     layout = dialog.outer_layout
     width = max(dialog.minimumWidth(), dialog.sizeHint().width())
@@ -44,6 +48,8 @@ def size_to_content(dialog: ShellDialog) -> None:
         height = layout.totalHeightForWidth(width)
     else:
         height = dialog.sizeHint().height()
+    if scrolled is not None:
+        height += scrolled.heightForWidth(width) - scrolled.sizeHint().height()
     # Where the system draws the title bar, the header is hidden when it is shown.
     if not custom_chrome_supported() and dialog.header.extras.count() == 0:
         height -= dialog.header.maximumHeight()
