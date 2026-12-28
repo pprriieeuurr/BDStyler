@@ -1034,6 +1034,8 @@ class CompileDialog(ShellDialog):
         """Prepares (here, interface thread), then starts the compilation in a worker thread."""
         if self._phase is not Phase.SETUP or not self.compile_button.isEnabled():
             return False
+        if self._missing_default is not None and folder_found(self._missing_default):
+            self._missing_default = None  # plugged in since the dialog opened: see take_over
         settings = self.settings()
         batch: ThumbnailBatch | None = None  # a project without thumbnails: nothing changes
         if wanted_thumbnails(self._project):

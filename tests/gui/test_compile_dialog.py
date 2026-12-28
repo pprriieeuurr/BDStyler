@@ -2189,6 +2189,28 @@ class TestTheFolderOfTheDiscs:
         assert again.iso_edit.text() == (own_image if image_on_it else str(image))
 
     @pytest.mark.usefixtures("sample_media")
+    def test_what_lay_on_a_drive_plugged_in_since_then_lost_is_not_taken_up_again(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        """The dialog opened without the drive: it was there all the same when it compiled."""
+        drive = tmp_path / "usb"
+        discs = drive / "discs"
+        assert store.set_output_dir(discs) is None  # not plugged in yet
+        dialog = make_dialog(settings_store=store, writer=SlowWriter(crash=True))
+        discs.mkdir(parents=True)  # plugged in, then chosen by hand
+        dialog.folder_edit.setText(str(discs / "mien"))
+        dialog.iso_edit.setText(str(discs / "mien.iso"))
+        assert dialog.start() and dialog.wait()
+        shutil.rmtree(drive)  # unplugged
+        again = make_dialog(settings_store=store)
+        own = again.folder_edit.text(), again.iso_edit.text()
+        again.take_over(dialog)
+        assert (again.folder_edit.text(), again.iso_edit.text()) == own
+
+    @pytest.mark.usefixtures("sample_media")
     def test_a_folder_typed_while_that_of_the_discs_was_already_gone_is_taken_up_again(
         self,
         make_dialog: Callable[..., CompileDialog],
