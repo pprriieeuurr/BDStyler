@@ -25,6 +25,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QPoint,
     QRect,
+    QRectF,
     QSize,
     Qt,
     QTimer,
@@ -41,6 +42,7 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPalette,
+    QPen,
 )
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
@@ -204,6 +206,23 @@ class LayersPanel(QTreeWidget):
             options = QStyleOptionViewItem(options)
             options.palette.setColor(QPalette.ColorRole.Highlight, QColor(0, 0, 0, 0))
         super().drawRow(painter, options, index)
+        current = self.currentIndex()
+        if (
+            colors is None
+            or colors.selected_border is None
+            or not self.hasFocus()
+            or (current.row(), current.parent()) != (index.row(), index.parent())
+        ):
+            return
+        # The current row of the keyboard: a shade marked it, hardly darker than the panel. The
+        # line is twice as thick as that of a chosen row, which it would else not tell from.
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(colors.selected_border, 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        row = QRectF(0, options.rect.top(), self.viewport().width(), options.rect.height())
+        painter.drawRoundedRect(row.adjusted(1, 2, -1, -2), 6, 6)
+        painter.restore()
 
     def drawBranches(
         self,
@@ -772,8 +791,12 @@ class LayersPanel(QTreeWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        current_row = self.currentItem()  # one filtered out, or in a closed group, is not seen
-        if self.hasFocus() and (current_row is None or self.visualItemRect(current_row).isEmpty()):
+        current_row = self.currentItem()
+        # One filtered out, in a closed group or scrolled out of view is not seen.
+        if self.hasFocus() and (
+            current_row is None
+            or not self.visualItemRect(current_row).intersects(self.viewport().rect())
+        ):
             paint_focus_frame(self.viewport())
         text = self.empty_text()
         if not text:

@@ -96,7 +96,7 @@ from bdstyler.gui.template_gallery import CardDelegate
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.gui.track_table import TrackTable
 from bdstyler.i18n import tr
-from bdstyler.models import Project
+from bdstyler.models import Menu, Project, Rect, ShapeElement, Title
 
 DARK, LIGHT = tokens.DARK, tokens.LIGHT
 #: What a mode names with a color (every field of the colors but the flag of the mode itself).
@@ -686,6 +686,104 @@ class TestFocus:
         )
         assert listed.hasFocus() and ring >= 100
         host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("name", ["menu_list", "video_list", "layers_panel"])
+    def test_the_keyboard_is_seen_on_a_list_scrolled_away_from_its_current_row(
+        self, qapp: QApplication, sample_project: Project, name: str, scheme: str
+    ) -> None:
+        """Its current row out of sight, a list showed nothing with the focus."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        for number in range(12):
+            film = Title(name=f"Film {number}", source_path=Path(f"films/{number}.mkv"))
+            sample_project.add_title(film)
+            sample_project.add_menu(Menu(name=f"Menu {number}"))
+            sample_project.menus[0].elements.append(ShapeElement(rect=Rect(0, 0, 9, 9)))
+        document = ProjectDocument(sample_project)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(document)
+        scene = MenuScene(document, sample_project.menus[0].id)
+        panel.layers_panel.set_document(document)
+        panel.layers_panel.follow(scene)
+        row.addWidget(elsewhere)
+        row.addWidget(panel)
+        host.resize(600, 900)
+        host.show()
+        host.activateWindow()
+        listed: QAbstractItemView = getattr(panel, name)
+        listed.setMaximumHeight(90)  # a few rows of the many
+        listed.setCurrentIndex(listed.model().index(0, 0))
+        QApplication.processEvents()
+        elsewhere.setFocus()
+        listed.verticalScrollBar().setValue(listed.verticalScrollBar().maximum())
+        QApplication.processEvents()
+        current = listed.visualRect(listed.currentIndex())
+        assert not listed.viewport().rect().intersects(current)
+        before = listed.viewport().grab().toImage()
+
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        after = listed.viewport().grab().toImage()
+        frame = sum(
+            after.pixelColor(x, y).name() == colors.accent
+            and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert listed.hasFocus() and frame >= 100
+        host.close()
+        scene.dispose()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("chosen", [True, False], ids=["chosen", "not chosen"])
+    def test_the_keyboard_is_seen_on_the_current_row_of_the_layers(
+        self, qapp: QApplication, sample_project: Project, chosen: bool, scheme: str
+    ) -> None:
+        """A shade a little darker than the panel marked it, and its border if it was chosen."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        document = ProjectDocument(sample_project)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(document)
+        scene = MenuScene(document, sample_project.menus[0].id)
+        panel.layers_panel.set_document(document)
+        panel.layers_panel.follow(scene)
+        row.addWidget(elsewhere)
+        row.addWidget(panel)
+        host.resize(600, 900)
+        host.show()
+        host.activateWindow()
+        listed = panel.layers_panel
+        listed.setCurrentItem(listed.topLevelItem(1))
+        if not chosen:
+            listed.clearSelection()
+        elsewhere.setFocus()
+        QApplication.processEvents()
+        current = listed.visualItemRect(listed.currentItem())
+        area = QRect(0, current.top(), listed.viewport().width(), current.height())
+        before = listed.viewport().grab(area).toImage()
+
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        after = listed.viewport().grab(area).toImage()
+        ring = sum(
+            after.pixelColor(x, y).name() == colors.accent
+            and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert listed.hasFocus() and ring >= 100
+        host.close()
+        scene.dispose()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     def test_the_arrows_of_a_number_field_are_seen(self, qapp: QApplication, scheme: str) -> None:

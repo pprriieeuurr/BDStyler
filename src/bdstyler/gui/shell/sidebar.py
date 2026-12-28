@@ -184,7 +184,10 @@ class _ProjectList(QListWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if self.hasFocus() and self.currentItem() is None:
+        item = self.currentItem()  # one scrolled out of view marks nothing
+        if self.hasFocus() and (
+            item is None or not self.visualItemRect(item).intersects(self.viewport().rect())
+        ):
             paint_focus_frame(self.viewport())
 
     def currentChanged(
