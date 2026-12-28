@@ -22,8 +22,8 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The mouse wheel no longer changes a value as you scroll past it.** In a panel that scrolls, a number, a
   list or a slider takes the wheel only once it has the focus (click it, or reach it with Tab).
 * **Tab leaves the tables and the text box.** From the chapter and track tables of the **Title** tab, and from
-  the text of an element, Tab goes to the next control (the arrows move between the cells). A tabulation can
-  no longer be typed into the text of a menu.
+  the text of an element, Tab goes to the next control (the arrows move between the cells; while you type in
+  a cell, Tab still goes to the next one). A tabulation can no longer be typed into the text of a menu.
 * **Edit and Simulation are chosen in the title bar only** (F5 as before); the status bar keeps the zoom.
 * **Easier to see and to read**, in both themes: where the keyboard is, on every control; faint words,
   unchecked boxes, the lock of a layer, the resolution badge and the words of the main buttons; the states
