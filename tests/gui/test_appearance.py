@@ -782,6 +782,9 @@ class TestFocus:
             for y in range(after.height())
         )
         assert listed.hasFocus() and ring >= 100
+        # the ring alone: the view's own square frame and darker fill do not lie under it
+        inside = QRect(4, 5, 3, after.height() - 10)  # within the ring, left of what the row shows
+        assert after.copy(inside) == before.copy(inside)
         host.close()
         scene.dispose()
 
