@@ -1064,7 +1064,7 @@ class PropertiesPanel(QScrollArea):
         self._disc_problem = ""
         self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
         self._background: FormSection | None = None  # of the form of a menu
-        self._wheel = WheelGuard(self)  # a wheel turned to scroll changes no setting
+        self._wheel = WheelGuard(self, always=True)  # the wheel changes what has the focus
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
         self._layout.setContentsMargins(0, 0, 0, 0)

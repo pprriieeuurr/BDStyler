@@ -234,13 +234,15 @@ class FitLog(Shrinkable, QPlainTextEdit):
 
 
 class WheelGuard(QObject):
-    """While the area scrolls, a list, a number box or a slider that is only passed over does not
-    take the wheel: it goes to the area that holds it (a wheel turned to scroll must not change a
-    setting). Where the area has nothing to scroll, they are what they always were."""
+    """A list, a number box or a slider that is only passed over does not take the wheel: it goes
+    to the area that holds it (a wheel turned to scroll must not change a setting). In a window,
+    that is while the area scrolls: where it has nothing to scroll, they are what they always
+    were. With ``always`` (the tabs on the right of the main window), they take the wheel only
+    once they have the focus."""
 
-    def __init__(self, area: QScrollArea) -> None:
+    def __init__(self, area: QScrollArea, *, always: bool = False) -> None:
         super().__init__(area)
-        self._area = area
+        self._area, self._always = area, always
 
     def protect(self, content: QWidget) -> None:
         """Guards the lists, the number boxes and the sliders that ``content`` holds now: called
@@ -255,7 +257,7 @@ class WheelGuard(QObject):
             event.type() == QEvent.Type.Wheel
             and isinstance(watched, QWidget)
             and not watched.hasFocus()
-            and self._area.verticalScrollBar().maximum() > 0
+            and (self._always or self._area.verticalScrollBar().maximum() > 0)
         ):
             event.ignore()
             return True

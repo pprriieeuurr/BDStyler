@@ -235,7 +235,7 @@ class TitlePanel(QScrollArea):
         subtitles.rule.hide()  # the last one of the panel
         layout.addWidget(subtitles)
         align_names(host)
-        self._wheel = WheelGuard(self)  # a wheel turned to scroll changes no setting
+        self._wheel = WheelGuard(self, always=True)  # the wheel changes what has the focus
         self._wheel.protect(host)
         self.refresh()
 

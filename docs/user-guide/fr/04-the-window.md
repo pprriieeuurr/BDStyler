@@ -111,9 +111,8 @@ Chaque onglet est fait de sections : cliquez sur le titre d'une section pour la 
 l'ouvrir. Cliquer sur un titre dans le volet de gauche ouvre l'onglet **Titre** ; sélectionner un élément
 sur le menu ramène ses **Propriétés**.
 
-Dans un onglet trop long pour être vu en entier, la molette le fait défiler et ne touche pas aux listes,
-aux champs numériques ni aux curseurs qu'elle survole. Pour changer une valeur à la molette, cliquez
-d'abord sur son réglage.
+La molette fait défiler un onglet et ne touche pas aux listes, aux champs numériques ni aux curseurs
+qu'elle survole. Pour changer une valeur à la molette, cliquez d'abord sur son réglage.
 
 La section **Informations** d'un menu dit aussi si le disque peut être fabriqué : **Vérification Blu-ray :
 prêt** ou **Vérification Blu-ray : à corriger**, et **Détails ›** liste ce qu'il faut corriger et les

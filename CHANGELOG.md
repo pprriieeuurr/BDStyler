@@ -19,7 +19,7 @@ it works. The project file and the `.bdtemplate` file do not change.
 
 ### Changed
 
-* **The mouse wheel no longer changes a value as you scroll past it.** In a panel that scrolls, a number, a
+* **The mouse wheel no longer changes a value as you scroll past it.** In the tabs on the right, a number, a
   list or a slider takes the wheel only once it has the focus (click it, or reach it with Tab).
 * **Tab leaves the tables and the text box.** From the chapter and track tables of the **Title** tab, and from
   the text of an element, Tab goes to the next control (the arrows move between the cells; while you type in

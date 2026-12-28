@@ -117,9 +117,9 @@ Jede Registerkarte besteht aus Abschnitten: Klicken Sie auf die Überschrift ein
 einzuklappen, und erneut, um ihn zu öffnen. Ein Klick auf einen Titel im linken Bereich öffnet die
 Registerkarte **Titel**; wählen Sie ein Element des Menüs aus, kommen dessen **Eigenschaften** zurück.
 
-In einer Registerkarte, die zu lang ist, um ganz angezeigt zu werden, scrollt das Mausrad die Registerkarte
-und lässt die Listen, Zahlenfelder und Schieberegler, über die der Mauszeiger läuft, unverändert. Um
-einen Wert mit dem Mausrad zu ändern, klicken Sie zuerst sein Steuerelement an.
+Das Mausrad scrollt eine Registerkarte und lässt die Listen, Zahlenfelder und Schieberegler, über die der
+Mauszeiger läuft, unverändert. Um einen Wert mit dem Mausrad zu ändern, klicken Sie zuerst sein
+Steuerelement an.
 
 Der Abschnitt **Informationen** eines Menüs sagt auch, ob die Disc erstellt werden kann:
 **Blu-ray-Prüfung: bereit** oder **Blu-ray-Prüfung: Korrektur nötig**, und **Details ›** listet auf, was zu

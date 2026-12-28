@@ -117,7 +117,7 @@ class TestTheWheelOverTheTitlePanel:
         turn_wheel_over(panel, combo)
         assert combo.currentIndex() != chosen
 
-    def test_where_nothing_scrolls_the_list_is_what_it_was(
+    def test_where_nothing_scrolls_the_list_still_waits_for_the_focus(
         self, doc: ProjectDocument, film: Title, shown: Callable[[QScrollArea, int], None]
     ) -> None:
         panel = TitlePanel()
@@ -127,7 +127,8 @@ class TestTheWheelOverTheTitlePanel:
         combo = panel.end_combo
         chosen = combo.currentIndex()
         turn_wheel_over(panel, combo)
-        assert combo.currentIndex() != chosen  # as over a list in any window
+        assert combo.currentIndex() == chosen  # the wheel was on its way to another control
+        assert doc.undo_stack.count() == 0
 
 
 class TestTheWheelOverThePropertiesPanel:
@@ -171,6 +172,21 @@ class TestTheWheelOverThePropertiesPanel:
         shown(panel, 260)
         panel.set_context(doc, menu.id, [buttons[1].id])
         QApplication.processEvents()
+        box = next(box for box in panel.findChildren(QSpinBox) if box.isVisible())
+        value = box.value()
+        turn_wheel_over(panel, box)
+        assert box.value() == value
+        assert doc.undo_stack.count() == 0
+
+    def test_where_nothing_scrolls_a_number_still_waits_for_the_focus(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        menu = doc.project.menus[0]
+        button = next(element for element in menu.elements if isinstance(element, Button))
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [button.id])
+        shown(panel, 6000)
+        assert panel.verticalScrollBar().maximum() == 0
         box = next(box for box in panel.findChildren(QSpinBox) if box.isVisible())
         value = box.value()
         turn_wheel_over(panel, box)
