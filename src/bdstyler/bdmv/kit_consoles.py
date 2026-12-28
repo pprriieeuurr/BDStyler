@@ -6,15 +6,26 @@ while a disc was written, one stayed up for as long as a menu took to encode (mi
 music), and closing it stopped ffmpeg, and with it the disc. Its pinned version is left as it is:
 :func:`hide_consoles` gives that one module a ``subprocess`` whose ``run`` passes
 :data:`~bdstyler.encoders.console.NO_WINDOW`; every other name is the real module's.
+
+A process that has a console (``bdstyler-cli`` in a terminal) shares it with the programs of the
+library, which then open no window of their own, and they are left in it: Ctrl+C reaches them.
+The library does not look for a cancellation while it encodes a menu.
 """
 
 from __future__ import annotations
 
+import ctypes
+import sys
 from typing import Any
 
 from bdstyler.encoders.console import NO_WINDOW
 
 __all__ = ["hide_consoles"]
+
+
+def _has_console() -> bool:
+    """Whether this process has a console (Windows), which the programs it starts share."""
+    return sys.platform == "win32" and bool(ctypes.windll.kernel32.GetConsoleCP())
 
 
 class _NoWindow:
@@ -27,7 +38,7 @@ class _NoWindow:
         return getattr(self._module, name)
 
     def run(self, *args: Any, **options: Any) -> Any:
-        options.setdefault("creationflags", NO_WINDOW)
+        options.setdefault("creationflags", 0 if _has_console() else NO_WINDOW)
         return self._module.run(*args, **options)
 
 
