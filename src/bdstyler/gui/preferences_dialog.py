@@ -197,7 +197,9 @@ class PreferencesDialog(ShellDialog):
         self.compile_iso_check.setChecked(store.settings.compile_iso)
         self._add_separator()
         body.addWidget(section_title(tr("Disques compilés")))
-        body.addWidget(label(tr("Dossier proposé pour les nouveaux disques :"), "muted"))
+        output_label = label(tr("Dossier proposé pour les nouveaux disques :"), "muted")
+        output_label.setBuddy(self.output_edit)  # what a screen reader calls the field
+        body.addWidget(output_label)
         body.addLayout(output_row)
         body.addWidget(self.output_note)
         body.addWidget(self.compile_iso_check)

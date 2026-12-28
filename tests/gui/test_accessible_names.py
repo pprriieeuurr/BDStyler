@@ -135,9 +135,11 @@ def test_the_fields_of_the_compile_dialog_have_names(
 def test_the_fields_of_the_preferences_have_names(qapp: QApplication) -> None:
     dialog = PreferencesDialog(SettingsStore(environ={"PATH": ""}), inspect=lambda folder: [])
     dialog.show()
-    fields = (dialog.folder_edit, dialog.appearance_combo, dialog.language_combo)
+    fields = (dialog.folder_edit, dialog.output_edit, dialog.appearance_combo)
+    fields += (dialog.language_combo,)
     assert [said(field) for field in fields] == [
         "Dossier de ffmpeg et ffprobe",
+        "Dossier proposé pour les nouveaux disques :",
         "Apparence :",
         "Langue de l'interface",
     ]
