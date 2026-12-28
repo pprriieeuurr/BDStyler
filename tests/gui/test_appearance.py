@@ -598,6 +598,34 @@ class TestFocus:
         host.close()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("where", ["toolbar", "statusBar"])
+    def test_the_chevron_of_a_button_that_opens_a_menu_is_seen(
+        self, qapp: QApplication, where: str, scheme: str
+    ) -> None:
+        """Its line, scaled down from a larger picture, stood at less than 2:1 on its button."""
+        design_theme.apply(qapp, tokens.theme("blue", scheme))
+        host = QWidget()
+        host.setObjectName(where)
+        button = QToolButton(host)
+        button.setProperty("variant", "tool")
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setMenu(QMenu(button))
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # or the line of the focus is measured
+        button.resize(40, 30)
+        host.resize(60, 40)
+        host.show()
+        QApplication.processEvents()
+        image = button.grab().toImage()
+        ground = image.pixelColor(3, image.height() // 2).name()
+        seen = max(
+            tokens.contrast(image.pixelColor(x, y).name(), ground)
+            for x in range(image.width() // 2, image.width() - 2)
+            for y in range(2, image.height() - 2)
+        )
+        assert seen >= 3
+        host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     def test_the_keyboard_is_seen_on_the_chosen_card_of_a_gallery(
         self, qapp: QApplication, scheme: str
     ) -> None:

@@ -91,18 +91,20 @@ def palette(colors: Theme) -> QPalette:
     return result
 
 
-# The marks that a style sheet can only show as pictures: (name, icon, color of the theme).
+# The marks that a style sheet can only show as pictures: (name, icon, color of the theme, size).
+# Each is drawn at the size at which it is shown: scaled down, a thin line is too faint to be seen.
 _MARKS = (
-    ("check", "check", "accent_text"),
-    ("check-disabled", "check", "disabled"),
-    ("menu-check", "check", "text"),
-    ("down", "chevron_down", "muted"),
-    ("down-disabled", "chevron_down", "disabled"),
-    ("up", "chevron_up", "muted"),
-    ("up-disabled", "chevron_up", "disabled"),
-    ("right", "chevron_right", "muted"),
+    ("check", "check", "accent_text", 14),
+    ("check-disabled", "check", "disabled", 14),
+    ("menu-check", "check", "text", 14),
+    ("down", "chevron_down", "muted", 14),
+    ("down-disabled", "chevron_down", "disabled", 14),
+    ("up", "chevron_up", "muted", 14),
+    ("up-disabled", "chevron_up", "disabled", 14),
+    ("right", "chevron_right", "muted", 14),
+    ("menu", "menu_chevron", "muted", 9),  # the indicator of a button that opens a menu
+    ("menu-disabled", "menu_chevron", "disabled", 9),
 )
-_MARK_SIZE = 14
 #: Folders of the pictures already drawn, by the colors they were drawn in.
 _drawn: dict[tuple[str, ...], Path] = {}
 
@@ -111,19 +113,19 @@ def _marks(colors: Theme) -> dict[str, str]:
     """The paths of the pictures of the marks, drawn once per set of colors into a folder of this
     run, which is removed at its end.
     """
-    key = tuple(getattr(colors, color) for _name, _icon, color in _MARKS)
+    key = tuple(getattr(colors, color) for _name, _icon, color, _size in _MARKS)
     folder = _drawn.get(key)
     if folder is None:
         folder = Path(tempfile.mkdtemp(prefix="bdstyler-theme-"))
         atexit.register(shutil.rmtree, folder, ignore_errors=True)
-        for name, icon_name, color in _MARKS:
+        for name, icon_name, color, size in _MARKS:
             for suffix, ratio in (("", 1.0), ("@2x", 2.0)):
-                picture = icons.pixmap(icon_name, getattr(colors, color), _MARK_SIZE, ratio)
+                picture = icons.pixmap(icon_name, getattr(colors, color), size, ratio)
                 picture.save(str(folder / f"{name}{suffix}.png"))
         _drawn[key] = folder
     return {
         name.replace("-", "_"): (folder / f"{name}.png").as_posix()
-        for name, _icon, _color in _MARKS
+        for name, _icon, _color, _size in _MARKS
     }
 
 
@@ -328,13 +330,13 @@ QToolButton:checked:focus {{ border-color: {text}; }}
 QToolButton::menu-indicator {{ image: none; width: 0; }}
 /* A button that only opens a menu says so with a small chevron. */
 QToolButton[variant="tool"][popupMode="2"]::menu-indicator {{
-    image: url("{down}"); width: 9px; height: 9px;
+    image: url("{menu}"); width: 9px; height: 9px;
     subcontrol-origin: padding; subcontrol-position: top right;
 }}
 /* The state goes after the part: before it, Qt takes the rule for one of the whole button and
    draws the chevron over its icon. */
 QToolButton[variant="tool"][popupMode="2"]::menu-indicator:disabled {{
-    image: url("{down_disabled}");
+    image: url("{menu_disabled}");
 }}
 QToolButton[popupMode="1"] {{ padding-right: 16px; }}
 QToolButton[popupMode="1"]::menu-button {{
@@ -603,7 +605,7 @@ QToolButton#inspectorTab:checked:focus {{ border-bottom: 2px solid {accent}; pad
 #statusBar QToolButton:checked {{ color: {text}; }}
 #statusBar QToolButton[popupMode="2"] {{ padding-right: 4px; }}
 #statusBar QToolButton[popupMode="2"]::menu-indicator {{
-    image: url("{down}"); width: 9px; height: 9px;
+    image: url("{menu}"); width: 9px; height: 9px;
     subcontrol-origin: padding; subcontrol-position: right center;
 }}
 #dialogHeader {{ background: {dialog_header}; border-bottom: 1px solid {border}; }}

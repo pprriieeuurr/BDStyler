@@ -133,6 +133,8 @@ ICONS: dict[str, str] = {
     # -- the interface itself -----------------------------------------------
     "chevron_up": '<path d="M6 15l6-6 6 6"/>',
     "chevron_down": '<path d="M6 9l6 6 6-6"/>',
+    # the chevron of a button that opens a menu: its picture is small, so its line is thick
+    "menu_chevron": '<path d="M3 7.5l9 9 9-9" stroke-width="3.4"/>',
     "close": '<path d="M6 6l12 12M18 6L6 18"/>',
     "plus": '<path d="M12 5v14M5 12h14"/>',
     "minus": '<path d="M5 12h14"/>',
