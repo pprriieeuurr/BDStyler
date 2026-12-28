@@ -396,11 +396,15 @@ QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
     image: url("{spin_down}"); width: 10px; height: 10px;
 }}
-QSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:disabled, QTimeEdit::up-arrow:disabled {{
+/* ":off": the value is at that end. */
+QSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:disabled, QTimeEdit::up-arrow:disabled,
+QSpinBox::up-arrow:off, QDoubleSpinBox::up-arrow:off, QTimeEdit::up-arrow:off {{
     image: url("{spin_up_disabled}");
 }}
-QSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:disabled,
-QTimeEdit::down-arrow:disabled {{ image: url("{spin_down_disabled}"); }}
+QSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:disabled, QTimeEdit::down-arrow:disabled,
+QSpinBox::down-arrow:off, QDoubleSpinBox::down-arrow:off, QTimeEdit::down-arrow:off {{
+    image: url("{spin_down_disabled}");
+}}
 
 /* ==== check boxes, radios, sliders, progress =============================== */
 QCheckBox, QRadioButton {{ background: transparent; spacing: 8px; }}

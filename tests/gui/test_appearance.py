@@ -701,6 +701,30 @@ class TestFocus:
             assert seen >= 3, half
         box.close()
 
+    def test_the_arrow_of_a_number_field_at_its_end_is_fainter(self, qapp: QApplication) -> None:
+        """The arrow that does nothing looked like the other one."""
+        design_theme.apply(qapp, tokens.theme("blue", "light"))
+        box = QSpinBox()
+        box.setValue(box.minimum())
+        box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        box.resize(100, 30)
+        box.show()
+        QApplication.processEvents()
+        image = box.grab().toImage()
+        column = range(image.width() - 17, image.width() - 2)
+        ground = image.pixelColor(column.start, image.height() // 2).name()
+        up, down = (
+            max(
+                tokens.contrast(image.pixelColor(x, y).name(), ground) for x in column for y in half
+            )
+            for half in (
+                range(2, image.height() // 2),
+                range(image.height() // 2, image.height() - 2),
+            )
+        )
+        assert down < up / 2
+        box.close()
+
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("where", ["toolbar", "statusBar"])
     def test_the_chevron_of_a_button_that_opens_a_menu_is_seen(
