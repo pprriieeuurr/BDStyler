@@ -41,8 +41,15 @@ def narrow_form(doc: ProjectDocument, qapp: QApplication) -> Iterator[MakeProper
     made: list[PropertiesPanel] = []
 
     def build(*element_ids: str) -> PropertiesPanel:
+        menu = doc.project.menus[0]
+        # by its id, or by the name that the sample gives its shape, its text and its image
+        chosen = [
+            next(element.id for element in menu.elements if each in (element.id, element.name))
+            for each in element_ids
+            if each
+        ]
         panel = PropertiesPanel()
-        panel.set_context(doc, doc.project.menus[0].id, [each for each in element_ids if each])
+        panel.set_context(doc, menu.id, chosen)
         panel.resize(panel.minimumWidth(), _HEIGHT)
         panel.show()
         qapp.processEvents()
