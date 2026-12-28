@@ -1591,22 +1591,40 @@ class BdmvkitWriter:
         that ffmpeg writes is exact. A disc that brings its loudness to a level
         (:attr:`MenuPlan.music_gain_db`, since 1.3.0) has the gain written into the file,
         ``bdmvkit`` having no gain of its own to give.
+
+        A music played more than once is decoded first, its samples one after another at 48 kHz,
+        and it is that file which is repeated: a file of several sounds put end to end (a chained
+        Ogg, FLAC files glued together) repeated as it is would repeat a part of it only.
         """
         length = menu.music_s  # measured by _measured_music
         plays = 1 if length is None else music_plays(length)
         gain = menu.music_gain_db
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
-        level = [] if gain is None else ["-af", volume_filter(gain)]
+        level = [] if gain is None else [volume_filter(gain)]
+        source, seconds, filters = music, length or 0.0, ["-af", *level] if level else []
+        play = work_dir / f"menu{menu.number:02d}-play.wav"
+        command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y"]
         try:
+            if plays > 1:
+                heard = ",".join(["asetpts=N/SR/TB", "aresample=48000", *level])
+                run_ffmpeg(
+                    [
+                        *command, *SOUND_INPUT, "-i", str(music), "-map", "0:a:0", "-af", heard,
+                        "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
+                    ],
+                    duration_s=seconds,
+                    cancel=context.cancel,
+                )  # fmt: skip
+                source, filters = play, []
             run_ffmpeg(
                 [
-                    ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
-                    "-stream_loop", str(plays - 1), *SOUND_INPUT, "-i", str(music),
-                    "-map", "0:a:0", *level, "-c:a", "flac", str(looped),
+                    *command, "-stream_loop", str(plays - 1), *SOUND_INPUT, "-i", str(source),
+                    "-map", "0:a:0", *filters, "-c:a", "flac", str(looped),
                 ],
-                duration_s=(length or 0.0) * plays,
+                duration_s=seconds * plays,
                 cancel=context.cancel,
             )  # fmt: skip
+            play.unlink(missing_ok=True)
         except FfmpegError as exc:
             raise BackendError(
                 tr("Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error}).").format(
