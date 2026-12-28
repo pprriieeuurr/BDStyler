@@ -11,7 +11,10 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.8.1 — 2026-12-28
+
+A fix of 2.8.0 and of earlier versions: **Copy without re-encoding** wrote a video that its file says to
+turn sideways or upside down. The project file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
