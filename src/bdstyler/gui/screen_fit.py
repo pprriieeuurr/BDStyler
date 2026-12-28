@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QScrollArea,
     QSlider,
+    QTabBar,
     QWidget,
 )
 
@@ -234,23 +235,25 @@ class FitLog(Shrinkable, QPlainTextEdit):
 
 
 class WheelGuard(QObject):
-    """A list, a number box or a slider that is only passed over does not take the wheel: it goes
-    to the area that holds it (a wheel turned to scroll must not change a setting). In a window,
-    that is while the area scrolls: where it has nothing to scroll, they are what they always
-    were. With ``always`` (the tabs on the right of the main window), they take the wheel only
-    once they have the focus."""
+    """A list, a number box, a slider or a row of tabs that is only passed over does not take the
+    wheel: it goes to the area that holds it (a wheel turned to scroll must not change a setting).
+    In a window, that is while the area scrolls: where it has nothing to scroll, they are what
+    they always were. With ``always`` (the tabs on the right of the main window), they take the
+    wheel only once they have the focus."""
 
     def __init__(self, area: QScrollArea, *, always: bool = False) -> None:
         super().__init__(area)
         self._area, self._always = area, always
 
     def protect(self, content: QWidget) -> None:
-        """Guards the lists, the number boxes and the sliders that ``content`` holds now: called
-        again for those of a form that is made again."""
+        """Guards the lists, the number boxes, the sliders and the rows of tabs that ``content``
+        holds now: called again for those of a form that is made again."""
         for control in content.findChildren(QWidget):
             if isinstance(control, (QComboBox, QAbstractSpinBox, QSlider)):
                 control.installEventFilter(self)
                 control.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not by the wheel alone
+            elif isinstance(control, QTabBar):  # a click on it leaves the keyboard where it was
+                control.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (

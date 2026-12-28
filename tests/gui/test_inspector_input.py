@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QTableWidget,
+    QTabWidget,
     QWidget,
 )
 
@@ -192,6 +193,30 @@ class TestTheWheelOverThePropertiesPanel:
         turn_wheel_over(panel, box)
         assert box.value() == value
         assert doc.undo_stack.count() == 0
+
+
+    def test_the_states_of_a_button_stay_under_a_wheel_that_scrolls(
+        self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
+    ) -> None:
+        """The row of Normal, Selected and Activated is a row of tabs: a notch would show
+        another state, whose colors would then be edited unnoticed.
+        """
+        menu = doc.project.menus[0]
+        button = next(element for element in menu.elements if isinstance(element, Button))
+        panel = PropertiesPanel()
+        panel.set_context(doc, menu.id, [button.id])
+        panel.set_tab("style")
+        shown(panel, 400)
+        states = panel.findChild(QTabWidget, "buttonStates")
+        assert states is not None
+        panel.ensureWidgetVisible(states.tabBar())
+        place = panel.verticalScrollBar().value()
+        turn_wheel_over(panel, states.tabBar())
+        assert states.currentIndex() == 0
+        assert panel.verticalScrollBar().value() > place  # the wheel went to the panel
+        states.tabBar().setFocus()  # as Tab does: the wheel changes what has the focus
+        turn_wheel_over(panel, states.tabBar())
+        assert states.currentIndex() == 1
 
 
 class TestTabLeavesTheTables:
