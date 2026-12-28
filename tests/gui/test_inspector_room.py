@@ -9,13 +9,19 @@ from collections.abc import Callable, Iterator
 
 import pytest
 import shiboken6
-from PySide6.QtWidgets import QApplication, QCheckBox, QStyle, QStyleOptionComboBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QStyle,
+    QStyleOptionComboBox,
+)
 
 from bdstyler import i18n
 from bdstyler.core import media_import
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
+from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo, _hold_its_texts
 from bdstyler.i18n import tr
 from bdstyler.models import Background, BackgroundKind, Project, Rect, Title
 
@@ -139,23 +145,38 @@ def test_the_title_tab_does_not_scroll_sideways_in_the_narrowest_window(
     assert panel.horizontalScrollBar().maximum() == 0
 
 
+def cut_texts(combo: QComboBox) -> list[tuple[str, int]]:
+    """The entries of a list that do not fit in its field, with the room of it."""
+    option = QStyleOptionComboBox()
+    combo.initStyleOption(option)
+    field = combo.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
+    )
+    # Fusion keeps one pixel of the field on each side of the text
+    metrics, room = combo.fontMetrics(), field.width() - 2
+    return [
+        (combo.itemText(row), room)
+        for row in range(combo.count())
+        if metrics.horizontalAdvance(combo.itemText(row)) > room
+    ]
+
+
 def cut_choices(panel: PropertiesPanel) -> list[tuple[str, int]]:
     """The entries of the lists shown that do not fit in their field, with the room of it."""
-    cut = []
-    for combo in (each for each in panel.findChildren(ValueCombo) if each.isVisible()):
-        option = QStyleOptionComboBox()
-        combo.initStyleOption(option)
-        field = combo.style().subControlRect(
-            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
-        )
-        # Fusion keeps one pixel of the field on each side of the text
-        metrics, room = combo.fontMetrics(), field.width() - 2
-        cut += [
-            (combo.itemText(row), room)
-            for row in range(combo.count())
-            if metrics.horizontalAdvance(combo.itemText(row)) > room
-        ]
-    return cut
+    shown = (each for each in panel.findChildren(ValueCombo) if each.isVisible())
+    return [cut for combo in shown for cut in cut_texts(combo)]
+
+
+def test_a_list_held_to_its_texts_takes_the_room_that_they_take(qapp: QApplication) -> None:
+    # Qt sizes a list by the ink of its texts, which can take less room than the texts do: on
+    # macOS, a few pixels less, and their ends were cut. Wide spaces, which take room and have no
+    # ink, make that difference on every system.
+    combo = ValueCombo()
+    combo.addItem("\u2003Remplir (rogner)\u2003")
+    _hold_its_texts(combo)
+    combo.resize(combo.minimumWidth(), combo.sizeHint().height())
+    assert not cut_texts(combo)
+    shiboken6.delete(combo)
 
 
 @pytest.mark.parametrize("language_name", i18n.available_languages())

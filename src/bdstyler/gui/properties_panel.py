@@ -1120,7 +1120,13 @@ def _hold_its_texts(combo: QComboBox) -> None:
     """
     combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
     combo.ensurePolished()  # the style sheet gives its padding
-    combo.setMinimumWidth(combo.sizeHint().width() + 2)
+    # Qt sizes it by the ink of its texts, which can be narrower than the room that they take (on
+    # macOS, by a few pixels): what it misses is added.
+    metrics = combo.fontMetrics()
+    texts = [combo.itemText(row) for row in range(combo.count())]
+    ink = max((metrics.boundingRect(text).width() for text in texts), default=0)
+    taken = max((metrics.horizontalAdvance(text) for text in texts), default=0)
+    combo.setMinimumWidth(combo.sizeHint().width() + max(taken - ink, 0) + 2)
 
 
 def _several_selected(count: int) -> str:
