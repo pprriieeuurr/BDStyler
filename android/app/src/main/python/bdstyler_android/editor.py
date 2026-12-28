@@ -28,6 +28,7 @@ from typing import Any, TypeVar
 from bdstyler.bdmv.audio_chain import describe
 from bdstyler.bdmv.plan import (
     FORCEABLE_SOURCES,
+    MAX_AUDIO_TRACKS,
     SubtitleSource,
     audio_decision,
     subtitle_source_for,
@@ -1755,7 +1756,12 @@ def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
     tracks = []
     for track, number in zip(title.audio_tracks, numbering(title.audio_tracks), strict=True):
         becomes, why = "", ""
-        if track.enabled:
+        if number is not None and number > MAX_AUDIO_TRACKS:  # as the desktop panel says
+            number, becomes = None, tr("ignorée")
+            why = tr("Un titre du disque a au plus {count} pistes audio.").format(
+                count=MAX_AUDIO_TRACKS
+            )
+        elif track.enabled:
             stream = streams.get(track.stream_index)
             decision = audio_decision(
                 stream, track.language, track.stream_index, track.audio_mode, normalize=normalize

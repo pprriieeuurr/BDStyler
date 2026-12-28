@@ -1296,7 +1296,7 @@ class TestVideoCopy:
         assert option(encoded, "-maxrate") == "30620444"
         assert result.warnings[0].startswith("« Film » : copie de la vidéo refusée après examen")
         assert (
-            "débit de crête de 40.0 Mbit/s annoncé (30.6 au plus avec le son gardé"
+            "débit de crête de 40.0 Mbit/s annoncé (30.6 au plus avec les pistes audio de ce titre)"
             in (result.warnings[0])
         )
 

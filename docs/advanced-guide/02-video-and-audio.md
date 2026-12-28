@@ -1016,7 +1016,11 @@ Nothing here measures the real stream.
 The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
 headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
 sound leaves a movie **less than 4 Mbit/s** is not written: the compilation stops with the title and the
-reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
+reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s, while they take no
+more than 5.76 Mbit/s together (nine tracks of 640 kbit/s, or twelve converted at 448 kbit/s; a copied
+AC-3 track counts for 640 kbit/s whatever its rate). Past that, a movie has what
+their rates leave of the stream (48 Mbit/s ÷ 1.08 less the rates of the sounds, the subtitles apart: 38.0 Mbit/s
+with ten tracks of 640 kbit/s, 36.8 with twelve, 24.0 with thirty-two).
 
 When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
 [the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
