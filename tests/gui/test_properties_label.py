@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton, QSpinBox
 
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.gui import operations as ops
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
 from bdstyler.i18n import tr
@@ -367,6 +368,32 @@ class TestSeveral:
         assert doc.undo_stack.count() == 1
         place(panel, "inside").click()
         assert video.rect == PICTURE and video.label_rect is None and other.label_rect is None
+
+    @pytest.mark.parametrize("locked_first", [False, True])
+    def test_the_places_follow_the_locks(
+        self, doc: ProjectDocument, panel: PropertiesPanel, video: Button, locked_first: bool
+    ) -> None:
+        """A locked button keeps its text where it is: the places show while one is not."""
+        other = button_of(doc, "btn-scenes")
+        other.thumbnail_title_id = doc.project.titles[0].id
+        menu_id = doc.project.menus[0].id
+
+        def lock(locked: bool) -> None:
+            for each in (video, other):
+                doc.undo_stack.push(
+                    SetFieldCommand.for_element(doc, menu_id, each.id, "locked", locked, "Verrou")
+                )
+
+        if locked_first:
+            lock(True)
+        show(panel, doc, video.id, other.id)
+        if not locked_first:
+            assert not place(panel, "right").parentWidget().isHidden()
+            lock(True)
+        section = place(panel, "right").parentWidget().parentWidget()
+        assert section.isHidden()
+        lock(False)
+        assert not section.isHidden()
 
     def test_none_without_a_video_button(
         self, doc: ProjectDocument, panel: PropertiesPanel

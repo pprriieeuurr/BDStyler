@@ -2164,7 +2164,8 @@ class PropertiesPanel(QScrollArea):
 
     def _build_labels_of_several(self, menu: Menu) -> None:
         """With several elements selected, the places of the labels of the buttons among them
-        that show a video: none for a pop-up menu, which shows no picture of a video.
+        that show a video, while one of them is not locked: none for a pop-up menu, which shows
+        no picture of a video.
         """
         chosen = set(self._ids)
         videos = [
@@ -2173,7 +2174,6 @@ class PropertiesPanel(QScrollArea):
             if element.id in chosen
             and isinstance(element, Button)
             and element.thumbnail_title_id is not None
-            and not element.locked
         ]
         if not videos or self._owner() is not None:
             return
@@ -2195,6 +2195,15 @@ class PropertiesPanel(QScrollArea):
         self._layout.addWidget(host)
         if stretch is not None:
             self._layout.addItem(stretch)
+
+        def follow() -> None:  # the places leave the locked buttons alone
+            shown = self._menu()
+            host.setVisible(
+                shown is not None and any(e.id in videos and not e.locked for e in shown.elements)
+            )
+
+        follow()
+        self._refreshers.append(follow)
 
     def _place_labels(self, ids: Sequence[str], placement: Placement) -> None:
         if self._doc is None or self._menu_id is None:

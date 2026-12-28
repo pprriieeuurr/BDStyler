@@ -69,6 +69,7 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The pointer shows a wait** while the video chosen to play behind a menu is read.
 * **A click on a button that places the text of a video button** leaves the keyboard to the menu, so that
   the arrows move the elements.
+* **The places of the text of several video buttons** hide once all of them are locked, instead of doing nothing.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.
