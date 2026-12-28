@@ -13,8 +13,9 @@ warning of the [README](README.md)).
 
 ## 2.0.11 — 2026-12-28
 
-A fix: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down. The
-project file and the `.bdtemplate` file do not change.
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
 
 ### Fixed
 
@@ -30,6 +31,11 @@ project file and the `.bdtemplate` file do not change.
   working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
   from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
   again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.0.10 — 2026-12-28
 
