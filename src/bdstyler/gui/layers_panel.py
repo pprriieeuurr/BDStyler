@@ -764,7 +764,8 @@ class LayersPanel(QTreeWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if self.hasFocus() and self.currentItem() is None:
+        current_row = self.currentItem()  # one filtered out, or in a closed group, is not seen
+        if self.hasFocus() and (current_row is None or self.visualItemRect(current_row).isEmpty()):
             paint_focus_frame(self.viewport())
         text = self.empty_text()
         if not text:

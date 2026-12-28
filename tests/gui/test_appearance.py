@@ -602,6 +602,47 @@ class TestFocus:
         panel.close()
         scene.dispose()
 
+    def test_the_keyboard_is_seen_on_the_layers_whose_current_row_is_filtered_out(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        colors = tokens.theme("blue", "light")
+        design_theme.apply(qapp, colors)
+        document = ProjectDocument(sample_project)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(document)
+        scene = MenuScene(document, sample_project.menus[0].id)
+        panel.layers_panel.set_document(document)
+        panel.layers_panel.follow(scene)
+        row.addWidget(elsewhere)
+        row.addWidget(panel)
+        host.resize(600, 900)
+        host.show()
+        host.activateWindow()
+        listed = panel.layers_panel
+        listed.setCurrentItem(listed.topLevelItem(0))
+        listed.set_filter("zzz")
+        elsewhere.setFocus()
+        QApplication.processEvents()
+        before = listed.viewport().grab().toImage()
+
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        after = listed.viewport().grab().toImage()
+        frame = sum(
+            after.pixelColor(x, y).name() == colors.accent
+            and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert listed.hasFocus() and listed.currentItem() is not None
+        assert frame >= 40
+        host.close()
+        scene.dispose()
+
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("name", ["menu_list", "video_list", "layers_panel"])
     def test_the_keyboard_is_seen_on_a_list_of_the_panel_with_no_current_row(
