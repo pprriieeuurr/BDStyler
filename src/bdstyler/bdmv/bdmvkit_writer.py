@@ -1651,16 +1651,15 @@ class BdmvkitWriter:
     ) -> Path:
         """The sound file of the clip of ``menu``: its ``music`` played as many times in a row as
         it takes to last :data:`MUSIC_AT_LEAST_S`, written into the working folder (its first
-        audio track, in FLAC: without loss); the music itself when once is enough — unless the
-        disc brings its loudness to a level (:attr:`MenuPlan.music_gain_db`, since 1.3.0): the
-        gain is written into the file, which is then made even for one play, ``bdmvkit`` having
-        no gain of its own to give.
+        audio track, in FLAC: without loss), even when once is enough: the clip lasts what the
+        header of the sound file tells, which some files get wrong, and the header of the file
+        that ffmpeg writes is exact. A disc that brings its loudness to a level
+        (:attr:`MenuPlan.music_gain_db`, since 1.3.0) has the gain written into the file,
+        ``bdmvkit`` having no gain of its own to give.
         """
         length = menu.music_s  # measured by _measured_music
         plays = 1 if length is None else music_plays(length)
         gain = menu.music_gain_db
-        if gain is None and plays == 1:
-            return music
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
         level = [] if gain is None else ["-af", volume_filter(gain)]
         try:

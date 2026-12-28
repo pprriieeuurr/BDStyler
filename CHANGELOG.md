@@ -24,6 +24,12 @@ project file and the `.bdtemplate` file do not change.
   note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
   compilation with that reason before anything is written.
   Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
 
 ## 2.4.4 — 2026-12-28
 
