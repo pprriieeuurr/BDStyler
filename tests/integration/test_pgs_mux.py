@@ -175,8 +175,9 @@ def composition_times(sup: Path) -> list[float]:
 
 
 def test_the_subtitles_of_a_transport_stream_keep_their_times(tmp_path: Path) -> None:
-    """A .ts or .m2ts whose first subtitle comes late: extracted alone, ffmpeg counted the times
-    from that subtitle and every one of them was shown early by 3 s here.
+    """A .ts or .m2ts whose first subtitle comes in its first seconds, where ffmpeg's probing of
+    the file finds it: extracted alone, ffmpeg counted the times from that subtitle and every one
+    of them was shown early by 3 s here.
     """
     assert FFMPEG is not None
     sup = tmp_path / "piste.sup"
