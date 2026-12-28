@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLayout,
+    QScrollArea,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -266,18 +267,32 @@ class TrackTable(QWidget):
         header.resizeSection(CHECK, max(self.table.sizeHintForColumn(CHECK), least))
         self.table.resizeColumnToContents(LANGUAGE)  # even if the table is not displayed yet
         others = header.sectionSize(CHECK) + header.sectionSize(LANGUAGE)
-        shared = self.table.viewport().width() - others
+        # Worked out as beside the scroll bars, shown or not: told by a bar that is shown, "Disc"
+        # would take its room again once the shorter rows had sent the bar away, endlessly.
+        shared = self.table.viewport().width() - others - self._room_of_hidden_bars()
         title = header.sectionSizeHint(DISC)
         disc = min(
             max(title, self.table.sizeHintForColumn(DISC)), max(shared - _LEAST_TRACK, least)
         )
-        # Told as with the scroll bar of a tall table, whether it is shown or not: told by the
-        # bar, "Disc" would take its room again once the shorter rows had sent it away, endlessly.
-        bar = self.table.verticalScrollBar()
-        spare = 0 if bar.isVisible() else bar.sizeHint().width()
-        if self._cuts_a_name(shared - spare - disc):
+        if self._cuts_a_name(shared - disc):
             disc = min(disc, max(title, self._two_line_room()))
         header.resizeSection(DISC, disc)
+
+    def _room_of_hidden_bars(self) -> int:
+        """The width that the vertical scroll bars not shown would take from the columns: that of
+        the table, and that of the panel that scrolls it."""
+        bar = self.table.verticalScrollBar()
+        room = 0 if bar.isVisibleTo(self.table) else bar.sizeHint().width()
+        area = self.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None and (content := area.widget()) is not None:
+            # as told by its width: the bar of an area is shown after its content is resized
+            beside = (
+                area.width() - 2 * area.frameWidth() - area.verticalScrollBar().sizeHint().width()
+            )
+            room += max(0, content.width() - beside)
+        return room
 
     def _cuts_a_name(self, column: int) -> bool:
         """Whether a name takes more than ``_NAME_LINES`` lines in a "Track" column that wide."""

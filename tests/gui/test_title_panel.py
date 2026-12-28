@@ -930,6 +930,45 @@ class TestTheNarrowestPanel:
             assert item is not None and all(text in item.toolTip() for text in said)
 
 
+class TestTheScrollBarOfThePanel:
+    """The bar narrows the track tables when it comes: their rows are then as tall or taller.
+    Where "Disc" gave its room to a name only once the bar was there, the rows got shorter, the
+    bar left, came back with the long rows, and the panel was laid out again without end.
+    """
+
+    @pytest.fixture
+    def shown(self, qapp: QApplication, doc: ProjectDocument, film: Title) -> Iterator[TitlePanel]:
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(index=1, codec="aac", channels=6, bit_rate=384_000, language="fre"),
+            AudioStreamInfo(index=2, codec="aac", channels=2, bit_rate=160_000, language="fre"),
+        ]
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        widget = TitlePanel()
+        widget.set_context(doc, film.id)
+        widget.show()
+        yield widget
+        widget.close()
+
+    def test_the_rows_are_never_shorter_beside_it(
+        self, shown: TitlePanel, qapp: QApplication
+    ) -> None:
+        table, bar = shown.audio_tracks.table, shown.verticalScrollBar()
+
+        def rows(width: int, height: int) -> int:
+            shown.resize(width, height)
+            for _ in range(10):
+                qapp.processEvents()
+            return sum(table.rowHeight(row) for row in range(table.rowCount()))
+
+        for width in range(shown.minimumWidth(), 420, 2):
+            without = rows(width, 6000)
+            assert not bar.isVisible()
+            beside = rows(width, 300)
+            assert bar.isVisible()
+            assert beside >= without, width
+
+
 class TestALongFileName:
     """The name of a file is often one long word, which no line can break: the row "File" asked
     for all of its width, the panel scrolled sideways and the ends of its fields were out of view.

@@ -292,6 +292,30 @@ class TestTheRoomOfTheNames:
             assert resizes.seen == before, width
             tracks.close()
 
+    def test_rows_given_again_out_of_sight_keep_their_columns(self, qapp: QApplication) -> None:
+        """As after an Undo on another tab: told by whether the bar of a tall table is seen, its
+        room was taken twice, and "Disc" kept a second line until the panel was resized.
+        """
+        rows = [
+            replace(row, name=row.name.replace("#", f"#{n}")) for n in range(3) for row in self.ROWS
+        ]
+        for width in range(260, 340):
+            tracks = TrackTable()
+            tracks.set_rows(rows)
+            tracks.resize(width, 300)  # the table scrolls: its rows are many
+            tracks.show()
+            for _ in range(10):
+                qapp.processEvents()
+            assert tracks.table.verticalScrollBar().isVisible()
+            shown = tracks.table.columnWidth(DISC)
+            tracks.hide()
+            tracks.set_rows(rows)
+            tracks.show()
+            for _ in range(10):
+                qapp.processEvents()
+            assert tracks.table.columnWidth(DISC) == shown, width
+            tracks.close()
+
     def test_the_titles_of_the_columns_are_whole_and_nothing_scrolls_sideways(
         self, shown: TrackTable
     ) -> None:
