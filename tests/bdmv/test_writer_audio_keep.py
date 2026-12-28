@@ -244,6 +244,24 @@ class TestTheDiscCountsTheKeptSound:
         assert bdmvkit_writer._max_video_bps(film) == STREAM_BPS - 41_472_000 < 4_000_000
         assert len(BdmvkitWriter().unsupported(with_sound(prepared, most, LPCM_5_1))) == 1
 
+    def test_ac3_sounds_of_more_than_5_76_mbit_leave_their_rates_to_the_picture(
+        self, prepared: Prepared
+    ) -> None:
+        heavy = AudioPlan(bit_rate=640_000)
+        surround = AudioPlan(bit_rate=448_000)
+        copied = AudioPlan(codec="ac3", copy=True, stream_index=2)  # counted at 640 kbit/s
+
+        def peak(*sound: AudioPlan) -> int:
+            title = sized(prepared.plan, sound, 1.0, 1.0).titles[0]
+            return bdmvkit_writer._max_video_bps(title)
+
+        assert peak(*(heavy,) * 9) == peak(*(surround,) * 12) == 40_000_000
+        assert peak(*(heavy,) * 10) == STREAM_BPS - 6_400_000 < 40_000_000
+        assert peak(*(surround,) * 13) == STREAM_BPS - 13 * 448_000
+        assert peak(*(copied,) * 32) == STREAM_BPS - 32 * 640_000
+        # light sounds leave the picture its 40 Mbit/s even when they are many
+        assert peak(*(AudioPlan(bit_rate=192_000),) * 30) == 40_000_000
+
     def test_the_floor_is_asked_of_each_title_that_keeps_a_sound_only(
         self, prepared: Prepared
     ) -> None:
