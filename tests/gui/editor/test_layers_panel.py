@@ -650,18 +650,17 @@ class TestRename:
     ) -> None:
         """The line of its name opened above the list, out of sight, which renamed it unseen."""
         layers.resize(layers.width(), 3 * layers.sizeHintForRow(0))
-        click(layers, "titre")
+        layers.setCurrentItem(row(layers, "titre"))
+        QApplication.processEvents()
         bar = layers.verticalScrollBar()
-        bar.setValue(bar.maximum() if bar.value() < bar.maximum() else bar.minimum())
-        current = layers.currentItem()
-        assert current is not None
-        assert not layers.viewport().rect().intersects(layers.visualItemRect(current))
+        bar.setValue(bar.minimum())  # away from the row, as the wheel would leave it
+        assert not layers.viewport().rect().intersects(layers.visualItemRect(row(layers, "titre")))
 
         QTest.keyClick(layers, Qt.Key.Key_F2)
         QApplication.processEvents()
 
         editor = layers.findChild(QLineEdit)
-        assert editor is not None
+        assert editor is not None and editor.text() == "titre"
         assert layers.viewport().rect().contains(editor.geometry())
 
     def test_f2_without_a_current_row_opens_nothing(self, layers: LayersPanel) -> None:
