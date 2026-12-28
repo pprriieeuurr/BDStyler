@@ -172,8 +172,11 @@ class TestTheLayout:
             ("中ไทย ไทย", ["中ไทย ", "ไทย"]),
             # Chinese: before an opening quote too, between two of its characters
             ("和“新年", ["和", "“新", "年"]),
+            # nor after a full stop, where Qt cuts neither side of the quote
+            ("中。“中", ["中。“中"]),
             # Hebrew writes a hyphen after a letter, with the word that follows
             ("ה-DVD", ["ה-DVD"]),
+            ("ה\u200f–DVD", ["ה\u200f–DVD"]),
             # Japanese: not before a small kana or the long vowel mark
             ("ちょっとコーヒー", ["ちょっ", "と", "コー", "ヒー"]),
         ],

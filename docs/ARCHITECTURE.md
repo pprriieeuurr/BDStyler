@@ -546,7 +546,8 @@
   since 2.8.0; the letters of the names of all the pages then shrink together at generation until the names are whole,
   down to `_LEAST_WHOLE_SIZE`; a plate whose font takes more than `LINE_HEIGHT` a line is drawn with its lines that far
   apart, `gui/painting.py: _paint_close_lines`, and one whose font still needs more room than counted has its letters
-  drawn smaller, `_plate_letters`; the lines are counted as Qt wraps them, `core/thumbnail_area.py: plate_pieces`),
+  drawn smaller, `_plate_letters` (as the phone does with its own font, `raster/menus.py: _plate_letters`); the lines
+  are counted as Qt wraps them, `core/thumbnail_area.py: plate_pieces`),
   and generate **the pages** of the chapter menu in one undo step
   (`gui/chapter_menu_ops.py`; `core/chapter_menus.py: chapter_pages` makes them, with no Qt). A page is an ordinary menu, a clip of its own,
   with the look of a menu of the project (the main one to start from: the background, a video behind it included, the style and the font of its
@@ -1548,7 +1549,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **32455 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **32461 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion

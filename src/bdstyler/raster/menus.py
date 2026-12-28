@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
@@ -42,6 +43,7 @@ from bdstyler.core.thumbnail_area import (
     one_line_text,
     plate_pieces,
     sign_is_cut,
+    smallest_plate_letters,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -108,6 +110,9 @@ def _lines(
                 lines[-1] = longer
     return lines
 
+
+#: A figure and a dash at the end of a piece: the two numbers of a range are not cut apart.
+_RANGE_OPEN = re.compile(r"\d[\u2010\u2013]$")
 
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
@@ -376,11 +381,39 @@ def _label_on_plate(
         return
     area = _Area(*plate.text)
     area = _Area(area.left + dx, area.top + dy, area.right + dx, area.bottom + dy)
-    font = label_font(button)
-    # wrapped as the core counts the lines of a plate, which is as the computer wraps it
-    high = painter.text_height(button.label, font, area.width, cut=plate_pieces) > area.height
+    font = _plate_letters(painter, button, area)
+    cut = painter.plate_cut(font, area.width)
+    high = painter.text_height(button.label, font, area.width, cut=cut) > area.height
     down = 0.0 if high else 0.5
-    painter.text(area, button.label, font, style.text_color, 0.5, down, cut=plate_pieces)
+    painter.text(area, button.label, font, style.text_color, 0.5, down, cut=cut)
+
+
+def _plate_letters(painter: _Painter, button: Button, area: _Area) -> FontStyle:
+    """The letters of the label of ``button`` on its plate: those of ``label_font``, made smaller
+    still while Liberation Sans draws a line wider than the plate or more lines than it holds (a
+    symbol wider than the core counts it, such as "\u25b6" or "\u2192"), down to the same smallest
+    size, as the computer does with Qt (``gui.painting._plate_letters``).
+    """
+    font = label_font(button)
+
+    def holds(size: int) -> bool:
+        sized = replace(font, size=size)
+        cut = painter.plate_cut(sized, area.width)
+        return (
+            painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
+            and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
+        )
+
+    if holds(font.size):
+        return font
+    low, high = smallest_plate_letters(button), font.size - 1
+    while low < high:  # what fits at a size fits at any smaller one
+        middle = (low + high + 1) // 2
+        if holds(middle):
+            low = middle
+        else:
+            high = middle - 1
+    return replace(font, size=low)
 
 
 def _box_of_button(
@@ -650,13 +683,43 @@ class _Painter(Canvas):
         lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
         return height + math.ceil(height) * (len(lines) - 1)
 
-    def text_width(self, text: str, font: FontStyle, width: float, one_line: bool = False) -> float:
+    def text_width(
+        self,
+        text: str,
+        font: FontStyle,
+        width: float,
+        one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
+    ) -> float:
         """How wide the widest line of ``text`` is once wrapped to ``width``, as :meth:`letters`
         lays them out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
         return max(face.place(line.rstrip(), font.size)[1] for line in lines)
+
+    def plate_cut(self, font: FontStyle, width: float) -> Callable[[str], list[str]]:
+        """What the text of a plate of ``width`` is wrapped by in this font: the pieces of
+        ``plate_pieces``, by which the core counts its lines, and, of a piece wider than the plate
+        on its own, the cuts of ``_CUTS``, where Qt breaks it too, but not between the two numbers
+        of a range ("2019\u20132024").
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+
+        def cut(paragraph: str) -> list[str]:
+            pieces: list[str] = []
+            for piece in plate_pieces(paragraph):
+                if face.place(piece.rstrip(), font.size)[1] <= width:
+                    pieces.append(piece)
+                    continue
+                for part in filter(None, _CUTS.split(piece)):
+                    if pieces and part[:1].isdigit() and _RANGE_OPEN.search(pieces[-1]):
+                        pieces[-1] += part
+                    else:
+                        pieces.append(part)
+            return pieces
+
+        return cut
 
     def letters(
         self,

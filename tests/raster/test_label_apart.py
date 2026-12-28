@@ -222,6 +222,47 @@ def test_both_leave_a_range_of_years_whole_on_a_small_plate(fonts: Path) -> None
         assert rows and rows[-1] - rows[0] < 14  # one line of the smallest letters, 12 pixels
 
 
+def plate_ink(button: Button, fonts: Path) -> tuple[list[int], list[int]]:
+    """The columns and the rows of the plate of ``button`` that have light ink, on the phone."""
+    plate = plate_on_menu(button)
+    image = our_picture(button, ButtonState.NORMAL, fonts)
+    inside = 5  # past the border
+    points = [
+        (x, y)
+        for x in range(plate.x + inside, plate.right - inside)
+        for y in range(plate.y + inside, plate.bottom - inside)
+        if at(button, image, x, y)[0] > 128
+    ]
+    return sorted({x for x, _ in points}), sorted({y for _, y in points})
+
+
+@pytest.mark.parametrize(
+    ("label", "size", "plate"),
+    [("\u25b6 2019\u20132024", 40, (260, 56)), ("2019 \u2192 2024", 36, (200, 60))],
+)
+def test_the_phone_shrinks_what_liberation_draws_wider_than_counted(
+    fonts: Path, label: str, size: int, plate: tuple[int, int]
+) -> None:
+    # the phone draws "\u25b6" as a wider "\u25ba", and the core counts an arrow too narrow: without
+    # shrinking the letters, the second line of the label would be under the plate
+    button = apart("below", label)
+    button.font = replace(button.font, size=size)
+    button.label_rect = Rect(0, 188, *plate)
+    columns, rows = plate_ink(button, fonts)
+    assert columns[-1] - columns[0] > plate[0] * 0.75  # all of it
+    assert rows[-1] - rows[0] < 32  # on one line
+
+
+def test_the_phone_breaks_a_word_wider_than_its_plate_where_qt_does(fonts: Path) -> None:
+    # "Dépenses–€1500" is one piece for the core, wider than the plate even in its smallest letters:
+    # Qt breaks it after the dash, so the phone does too
+    button = apart("below", "Dépenses\u2013\u20ac1500")
+    button.label_rect = Rect(0, 188, 90, 120)
+    columns, rows = plate_ink(button, fonts)
+    assert rows[-1] - rows[0] > 18  # two lines
+    assert columns[0] > plate_on_menu(button).x + 5  # not clipped at the sides
+
+
 def test_a_chapter_name_with_a_range_of_years_stays_whole(fonts: Path) -> None:
     # no line ends inside the range, so what counts is its width, not a letter's on average
     names = ["Highlights (2019–2024)", "The beach"]
@@ -249,6 +290,7 @@ CONTEXTS = [
     *("（{}", "「{}", "“{}", "{}1中", "a{}", "a {}", "{} a", "a {} b", "1{}", "x {}a"),
     *("a-{}", "a/{}", "a!{}", "a…{}", "—{}", "–{}", "x —{}", "x–{}", "{}—", "x{}—", "x{} —"),
     "„a{} b",
+    "{}“中",
 ]
 
 

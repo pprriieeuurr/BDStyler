@@ -411,9 +411,14 @@ def _may_start_a_line(before: str, piece: str) -> bool:
         return False
     if last == "/" and _is_hebrew(first):
         return False
-    # Hebrew writes a hyphen after a letter of it, with the word that follows ("ה-DVD")
-    if last in "-\u2010\u2013" and _is_hebrew(base[-2:-1]) and not _is_hebrew(first):
-        return False
+    # Hebrew writes a hyphen after a letter of it, with the word that follows ("ה-DVD"), even
+    # with a point or a mark of direction between them
+    if last in "-\u2010\u2013" and not _is_hebrew(first):
+        stem = base[:-1]
+        while stem and category(stem[-1]) in ("Mn", "Mc", "Me", "Cf"):
+            stem = stem[:-1]
+        if _is_hebrew(stem[-1:]):
+            return False
     if last == "\uff05" and first < "\u2e80":
         return False  # a full-width percent sign goes with a word after it
     if first == "\u2014":
@@ -427,7 +432,12 @@ def _may_start_a_line(before: str, piece: str) -> bool:
     if kind == "Ps":
         return True
     if kind == "Pi":  # Qt wraps before a quote between Chinese or Japanese characters
-        return _is_east_asian(last) and _is_east_asian(follower)
+        return (
+            category(last) != "Pe"  # not after a closing bracket or a full stop, though
+            and last not in _NEVER_FIRST
+            and _is_east_asian(last)
+            and _is_east_asian(follower)
+        )
     return kind[0] in "LN" and kind != "Lm" and first not in _STUCK_BEFORE
 
 
