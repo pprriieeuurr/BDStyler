@@ -276,6 +276,10 @@ _DISC_BYTES = {
 }
 _RESERVE = 0.03
 _MAX_TS_BPS = 48_000_000
+#: With AC-3 sounds alone, the picture of a movie has 40 Mbit/s while they take no more than
+#: this (nine of 640 kbit/s): the stream holds both, its packet headers taking less than the 8 %
+#: of the estimate. Past it, the picture has what the sounds leave.
+_AC3_BESIDE_40_BPS = 9 * 640_000
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
 _HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
@@ -539,8 +543,8 @@ def _clip_command(
     changed; a track without a source stream becomes silence; chapter starts become
     key frames; each stream gets the PID that the playlists cite. The video is encoded at the
     job's average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant
-    quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less with a sound that
-    is kept and heavy, and at most 16 Mbit/s with a buffer of 14 Mbit on a DVD (``disc``, AVCHD:
+    quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less beside heavy
+    or many sounds, and at most 16 Mbit/s with a buffer of 14 Mbit on a DVD (``disc``, AVCHD:
     :func:`max_video_bps`, :mod:`bdstyler.bdmv.avchd`); its x264 settings code the fields of the
     source instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
     :func:`~bdstyler.bdmv.video_chain.coding_args`).
@@ -692,12 +696,17 @@ def _max_peak_bps(disc: DiscType) -> int:
 def max_video_bps(title: TitlePlan, disc: DiscType = DiscType.BD25) -> int:
     """The highest rate that the picture of a movie may have: 40 Mbit/s, and no more than what its
     sound and subtitles leave of the transport stream (as :func:`_fit_rates` bounds it) when it
-    keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. The sound of a
-    default disc never reaches that, and its limit is the constant it always was. On a DVD
-    (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
+    keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. With AC-3 alone,
+    it is 40 Mbit/s as it always was, unless the sounds take more than
+    :data:`_AC3_BESIDE_40_BPS` together (many of them: a title holds up to 32), and then what
+    they leave of the stream, the subtitles apart.
+    On a DVD (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
     """
     if not disc.avchd and all(audio.codec == "ac3" for audio in title.audio):
-        return _MAX_VIDEO_BPS
+        sound = sum(audio_bps(audio) for audio in title.audio)
+        if sound <= _AC3_BESIDE_40_BPS:
+            return _MAX_VIDEO_BPS
+        return int(_MAX_TS_BPS / _MUX_OVERHEAD) - sound
     return min(_max_peak_bps(disc), int(_max_ts_bps(disc) / _MUX_OVERHEAD) - _other_bps(title))
 
 
