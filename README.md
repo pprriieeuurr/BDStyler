@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.4, of the 2.4 line**, which only receives the fixes of the later versions, until
+> **Version 2.4.5, of the 2.4 line**, which only receives the fixes of the later versions, until
 > 2027-01-03 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.4.5 fixes a video that its file says to turn (a phone held upright, or upside down) and copied without
+> re-encoding, which reached the disc sideways or upside down; it also fixes the music of a menu, which could
+> end in silence, be cut or be repeated only in part. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 2.4.4 fixes a **forced copy** of a video coded as field pictures (PAFF), which could play at twice its
 > speed, its sound at the right one: most likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports, not tried on a
 > player. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
