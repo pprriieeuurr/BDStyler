@@ -694,11 +694,12 @@ A disc has **one** format and **one** rate for every title (its index declares t
 copied only onto the disc of its own format and rate: a 25 fps interlaced video on a 25 disc, a 50 fps 720p
 video on a 720p disc at 50. A 720p video on a 1080 disc, a 1080 video on a 720p disc and a video at another
 rate than the disc's are not mixed in: they are encoded, and the checks say why (except a forced copy of a
-progressive 1080p video, at [25 or 29.97](#1080p-at-25-and-2997-outside-the-standard-experimental) or at
-[50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)). The library that writes the
-disc declares the format and the rate from the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its
-clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture 16:9: 1440 × 4/3 =
-1920). These codes were read back, for each row, from a disc written for real.
+progressive 1080p video at [50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)). A forced copy
+also takes a progressive 1080p video at [25 or 29.97](#1080p-at-25-and-2997-outside-the-standard-experimental),
+onto a 1080 disc at its own rate only. The library that writes the disc declares the format and the rate from
+the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its clips hold (only the files of a forced
+progressive title declare 1080p), and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture
+16:9: 1440 × 4/3 = 1920). These codes were read back, for each row, from a disc written for real.
 
 **Before**, from the analysis: the video must already be compliant and be H.264, one of the rows above for the
 disc it goes onto, 16:9 as it is shown, at the frame rate of the disc. If not, the checks say why, with the
@@ -867,8 +868,10 @@ and `index.bdmv`, the menus and the other titles stay 1080i. That choice is a ju
 says how a player takes it, and tools that write such discs disagree.
 
 This is **outside the Blu-ray standard** and **tried on no player**: a player may refuse to play it, or show it
-wrongly. The other checks of a copy are skipped, as for any forced copy, a video that its file says to turn is
-refused (a copy cannot turn the pictures), and the warning of the plan says so (`title.video_off_standard`).
+wrongly. The other checks of a copy are skipped, as for any forced copy, its bit rate included: a video above
+40 Mbit/s (some cameras record at 50) goes over what a Blu-ray disc carries, and a player may stutter on it
+(the copy at 50 or 59.94 refuses such a video). A video that its file says to turn is refused (a copy cannot
+turn the pictures), and the warning of the plan says so (`title.video_off_standard`).
 A video whose progressive pictures are coded as interlaced (PsF) needs none of this: it is copied as the
 interlaced row, without forcing anything.
 

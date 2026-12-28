@@ -339,7 +339,8 @@ rate (its average rate agrees with its rate: a variable-rate video is refused), 
 rate of the disc as whole pictures and then woven two by two (`interlace=scan=tff`, top field first), so that each
 picture of the source is one position of the motion. Both get x264 `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in
 place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture says which field comes first), and the
-tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
+tables of the disc, which declare 1080i at 25 / 29.97 for every clip (but a copy forced beyond the standard), stay as
+`bdmvkit` writes them. Any other title
 that asks for it is treated as in the automatic mode. An interlaced video that is **copied** (below, since 1.3.0) goes
 through no filter and keeps its fields as the source has them, which is what `fields` asks for: a title of the
 `auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy (a forced copy then stops

@@ -27,7 +27,8 @@ truly progressive ones only when you force it, on a disc at their rate. The proj
   risk)** and choose the rate of the video in the compile window. Blu-ray has these rates in 1080i only: the
   clip information and the PlayList of such a title declare it 1080p at its rate, while the index, the menus
   and the other titles stay 1080i; its pictures stay progressive. The plan warns of each such title, and a
-  player may refuse the title or show it wrongly. A video that its file says to turn is refused.
+  player may refuse the title or show it wrongly. As for any forced copy, its bit rate is not checked: a video
+  above 40 Mbit/s goes over what a Blu-ray disc carries. A video that its file says to turn is refused.
 
 ### Fixed
 
