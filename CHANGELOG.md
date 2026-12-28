@@ -10,6 +10,20 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.13 — 2026-12-28
+
+A fix: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+
 ## 1.6.12 — 2026-12-28
 
 Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
