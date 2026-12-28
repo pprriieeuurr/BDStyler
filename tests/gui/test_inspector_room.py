@@ -139,6 +139,25 @@ def test_the_title_tab_does_not_scroll_sideways_in_the_narrowest_window(
     assert panel.horizontalScrollBar().maximum() == 0
 
 
+def cut_choices(panel: PropertiesPanel) -> list[tuple[str, int]]:
+    """The entries of the lists shown that do not fit in their field, with the room of it."""
+    cut = []
+    for combo in (each for each in panel.findChildren(ValueCombo) if each.isVisible()):
+        option = QStyleOptionComboBox()
+        combo.initStyleOption(option)
+        field = combo.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
+        )
+        # Fusion keeps one pixel of the field on each side of the text
+        metrics, room = combo.fontMetrics(), field.width() - 2
+        cut += [
+            (combo.itemText(row), room)
+            for row in range(combo.count())
+            if metrics.horizontalAdvance(combo.itemText(row)) > room
+        ]
+    return cut
+
+
 @pytest.mark.parametrize("language_name", i18n.available_languages())
 def test_the_lists_of_a_video_menu_read_whole_in_the_narrowest_window(
     qapp: QApplication, sample_project: Project, language: None, language_name: str
@@ -155,18 +174,24 @@ def test_the_lists_of_a_video_menu_read_whole_in_the_narrowest_window(
     qapp.processEvents()
     panel = window._props
     assert panel.horizontalScrollBar().maximum() == 0
+    assert not cut_choices(panel)
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+@pytest.mark.parametrize("element_id", ["btn-play", "btn-scenes", "titre", "bandeau", "logo"])
+def test_the_lists_of_an_element_read_whole_in_the_narrowest_panel(
+    qapp: QApplication,
+    narrow_form: MakeProperties,
+    language: None,
+    language_name: str,
+    element_id: str,
+) -> None:
+    assert i18n.install(language_name) == language_name
+    panel = narrow_form(element_id)
     cut = []
-    for combo in (each for each in panel.findChildren(ValueCombo) if each.isVisible()):
-        option = QStyleOptionComboBox()
-        combo.initStyleOption(option)
-        field = combo.style().subControlRect(
-            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
-        )
-        # Fusion keeps one pixel of the field on each side of the text
-        metrics, room = combo.fontMetrics(), field.width() - 2
-        cut += [
-            (combo.itemText(row), room)
-            for row in range(combo.count())
-            if metrics.horizontalAdvance(combo.itemText(row)) > room
-        ]
+    for tab in ("properties", "style", "navigation"):
+        panel.set_tab(tab)
+        qapp.processEvents()
+        assert panel.horizontalScrollBar().maximum() == 0, tab
+        cut += [(tab, *choice) for choice in cut_choices(panel)]
     assert not cut

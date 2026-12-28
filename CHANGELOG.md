@@ -72,8 +72,9 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The places of the text of several video buttons** hide once all of them are locked, instead of doing nothing.
 * **A click on a row of the list of layers, or Escape in it,** lets go of the text of a video button selected
   on the canvas.
-* **The lists of the background and of the default button of a menu** are read whole in the narrowest window,
-  where some were cut in German, Spanish and Italian.
+* **The lists of the inspector with fixed choices** are read whole in the narrowest window: the action of a
+  button, the shape of a button and the way its picture fits, the background and the default button of a menu,
+  where some were cut in French, German, Spanish and Italian.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.

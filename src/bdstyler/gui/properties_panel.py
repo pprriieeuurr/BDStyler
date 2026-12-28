@@ -870,6 +870,7 @@ class ActionsEditor(QWidget):
         if self._owner is not None:
             options[0] = (ActionKind.NONE, tr("Fermer le menu"))
         self._kind.set_options(options)
+        _hold_its_texts(self._kind)
 
     def _text_for(self, action: Action) -> str:
         if self._project is None:
@@ -1720,6 +1721,7 @@ class PropertiesPanel(QScrollArea):
             combo.select_value(self._read(path))
 
         self._refreshers.append(refresh)
+        _hold_its_texts(combo)  # fixed choices: none is cut beside the name of its row
         form.addRow(label, combo)
         return combo
 
