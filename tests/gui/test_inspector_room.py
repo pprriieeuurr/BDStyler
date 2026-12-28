@@ -17,26 +17,26 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
 from bdstyler.i18n import tr
-from bdstyler.models import Project
+from bdstyler.models import Project, Rect, Title
 
 from .test_title_panel import film_media
 
 #: A height at which a form is longer than the panel: its vertical scroll bar takes some width.
 _HEIGHT = 500
 
-MakeProperties = Callable[[str], PropertiesPanel]
+MakeProperties = Callable[..., PropertiesPanel]
 
 
 @pytest.fixture
 def narrow_form(doc: ProjectDocument, qapp: QApplication) -> Iterator[MakeProperties]:
-    """``narrow_form(element_id)``: the properties of that element of the main menu, or of the
+    """``narrow_form(*element_ids)``: the properties of those elements of the main menu, or of the
     menu for "", at the narrowest width of the panel.
     """
     made: list[PropertiesPanel] = []
 
-    def build(element_id: str) -> PropertiesPanel:
+    def build(*element_ids: str) -> PropertiesPanel:
         panel = PropertiesPanel()
-        panel.set_context(doc, doc.project.menus[0].id, [element_id] if element_id else [])
+        panel.set_context(doc, doc.project.menus[0].id, [each for each in element_ids if each])
         panel.resize(panel.minimumWidth(), _HEIGHT)
         panel.show()
         qapp.processEvents()
@@ -67,6 +67,28 @@ def test_no_form_scrolls_sideways_nor_cuts_its_boxes(
         for box in panel.findChildren(QCheckBox):
             if box.isVisible():
                 assert box.width() >= box.sizeHint().width(), (tab, box.text())
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+@pytest.mark.parametrize("state", ["several", "text apart"])
+def test_the_forms_of_a_selection_and_of_a_text_apart_do_not_scroll_sideways(
+    doc: ProjectDocument,
+    with_a_thumbnail: Callable[[Project], Title],
+    narrow_form: MakeProperties,
+    language: None,
+    language_name: str,
+    state: str,
+) -> None:
+    """The spin boxes of the area of several items and of a text apart stand two to a row."""
+    assert i18n.install(language_name) == language_name
+    with_a_thumbnail(doc.project)
+    if state == "several":
+        panel = narrow_form("btn-play", "btn-scenes")
+    else:
+        video = doc.project.menus[0].get_button("btn-play")
+        video.label_rect = Rect(0, 600, 640, 60)
+        panel = narrow_form(video.id)
+    assert panel.horizontalScrollBar().maximum() == 0
 
 
 @pytest.mark.parametrize("language_name", i18n.available_languages())

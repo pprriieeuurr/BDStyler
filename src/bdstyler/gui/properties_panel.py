@@ -1087,6 +1087,13 @@ class ActionsEditor(QWidget):
 # --------------------------------------------------------------------------- #
 # Main panel
 # --------------------------------------------------------------------------- #
+def _may_narrow(spin: QSpinBox) -> None:
+    """Lets a spin box that shares its row take less than it asks for: it asks for the room of
+    its longest value, and two side by side would widen a panel that has no room.
+    """
+    spin.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+
 def _several_selected(count: int) -> str:
     """What several elements selected at once show: how many, and where the commands are that the
     buttons under the message do not offer (the stacking order).
@@ -1841,9 +1848,7 @@ class PropertiesPanel(QScrollArea):
             spin.setSuffix(tr(" px"))
             spin.setToolTip(name)
             spin.setAccessibleName(name)
-            # A spin box asks for the room of its longest value: it may take less, or the two
-            # side by side widen a panel that has no room.
-            spin.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+            _may_narrow(spin)
             read = partial(self._refresh_rect_spin, spin, attr, low, high)
             read()
             spin.valueChanged.connect(lambda value, a=attr: self._set_rect(a, value))
@@ -1997,6 +2002,7 @@ class PropertiesPanel(QScrollArea):
                 spin.setSuffix(tr(" px"))
                 spin.setToolTip(name)
                 spin.setAccessibleName(name)
+                _may_narrow(spin)
                 # a step for each number entered, not for each of its digits
                 spin.setKeyboardTracking(False)
                 spins.append((spin, attr, low, high))
@@ -2200,6 +2206,7 @@ class PropertiesPanel(QScrollArea):
             spin.setSuffix(tr(" px"))
             spin.setToolTip(name)
             spin.setAccessibleName(name)
+            _may_narrow(spin)
             read = partial(self._refresh_label_spin, spin, attr, low, high)
             read()
             spin.valueChanged.connect(lambda value, a=attr: self._set_label(a, value))
