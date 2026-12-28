@@ -299,6 +299,8 @@ class ChapterEditor(QWidget):
             tr("Déplace le chapitre sélectionné à l'instant de l'image affichée.")
         )
         self.move_button.clicked.connect(self._move_here)
+        for button in (self.here_button, self.move_button):
+            button.setProperty("variant", "tight")  # side by side in the narrowest panel
 
         self.message_label = _Message()
         self.info_label = QLabel()

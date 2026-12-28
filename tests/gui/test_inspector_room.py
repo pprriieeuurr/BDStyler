@@ -12,11 +12,14 @@ import shiboken6
 from PySide6.QtWidgets import QApplication, QCheckBox, QStyle, QStyleOptionComboBox
 
 from bdstyler import i18n
+from bdstyler.core import media_import
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
 from bdstyler.i18n import tr
 from bdstyler.models import Project
+
+from .test_title_panel import film_media
 
 #: A height at which a form is longer than the panel: its vertical scroll bar takes some width.
 _HEIGHT = 500
@@ -93,3 +96,24 @@ def test_the_default_source_of_a_thumbnail_reads_whole_at_the_default_width(
     )
     # Fusion keeps one pixel of the field on each side of the text
     assert metrics.horizontalAdvance(none) <= field.width() - 2, field.width()
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+def test_the_title_tab_does_not_scroll_sideways_in_the_narrowest_window(
+    qapp: QApplication, sample_project: Project, language: None, language_name: str
+) -> None:
+    assert i18n.install(language_name) == language_name
+    film = sample_project.titles[0]
+    film.media = film_media()
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    film.subtitle_tracks = media_import.subtitle_tracks_for(film.media)
+    window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+    window.resize(window.minimumSizeHint().width(), 800)
+    window.show()
+    qapp.processEvents()
+    window.show_title(film.id)
+    window._format_pane.show_page("title")
+    qapp.processEvents()
+    panel = window._title_panel
+    assert panel.verticalScrollBar().isVisible()  # which takes some of its width
+    assert panel.horizontalScrollBar().maximum() == 0
