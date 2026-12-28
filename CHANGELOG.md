@@ -13,30 +13,38 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
-**1920 × 1080 videos in progressive pictures at 25 and 29.97 a second can now be copied without
+**1920 × 1080 H.264 videos in progressive pictures at 25 and 29.97 a second can now be copied without
 re-encoding** (experimental), after a user's comment on a forum: BDStyler never copied those (interlaced
 1080i videos have been copied since 1.3.0). They were converted, and ticking **Force the copy (at your own
-risk)** only stopped the compilation. Those coded as interlaced (PsF) are copied when you ask for a copy;
-truly progressive ones only when you force it, on a disc at their rate. The project file keeps its schema.
+risk)** only stopped the compilation. Those coded as interlaced (PsF) are copied when you ask for a copy,
+if they pass the other checks of a copy; truly progressive ones only when you force it, on a disc at their
+rate. The project file keeps its schema.
 
 ### Changed
 
-* **Force the copy (at your own risk) now takes a 1920 × 1080 video in progressive pictures at 25 or 29.97
+* **Force the copy (at your own risk) now takes a truly progressive 1920 × 1080 H.264 video at 25 or 29.97
   onto a 1080 disc at its rate, a DVD (AVCHD) included** (experimental, **outside the Blu-ray standard**,
-  tried on no player): set the title to **Copy without re-encoding**, tick **Force the copy (at your own
-  risk)** and choose the rate of the video in the compile window. Blu-ray has these rates in 1080i only: the
-  clip information and the PlayList of such a title declare it 1080p at its rate, while the index, the menus
-  and the other titles stay 1080i; its pictures stay progressive. The plan warns of each such title, and a
-  player may refuse the title or show it wrongly. As for any forced copy, its bit rate is not checked: a video
-  above 40 Mbit/s goes over what a Blu-ray disc carries. A video that its file says to turn is refused.
+  tried on no player), in the applications for computers (the Android application has no such box): set the
+  title to **Copy without re-encoding (experimental)**, tick **Force the copy (at your own risk)** and set the
+  frame rate of the disc to that of the video in the compile window. Blu-ray has these rates in 1080i only:
+  the clip information and the PlayList of such a title declare it 1080p at its rate, while the index, the
+  menus and the other titles stay 1080i; its pictures stay progressive. The checks warn of each such title,
+  and a player may refuse it or show it wrongly. Unlike a forced copy at 50 or 59.94, its profile, its level,
+  its sampling, its constant rate and its bit rate do not stop it (the checks name them): a 10-bit video, one
+  at a variable rate, or one above 40 Mbit/s (16 on a DVD) goes onto the disc as it is. A video that its file
+  says to turn stops the compilation.
 
 ### Fixed
 
-* **A 25 or 29.97 video coded as interlaced with progressive pictures (PsF) is copied as it is.** ffprobe
+* **A 25 or 29.97 video coded as interlaced with progressive pictures (PsF) can be copied as it is.** ffprobe
   reads it as progressive, so BDStyler refused to copy it, even the videos that BDStyler itself writes for a
   disc at 25 or 29.97. The analysis now also reads the stream's parameter sets: **Copy without re-encoding**
-  takes such a video onto a 1080 disc at its rate (a video that its file says to turn is encoded, which turns
-  it). A video already in a project is recognized after **Analyze again**, and the plan says so.
+  takes such a video onto a 1080 disc at its rate, if it passes the other checks of a copy (on a DVD its peak
+  rate must be 16 Mbit/s at most, so a video that BDStyler made for a Blu-ray disc is re-encoded there). A
+  video that its file says to turn is encoded, which turns it. A video analyzed by an earlier version has to
+  be analyzed again (**Analyze again**): the checks ask for it.
+* **A forced copy of a video at a variable rate (as many phones record) says so**, among the checks that it
+  goes without: it was made without a word about it.
 
 ## 2.8.1 — 2026-12-28
 
