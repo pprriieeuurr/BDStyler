@@ -258,6 +258,24 @@ class TestALengthAndFades:
         QTest.keyClick(spin, Qt.Key.Key_Up)
         assert (spin.value(), menu.clip_duration_ms) == (50, 50_000)
 
+    def test_an_arrow_back_to_the_entered_length_is_no_change(
+        self, window: MainWindow, choose: Path
+    ) -> None:
+        button(window, "Choisir…").click()
+        menu = window.document.project.menus[0]
+        spin = length_spin(window)
+        window.activateWindow()
+        spin.setFocus()
+        spin.selectAll()
+        QTest.keyClicks(spin, "30")
+        QTest.keyClick(spin, Qt.Key.Key_Return)
+        window.document.undo_stack.setClean()  # saved: a step after it is not merged into it
+        spin.selectAll()
+        QTest.keyClicks(spin, "35")  # typed, not entered
+        QTest.keyClick(spin, Qt.Key.Key_Down)
+        assert (spin.value(), menu.clip_duration_ms) == (30, 30_000)
+        assert window.document.undo_stack.isClean()
+
     def test_the_down_arrow_acts_on_a_number_typed_over_automatic(
         self, window: MainWindow, choose: Path
     ) -> None:

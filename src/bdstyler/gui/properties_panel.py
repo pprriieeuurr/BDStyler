@@ -218,9 +218,13 @@ class _ClipLengthSpin(QSpinBox):
     """
 
     def stepBy(self, steps: int) -> None:
-        # a number typed and not entered is the one to step from (keyboard tracking is off)
-        self.interpretText()
-        value = self.value() + steps * self.singleStep()
+        # A number typed and not entered is the one to step from (keyboard tracking is off). It is
+        # read quietly: the typing and the arrow are one change of the length, or none.
+        entered = self.value()
+        with QSignalBlocker(self):
+            self.interpretText()
+            value = self.value() + steps * self.singleStep()
+            self.setValue(entered)
         if 0 < value < CLIP_OFFERED_S:
             value = CLIP_OFFERED_S if steps > 0 else 0
         self.setValue(value)  # kept in the range
