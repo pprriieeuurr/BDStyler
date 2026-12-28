@@ -77,6 +77,7 @@ it works. The project file and the `.bdtemplate` file do not change.
   button, the shape of a button and the way its picture fits, the background and the default button of a menu,
   where some were cut in French, German, Spanish and Italian.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
+* **The dashed frame around several selected elements** no longer crosses the squares of its handles.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.
 * **The explanation under the settings of a subtitle track no longer covers them** when another track is

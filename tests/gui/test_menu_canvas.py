@@ -18,6 +18,7 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor import items
+from bdstyler.gui.menu_editor.group_handles import GroupHandles
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.models import Background, Button, MenuResolution, Rect, TextElement
@@ -326,3 +327,22 @@ def test_the_number_of_a_wide_button_stays_beside_a_label_that_leaves_little_roo
     monkeypatch.setattr(items, "_label_start", lambda *_args: 6 / 0.35)  # none
     place, radius = items.badge_place(button, size, 0.35)
     assert place == QPointF(0, 0)  # astride the corner
+
+
+def test_the_frame_of_a_selection_stops_at_its_handles(
+    view: MenuView, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The scene paints it over the items: its dashes crossed the squares of the handles."""
+    scene = view.menu_scene
+    scene.select_ids([button.id for button in scene.menu().buttons()][:2])
+    framed = grabbed(view)
+    squares = [
+        handle.deviceTransform(view.viewportTransform()).mapRect(handle.boundingRect())
+        for handle in scene.group_handles()
+    ]
+    monkeypatch.setattr(GroupHandles, "paint_frame", lambda *_args: None)
+    scene.update()
+    bare = grabbed(view)
+    assert len(squares) == 8 and framed != bare  # the frame shows
+    for square in squares:
+        assert framed.copy(square.toAlignedRect()) == bare.copy(square.toAlignedRect())

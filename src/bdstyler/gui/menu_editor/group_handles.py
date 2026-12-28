@@ -15,7 +15,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QPainter, QPen, QRegion
 
 from bdstyler.core.group_resize import Anchor, GroupResize
 from bdstyler.core.snapping import snap_axis
@@ -130,15 +130,25 @@ class GroupHandles:
             handle.setPos(box.x() + anchor.fx * box.width(), box.y() + anchor.fy * box.height())
 
     def paint_frame(self, painter: QPainter) -> None:
-        """The dashed frame of the box that the handles surround."""
+        """The dashed frame of the box that the handles surround, cut where they stand: the scene
+        paints it over its items, the handles included.
+        """
         box = self.box() if self._shown else None
         if box is None:
             return
-        pen = QPen(QColor(current().accent), 1.0, Qt.PenStyle.DashLine)
-        pen.setCosmetic(True)
-        painter.setPen(pen)
+        view = painter.worldTransform()
+        frame = view.mapRect(box)
+        painter.save()
+        painter.resetTransform()  # in the pixels of the screen, as the handles are
+        clear = QRegion(frame.toAlignedRect().adjusted(-2, -2, 2, 2))
+        for handle in self._handles:
+            square = handle.deviceTransform(view).mapRect(handle.boundingRect())
+            clear -= QRegion(square.toAlignedRect())
+        painter.setClipRegion(clear, Qt.ClipOperation.IntersectClip)
+        painter.setPen(QPen(QColor(current().accent), 1.0, Qt.PenStyle.DashLine))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(box)
+        painter.drawRect(frame)
+        painter.restore()
 
     # -- the resize -------------------------------------------------------
     def press(self, anchor: HandleAnchor, pos: QPointF) -> bool:
