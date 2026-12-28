@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
+from functools import partial
 
 from PySide6.QtCore import (
     QEvent,
@@ -59,7 +60,7 @@ __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 CHECK, TRACK, LANGUAGE, DISC = range(4)  # columns of the table
 _READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 _LEAST_HEIGHT = 110  # of the table, with one track or none
-_NAME_LINES = 3  # of a name in "Track": a sound with its bit rate takes three in a narrow panel
+_NAME_LINES = 3  # of a name in "Track", at the most: the rest is cut, and whole in the tooltip
 _LEAST_BOX = 24  # the least width of a column: that of the column of the boxes
 _LEAST_TRACK = 40  # that of "Track", whatever the other columns say
 _UNIT = re.compile(r"(?<=\d) (?=kHz|kb/s)")  # the space between a number and its unit
@@ -83,16 +84,46 @@ def _painted(name: str) -> str:
     return _SEPARATOR.sub("\u200b", name)
 
 
+def _painted_within(name: str, fits: Callable[[str], bool]) -> str:
+    """``name`` as ``_painted`` makes it where that fits its cell, as ``fits`` tells. Else its
+    number may leave "kb/s", and else nothing is held together: what keeps "192 kb/s" in one
+    piece must not cut off the end of a name."""
+    painted = _painted(name)
+    forms = (painted, painted.replace("\u00a0kb/", " kb/"), _SEPARATOR.sub("\u200b", name))
+    return next((form for form in forms if fits(form)), painted)
+
+
+def _margin(table: QTableWidget) -> int:
+    """What a cell of ``table`` leaves on each side of its text."""
+    style = table.style()
+    return style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, table) + 1
+
+
+def _lines(table: QTableWidget, painted: str, column: int) -> int:
+    """The lines that a text takes, as painted, in a column of ``table`` ``column`` pixels wide."""
+    metrics = table.fontMetrics()
+    area = QRect(0, 0, column - 2 * _margin(table) - 1, 10_000)  # one pixel for the grid
+    height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, painted).height()
+    return max(1, round(height / metrics.lineSpacing()))
+
+
+def _name_in(table: QTableWidget, name: str, column: int) -> str:
+    """``name`` as it is painted in a "Track" column of ``table`` ``column`` pixels wide."""
+    return _painted_within(
+        name, lambda form: column <= 1 or _lines(table, form, column) <= _NAME_LINES
+    )
+
+
 def _painted_disc(text: str) -> str:
     """What "Disc" says, as it is wrapped and painted: the number stays on the line of its dot."""
     return _AFTER_NUMBER.sub("\u00a0", text)
 
 
 class _PaintedDelegate(QStyledItemDelegate):
-    """Paints the text of a cell as ``painted`` makes it; the text of the item stays as the panel
-    wrote it."""
+    """Paints the text of a cell as ``painted`` makes it for the width of its column (1 where no
+    cell is asked for); the text of the item stays as the panel wrote it."""
 
-    def __init__(self, painted: Callable[[str], str], parent: QObject) -> None:
+    def __init__(self, painted: Callable[[str, int], str], parent: QObject) -> None:
         super().__init__(parent)
         self._painted = painted
 
@@ -100,7 +131,7 @@ class _PaintedDelegate(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> None:
         super().initStyleOption(option, index)
-        option.text = self._painted(option.text)
+        option.text = self._painted(option.text, option.rect.width() + 1)  # a pixel of grid
 
 
 @dataclass(frozen=True)
@@ -130,8 +161,12 @@ class TrackTable(QWidget):
         self._languages: list[str] = []  # the language that each row was given
         self.table = QTableWidget(0, 4)
         self.table.setObjectName("trackTable")
-        self.table.setItemDelegateForColumn(TRACK, _PaintedDelegate(_painted, self.table))
-        self.table.setItemDelegateForColumn(DISC, _PaintedDelegate(_painted_disc, self.table))
+        self.table.setItemDelegateForColumn(
+            TRACK, _PaintedDelegate(partial(_name_in, self.table), self.table)
+        )
+        self.table.setItemDelegateForColumn(
+            DISC, _PaintedDelegate(lambda text, _: _painted_disc(text), self.table)
+        )
         self.table.setItemDelegateForColumn(LANGUAGE, NamedEditorDelegate(self.table))
         self.table.setHorizontalHeaderLabels(["", tr("Piste"), tr("Langue"), tr("Disque")])
         self._describe_header(CHECK, tr("Gravée sur le disque"))
@@ -301,7 +336,7 @@ class TrackTable(QWidget):
         """Whether a name takes more than ``_NAME_LINES`` lines in a "Track" column that wide."""
         items = [self.table.item(row, TRACK) for row in range(self.table.rowCount())]
         return any(
-            self._lines(_painted(item.text()), column) > _NAME_LINES
+            _lines(self.table, _painted(item.text()), column) > _NAME_LINES
             for item in items
             if item is not None
         )
@@ -331,19 +366,7 @@ class TrackTable(QWidget):
                 need = max(need, min(max(map(width, pair)) for pair in halves))
             else:  # two already, each as it is
                 need = max(need, *map(width, lines))
-        return need + 2 * self._margin() + 1
-
-    def _margin(self) -> int:
-        """What a cell leaves on each side of its text."""
-        style = self.table.style()
-        return style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self.table) + 1
-
-    def _lines(self, painted: str, column: int) -> int:
-        """The lines that a text takes, as painted, in a column ``column`` pixels wide."""
-        metrics = self.table.fontMetrics()
-        area = QRect(0, 0, column - 2 * self._margin() - 1, 10_000)  # one pixel for the grid
-        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, painted).height()
-        return max(1, round(height / metrics.lineSpacing()))
+        return need + 2 * _margin(self.table) + 1
 
     def _fit_rows(self) -> None:
         """Gives each row the height of its lines. A table keeps the height of one line whatever
@@ -359,8 +382,8 @@ class TrackTable(QWidget):
         for row in range(self.table.rowCount()):
             name, disc = self.table.item(row, TRACK), self.table.item(row, DISC)
             lines = max(
-                self._lines(_painted(name.text()), track) if name is not None else 1,
-                self._lines(_painted_disc(disc.text()), header.sectionSize(DISC))
+                _lines(self.table, _painted(name.text()), track) if name is not None else 1,
+                _lines(self.table, _painted_disc(disc.text()), header.sectionSize(DISC))
                 if disc is not None
                 else 1,
             )

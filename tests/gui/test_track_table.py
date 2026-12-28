@@ -277,6 +277,50 @@ class TestTheRoomOfTheNames:
             assert text.width() <= area.width(), row
             assert text.height() <= min(shown.table.rowHeight(row), 3 * lines + 1), row
 
+    def test_no_name_is_cut_by_what_holds_its_numbers_and_units(self, qapp: QApplication) -> None:
+        """Held in one piece, "192 kb/s" took "48 kHz" to a fourth line, which is cut, at widths
+        where the plain text of the name takes three: the default width of the panel among them.
+        """
+        rows = (
+            TrackRow(True, "#1 · DTS-HD MA 7.1 · 4000 kb/s · 48 kHz", "eng", disc="1 · DTS-HD MA"),
+            TrackRow(True, "#2 · AC-3 stéréo · 192 kb/s · 48 kHz", "eng", disc="2 · copiée"),
+            TrackRow(True, "#3 · AC-3 5.1 · 448 kb/s · 48 kHz", "fre", disc="3 · copiée"),
+        )
+        widget = TrackTable()
+        widget.set_rows(rows)
+        widget.show()
+        table = widget.table
+        margin = table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        delegate = table.itemDelegateForColumn(TRACK)
+        metrics = table.fontMetrics()
+        three = 3 * metrics.lineSpacing() + 1
+
+        def asked(row: int) -> str:
+            """The text of the name of ``row``, as the view asks for the cell that it paints."""
+            index = table.model().index(row, TRACK)
+            option = QStyleOptionViewItem()
+            option.rect = table.visualRect(index)
+            delegate.initStyleOption(option, index)
+            return str(option.text)
+
+        cut = []
+        for width in range(260, 460):
+            widget.resize(width, 500)
+            qapp.processEvents()
+            area = QRect(0, 0, table.columnWidth(TRACK) - 2 * margin - 1, 10_000)
+            for row, track in enumerate(rows):
+                plain, drawn = (
+                    metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, text).height()
+                    for text in (track.name, asked(row))
+                )
+                if plain <= three < drawn:
+                    cut.append((width, row))
+        assert not cut, cut[:8]
+        widget.resize(900, 500)
+        qapp.processEvents()
+        assert "4000\u00a0kb/\ufeffs" in asked(0)  # with the room, a number stays with its unit
+        widget.close()
+
     def test_the_columns_settle_when_the_rows_need_a_scroll_bar(self, qapp: QApplication) -> None:
         """The bar narrows the room: where "Disc" then gave its own to a name, the rows got
         shorter, the bar left, "Disc" took its room again, without end.
