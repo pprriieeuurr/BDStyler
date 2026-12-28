@@ -162,6 +162,48 @@ def test_a_track_copied_straight_from_matroska_is_a_display_set_per_packet_witho
     assert len(unbounded_pes(tmp_path / "clip.m2ts")) == 1  # the set of the large object
 
 
+def composition_times(sup: Path) -> list[float]:
+    """The times, in seconds, of the compositions of a ``.sup``."""
+    data, offset, found = sup.read_bytes(), 0, []
+    while offset + 13 <= len(data):
+        pts, _, kind, size = struct.unpack_from(">IIBH", data, offset + 2)
+        if kind == 0x16:
+            found.append(pts / 90_000)
+        offset += 13 + size
+    return found
+
+
+def test_the_subtitles_of_a_transport_stream_keep_their_times(tmp_path: Path) -> None:
+    """A .ts or .m2ts whose first subtitle comes late: extracted alone, ffmpeg counted the times
+    from that subtitle and every one of them was shown early by 3 s here.
+    """
+    assert FFMPEG is not None
+    sup = tmp_path / "piste.sup"
+    # two compositions of nothing, at 0 and 2 s of the file, muxed 3 s after the start
+    empty = struct.pack(">HHBHBBBB", 320, 180, 0x10, 0, 0x80, 0, 0, 0)
+    sup.write_bytes(
+        b"".join(segment(0x16, at, empty) + segment(0x80, at, b"") for at in (0.0, 2.0))
+    )
+    stream = tmp_path / "film.ts"
+    subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=black:size=320x180:rate=25:duration=8",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=8",
+            "-itsoffset", "3", "-i", str(sup), "-map", "0:v", "-map", "1:a", "-map", "2:s",
+            "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "ac3", "-c:s", "copy",
+            "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(stream),
+        ],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    extracted = tmp_path / "source.sup"
+    subprocess.run(
+        pgs_extraction_command(FFMPEG, stream, {2: extracted}, (0, 1)),
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert composition_times(extracted) == pytest.approx([3.0, 5.0], abs=0.1)
+
+
 def test_a_track_extracted_and_written_again_reaches_the_clip_as_one_drawn_by_bdstyler(
     tmp_path: Path,
 ) -> None:
