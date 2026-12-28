@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT, VIDEO_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -183,6 +184,7 @@ def run_probe(
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         raise ProbeError(
@@ -322,6 +324,7 @@ def _counted_seconds(executable: str, path: Path, stream: int) -> float | None:
             errors="replace",
             timeout=_COUNT_SECONDS,
             check=False,
+            creationflags=NO_WINDOW,
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
@@ -408,6 +411,7 @@ def _measure_timing(
                 errors="replace",
                 timeout=min(timeout, _TIMED_SECONDS),
                 check=False,
+                creationflags=NO_WINDOW,
             )
         except (subprocess.TimeoutExpired, OSError):
             break  # the next place would be as slow
