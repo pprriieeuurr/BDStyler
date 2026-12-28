@@ -67,6 +67,8 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **Generate the chapter menu** scrolls on a small screen when a video plays behind the main menu, where it
   squeezed the boxes of the columns and rows.
 * **The pointer shows a wait** while the video chosen to play behind a menu is read.
+* **A click on a button that places the text of a video button** leaves the keyboard to the menu, so that
+  the arrows move the elements.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.

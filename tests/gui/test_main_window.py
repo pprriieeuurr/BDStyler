@@ -59,6 +59,8 @@ from bdstyler.models import (
 )
 from bdstyler.tasks import OperationCancelled, TaskContext
 
+from .test_title_panel import film_media
+
 if TYPE_CHECKING:
     from conftest import FakeDetection, FakeFrames, MenuSizeRow, PickerAnswers
 
@@ -1187,6 +1189,42 @@ class TestPropertiesPanel:
             qapp.processEvents()
             assert QApplication.focusWidget() is view, action.text()
         assert not off.isEnabled()
+
+    @pytest.mark.parametrize("name", ["labelPlace-right", "labelPlace-inside"])
+    @pytest.mark.parametrize("selected", [["btn-play"], ["btn-play", "btn-scenes"]])
+    def test_a_click_on_a_place_of_a_text_leaves_the_keyboard_to_the_menu(
+        self, window: MainWindow, qapp: QApplication, selected: list[str], name: str
+    ) -> None:
+        """The buttons of the places of a video button's text took the keyboard, which the arrows
+        then did not give to the elements.
+        """
+        if name == "labelPlace-inside" and len(selected) == 1:
+            pytest.skip("one button has a check box for it")
+        title = window.document.project.titles[0]
+        title.media = film_media()
+        for element_id in ("btn-play", "btn-scenes"):
+            button = window.document.project.menus[0].get_button(element_id)
+            assert button is not None
+            button.thumbnail_title_id = title.id
+        scene = window.current_scene()
+        view = window.current_view()
+        assert scene is not None and view is not None
+        window.activateWindow()
+        scene.select_ids(selected)
+        view.setFocus()
+        qapp.processEvents()
+        handle = window.windowHandle()
+        assert handle is not None
+        (place,) = [
+            each for each in window._props.findChildren(QPushButton, name) if each.isVisible()
+        ]
+        window._props.ensureWidgetVisible(place)
+        qapp.processEvents()
+        at = place.mapTo(window, place.rect().center())
+        assert window.childAt(at) is place
+        QTest.mouseClick(handle, Qt.MouseButton.LeftButton, pos=at)
+        qapp.processEvents()
+        assert QApplication.focusWidget() is view
 
     @pytest.mark.parametrize("where", ["panel", "toolbar"])
     def test_group_and_ungroup_run_from_the_keyboard_give_it_back_to_the_menu(

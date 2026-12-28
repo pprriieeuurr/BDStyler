@@ -229,6 +229,25 @@ class _SelectionButton(ActionButton):
         return super().event(event)
 
 
+class _PlacementButton(QPushButton):
+    """A place for the text of the video buttons selected. It leaves the keyboard to the menu at a
+    click, as :class:`_SelectionButton` does; Tab reaches it.
+    """
+
+    #: The panel was about to take the keyboard: the window takes it back.
+    focusReleased = Signal()
+
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+    def event(self, event: QEvent) -> bool:
+        presses = (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick)
+        if event.type() in presses and not self.hasFocus():
+            self.focusReleased.emit()
+        return super().event(event)
+
+
 class _ValueEdit(QLineEdit):
     """The field of a value that is written when its entry ends. It knows the text it was given
     to show: only another one was entered, and is written. A field that merely shows a value
@@ -1960,7 +1979,8 @@ class PropertiesPanel(QScrollArea):
                 ("above", tr("Au-dessus")),
             )
         ):
-            button = QPushButton(text)
+            button = _PlacementButton(text)
+            button.focusReleased.connect(self.focusReleased)
             button.setObjectName(f"labelPlace-{placement}")
             button.clicked.connect(
                 lambda _checked=False, p=placement: self._place_labels(chosen, p)
@@ -2167,7 +2187,8 @@ class PropertiesPanel(QScrollArea):
         caption.setWordWrap(True)
         rows.addWidget(caption)
         rows.addWidget(self._placement_buttons(videos))
-        inside = QPushButton(tr("Dans le bouton"))
+        inside = _PlacementButton(tr("Dans le bouton"))
+        inside.focusReleased.connect(self.focusReleased)
         inside.setObjectName("labelPlace-inside")
         inside.clicked.connect(lambda _checked=False: self._place_labels(videos, "inside"))
         rows.addWidget(inside)
