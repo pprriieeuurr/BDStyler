@@ -99,11 +99,13 @@ _MARKS = (
     ("menu-check", "check", "text", 14),
     ("down", "chevron_down", "muted", 14),
     ("down-disabled", "chevron_down", "disabled", 14),
-    ("up", "chevron_up", "muted", 14),
-    ("up-disabled", "chevron_up", "disabled", 14),
     ("right", "chevron_right", "muted", 14),
-    ("menu", "menu_chevron", "muted", 9),  # the indicator of a button that opens a menu
-    ("menu-disabled", "menu_chevron", "disabled", 9),
+    ("menu", "small_chevron_down", "muted", 9),  # the indicator of a button that opens a menu
+    ("menu-disabled", "small_chevron_down", "disabled", 9),
+    ("spin-up", "small_chevron_up", "muted", 10),  # the arrows of a number or a time
+    ("spin-up-disabled", "small_chevron_up", "disabled", 10),
+    ("spin-down", "small_chevron_down", "muted", 10),
+    ("spin-down-disabled", "small_chevron_down", "disabled", 10),
 )
 #: Folders of the pictures already drawn, by the colors they were drawn in.
 _drawn: dict[tuple[str, ...], Path] = {}
@@ -389,16 +391,16 @@ QSpinBox::down-button, QDoubleSpinBox::down-button, QTimeEdit::down-button {{
     border: none; width: 18px;
 }}
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
-    image: url("{up}"); width: 10px; height: 10px;
+    image: url("{spin_up}"); width: 10px; height: 10px;
 }}
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
-    image: url("{down}"); width: 10px; height: 10px;
+    image: url("{spin_down}"); width: 10px; height: 10px;
 }}
 QSpinBox::up-arrow:disabled, QDoubleSpinBox::up-arrow:disabled, QTimeEdit::up-arrow:disabled {{
-    image: url("{up_disabled}");
+    image: url("{spin_up_disabled}");
 }}
 QSpinBox::down-arrow:disabled, QDoubleSpinBox::down-arrow:disabled,
-QTimeEdit::down-arrow:disabled {{ image: url("{down_disabled}"); }}
+QTimeEdit::down-arrow:disabled {{ image: url("{spin_down_disabled}"); }}
 
 /* ==== check boxes, radios, sliders, progress =============================== */
 QCheckBox, QRadioButton {{ background: transparent; spacing: 8px; }}

@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QRadioButton,
     QSlider,
+    QSpinBox,
     QStyle,
     QStyleOptionViewItem,
     QTabBar,
@@ -679,6 +680,26 @@ class TestFocus:
         )
         assert listed.hasFocus() and ring >= 100
         host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    def test_the_arrows_of_a_number_field_are_seen(self, qapp: QApplication, scheme: str) -> None:
+        """Their line, scaled down from a larger picture, stood at about 2:1 on the field."""
+        design_theme.apply(qapp, tokens.theme("blue", scheme))
+        box = QSpinBox()
+        box.setValue(5)  # neither arrow is at its end
+        box.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # or the line of the focus is measured
+        box.resize(100, 30)
+        box.show()
+        QApplication.processEvents()
+        image = box.grab().toImage()
+        column = range(image.width() - 17, image.width() - 2)
+        ground = image.pixelColor(column.start, image.height() // 2).name()
+        for half in (range(2, image.height() // 2), range(image.height() // 2, image.height() - 2)):
+            seen = max(
+                tokens.contrast(image.pixelColor(x, y).name(), ground) for x in column for y in half
+            )
+            assert seen >= 3, half
+        box.close()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("where", ["toolbar", "statusBar"])
