@@ -65,6 +65,20 @@ class Stage:
     def wait(self, done: Callable[[], bool], what: str, seconds: float) -> None:
         self.tools.wait_until(self.app, done, what, seconds)
 
+    def wait_for_pictures(self, widget: Any) -> None:
+        """In a main window, waits for the pictures of the videos: ffmpeg reads them in the
+        background, and the panel on the left draws them a moment later."""
+        loader = getattr(widget, "_thumbnails", None)
+        if loader is None:
+            return
+        self.wait(
+            lambda: not loader.is_busy() and not loader._timer.isActive(),
+            "the pictures of the videos",
+            120,
+        )
+        timer = widget._navigation._timer
+        self.wait(lambda: not timer.isActive(), "the pictures of the panel on the left", 30)
+
     def shoot(
         self, widget: Any, name: str, area: Area | None = None, width: int = 0, over: Any = None
     ) -> None:
@@ -72,6 +86,7 @@ class Stage:
         interface), and writes the picture ``width`` pixels wide at the most; ``over``: a menu
         that is open over it and its place, or a box (``None``: in the middle)."""
         self.settle()
+        self.wait_for_pictures(widget)
         self.tools.as_on_windows(widget)
         if hasattr(widget, "update_size_gauge"):
             widget.update_size_gauge()  # the window does it once the changes stop

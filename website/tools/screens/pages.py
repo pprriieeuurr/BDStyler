@@ -2,7 +2,23 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from .stage import STEP, Stage, file_page, select, widen
+
+
+def _actions(window: Any) -> tuple[float, float, float, float]:
+    """The panel on the right from the list of the actions of the selected button down to the
+    kind of the action under it, as wide for its height as the other steps of the first page."""
+    from PySide6.QtCore import QPoint
+
+    from bdstyler.gui.properties_panel import ActionsEditor
+
+    (editor,) = window._props.findChildren(ActionsEditor)
+    left = window._props.mapTo(window, QPoint(0, 0)).x()
+    top = editor._list.mapTo(window, QPoint(0, 0)).y() - 3
+    width = window._props.width()
+    return left, top, width, width * 480 / 864
 
 
 def home(stage: Stage) -> None:
@@ -17,7 +33,7 @@ def home(stage: Stage) -> None:
             stage.shoot(window, "step-menus", (0, 356, 330, 183.5), 864)
             widen(window, 0)
             stage.shoot(window, "step-canvas", (305, 273, 770, 428), 864)
-            stage.shoot(window, "step-button", (1124, 515, 316, 175.5), 864)
+            stage.shoot(window, "step-button", _actions(window), 864)
             window.resize(1440, 860)
             window.new_project()
             gallery = window._backstage.gallery
