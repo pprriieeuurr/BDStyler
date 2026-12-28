@@ -362,6 +362,11 @@ class TestTracksAndPlayback:
         panel.set_context(doc, film.id)
         assert audio_cell(panel, MAX_AUDIO_TRACKS - 1, 3).startswith(f"{MAX_AUDIO_TRACKS} · ")
         assert audio_cell(panel, MAX_AUDIO_TRACKS, 3) == "ignorée"
+        # its sound cannot be chosen either: it is not burned
+        panel.audio_tracks.table.selectRow(MAX_AUDIO_TRACKS)
+        assert not panel.audio_mode_box.combo.isEnabled()
+        panel.audio_tracks.table.selectRow(MAX_AUDIO_TRACKS - 1)
+        assert panel.audio_mode_box.combo.isEnabled()
         cells = [panel.subtitle_tracks.table.item(row, 3) for row in (31, 32)]
         last, beyond = (cell.text() for cell in cells if cell is not None)
         assert last.startswith(f"{MAX_SUBTITLE_TRACKS} · ") and beyond == "ignorée"

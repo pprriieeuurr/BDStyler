@@ -577,10 +577,10 @@ def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
     problems: list[str] = []
     peak = max(hrd.bit_rates)
     if peak > peak_limit:
-        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sound that is kept takes room from the stream
+        if peak_limit < MAX_VIDEO_BIT_RATE:  # the sounds take room from the stream
             text = tr(
-                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-                "gardé tel quel)"
+                "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+                "pistes audio de ce titre)"
             )
         else:
             text = tr("débit de crête de {rate:.1f} Mbit/s annoncé (40 au plus)")

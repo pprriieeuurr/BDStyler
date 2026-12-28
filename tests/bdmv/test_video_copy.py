@@ -298,7 +298,7 @@ class TestProblems:
         assert copy_problems(scan, FPS_23_976) == []
         assert copy_problems(scan, FPS_23_976, 40_000_000) == []
         assert copy_problems(scan, FPS_23_976, 36_600_000) == [
-            "débit de crête de 38.0 Mbit/s annoncé (36.6 au plus avec le son gardé tel quel)"
+            "débit de crête de 38.0 Mbit/s annoncé (36.6 au plus avec les pistes audio de ce titre)"
         ]
 
     def test_a_peak_above_40_mbit_keeps_its_own_words_whatever_the_limit_says(
