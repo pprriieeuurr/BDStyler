@@ -128,6 +128,15 @@ def test_the_pgs_command_copies_each_stream_into_its_own_sup_file() -> None:
     ]  # fmt: skip
 
 
+def test_the_pgs_command_reads_the_streams_of_the_clip_so_that_the_times_are_its_own() -> None:
+    command = pgs_extraction_command("ffmpeg", Path("film.ts"), {3: Path("a.sup")}, (0, 1, 1))
+    assert command[7:] == [
+        "film.ts",
+        "-map", "0:0", "-map", "0:1", "-c", "copy", "-f", "null", "-",
+        "-map", "0:3", "-c:s", "copy", "-f", "sup", "a.sup",
+    ]  # fmt: skip
+
+
 def test_nothing_to_extract_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda *a, **k: pytest.fail("ffmpeg started"))
     extract_text_subtitles(Path("film.mkv"), {}, duration_s=1.0, ffmpeg="ffmpeg")

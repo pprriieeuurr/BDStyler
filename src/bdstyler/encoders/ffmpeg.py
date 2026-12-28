@@ -24,7 +24,7 @@ import math
 import re
 import shutil
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -302,11 +302,24 @@ def extraction_command(
     return command
 
 
-def pgs_extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
+def pgs_extraction_command(
+    ffmpeg: str, source: Path, outputs: Mapping[int, Path], clip_streams: Iterable[int] = ()
+) -> list[str]:
     """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
     file, its segments as they are: a single read of the file for all the tracks.
+
+    ``clip_streams``: the video and the sound streams that the clip of the disc takes, copied to
+    nothing by the same command. ffmpeg counts the times of a transport stream (``.ts``,
+    ``.m2ts``) from the first packet of the streams that a command takes: a command that took the
+    subtitles alone would count them from the first subtitle, and show every one of them earlier
+    by the time it comes.
     """
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
+    taken = list(dict.fromkeys(clip_streams))
+    if taken:
+        for index in taken:
+            command += ["-map", f"0:{index}"]
+        command += ["-c", "copy", "-f", "null", "-"]
     for index, out in outputs.items():
         command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "sup", str(out)]
     return command
