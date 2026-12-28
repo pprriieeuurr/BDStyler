@@ -1617,9 +1617,11 @@ class BdmvkitWriter:
             (stream, offset): work_dir / f"{stem}{stream}{shifted_suffix(offset)}.sup"
             for stream, offset in wanted
         }
+        # the picture and the sound of the clip, so that the subtitles keep their times with them
+        clip = [job.video_stream, *(t.stream for t in job.tracks if t.stream is not None)]
         try:
             run_ffmpeg(
-                pgs_extraction_command(ffmpeg, title.source, extracted),
+                pgs_extraction_command(ffmpeg, title.source, extracted, clip),
                 duration_s=job.duration_s,
                 cancel=context.cancel,
             )
