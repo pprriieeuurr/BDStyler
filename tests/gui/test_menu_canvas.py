@@ -210,3 +210,58 @@ def test_an_empty_menu_says_how_to_fill_it(view: MenuView, doc: ProjectDocument)
     assert has_pill(hinted) and not has_pill(drawn)
     scene.set_simulation(True)
     assert not has_pill(grabbed(view))
+
+
+@pytest.mark.parametrize("what", ["several items", "a text above"])
+def test_no_handle_stands_on_the_number_of_a_small_button(
+    qapp: QApplication, doc: ProjectDocument, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    """The handles around several items and those of a text apart stand on the corner of a
+    button too: its number moves outside then, as for its own handles.
+    """
+    menu = doc.project.menus[0]
+    play, scenes = menu.get_button("btn-play"), menu.get_button("btn-scenes")
+    assert play is not None and scenes is not None
+    play.rect, scenes.rect = Rect(160, 400, 160, 90), Rect(160, 520, 160, 90)
+    if what == "a text above":
+        play.thumbnail_title_id = doc.project.titles[0].id
+        play.label_rect = Rect(0, -60, 160, 60)  # from the corner of the picture
+    placed: dict[str, tuple[QPointF, float]] = {}
+    badge_place = items.badge_place
+
+    def recorded(button: Button, size: QSizeF, zoom: float, **how: bool) -> tuple[QPointF, float]:
+        placed[button.id] = badge_place(button, size, zoom, **how)
+        return placed[button.id]
+
+    monkeypatch.setattr(items, "badge_place", recorded)
+    scene = MenuScene(doc, menu.id)
+    view = MenuView(scene)
+    view.resize(1100, 700)
+    view.show()
+    view.set_zoom(0.35)  # the buttons are 31 px high on screen
+    if what == "a text above":
+        scene.select_ids([play.id])
+        scene.select_label(play.id)
+        parts = scene.item_for(play.id)
+        assert isinstance(parts, items.ButtonItem)
+        handles = parts.label_parts()[1:]  # without the plate itself
+    else:
+        scene.select_ids([play.id, scenes.id])
+        handles = scene.group_handles()
+    grabbed(view)
+
+    place, radius = placed[play.id]
+    item = scene.item_for(play.id)
+    assert item is not None
+    number = view.mapFromScene(item.mapToScene(place))
+    shown = [handle for handle in handles if handle.isVisible()]
+    assert shown
+    for handle in shown:
+        square = handle.deviceTransform(view.viewportTransform()).mapRect(handle.boundingRect())
+        nearest = QPointF(
+            min(max(number.x(), square.left()), square.right()),
+            min(max(number.y(), square.top()), square.bottom()),
+        )
+        apart = math.hypot(nearest.x() - number.x(), nearest.y() - number.y())
+        assert apart > radius - 2, handle
+    view.close()

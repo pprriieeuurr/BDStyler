@@ -1008,8 +1008,14 @@ class ButtonItem(ElementItem):
         lod = max(option.levelOfDetailFromTransform(painter.worldTransform()), 0.01)
         if self._size.height() * lod < _BADGE_FROM_HEIGHT:
             return
-        handled = any(handle.isVisible() for handle in self._handles)
-        place, radius = badge_place(element, self._size, lod, handled=handled)
+        # A handle of its own, or one of those around the several items selected, may stand on
+        # its corner. Those of its text apart stand around the plate, outside the picture.
+        handled = any(handle.isVisible() for handle in self._handles) or (
+            self.isSelected() and bool(scene.group_handles())
+        )
+        place, radius = badge_place(
+            element, self._size, lod, handled=handled, inside=self.label_selected()
+        )
         center = painter.worldTransform().map(place)
         default = scene.is_default_button(self.element_id)
         painter.save()
@@ -1052,14 +1058,15 @@ def _badge_color(default: bool) -> QColor:
 
 
 def badge_place(
-    button: Button, size: QSizeF, zoom: float, *, handled: bool = False
+    button: Button, size: QSizeF, zoom: float, *, handled: bool = False, inside: bool = False
 ) -> tuple[QPointF, float]:
     """Where the number of ``button`` (of ``size`` menu pixels, seen at ``zoom``) goes, in its own
     coordinates, and its radius in pixels of the screen. At the left of a wide button, half-way
     up, as long as its label leaves room there; else in its top-left corner, smaller on a button
     that is small on screen, and there astride the corner so as to hide less of it. A button that
-    is ``handled`` (it has its resize handles) and small has its number outside, clear of the
-    handle of the corner.
+    is ``handled`` (a handle may stand on its corner) and small has its number outside, clear of
+    the handle. ``inside`` keeps it within the corner whatever its size: the handles of its text
+    apart are around it.
     """
     width, height = size.width() * zoom, size.height() * zoom  # on screen
     if button.thumbnail_title_id is None and width >= 2 * height:
@@ -1071,7 +1078,7 @@ def badge_place(
             return QPointF(x / zoom, size.height() / 2), radius
     least, most = _BADGE_IN_CORNER
     radius = min(max(height * 0.22, least), most)
-    if min(width, height) < _BADGE_ASTRIDE_BELOW:
+    if min(width, height) < _BADGE_ASTRIDE_BELOW and not inside:
         # just clear of the square of the handle, on the diagonal
         clear = _ResizeHandle.SIZE / 2 + (radius + 1) / math.sqrt(2)
         offset = -clear / zoom if handled else 0.0
