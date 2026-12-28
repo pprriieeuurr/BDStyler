@@ -206,6 +206,7 @@ class CommandSearch(QLineEdit):
         self._results = results
         self._results.setAccessibleName(self.prompt)  # the list of what the field found
         self._results.setItemDelegate(_ResultDelegate(self._results))
+        self._results.setIconSize(QSize(_ICON, _ICON))  # that of the empty place of a mark
         self._results.installEventFilter(self)
         self.textEdited.connect(self.search)
         self.returnPressed.connect(self._run_first)

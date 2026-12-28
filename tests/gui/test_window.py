@@ -59,6 +59,7 @@ from PySide6.QtWidgets import (
     QSlider,
     QStyle,
     QStyleOptionComboBox,
+    QStyleOptionViewItem,
     QToolButton,
     QWidget,
 )
@@ -1866,6 +1867,33 @@ class TestStatusAndTitleBar:
         search = CommandSearch(list)
         assert search.prompt == "Rechercher une commande (⌥Q)"
         assert search.placeholderText() == search.prompt
+
+    def test_the_results_stay_in_line_checked_or_not(self, window: MainWindow) -> None:
+        """A command without an icon and not checked has an empty place of 16 pixels, the
+        others had a larger icon: its name stood further left, on a row less high, and the
+        list was then too short for its last one, cut under a scroll bar.
+        """
+        window.show()
+        search = window._header.search
+        search.setFocus()
+        QTest.keyClicks(search, "grille")
+        QApplication.processEvents()
+        popup = search.completer().popup()
+        rows = popup.model().rowCount()
+        assert popup.isVisible() and rows >= 2
+        places, heights = set(), set()
+        for row in range(rows):
+            option = QStyleOptionViewItem()
+            popup.initViewItemOption(option)
+            popup.itemDelegate().initStyleOption(option, popup.model().index(row, 0))
+            text = popup.style().subElementRect(
+                QStyle.SubElement.SE_ItemViewItemText, option, popup
+            )
+            places.add(text.left())
+            heights.add(popup.sizeHintForRow(row))
+        assert (len(places), len(heights)) == (1, 1), (places, heights)
+        assert not popup.verticalScrollBar().isVisible()
+        popup.hide()
 
     @pytest.mark.parametrize("way", ["enter", "arrows and enter", "click"])
     def test_a_command_chosen_in_the_list_runs_once(self, window: MainWindow, way: str) -> None:
