@@ -87,8 +87,6 @@ def test_the_default_source_of_a_thumbnail_reads_whole_at_the_default_width(
     none = tr("(aucune — texte seul)")
     combo = next(each for each in panel.findChildren(ValueCombo) if each.currentText() == none)
     metrics = combo.fontMetrics()
-    if metrics.horizontalAdvance("(aucune — texte seul)") > 134:  # as in Inter, at 13 px
-        pytest.skip("a font wider than the interface's, as DejaVu Sans, cuts this entry anyway")
     option = QStyleOptionComboBox()
     combo.initStyleOption(option)
     field = combo.style().subControlRect(
