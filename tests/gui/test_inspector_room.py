@@ -216,3 +216,25 @@ def test_the_lists_of_an_element_read_whole_in_the_narrowest_panel(
         assert panel.horizontalScrollBar().maximum() == 0, tab
         cut += [(tab, *choice) for choice in cut_choices(panel)]
     assert not cut
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+def test_no_list_passes_the_edge_of_its_form_at_any_width(
+    qapp: QApplication, narrow_form: MakeProperties, language: None, language_name: str
+) -> None:
+    # Qt leaves the spacing of a form out of its test for a row that goes under its name: over
+    # that many pixels of widths, a list kept as wide as its texts passed the edge of the panel.
+    assert i18n.install(language_name) == language_name
+    panel = narrow_form("btn-play")
+    passing = []
+    for tab in ("properties", "style"):
+        panel.set_tab(tab)
+        for width in range(panel.minimumWidth(), panel.minimumWidth() + 140, 2):
+            panel.resize(width, _HEIGHT)
+            qapp.processEvents()
+            passing += [
+                (tab, width, combo.currentText())
+                for combo in panel.findChildren(ValueCombo)
+                if combo.isVisible() and combo.x() + combo.width() > combo.parentWidget().width()
+            ]
+    assert not passing

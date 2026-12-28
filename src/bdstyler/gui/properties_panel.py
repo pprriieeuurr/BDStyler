@@ -167,6 +167,10 @@ _STATE_LABELS = {
 #: longer name widens its column, and past the second width it widens no other.
 _NAME_WIDTH = 96
 _WIDEST_NAME = 128
+#: The room between the name of a row and its field, which the name holds: Qt leaves the spacing
+#: of a form out of its test for a row that goes under its name (WrapLongRows), and a list kept as
+#: wide as its texts would pass the edge of the panel over that many pixels of its widths.
+_NAME_GAP = 10
 #: Property of a label that names a row without being its label in a form.
 _ROW_NAME = "rowName"
 
@@ -354,10 +358,12 @@ def align_names(*roots: QWidget) -> None:
             widget = item.widget() if item is not None else None
             if isinstance(widget, QLabel):
                 names.append(widget)
-    widest = max([_NAME_WIDTH, *(label.sizeHint().width() for label in names)])
+    for label in names:
+        label.setContentsMargins(0, 0, _NAME_GAP, 0)
+    widest = max([_NAME_WIDTH + _NAME_GAP, *(label.sizeHint().width() for label in names)])
     for label in names:
         label.setProperty("role", "muted")
-        label.setMinimumWidth(min(widest, _WIDEST_NAME))
+        label.setMinimumWidth(min(widest, _WIDEST_NAME + _NAME_GAP))
         _restyle(label)
 
 
@@ -417,7 +423,7 @@ class FormSection(QWidget):
         self.box = _SectionBody(title, header)
         self.form = QFormLayout(self.box)
         self.form.setContentsMargins(0, 0, 0, 0)
-        self.form.setHorizontalSpacing(10)
+        self.form.setHorizontalSpacing(0)  # each name holds it: see _NAME_GAP
         self.form.setVerticalSpacing(8)
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -813,7 +819,7 @@ class ActionsEditor(QWidget):
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
-        form.setHorizontalSpacing(10)
+        form.setHorizontalSpacing(0)  # each name holds it: see _NAME_GAP
         form.setVerticalSpacing(8)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -2624,7 +2630,7 @@ class PropertiesPanel(QScrollArea):
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(10)  # that of the form: the slider lines up with the fields
+        row.setSpacing(0)  # as in the forms, the name holds it: the slider lines up with the fields
         name = QLabel(tr("Opacité"))
         name.setProperty(_ROW_NAME, True)
         slider = QSlider(Qt.Orientation.Horizontal)
@@ -2639,6 +2645,7 @@ class PropertiesPanel(QScrollArea):
         percent.setMinimumWidth(percent.fontMetrics().horizontalAdvance(widest) + 2)
         row.addWidget(name)
         row.addWidget(slider, 1)
+        row.addSpacing(_NAME_GAP)
         row.addWidget(percent)
         # The alpha the slider left: back to its percentage, it gives that alpha back exactly.
         start = [255]
@@ -3177,7 +3184,7 @@ class PropertiesPanel(QScrollArea):
             page = QWidget()
             sub = QFormLayout(page)
             sub.setContentsMargins(0, 10, 0, 0)
-            sub.setHorizontalSpacing(10)
+            sub.setHorizontalSpacing(0)  # each name holds it: see _NAME_GAP
             sub.setVerticalSpacing(8)
             sub.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             sub.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
