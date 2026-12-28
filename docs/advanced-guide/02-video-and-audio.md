@@ -570,6 +570,12 @@ says what refused it and, when the box would have lifted every reason, to tick i
 a refusal of the plan, a note of the writer for the examination). No forced copy was tried on a player, and a
 player may refuse it.
 
+**A video that its file says to turn** (a phone held upright, or upside down) is never copied, forced or not:
+a copy takes the pictures as they are stored, and the disc has no note that tells a player to turn them. The
+analysis does not read that note, so the plan still shows the copy; the writer reads it before anything is made
+for the title. Without the box the video is encoded, which turns it, and the report of the compilation says
+why; with the box the compilation stops.
+
 ### A video coded as field pictures
 
 Some 1080i recordings code each field as a picture of its own (PAFF). A copy that is not forced is refused for
