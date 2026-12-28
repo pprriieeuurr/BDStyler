@@ -17,16 +17,25 @@ Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)
 pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
 not change.
 
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
 ### Fixed
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them, on a Blu-ray disc and on an AVCHD disc. If the times of the
-  pictures then do not go from one frame to the next, the compilation stops and says around where. This is most
+  each frame back in one packet, as a disc has them, on a Blu-ray disc and on an AVCHD disc. This is most
   likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried
   on a player.
-* **The warning of such a copy counted each field as a picture**: twice as many B pictures in a row, and 20 ms
-  too much between two key pictures.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
 * **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
   space once the text was edited.
 
