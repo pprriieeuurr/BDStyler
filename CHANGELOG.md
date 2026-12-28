@@ -11,6 +11,37 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.7.2 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
 ## 2.7.1 — 2026-12-28
 
 Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
