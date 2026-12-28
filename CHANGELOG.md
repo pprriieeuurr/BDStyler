@@ -58,11 +58,11 @@ the saved file. The project file and the `.bdtemplate` file do not change.
   the keys.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -135,11 +135,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   the keys.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -236,11 +236,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   the keys.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -457,11 +457,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   title its previous video back, what was typed on in a cell went to whatever had taken that row.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -626,11 +626,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   title its previous video back, what was typed on in a cell went to whatever had taken that row.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -1056,11 +1056,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   title its previous video back, what was typed on in a cell went to whatever had taken that row.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -1069,7 +1069,7 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
 * **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
   open: a menu added, a Redo that brings a menu back.
 * **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
-  and choosing that file with **…** or removing it with **×** then did nothing.
+  and choosing that file with **…** then did nothing.
 * **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
   again (an element added or brought to front, then undone): the name was written after it. It is now
   dropped instead.
@@ -1323,11 +1323,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   title its previous video back, what was typed on in a cell went to whatever had taken that row.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -1336,7 +1336,7 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
 * **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
   open: a menu added, a Redo that brings a menu back.
 * **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
-  and choosing that file with **…** or removing it with **×** then did nothing.
+  and choosing that file with **…** then did nothing.
 * **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
   again (an element added or brought to front, then undone): the name was written after it. It is now
   dropped instead.
@@ -2027,11 +2027,11 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
   title its previous video back, what was typed on in a cell went to whatever had taken that row.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -2040,7 +2040,7 @@ Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdt
 * **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
   open: a menu added, a Redo that brings a menu back.
 * **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
-  and choosing that file with **…** or removing it with **×** then did nothing.
+  and choosing that file with **…** then did nothing.
 * **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
   again (an element added or brought to front, then undone): the name was written after it. It is now
   dropped instead.
