@@ -2028,8 +2028,8 @@ msgstr ""
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
@@ -4501,6 +4501,10 @@ msgstr ""
 
 #: bdstyler/core/media_import.py
 msgid "non retenue"
+msgstr ""
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
 msgstr ""
 
 #: bdstyler/core/media_import.py
@@ -9978,10 +9982,6 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Arrêter la lecture"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "ignorée"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

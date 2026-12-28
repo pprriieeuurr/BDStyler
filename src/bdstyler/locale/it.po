@@ -2356,11 +2356,11 @@ msgstr "nessun bitrate di picco né buffer annunciati (HRD)"
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
 "bitrate di picco di {rate:.1f} Mbit/s annunciato (al massimo {limit:.1f} con "
-"l'audio mantenuto così com'è)"
+"le tracce audio di questo titolo)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -5131,6 +5131,10 @@ msgstr "Video: {description} — {verdict}"
 #: bdstyler/core/media_import.py
 msgid "non retenue"
 msgstr "non selezionata"
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr "ignorata"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -11003,10 +11007,6 @@ msgid "Arrêter la lecture"
 msgstr "Interrompi la riproduzione"
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr "ignorata"
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Un titre du disque a au plus {count} pistes audio."
 msgstr "Un titolo del disco ha al massimo {count} tracce audio."
@@ -11533,6 +11533,14 @@ msgstr "Piano non supportato: {problems}"
 #~ msgstr ""
 #~ "rilegge un disco già masterizzato e lo confronta con l'immagine, senza "
 #~ "scrivere nulla: si aggiungono solo --drive e --no-eject"
+
+#, python-brace-format
+#~ msgid ""
+#~ "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+#~ "gardé tel quel)"
+#~ msgstr ""
+#~ "bitrate di picco di {rate:.1f} Mbit/s annunciato (al massimo {limit:.1f} con "
+#~ "l'audio mantenuto così com'è)"
 
 #, python-brace-format
 #~ msgid ""

@@ -2344,11 +2344,11 @@ msgstr "ninguna tasa máxima ni búfer anunciados (HRD)"
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
-"tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con el "
-"sonido conservado tal cual)"
+"tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con las "
+"pistas de audio de este título)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -5114,6 +5114,10 @@ msgstr "Vídeo: {description} — {verdict}"
 #: bdstyler/core/media_import.py
 msgid "non retenue"
 msgstr "no seleccionada"
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr "ignorada"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -10977,10 +10981,6 @@ msgid "Arrêter la lecture"
 msgstr "Detener la reproducción"
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr "ignorada"
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Un titre du disque a au plus {count} pistes audio."
 msgstr "Un título del disco tiene como máximo {count} pistas de audio."
@@ -11506,6 +11506,14 @@ msgstr "Plan no admitido: {problems}"
 #~ msgstr ""
 #~ "relee un disco ya grabado y lo compara con la imagen, sin escribir nada: "
 #~ "solo se le añaden --drive y --no-eject"
+
+#, python-brace-format
+#~ msgid ""
+#~ "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+#~ "gardé tel quel)"
+#~ msgstr ""
+#~ "tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con el "
+#~ "sonido conservado tal cual)"
 
 #, python-brace-format
 #~ msgid ""

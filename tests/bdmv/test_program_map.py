@@ -154,6 +154,18 @@ def test_a_table_cut_short_is_refused(tmp_path: Path, end: str) -> None:
         set_stream_types(str(clip), {0x1100: DTS_HD_MA})
 
 
+def test_a_table_that_does_not_match_its_checksum_is_not_retyped(tmp_path: Path) -> None:
+    streams = streams_of(12, 24, DTS)
+    first, second = table_packets(streams)
+    # one byte of the second packet changed, as if a packet of another clip had been taken
+    wrong = second[:20] + bytes([second[20] ^ 0xFF]) + second[21:]
+    clip = clip_of(tmp_path, first, wrong)
+    before = clip.read_bytes()
+    with pytest.raises(errors.BdmvError, match="does not match its checksum"):
+        set_stream_types(str(clip), {0x1100: DTS_HD_MA})
+    assert clip.read_bytes() == before
+
+
 def retyped(streams: Sequence[Stream], types: dict[int, int]) -> list[Stream]:
     return [(pid, types.get(pid, kind), descriptors) for pid, kind, descriptors in streams]
 
