@@ -178,9 +178,9 @@ BDStyler records the button it leads to.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the
   **Default button** of the menu).
 
-**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** shows
-their numbers, so that you can check the paths at a glance. The best check is the
-[simulation](08-trying-the-disc.md): go everywhere with the arrows.
+**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** shows their
+numbers, so that you can check the paths at a glance. A button shown too small to hold its number has none
+until you zoom in. The best check is the [simulation](08-trying-the-disc.md): go everywhere with the arrows.
 
 The checks of the **Compile disc** dialog warn you about a button that no arrow can reach.
 

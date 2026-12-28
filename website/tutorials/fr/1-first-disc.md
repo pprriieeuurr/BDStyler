@@ -38,7 +38,7 @@ Le menu principal s'ouvre au milieu de la fenêtre. À gauche se trouvent les me
 
 ![La liste des vidéos : le film et deux bonus à leur place, le troisième encore à choisir](first-disc-titles)
 
-BDStyler examine aussitôt chaque vidéo. Le plus souvent, vous lirez **à convertir**, et c'est une bonne nouvelle : BDStyler s'en chargera tout seul.
+BDStyler examine aussitôt chaque vidéo. Le plus souvent, un losange ambre apparaît devant elle : elle est **à convertir**. C'est une bonne nouvelle, BDStyler s'en chargera tout seul.
 
 > [!TIP]
 > N'ajoutez pas ici tous les fichiers d'un coup. Ils rempliraient les emplacements dans l'ordre de leurs noms, et « Bonus… » passe avant « Film des vacances ».

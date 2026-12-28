@@ -38,7 +38,7 @@ Das Hauptmenü öffnet sich in der Mitte des Fensters. Links stehen die Menüs u
 
 ![Die Liste der Videos: der Film und zwei Extras in ihren Platzhaltern; das dritte Extra ist noch auszuwählen](first-disc-titles)
 
-BDStyler untersucht jedes Video sofort. Meistens steht dann **zu konvertieren** dabei, und das ist eine gute Nachricht: Das Umwandeln erledigt BDStyler von selbst.
+BDStyler untersucht jedes Video sofort. Meistens steht dann eine bernsteinfarbene Raute davor: Das Video ist **zu konvertieren**. Das ist eine gute Nachricht: Das Umwandeln erledigt BDStyler von selbst.
 
 > [!TIP]
 > Fügen Sie hier nicht alle Dateien auf einmal hinzu. Sonst füllen sie die Platzhalter in der Reihenfolge ihrer Namen, und „Extras“ kommt vor „Urlaubsfilm“.

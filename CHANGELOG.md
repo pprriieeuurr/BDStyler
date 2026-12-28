@@ -70,8 +70,9 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The explanation under the settings of a subtitle track no longer covers them** when another track is
   chosen.
 * **The columns of the track tables, the states of the titles and the number badges of small buttons** are no
-  longer cut off or in the way. The heading of the videos, too long for the narrowest window in English,
-  French and Spanish, now goes on to a second line.
+  longer cut off or in the way; a button shown less than 16 pixels high has no number until you zoom in. The
+  heading of the videos, too long for the narrowest window in English, French and Spanish, now goes on to a
+  second line.
 * **Videos, projects and templates dropped on a text field are added or opened**, as elsewhere in the window,
   instead of their address being typed into the field.
 * **Why the original sound of a track cannot be kept is read whole** in the Title tab, where it could be cut in

@@ -184,7 +184,8 @@ BDStyler guarda el botón al que lleva.
   (el **Botón predeterminado** del menú).
 
 **Ver › Enlaces de navegación** dibuja flechas entre los botones, y **Ver › Números de los botones** los
-numera, para comprobar los caminos de un vistazo. La mejor comprobación es la
+numera, para comprobar los caminos de un vistazo. Un botón que se muestra demasiado pequeño para llevar su
+número no lo tiene hasta que amplías la vista. La mejor comprobación es la
 [simulación](08-trying-the-disc.md): ve a todas partes con las flechas.
 
 Las comprobaciones de la ventana **Compilar el disco** te avisan de un botón al que no llega ninguna

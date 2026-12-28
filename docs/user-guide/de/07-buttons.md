@@ -199,8 +199,9 @@ Schaltfläche und jede Pfeiltaste speichert BDStyler die Schaltfläche, zu der s
   hervorgehoben ist (die **Standardschaltfläche** des Menüs).
 
 **Ansicht › Navigationslinks** zeichnet Pfeile zwischen den Schaltflächen, und **Ansicht ›
-Schaltflächennummern** nummeriert sie, damit Sie die Wege auf einen Blick prüfen können. Die beste Probe
-ist die [Simulation](08-trying-the-disc.md): Gehen Sie mit den Pfeiltasten überallhin.
+Schaltflächennummern** nummeriert sie, damit Sie die Wege auf einen Blick prüfen können. Eine Schaltfläche,
+die für ihre Nummer zu klein angezeigt wird, hat keine: Vergrößern Sie dann die Ansicht. Die beste Probe ist
+die [Simulation](08-trying-the-disc.md): Gehen Sie mit den Pfeiltasten überallhin.
 
 Die Prüfungen im Fenster **Disc kompilieren** warnen Sie vor einer Schaltfläche, die keine Pfeiltaste
 erreicht.

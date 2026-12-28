@@ -173,11 +173,11 @@ def test_the_number_of_a_small_button_stands_astride_its_corner(qapp: QApplicati
 
 def test_a_button_too_small_on_screen_has_no_number(view: MenuView) -> None:
     scene = view.menu_scene
-    view.set_zoom(0.2)  # the buttons of the sample menu are 18 px high
+    view.set_zoom(0.15)  # the buttons of the sample menu are 13 px high
     without = grabbed(view)
     scene.set_show_badges(False)
     assert grabbed(view) == without
-    view.set_zoom(0.3)  # 27 px
+    view.set_zoom(0.2)  # 18 px: a small window shows a button of a template at this height
     scene.set_show_badges(True)
     numbered = grabbed(view)
     scene.set_show_badges(False)

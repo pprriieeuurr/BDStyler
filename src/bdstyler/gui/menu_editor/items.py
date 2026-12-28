@@ -91,9 +91,10 @@ _OUTLINE_HALO = QColor(0, 0, 0, 40)
 #: label of a wide button, and in the corner of any other.
 _BADGE_BESIDE = (7.0, 14.0)
 _BADGE_IN_CORNER = (6.5, 11.0)
-#: A button shown shorter than this (pixels of the screen) has no number, which would hide it; one
-#: shown smaller than the second on its shorter side has its number astride its corner.
-_BADGE_FROM_HEIGHT = 20
+#: A button shown shorter than this (pixels of the screen) has no number, which could no longer
+#: stand beside its label; one shown smaller than the second on its shorter side has its number
+#: astride its corner.
+_BADGE_FROM_HEIGHT = 16
 _BADGE_ASTRIDE_BELOW = 48
 #: The number of the button selected by default: orange, apart from the main color of the others
 #: (which are gray when that main color is orange or red).

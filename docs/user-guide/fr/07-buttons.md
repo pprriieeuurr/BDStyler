@@ -184,7 +184,8 @@ flèche, BDStyler enregistre le bouton où elle mène.
   apparaît (le **Bouton par défaut** du menu).
 
 **Affichage › Liens de navigation** dessine des flèches entre les boutons, et **Affichage › Numéros des
-boutons** les numérote, pour vérifier les chemins d'un coup d'œil. La meilleure vérification reste la
+boutons** les numérote, pour vérifier les chemins d'un coup d'œil. Un bouton affiché trop petit pour porter
+son numéro n'en a pas tant que vous ne zoomez pas. La meilleure vérification reste la
 [simulation](08-trying-the-disc.md) : allez partout avec les flèches.
 
 Les vérifications de la boîte **Compiler le disque** vous préviennent d'un bouton qu'aucune flèche

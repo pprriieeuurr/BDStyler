@@ -38,7 +38,7 @@ El menú principal se abre en el centro de la ventana. A la izquierda están los
 
 ![La lista de los vídeos: la película y dos extras en sus huecos, y el tercer extra todavía por elegir](first-disc-titles)
 
-BDStyler examina cada vídeo al momento. Casi siempre verás **por convertir**, y es una buena noticia: de eso se encarga BDStyler.
+BDStyler examina cada vídeo al momento. Casi siempre aparece delante un rombo ámbar: está **por convertir**. Es una buena noticia: de eso se encarga BDStyler.
 
 > [!TIP]
 > Aquí no añadas todos los archivos de golpe. Ocuparían los huecos por orden de nombre, y «Extras…» va antes que «Película de las vacaciones».

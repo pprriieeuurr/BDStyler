@@ -38,7 +38,7 @@ The main menu opens in the middle of the window. On the left are the menus and, 
 
 ![The list of the videos: the film and two extras in their slots, the third extra still to be chosen](first-disc-titles)
 
-BDStyler examines each video right away. **needs conversion** is what you will see most of the time, and it is good news: BDStyler will do it by itself.
+BDStyler examines each video right away. Most of the time, an amber diamond appears before it: it **needs conversion**. That is good news: BDStyler will do it by itself.
 
 > [!TIP]
 > Do not add all the files at once here. They would fill the slots in the order of their names, and “Extras…” comes before “Holiday film”.

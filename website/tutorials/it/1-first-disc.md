@@ -38,7 +38,7 @@ Il menu principale si apre al centro della finestra. A sinistra ci sono i menu e
 
 ![L'elenco dei video: il film e due extra nei loro slot, il terzo extra ancora da scegliere](first-disc-titles)
 
-BDStyler analizza subito ogni video. Quasi sempre leggerai **da convertire**, ed è una buona notizia: ci penserà BDStyler, da solo.
+BDStyler analizza subito ogni video. Quasi sempre compare davanti un rombo ambra: è **da convertire**. È una buona notizia: ci penserà BDStyler, da solo.
 
 > [!TIP]
 > Qui non aggiungere tutti i file insieme. Riempirebbero gli slot nell'ordine dei loro nomi, e «Extra…» viene prima di «Film delle vacanze».

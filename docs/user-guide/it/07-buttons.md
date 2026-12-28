@@ -185,7 +185,8 @@ freccia, BDStyler memorizza il pulsante a cui porta.
   (il **Pulsante predefinito** del menu).
 
 **Visualizza › Collegamenti di navigazione** disegna frecce tra i pulsanti, e **Visualizza › Numeri dei
-pulsanti** li numera, per controllare i percorsi a colpo d'occhio. Il controllo migliore è la
+pulsanti** li numera, per controllare i percorsi a colpo d'occhio. Un pulsante mostrato troppo piccolo per il
+suo numero non ne ha finché non ingrandisci la vista. Il controllo migliore è la
 [simulazione](08-trying-the-disc.md): vai ovunque con le frecce.
 
 Le verifiche della finestra **Compila il disco** ti avvisano di un pulsante che nessuna freccia raggiunge.
