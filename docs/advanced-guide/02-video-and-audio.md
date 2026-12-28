@@ -868,12 +868,16 @@ and `index.bdmv`, the menus and the other titles stay 1080i. That choice is a ju
 says how a player takes it, and tools that write such discs disagree.
 
 This is **outside the Blu-ray standard** and **tried on no player**: a player may refuse to play it, or show it
-wrongly. The other checks of a copy are skipped, as for any forced copy, its bit rate included: a video above
-40 Mbit/s (some cameras record at 50) goes over what a Blu-ray disc carries, and a player may stutter on it
-(the copy at 50 or 59.94 refuses such a video). A video that its file says to turn is refused (a copy cannot
-turn the pictures), and the warning of the plan says so (`title.video_off_standard`).
+wrongly. The checks warn of each such title (`title.video_off_standard`). Unlike the copy at 50 or 59.94,
+this one does not require a profile, a level, a sampling, a constant rate or a bit rate: the checks name what
+it goes without, and the video goes onto the disc as it is, even in 10 bits, at a variable rate (as many
+phones record) or above 40 Mbit/s (some cameras record at 50), which goes over what a Blu-ray disc carries
+(16 Mbit/s on a DVD): let such a video be re-encoded. A video that its file says to turn cannot be copied (a
+copy cannot turn the pictures): the compilation stops when the disc is written, and the checks before it do
+not see the turn.
 A video whose progressive pictures are coded as interlaced (PsF) needs none of this: it is copied as the
-interlaced row, without forcing anything.
+interlaced row, without forcing anything, if it passes the other checks of a copy (on a DVD, a peak rate of
+16 Mbit/s at most).
 
 ## Detecting chapters in the picture and the sound
 
