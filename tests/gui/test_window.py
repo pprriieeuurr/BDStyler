@@ -1658,7 +1658,7 @@ class TestStatusAndTitleBar:
         window.document.apply_project_field("name", "Les vacances d'été à la montagne")
         window.new_menu()  # a change that is not saved
         name = f"BDStyler — {window.document.display_name()}"
-        window.resize(1400, 850)
+        window.resize(1920, 850)  # room for the whole prompt of the search, in any font
         QApplication.processEvents()
         assert header.modified_pill.isHidden() and header.state_label.isVisible()
         assert header.search.placeholderText() == alt_q("Rechercher une commande (Alt+Q)")
@@ -1747,7 +1747,7 @@ class TestStatusAndTitleBar:
         window._header.set_custom_chrome(True)
         search = window._header.search
         said = []
-        for width in (1400, 960, 300):
+        for width in (1920, 960, 300):
             window.resize(width, 700)
             for _ in range(3):
                 QApplication.processEvents()

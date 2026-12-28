@@ -86,7 +86,9 @@ def painted_name(tracks: TrackTable, row: int) -> str:
     """The name of the track of ``row`` as it is drawn, whose spaces may differ from its text."""
     option = QStyleOptionViewItem()
     delegate = tracks.table.itemDelegateForColumn(TRACK)
-    delegate.initStyleOption(option, tracks.table.model().index(row, TRACK))
+    index = tracks.table.model().index(row, TRACK)
+    option.rect = tracks.table.visualRect(index)  # as the view asks for the cell it paints
+    delegate.initStyleOption(option, index)
     return str(option.text)
 
 
@@ -263,7 +265,9 @@ class TestTheRoomOfTheNames:
         """The room that the cell gives its text, and the room that the text takes in it."""
         option = QStyleOptionViewItem()
         delegate = tracks.table.itemDelegateForColumn(column) or tracks.table.itemDelegate()
-        delegate.initStyleOption(option, tracks.table.model().index(row, column))
+        index = tracks.table.model().index(row, column)
+        option.rect = tracks.table.visualRect(index)  # as the view asks for the cell it paints
+        delegate.initStyleOption(option, index)
         margin = tracks.table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
         area = QRect(0, 0, tracks.table.columnWidth(column) - 2 * margin - 1, 10_000)
         flags = Qt.TextFlag.TextWordWrap
@@ -275,7 +279,9 @@ class TestTheRoomOfTheNames:
         for row in range(len(self.ROWS)):
             area, text = self.drawn(shown, row, column)
             assert text.width() <= area.width(), row
-            assert text.height() <= min(shown.table.rowHeight(row), 3 * lines + 1), row
+            # lines, not pixels: a line may be a pixel taller than the spacing of the font
+            assert text.height() <= shown.table.rowHeight(row), row
+            assert round(text.height() / lines) <= 3, row
 
     def test_no_name_is_cut_by_what_holds_its_numbers_and_units(self, qapp: QApplication) -> None:
         """Held in one piece, "192 kb/s" took "48 kHz" to a fourth line, which is cut, at widths
@@ -293,7 +299,6 @@ class TestTheRoomOfTheNames:
         margin = table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
         delegate = table.itemDelegateForColumn(TRACK)
         metrics = table.fontMetrics()
-        three = 3 * metrics.lineSpacing() + 1
 
         def asked(row: int) -> str:
             """The text of the name of ``row``, as the view asks for the cell that it paints."""
@@ -310,10 +315,13 @@ class TestTheRoomOfTheNames:
             area = QRect(0, 0, table.columnWidth(TRACK) - 2 * margin - 1, 10_000)
             for row, track in enumerate(rows):
                 plain, drawn = (
-                    metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, text).height()
+                    round(
+                        metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, text).height()
+                        / metrics.lineSpacing()
+                    )
                     for text in (track.name, asked(row))
                 )
-                if plain <= three < drawn:
+                if plain <= 3 < drawn:
                     cut.append((width, row))
         assert not cut, cut[:8]
         widget.resize(900, 500)

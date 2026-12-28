@@ -1088,7 +1088,6 @@ class TestWindow:
             videos = panel.video_list
             index = videos.model().index(0, 0)
             metrics = QFontMetrics(videos.font())
-            after_name = 42 + metrics.horizontalAdvance(str(index.data())) + 10
             for state, expected in (
                 (QStyle.StateFlag.State_Enabled, colors.subtle),
                 (QStyle.StateFlag.State_Selected, colors.muted),
@@ -1100,13 +1099,16 @@ class TestWindow:
                 option.state = state
                 image = QImage(300, 28, QImage.Format.Format_ARGB32_Premultiplied)
                 image.fill(QColor(colors.panel))
-                painter = QPainter(image)
+                painter, inks = QPainter(image), []
+
+                def write(*args: object, painter: QPainter = painter, inks: list = inks) -> None:
+                    inks.append(painter.pen().color().name())  # the ink, not the pixels of a font
+                    QPainter.drawText(painter, *args)
+
+                painter.drawText = write  # type: ignore[method-assign]
                 videos.itemDelegate().paint(painter, option, index)
                 painter.end()
-                drawn = {
-                    image.pixelColor(x, y).name() for x in range(after_name, 296) for y in range(28)
-                }
-                assert expected in drawn and colors.faint not in drawn, (scheme, expected)
+                assert len(inks) == 2 and inks[1] == expected, (scheme, expected, inks)
 
             tools = [Tool(QAction("Texte"), "text", "Texte")]
             bar = Toolbar(
