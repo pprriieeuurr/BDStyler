@@ -261,6 +261,11 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr "vídeo girado {degrees}°, que una copia no endereza"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "« {title} » : le flux {stream} n'est pas une piste audio de {file}"
 msgstr "«{title}»: el flujo {stream} no es una pista de audio de {file}"
 
