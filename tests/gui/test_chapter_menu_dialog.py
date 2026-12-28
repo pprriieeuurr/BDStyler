@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 import shiboken6
@@ -21,7 +22,14 @@ from bdstyler.gui import screen_fit
 from bdstyler.gui.chapter_menu_dialog import PLAYED_BUTTONS, ChapterMenuDialog, most_buttons
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import MAX_COLUMNS, MAX_ROWS, Project, Title
+from bdstyler.models import (
+    MAX_COLUMNS,
+    MAX_ROWS,
+    Background,
+    BackgroundKind,
+    Project,
+    Title,
+)
 
 from ..core.chapter_menus_support import film, project_of
 
@@ -434,6 +442,44 @@ class TestOnASmallScreen:
         for label in labels:
             assert seen(dialog, label), label.text()
             assert label.heightForWidth(label.width()) <= label.height(), label.text()
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.parametrize("pages", ["led back from", "the disc menu"])
+    def test_the_boxes_keep_their_height_when_the_texts_do_not_fit(
+        self,
+        qapp: QApplication,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        name: str,
+        pages: str,
+    ) -> None:
+        """With a video behind the main menu, the dialog says more than a small screen holds:
+        it scrolls, its boxes keep their height."""
+        i18n.install(name)
+        small = QRect(0, 0, 1024, 536)
+        on_screen(small)
+        project, title = world(13, first_ms=4_000)
+        project.menus[0].background = Background(
+            kind=BackgroundKind.VIDEO, video_path=Path("loop.mp4"), video_duration_ms=30_000
+        )
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            shown(dialog)
+            dialog.columns.setValue(5)
+            dialog.rows.setValue(4)
+            if pages == "the disc menu":
+                stand_alone(dialog)
+            for _ in range(10):
+                QApplication.processEvents()
+            assert seen(dialog, dialog.video_note)
+            allowed = screen_fit.room(small)
+            assert dialog.height() <= allowed.height() and dialog.width() <= allowed.width()
+            for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+                assert widget.height() >= widget.minimumSizeHint().height(), widget
+            for label in (dialog.summary, dialog.warning, dialog.video_note, dialog.notes):
+                assert label.heightForWidth(label.width()) <= label.height(), label.text()
+        finally:
+            shiboken6.delete(dialog)
 
     @pytest.mark.parametrize("name", LANGUAGES)
     def test_the_dialog_grows_when_the_warning_comes(

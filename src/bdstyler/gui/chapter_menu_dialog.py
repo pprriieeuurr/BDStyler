@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QSpinBox,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -26,9 +27,10 @@ from bdstyler.i18n import format_size, tr, trn
 from bdstyler.models import MAX_COLUMNS, MAX_ROWS, Menu, Project, Title, needs_from_start
 
 from .design.dialog import ShellDialog
-from .design.style_dialogs import add_footer_box, grow_to_content, size_to_content
+from .design.style_dialogs import add_footer_box, size_to_content
 from .design.widgets import label
 from .qt_utils import literal_tooltip
+from .screen_fit import FitScrollArea, bounded_height
 
 __all__ = ["PLAYED_BUTTONS", "ChapterMenuDialog", "most_buttons"]
 
@@ -182,9 +184,14 @@ class ChapterMenuDialog(ShellDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
 
-        layout = self.body_layout
+        # Everything but the buttons: it scrolls where the screen is too short (screen_fit).
+        content = QWidget()
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 18, 24, 18)
         layout.setSpacing(12)
+        self.body_layout.setContentsMargins(0, 0, 0, 0)
+        self.scroll_area = FitScrollArea(content)
+        self.body_layout.addWidget(self.scroll_area)
         layout.addLayout(form)
         layout.addWidget(self.summary)
         layout.addWidget(self.warning)
@@ -296,4 +303,7 @@ class ChapterMenuDialog(ShellDialog):
             )
         self.notes.setText(self._notes(standalone))
         if self._sized:  # the warning, or a sentence on more lines, asks for room
-            grow_to_content(self)
+            self.make_room()
+            allowed = bounded_height(self, self.height())
+            if allowed < self.height():  # Qt grew it before the area gave way: the area scrolls
+                self.resize(self.width(), allowed)
