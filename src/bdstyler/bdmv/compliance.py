@@ -346,14 +346,22 @@ def skipped_by_forcing(
     video: VideoStreamInfo, video_format: VideoFormat = VideoFormat.HD_1080, avchd: bool = False
 ) -> tuple[str, ...]:
     """What the checks of a copy find against ``video`` that a copy forced by the user goes
-    without: what the analysis finds against the stream, and the shape of its picture (a display
-    ratio that is not the row's). Empty: the video would pass them all.
+    without: what the analysis finds against the stream, the shape of its picture (a display
+    ratio that is not the row's) and, for progressive pictures, a variable rate, which the copy
+    keeps as it is (the rates of an interlaced file can count its fields or its frames). Empty:
+    the video would pass them all.
     """
     rule = rule_of(video, video_format) or forced_interlaced_rule(video, video_format)
     if rule is None and not avchd:
         rule = off_standard_rule(video, video_format)
     shape = _shape_problems(video, rule) if rule is not None else []
-    return (*check_video(video, avchd).reasons, *shape)
+    found = [*check_video(video, avchd).reasons, *shape]
+    rate, average = video.frame_rate, video.average_frame_rate
+    if video.scan_type is ScanType.PROGRESSIVE and timing_of(video) is Timing.IRREGULAR:
+        assert rate is not None and average is not None  # IRREGULAR says so
+        message = tr("cadence variable : {average} i/s en moyenne, {rate} annoncées")
+        found.append(message.format(average=average.label, rate=rate.label))
+    return tuple(found)
 
 
 def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str, ...]:

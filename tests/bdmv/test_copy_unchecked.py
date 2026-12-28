@@ -10,7 +10,15 @@ import pytest
 
 from bdstyler.bdmv.compliance import check_copy, skipped_by_forcing
 from bdstyler.bdmv.video_copy import VideoScan, copy_problems
-from bdstyler.models import FPS_23_976, FPS_25, FPS_50, FrameRate, VideoFormat, VideoStreamInfo
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    FPS_50,
+    FrameRate,
+    ScanType,
+    VideoFormat,
+    VideoStreamInfo,
+)
 
 from .copy_support import GOP, scan_of
 
@@ -68,6 +76,21 @@ def test_what_a_forced_copy_goes_without_is_the_analysis_and_the_shape_of_the_pi
     no_row = replace(video, width=1280, height=720)
     assert skipped_by_forcing(no_row) == ("niveau 52 (4.1 au plus)",)
     assert skipped_by_forcing(replace(video, level="4.1", display_aspect_ratio="16:9")) == ()
+
+
+def test_a_forced_copy_names_the_variable_rate_that_it_keeps() -> None:
+    """A phone records at a variable rate, which a copy keeps: the forced copy says it. The rates
+    of an interlaced file are not compared, which can count its fields or its frames.
+    """
+    video = replace(_VIDEO, level="4.1", frame_rate=FPS_25, average_frame_rate=FrameRate(70, 3))
+    variable = "cadence variable : 23.333 i/s en moyenne, 25 annoncées"
+    assert skipped_by_forcing(video)[-1] == variable
+    for other in (
+        replace(video, average_frame_rate=FPS_25),
+        replace(video, average_frame_rate=None),
+        replace(video, scan_type=ScanType.INTERLACED),
+    ):
+        assert variable not in skipped_by_forcing(other)
 
 
 class TestExamination:

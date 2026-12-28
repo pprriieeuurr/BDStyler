@@ -864,15 +864,15 @@ msgstr "{scan} frame rate {rate} not allowed at {width}×{height}"
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "frame rate of {rate} fps, the disc's is {disc} fps"
 
-#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr "level {level} ({maximum} at most)"
-
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
 msgstr "variable frame rate: {average} fps on average, {rate} announced"
+
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "level {level} ({maximum} at most)"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
