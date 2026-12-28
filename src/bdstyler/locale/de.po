@@ -300,6 +300,12 @@ msgstr "„{title}“: keine zu kopierende Tonspur in {file}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
+msgstr ""
+"Menü „{menu}“: Die Musik {file} konnte nicht wiederholt werden ({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid ""
 "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
 "{disc} : il ne reste rien pour la vidéo ajustée au disque"
@@ -708,12 +714,6 @@ msgid ""
 msgstr ""
 "„{title}“: Die PGS-Untertitelspur (Stream {stream}) von {file} ist nicht "
 "lesbar ({error})."
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
-msgstr ""
-"Menü „{menu}“: Die Musik {file} konnte nicht wiederholt werden ({error})."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format

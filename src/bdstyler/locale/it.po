@@ -297,6 +297,11 @@ msgstr "«{title}»: nessuna traccia audio da copiare in {file}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
+msgstr "Menu «{menu}»: impossibile ripetere la musica {file} ({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid ""
 "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
 "{disc} : il ne reste rien pour la vidéo ajustée au disque"
@@ -703,11 +708,6 @@ msgid ""
 msgstr ""
 "«{title}»: la traccia di sottotitoli PGS (flusso {stream}) di {file} è "
 "illeggibile ({error})."
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
-msgstr "Menu «{menu}»: impossibile ripetere la musica {file} ({error})."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format

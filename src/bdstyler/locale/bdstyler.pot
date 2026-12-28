@@ -263,6 +263,11 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid ""
 "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
 "{disc} : il ne reste rien pour la vidéo ajustée au disque"
@@ -608,11 +613,6 @@ msgstr ""
 msgid ""
 "« {title} » : la piste de sous-titres PGS (flux {stream}) de {file} est "
 "illisible ({error})."
-msgstr ""
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
