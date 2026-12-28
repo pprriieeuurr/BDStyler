@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -169,6 +169,17 @@ def _file_of(entry: str) -> Path | None:
     """The file that a path field names; ``None`` for an empty field."""
     entry = entry.strip()
     return Path(entry) if entry else None
+
+
+class _SelectionButton(ActionButton):
+    """A command on the elements selected, in the panel: a click on it, on or off, leaves the
+    keyboard to the menu, as on the toolbar. Qt gives it to the panel, which takes clicks.
+    """
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.MouseButtonPress and not self.hasFocus():
+            self.focusReleased.emit()
+        return super().event(event)
 
 
 class _ValueEdit(QLineEdit):
@@ -1119,9 +1130,9 @@ class PropertiesPanel(QScrollArea):
                 if index:
                     row.addSpacing(8)
                 for action, icon_name in group:
-                    button = ActionButton(action, icon_name, 16)
+                    button = _SelectionButton(action, icon_name, 16)
                     button.setProperty("variant", "box")
-                    button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves the canvas
+                    button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # reached with Tab
                     button.focusReleased.connect(self.focusReleased)
                     row.addWidget(button)
             row.addStretch(1)

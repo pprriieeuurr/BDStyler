@@ -1150,6 +1150,35 @@ class TestPropertiesPanel:
         assert len(elements) == before + 2
         assert QApplication.focusWidget() is window.current_view()
 
+    def test_a_click_on_a_command_of_the_selection_leaves_the_keyboard_to_the_menu(
+        self, window: MainWindow, qapp: QApplication
+    ) -> None:
+        """Their buttons take no click focus, and the panel took it: the arrows then scrolled it
+        instead of moving the elements. A command that is off took it as well.
+        """
+        scene = window.current_scene()
+        view = window.current_view()
+        assert scene is not None and view is not None
+        window.activateWindow()
+        scene.select_ids(["btn-play", "btn-extras"])
+        view.setFocus()
+        qapp.processEvents()
+        handle = window.windowHandle()
+        assert handle is not None
+        off = window.distribute_actions["horizontal"]  # three elements needed
+        for action in (window.align_actions["left"], off, window.act_duplicate):
+            (button,) = [
+                each
+                for each in window._props.findChildren(QToolButton)
+                if each.isVisible() and each.defaultAction() is action
+            ]
+            at = button.mapTo(window, button.rect().center())
+            assert window.childAt(at) is button
+            QTest.mouseClick(handle, Qt.MouseButton.LeftButton, pos=at)
+            qapp.processEvents()
+            assert QApplication.focusWidget() is view, action.text()
+        assert not off.isEnabled()
+
     @pytest.mark.parametrize("where", ["panel", "toolbar"])
     def test_group_and_ungroup_run_from_the_keyboard_give_it_back_to_the_menu(
         self, window: MainWindow, qapp: QApplication, where: str
