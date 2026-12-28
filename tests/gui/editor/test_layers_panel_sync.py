@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from shiboken6 import delete
 
 from bdstyler.gui import operations as ops
+from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.group_ops import group_elements, ungroup_elements
 from bdstyler.gui.layer_ops import rename_element, reorder_layers, set_flag
@@ -485,3 +488,31 @@ def test_everything_that_changes_the_rows_is_undone(
 
     assert shape(layers) == FRONT_FIRST
     assert row(layers, "titre").toolTip(1) == "<qt>Masquer</qt>"
+
+
+@pytest.mark.parametrize("gesture", ["a click on its row", "Escape"])
+def test_the_list_lets_go_of_a_selected_text(
+    layers: LayersPanel,
+    layers_scene: MenuScene,
+    doc: ProjectDocument,
+    menu: Menu,
+    gesture: str,
+) -> None:
+    """A button's text selected on the canvas stayed so under a click on the button's row, and
+    Escape in the list did nothing."""
+    film = doc.project.titles[0].id
+    doc.undo_stack.push(
+        SetFieldCommand.for_element(doc, menu.id, PLAY, "thumbnail_title_id", film, "Vignette")
+    )
+    ops.place_labels(doc, menu.id, [PLAY], "below")
+    layers_scene.select_ids([PLAY])
+    layers_scene.select_label(PLAY)
+    assert layers_scene.label_selected() == PLAY and selected(layers) == {PLAY}
+
+    if gesture == "Escape":
+        QTest.keyClick(layers, Qt.Key.Key_Escape)
+    else:
+        click(layers, PLAY)
+
+    assert layers_scene.label_selected() is None
+    assert layers_scene.selected_ids() == [PLAY]

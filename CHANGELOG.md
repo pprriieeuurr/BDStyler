@@ -70,6 +70,8 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **A click on a button that places the text of a video button** leaves the keyboard to the menu, so that
   the arrows move the elements.
 * **The places of the text of several video buttons** hide once all of them are locked, instead of doing nothing.
+* **A click on a row of the list of layers, or Escape in it,** lets go of the text of a video button selected
+  on the canvas.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.

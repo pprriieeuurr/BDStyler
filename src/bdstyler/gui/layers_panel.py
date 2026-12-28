@@ -661,12 +661,24 @@ class LayersPanel(QTreeWidget):
             )
         return True
 
+    def _leave_the_text(self) -> bool:
+        """Lets go of the text of a video button selected on the canvas, apart from its picture:
+        a row stands for the whole button. ``False``: none was.
+        """
+        scene = self._live_scene()
+        if scene is None or scene.label_selected() is None:
+            return False
+        scene.select_label(None)
+        return True
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.flush()
         if self._toggle_at(event):
             event.accept()
-        else:
-            super().mousePressEvent(event)
+            return
+        if self.itemAt(event.position().toPoint()) is not None:
+            self._leave_the_text()
+        super().mousePressEvent(event)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         self.flush()
@@ -692,6 +704,9 @@ class LayersPanel(QTreeWidget):
             if key == Qt.Key.Key_F2 or unseen:
                 event.accept()
                 return
+        if key == Qt.Key.Key_Escape and self._leave_the_text():  # as Escape on the canvas
+            event.accept()
+            return
         super().keyPressEvent(event)
 
     def _on_renamed(self, element_id: str, text: str) -> None:
