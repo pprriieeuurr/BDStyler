@@ -24,26 +24,32 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 
 * **A folder for your discs** ([issue 43](https://github.com/pprriieeuurr/BDStyler/issues/43)). The
   **Compile disc** window proposes its outputs in the folder chosen for the discs, instead of next to the
-  project: keep it with the **star** next to **Browse…** (it keeps the folder that holds the disc shown),
-  or set it in **File → Preferences**, under **Compiled discs**. While that folder is missing (a drive
-  that is unplugged), the outputs are proposed as before and the checks say so.
-* **"Also create an ISO image" is remembered** from one disc to the next, as you last ticked it; it is also
-  in the preferences. "Burn the disc at the end" and the draft mode are deliberately not remembered.
+  project: keep it with the **star** next to **Browse…** (it keeps the folder that holds the disc shown,
+  or an empty folder that you chose, and the disc then goes in it), or set it in **File → Preferences**,
+  under **Compiled discs**. While that folder is missing (a drive that is unplugged), the outputs are
+  proposed as before and the checks say so.
+* **"Also create an ISO image" is remembered** from one disc to the next, once you tick or untick it and
+  compile; it is also in the preferences. "Burn the disc at the end" and the draft mode are deliberately
+  not remembered.
 * **Texts that follow the names of the videos** ([issue 42](https://github.com/pprriieeuurr/BDStyler/issues/42)).
   A text or a button can show the name of a video (**Video name** in the **Properties** tab): renaming the
-  video rewrites it, and writing another text by hand detaches it. The headings and video buttons of
-  BDStyler's templates do.
+  video rewrites it, writing another text by hand detaches it, and a button that shows the name of its
+  video and is set to play another one takes that one's name. In BDStyler's templates, the movie's heading
+  (**Movie**, **Movie and extras**, **Direct play**) does, and so do the buttons that bear the name of a
+  video. Projects and templates made before 2.7.0 have no such links: choose **Video name** for the texts
+  that should follow. On Android, renaming a video in the project editor updates the texts that follow it;
+  **Video name**, the lists and the folder of the discs are in the applications for computers.
 * **Names read from a list**: a plain text file, one name per line, in the order of the videos. On the **New**
   page, **Name the videos from a list** applies it to each project made from a template (BDStyler remembers the
-  file); in an open project, **Name the videos from a list…** renames them in one step; on the command line,
-  `bdstyler-cli new --names FILE`.
+  file); in an open project, **Name the videos from a list…** renames them in one step (and the buttons that
+  bore their old names then follow them); on the command line, `bdstyler-cli new --names FILE`.
 
 ### Changed
 
-* **The project file moves to schema 13** (for the texts that follow names): 2.6.0 and every earlier release
+* **The project file moves to schema 13** (for the texts that follow names): 2.6 and every earlier release
   refuse a project or a template saved by this version.
-* A disc folder on a drive that is not there is now said before the compilation starts, like an ISO image
-  there.
+* On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
+  ISO image there.
 * The preferences scroll on a screen too short for them.
 
 ## 2.6.2 — 2026-12-28

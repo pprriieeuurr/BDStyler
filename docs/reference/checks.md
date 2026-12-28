@@ -112,7 +112,7 @@ These come when the compilation starts, from the folder and the image chosen.
 | The image “*path*” already exists. | Choose another name, or delete the old image first. |
 | Files of the image “*name*” already exist next to it. | The `.sha256` and `.manifest.json` files of an older image: move or delete them. |
 | The ISO image cannot be written inside the disc folder. | Choose another place for the image. |
-| “*path*” cannot be found. | The drive or the share of the disc folder or of the ISO image is not there (a drive that is unplugged, for instance): plug it in, or choose another place. |
+| “*path*” cannot be found. | The drive or the share of the disc folder or of the ISO image is not there (a drive that is unplugged, for instance): plug it in, or choose another place. Windows only: elsewhere a drive that is not mounted is not seen before compiling. |
 
 ## Warnings
 

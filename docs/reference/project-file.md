@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `13`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.6.0 and the releases before it refuse a schema 13 file, as they would drop the names that its texts follow when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `13`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.6 and the releases before it refuse a schema 13 file, as they would drop the names that its texts follow when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -86,7 +86,7 @@ with a pop-up menu or without. 2.5.0 and the releases before it refuse a schema 
 DVD that they cannot make; 2.6.0 writes every project and every template at schema 12, for a Blu-ray disc or
 a DVD.
 
-A release that reads no further than schema 12, 2.6.0 included, refuses a schema 13 file: it would lose the
+A release that reads no further than schema 12, the 2.6 line included, refuses a schema 13 file: it would lose the
 links of the texts to the names of the videos when it saved it again, and renaming a video would no longer
 rename them. A release that writes schema 13 does so for every project and every template, whether or not a
 text follows a name.
