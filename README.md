@@ -18,7 +18,13 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.7.0.** New since 2.6: a text or a button can **show the name of a video**, which it follows when the
+> **Version 2.7.1, of the 2.7 line**, which only receives the fixes of the later versions, until
+> 2027-01-04 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.7.1 fixes a video that its file says to turn (a phone held upright, or upside down) and copied without
+> re-encoding, which reached the disc sideways or upside down; it also fixes the music of a menu, which could
+> end in silence, be cut or be repeated only in part. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
+> New since 2.6: a text or a button can **show the name of a video**, which it follows when the
 > video is renamed, and the names can come from **a list**, a text file with one name per line (on the **New**
 > page, in an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder
 > of your choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed
