@@ -233,6 +233,21 @@ class TestPalettes:
         assert contrast(colors.warning_text, colors.warning_soft) >= 7  # the card of a warning
         assert contrast(colors.field_border, colors.field) >= 1.3  # the edge of a field
 
+    @pytest.mark.parametrize("ground", ["status", "panel"])
+    @pytest.mark.parametrize("colors", [DARK, LIGHT], ids=["dark", "light"])
+    def test_the_rail_of_a_slider_shows_on_its_ground(
+        self, qapp: QApplication, colors: tokens.Theme, ground: str
+    ) -> None:
+        """The zoom of the status bar, the opacity of a background: in the light look, the rail was
+        as pale as the bar, and only its filled part and its handle showed.
+        """
+        design_theme.apply(qapp, colors)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.resize(120, 20)
+        slider.setValue(0)
+        rail = slider.grab().toImage().pixelColor(90, 10).name()
+        assert tokens.contrast(rail, getattr(colors, ground)) >= 1.3
+
     @pytest.mark.parametrize("colors", PALETTES)
     def test_the_tones_of_a_status_are_colors_of_the_theme(
         self, qapp: QApplication, colors: tokens.Theme

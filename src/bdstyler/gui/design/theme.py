@@ -461,7 +461,7 @@ QCheckBox::indicator:checked:focus {{ border-color: {text}; }}
 QRadioButton::indicator:checked:focus {{
     width: 8px; height: 8px; background: {accent_strong}; border: 5px solid {text};
 }}
-QSlider::groove:horizontal {{ height: 4px; background: {control}; border-radius: 2px; }}
+QSlider::groove:horizontal {{ height: 4px; background: {field_border}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {accent}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
     width: 12px; height: 12px; margin: -5px 0; border-radius: 7px; background: {handle};

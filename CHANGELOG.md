@@ -27,8 +27,9 @@ it works. The project file and the `.bdtemplate` file do not change.
   a cell, Tab still goes to the next one). A tabulation can no longer be typed into the text of a menu.
 * **Edit and Simulation are chosen in the title bar only** (F5 as before); the status bar keeps the zoom.
 * **Easier to see and to read**, in both themes: where the keyboard is, on every control; faint words,
-  unchecked boxes, the lock of a layer, the resolution badge and the words of the main buttons; the states
-  (checks, verdicts, errors) in the same red, green and amber everywhere.
+  unchecked boxes, the lock of a layer, the resolution badge, the words of the main buttons and the rail of
+  the sliders (that of the zoom could not be seen in the light theme); the states (checks, verdicts, errors) in
+  the same red, green and amber everywhere.
 * **Title tab**: long track names go on to a second and a third line, the file names of subtitles after their
   dots too (a longer one is whole in its tooltip), and what **Disc** says takes two lines where the names need
   the room; the track tables have a check box column without a title and **Disc** (was *On disc*); the tools
