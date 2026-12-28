@@ -24,6 +24,7 @@ from PySide6.QtCore import QEvent, QRectF, QSignalBlocker, QSize, Qt, QTimer, Si
 from PySide6.QtGui import (
     QAction,
     QColor,
+    QFocusEvent,
     QFont,
     QPainter,
     QPainterPath,
@@ -197,11 +198,21 @@ class _ValueEdit(QLineEdit):
     must not write it back, which would undo an Undo.
     """
 
+    #: The keyboard went to another widget; what was typed is written by then.
+    left = Signal()
+
     def __init__(self, value: str) -> None:
         super().__init__(value)
         self._shown = self.text()  # as Qt holds it, which may differ
         #: Writes the text that it is given; ``False`` when it is refused. See ``_bind_entry``.
         self.write: Callable[[str], bool] = lambda _entry: False
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        super().focusOutEvent(event)
+        # A menu of the field, or another window: the keyboard is coming back.
+        borrowed = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
+        if event.reason() not in borrowed:
+            self.left.emit()
 
     def show_value(self, value: str) -> None:
         """Shows a value of the project. A text being entered (the field has the focus and holds
@@ -2495,7 +2506,8 @@ class PropertiesPanel(QScrollArea):
             elif (why := availability(title)) is not None:
                 reason = unavailable_text(why)
             # An instant of no video is nothing to type; but a field that has the keyboard keeps
-            # it: disabled, it would pass it on and write what was typed, over an Undo.
+            # it until it leaves: disabled, it would pass it on and write what was typed, over an
+            # Undo.
             moment.setEnabled(title is not None or moment.hasFocus())
             choose.setEnabled(reason is None)
             choose.setToolTip(
@@ -2519,8 +2531,13 @@ class PropertiesPanel(QScrollArea):
             set_title(index)
             refresh_choose()  # the panel does not refresh itself for its own change
 
+        def left() -> None:
+            if self._element() is not None:  # gone, by an undo under way: nothing to show
+                refresh_choose()
+
         title_combo.activated.connect(choose_title)
         choose.clicked.connect(lambda _checked=False: choose_on_picture())
+        moment.left.connect(left)
         refresh_choose()
         self._refreshers.append(refresh_choose)
         form.addRow(tr("Instant"), moment)

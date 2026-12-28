@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
 
@@ -163,6 +164,32 @@ class TestButtonState:
         qapp.processEvents()
         assert moment.hasFocus() and moment.text() == "00:05:00.000"
         assert doc.undo_stack.canRedo()
+
+    def test_the_field_of_the_instant_goes_off_once_the_keyboard_leaves_it(
+        self,
+        doc: ProjectDocument,
+        panel: PropertiesPanel,
+        qapp: QApplication,
+    ) -> None:
+        """It stayed on, without a title, until the panel was shown again: an instant could be typed
+        for no video. The menu of the field only borrows the keyboard, which comes back.
+        """
+        combo = source_combo(panel)
+        combo.activated.emit(0)  # "(none, text alone)"
+        combo.activated.emit(1)  # the film again
+        moment = moment_field(panel)
+        panel.activateWindow()
+        moment.setFocus()
+        doc.undo_stack.undo()  # no title again
+        qapp.processEvents()
+        assert moment.hasFocus() and moment.isEnabled()
+        QApplication.sendEvent(
+            moment, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.PopupFocusReason)
+        )
+        assert moment.isEnabled()
+        source_combo(panel).setFocus()
+        assert not moment.isEnabled()
+        assert doc.undo_stack.canRedo()  # nothing was written
 
     def test_it_follows_the_analysis_of_the_title(
         self,
