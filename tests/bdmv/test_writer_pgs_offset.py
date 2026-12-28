@@ -247,7 +247,7 @@ class TestFailures:
     ) -> None:
         def junk(command: list[str], **_: Any) -> None:
             for k, part in enumerate(command):
-                if part == "-map":
+                if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
                     Path(command[k + 6]).write_bytes(b"not pgs")
 
         monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", junk)
