@@ -17,6 +17,7 @@ Pure Python, without ffmpeg: the tests write their streams bit by bit.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import IntEnum
 from fractions import Fraction
@@ -27,15 +28,19 @@ __all__ = [
     "SEI_RECOVERY_POINT",
     "AccessUnitHead",
     "BitReader",
+    "FieldSlice",
     "H264Error",
     "Hrd",
     "NalType",
+    "ParameterSets",
     "Pps",
     "SliceStart",
     "SliceType",
     "Sps",
     "access_unit_head",
+    "complementary_fields",
     "nal_units",
+    "parse_field",
     "parse_pps",
     "parse_slice_start",
     "parse_sps",
@@ -236,6 +241,16 @@ class SliceStart:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldSlice:
+    """The first slice of a picture coded as a field: what tells the two fields of one frame."""
+
+    frame_num: int
+    bottom_field: bool
+    #: The slice is of an IDR picture (``nal_unit_type`` 5).
+    idr: bool
+
+
+@dataclass(frozen=True, slots=True)
 class AccessUnitHead:
     """What an access unit carries ahead of its first slice (§ 7.4.1.2.3), where a decoder that
     starts at its picture reads what it needs to decode it (:func:`access_unit_head`).
@@ -357,6 +372,36 @@ def _note_parameter_set(nal: bytes, sps_ids: set[int], pps_names: dict[int, int]
             pps_names[pps_id] = _at_most(bits.ue(), 31, "seq_parameter_set_id")
     except H264Error:
         pass
+
+
+class ParameterSets:
+    """The parameter sets of a stream as it is read, so that a slice is read with the SPS that
+    its PPS names: a stream may hold several, and may change one as it goes.
+    """
+
+    __slots__ = ("_last", "_pps_names", "_sps")
+
+    def __init__(self) -> None:
+        self._sps: dict[int, Sps] = {}
+        self._pps_names: dict[int, int] = {}  # pic_parameter_set_id -> seq_parameter_set_id
+        self._last: Sps | None = None
+
+    def note(self, nal: bytes) -> None:
+        """Takes the SPS or the PPS ``nal``; one that cannot be read changes nothing."""
+        if nal[0] & 0x1F == NalType.PPS:
+            _note_parameter_set(nal, set(), self._pps_names)
+            return
+        with suppress(H264Error):
+            sps = parse_sps(nal)
+            self._sps[sps.sps_id] = self._last = sps
+
+    def sps_of(self, nal: bytes | bytearray) -> Sps | None:
+        """The SPS of the slice ``nal``; the last one read if its PPS or that SPS is not
+        known; ``None``: no SPS yet.
+        """
+        pps_id = _slice_pps_id(nal)
+        name = None if pps_id is None else self._pps_names.get(pps_id)
+        return self._last if name is None else self._sps.get(name, self._last)
 
 
 def parse_sps(nal: bytes | bytearray) -> Sps:
@@ -570,6 +615,43 @@ def _field_pic(bits: BitReader, sps: Sps) -> bool | None:
         return bits.flag()
     except H264Error:
         return None
+
+
+def parse_field(nal: bytes | bytearray, sps: Sps) -> FieldSlice | None:
+    """The field that the slice NAL unit ``nal`` (type 1 or 5, its header byte included) is of:
+    ``frame_num`` and, behind ``field_pic_flag``, ``bottom_field_flag`` (§ 7.3.3). ``None``: a
+    frame picture, or a header that ends before them.
+    """
+    if sps.frame_mbs_only:
+        return None
+    bits = BitReader(unescape(nal[1:_SLICE_START_BYTES]))
+    try:
+        bits.ue()  # first_mb_in_slice
+        bits.ue()  # slice_type
+        bits.ue()  # pic_parameter_set_id
+        if sps.separate_colour_plane:
+            bits.u(2)  # colour_plane_id
+        frame_num = bits.u(sps.log2_max_frame_num)
+        if not bits.flag():  # field_pic_flag
+            return None
+        bottom = bits.flag()
+    except H264Error:
+        return None
+    return FieldSlice(frame_num, bottom, nal[0] & 0x1F == NalType.IDR)
+
+
+def complementary_fields(first: FieldSlice | None, second: FieldSlice | None) -> bool:
+    """Whether ``second`` is the other field of the frame that ``first`` is a field of: the same
+    ``frame_num``, the other parity, and not an IDR picture, which starts a frame of its own
+    (§ 7.4.1.2.4).
+    """
+    return (
+        first is not None
+        and second is not None
+        and first.frame_num == second.frame_num
+        and first.bottom_field != second.bottom_field
+        and not second.idr
+    )
 
 
 def _at_most(value: int, limit: int, name: str) -> int:

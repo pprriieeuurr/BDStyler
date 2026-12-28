@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (2.6.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.6.2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -962,6 +962,7 @@ BDStyler/
 │  │  ├─ off_standard.py             ✅ a forced copy beyond the standard (1080p at 50 or 59.94) in the library: its codes put into
 │  │  │                                 `bdmvkit`'s table of formats while the disc is written, and the codes of the disc written back into
 │  │  │                                 `index.bdmv` — no Qt
+│  │  ├─ field_pairs.py              ✅ the two fields of a frame of a forced copy put back in one PES packet, in place
 │  │  ├─ h264.py                     ✅ H.264 read for a copy: NAL units, SPS (with the numbering of the pictures) and VUI (HRD), PPS, slice headers (field pictures), the head of an access unit (delimiter, parameter sets and whether they are the ones that the first slice names, a set written twice, recovery point SEI)
 │  │  ├─ h264_headers.py             ✅ a whole slice header read and written again with other numbers (frame_num, order of display, marking, reference lists), the SEI messages that carry numbers; the slice data is never touched — no Qt, no ffmpeg
 │  │  ├─ idr_start.py                ✅ the first picture of a copied video made an IDR picture without encoding it again: the planner of the new numbers, the rewriting of the clip in one pass in constant memory, the check by decoding — for the forced copy (#33; called by `bdmvkit_writer._start_on_idr`)
@@ -1472,7 +1473,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **31503 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **31535 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2174,7 +2175,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.3.0, 2.3.1, 2.3.2, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.5.0, 2.6.0 and 2.6.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.3.0, 2.3.1, 2.3.2, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.5.0, 2.6.0, 2.6.1 and 2.6.2,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2503,3 +2504,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    gives the editor of a cell back to its chapter or track when it fills a table again
    (`gui/pending_entry.py`), and saving, compiling and closing enter the field in use first, without
    leaving it (`enter_typed_field`). The lines still maintained get the fix as patch releases.
+   Release 2.6.2 (2026-12-28), after a viewer's report (issue 41), puts the two fields of each frame of a
+   forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
+   twice their rate, most likely what the report saw. Not tried on a player. A text that is edited also keeps
+   its no-break spaces. The fixes reach the lines still maintained as patch releases.

@@ -165,6 +165,7 @@ from bdstyler.bdmv.audio_chain import (
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bounded_graphics import bounded_graphics
 from bdstyler.bdmv.early_sound import delay_sound, early_sound
+from bdstyler.bdmv.field_pairs import field_pairs_problem, join_field_pairs
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     IdrStartResult,
@@ -1911,26 +1912,33 @@ class BdmvkitWriter:
                 )
         problems += _merged_problems(aligned, scan, why_not)
         if problems:
-            clip.unlink(missing_ok=True)
-            # forcing the copy takes it if only what a forced copy skips refuses it, and the first
-            # picture can be made an IDR picture; it is not suggested above the rate of a DVD
-            forceable = (
-                not forced
-                and not (plan.disc_type.avchd and _over_dvd_rate(scan, peak, job.duration_s))
-                and aligned.merged is None
-                and head.why is None
-                and not head.unprobed
-                and not copy_problems(
-                    scan,
-                    plan.rate_of(title),
-                    peak,
-                    plan.video_format,
-                    True,
-                    idr_start=True,
-                    off_standard=title.video_rate is not None,
-                    avchd=plan.disc_type.avchd,
+            # forcing the copy takes it if only what a forced copy skips refuses it, the first
+            # picture can be made an IDR picture, and its field pictures can be joined; it is not
+            # suggested above the rate of a DVD
+            try:
+                forceable = (
+                    not forced
+                    and not (plan.disc_type.avchd and _over_dvd_rate(scan, peak, job.duration_s))
+                    and aligned.merged is None
+                    and head.why is None
+                    and not head.unprobed
+                    and not copy_problems(
+                        scan,
+                        plan.rate_of(title),
+                        peak,
+                        plan.video_format,
+                        True,
+                        idr_start=True,
+                        off_standard=title.video_rate is not None,
+                        avchd=plan.disc_type.avchd,
+                    )
+                    and not (
+                        scan.field_pictures
+                        and field_pairs_problem(clip, plan.rate_of(title), context=context)
+                    )
                 )
-            )
+            finally:
+                clip.unlink(missing_ok=True)
             return _Refused(tuple(problems), forceable, aligned.merged is not None)
         skipped = (
             copy_problems(
@@ -1944,6 +1952,15 @@ class BdmvkitWriter:
             if forced
             else []
         )
+        if scan.field_pictures:  # a disc has both fields of a frame in one PES packet
+            try:
+                join_field_pairs(clip, plan.rate_of(title), context=context.scaled(*later()))
+            except VideoCopyError as exc:
+                clip.unlink(missing_ok=True)
+                return _Refused((str(exc),))
+            except BaseException:
+                clip.unlink(missing_ok=True)  # a clip half rewritten
+                raise
         rate = round(scan.video_bytes * 8 / job.duration_s)
         return _Copy(
             aligned.times,

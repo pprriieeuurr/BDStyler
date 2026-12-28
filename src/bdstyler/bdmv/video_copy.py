@@ -65,13 +65,17 @@ from bdstyler.bdmv.copy_rules import (
 )
 from bdstyler.bdmv.h264 import (
     AccessUnitHead,
+    FieldSlice,
     H264Error,
     NalType,
+    ParameterSets,
     SliceStart,
     SliceType,
     Sps,
     access_unit_head,
+    complementary_fields,
     nal_units,
+    parse_field,
     parse_slice_start,
     parse_sps,
 )
@@ -764,6 +768,7 @@ class _Judge:
         self.sps_bytes: bytes | None = None
         self.sps_error: str | None = None
         self.sps_changes = 0
+        self.sets = ParameterSets()  # those read so far: each slice is read with its own
         self.first_pts: int | None = None
         self.last_pts: int | None = None
         self.start_pts: int | None = None
@@ -788,11 +793,20 @@ class _Judge:
         self.other_layers = 0
         self.field_pictures = 0
         self.unreadable = 0
+        #: A field alone in the packet before, and its slices: the next one may be the other
+        #: field of its frame.
+        self.lone_field: tuple[FieldSlice, int] | None = None
 
     def unit(self, data: bytearray, pts: int | None, entry: bool) -> None:
-        """One PES packet: a picture, its delimiter first, maybe the parameter sets."""
+        """One PES packet: a picture, its delimiter first, maybe the parameter sets; the two
+        fields of a frame, which a source may carry in one packet or in two, are one picture, as
+        they are on a disc (:mod:`~bdstyler.bdmv.field_pairs` puts them in one).
+        """
         kinds: list[SliceType | None] = []  # type of the first slice of each picture
         counts: list[int] = []  # slices of each picture
+        fields: list[FieldSlice | None] = []  # the field that each picture is, if it is one
+        delimited = False  # a delimiter since the last picture opened
+        bare = 0  # pictures that follow another in the packet, with no delimiter ahead of them
         idr = False
         self.video_bytes += len(data)
         for start, end in nal_units(data):
@@ -802,7 +816,10 @@ class _Judge:
                 if end - start < 2:
                     self.unreadable += 1
                 elif data[start + 1] & 0x80:  # first_mb_in_slice = 0: it opens a picture
+                    bare += bool(kinds) and not delimited
+                    delimited = False
                     kinds.append(self._opening_slice(data, start, end))
+                    fields.append(self._field(data, start, end))
                     counts.append(1)
                 elif counts:
                     counts[-1] += 1
@@ -810,14 +827,44 @@ class _Judge:
                     self.unreadable += 1
             elif kind in (NalType.SPS, NalType.PPS):
                 self._parameter_set(kind, bytes(data[start:end]))
+            elif kind == NalType.AUD:
+                delimited = True
             elif kind in _LAYER_TYPES:
                 self.other_layers += 1
+        if len(fields) == 2 and complementary_fields(fields[0], fields[1]):
+            counts = [min(counts)]  # one frame, of the slices that each of its fields has
+            self.missing_delimiters += bare  # each field is an access unit, its delimiter first
+        before = self.lone_field
+        self.lone_field = (
+            (fields[0], counts[0]) if len(fields) == 1 and fields[0] is not None else None
+        )
+        if (
+            before is not None
+            and self.lone_field is not None
+            and complementary_fields(before[0], self.lone_field[0])
+        ):
+            self.lone_field = None
+            self._second_field(data, before[1], counts[0])
+            return
         self.pictures += len(counts)
         self.slices.update(counts)
         if len(counts) != 1:
             self.odd_packets += 1
             return
         self._picture(kinds[0], idr, access_unit_head(data), pts, entry)
+
+    def _second_field(self, data: bytearray, first: int, slices: int) -> None:
+        """The second field of the frame of the packet before, in a packet of its own: no
+        picture, B picture or time of its own, its delimiter looked at all the same.
+        """
+        self.slices[first] -= 1
+        self.slices[min(first, slices)] += 1
+        head = access_unit_head(data)
+        if not head.delimiter:
+            self.missing_delimiters += 1
+        elif not head.delimiter_first:
+            self.late_delimiters += 1
+        self.repeated_sets += head.repeated
 
     def _picture(
         self, kind: SliceType | None, idr: bool, head: AccessUnitHead, pts: int | None, entry: bool
@@ -869,10 +916,9 @@ class _Judge:
 
     def _opening_slice(self, data: bytearray, start: int, end: int) -> SliceType | None:
         """The type of the slice that opens a picture; counts the pictures coded as fields."""
+        head = data[start : min(end, start + _SLICE_HEAD)]
         try:
-            opening: SliceStart = parse_slice_start(
-                data[start : min(end, start + _SLICE_HEAD)], self.sps
-            )
+            opening: SliceStart = parse_slice_start(head, self.sets.sps_of(head))
         except H264Error:
             self.unreadable += 1
             return None
@@ -880,19 +926,28 @@ class _Judge:
             self.field_pictures += 1
         return opening.slice_type
 
+    def _field(self, data: bytearray, start: int, end: int) -> FieldSlice | None:
+        """The field that the picture that starts with this slice is, if it is one."""
+        head = bytes(data[start : min(end, start + _SLICE_HEAD)])
+        sps = self.sets.sps_of(head)
+        return None if sps is None else parse_field(head, sps)
+
     def _parameter_set(self, kind: int, nal: bytes) -> None:
         if len(self.parameter_sets) < _MAX_PARAMETER_SETS:
             self.parameter_sets.add(nal)
+        self.sets.note(nal)
         if kind == NalType.SPS:
             self._sps(nal)
 
     def _sps(self, nal: bytes) -> None:
-        if self.sps_bytes is None:
-            self.sps_bytes = nal
-            try:
-                self.sps = parse_sps(nal)
-            except H264Error as error:
-                self.sps_error = str(error)
+        sps: Sps | None = None
+        error: str | None = None
+        try:
+            sps = parse_sps(nal)
+        except H264Error as exc:
+            error = str(exc)
+        if self.sps_bytes is None:  # the first one: what the checks of the copy are about
+            self.sps_bytes, self.sps, self.sps_error = nal, sps, error
         elif nal != self.sps_bytes:
             self.sps_changes += 1
 
@@ -921,7 +976,7 @@ class _Judge:
             longest_gop=self.longest_gop,
             last_gop=last_gop,
             entries_not_intra=self.entries_not_intra,
-            slices=tuple(sorted(self.slices.items())),
+            slices=tuple(sorted((+self.slices).items())),
             longest_b_run=self.longest_b_run,
             missing_delimiters=self.missing_delimiters,
             late_delimiters=self.late_delimiters,

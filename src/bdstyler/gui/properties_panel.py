@@ -165,6 +165,13 @@ def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
         blocker.unblock()
 
 
+def _typed_text(editor: QPlainTextEdit) -> str:
+    """The text of ``editor`` as it was typed: ``toPlainText`` would turn its no-break spaces into
+    spaces.
+    """
+    return editor.document().toRawText().replace("\u2029", "\n").replace("\u2028", "\n")
+
+
 def _file_of(entry: str) -> Path | None:
     """The file that a path field names; ``None`` for an empty field."""
     entry = entry.strip()
@@ -2224,11 +2231,11 @@ class PropertiesPanel(QScrollArea):
         editor.setTabChangesFocus(True)  # Tab goes to the next control; no tabulation in a menu
         editor.setFixedHeight(76)
         editor.textChanged.connect(
-            lambda: self._push_element("text", editor.toPlainText(), tr("Modifier le texte"))
+            lambda: self._push_element("text", _typed_text(editor), tr("Modifier le texte"))
         )
 
         def refresh_text() -> None:
-            if editor.toPlainText() != self._read("text"):
+            if _typed_text(editor) != self._read("text"):
                 _quiet(editor, editor.setPlainText, self._read("text"))
 
         self._refreshers.append(refresh_text)
