@@ -933,6 +933,7 @@ class Sidebar(QWidget):
         self.video_list.setUniformItemSizes(True)
         titles_heading = _Heading()
         self.titles_label = titles_heading.label
+        self.titles_label.setWordWrap(True)  # the count, under it, in the narrowest window
         self.name_videos_button = icon_button(
             "name_list", tr("Nommer les vidéos d'après une liste…"), size=15
         )

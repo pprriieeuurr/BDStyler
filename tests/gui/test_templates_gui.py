@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 
+from bdstyler import i18n
 from bdstyler.core import media_import
 from bdstyler.core.project_io import project_to_dict, save_project
 from bdstyler.core.templates import BLANK, build_template, templates
@@ -583,6 +584,33 @@ class TestTreeAndPanel:
         assert not sidebar.slots_label.isHidden()
         assert sidebar.slots_label.text() == "3 emplacements libres"
         assert not sidebar.remove_slots_button.isHidden()
+        close(window)
+
+    @pytest.mark.parametrize("language_name", i18n.available_languages())
+    def test_the_heading_of_the_titles_is_whole_beside_its_buttons(
+        self, qapp: QApplication, language: None, language_name: str
+    ) -> None:
+        """With free slots it has three buttons, and the narrowest window cut the count of the
+        videos, in Spanish, French and English.
+        """
+        assert i18n.install(language_name) == language_name
+        window = window_on(qapp, "movie-bonuses")
+        window.add_title_paths([Path("film.mkv")])
+        window.show()
+        window.resize(window.minimumSizeHint())
+        qapp.processEvents()
+        sidebar = window._navigation
+        assert not sidebar.remove_slots_button.isHidden()
+        label = sidebar.titles_label
+        flags = Qt.TextFlag.TextWordWrap.value if label.wordWrap() else 0
+        room = label.contentsRect()
+        area = QRect(0, 0, room.width(), 1000)
+        needed = label.fontMetrics().boundingRect(area, flags, label.text())
+        assert needed.width() <= room.width() and needed.height() <= room.height(), (
+            label.text(),
+            needed.size(),
+            room.size(),
+        )
         close(window)
 
     def test_a_double_click_on_a_slot_asks_for_its_video(self, qapp: QApplication) -> None:
