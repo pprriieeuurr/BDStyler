@@ -28,7 +28,7 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import MenuMusic, Project, VideoQuality
-from bdstyler.tasks import TaskContext
+from bdstyler.tasks import BackendError, TaskContext
 
 from .writer_support import FakeDisc, Prepared, media
 
@@ -117,6 +117,10 @@ def sound_file(menu: MenuPlan, work: Path) -> Path:
     return BdmvkitWriter()._looped_music("ffmpeg", menu, Path("theme.flac"), work, TaskContext())
 
 
+#: The filters that give the music of a menu as the disc plays it.
+AS_PLAYED = "asetpts=N/SR/TB,aresample=48000"
+
+
 def filters(command: list[str]) -> list[str]:
     return command[command.index("-af") + 1].split(",") if "-af" in command else []
 
@@ -135,7 +139,8 @@ class TestTheSoundFile:
         first, second = fake_kit.encodes
         assert first["command"] == [
             "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
-            "-t", f"{length + 1:.3f}", "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
+            "-af", AS_PLAYED, "-t", f"{length + 1:.3f}",
+            "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
         ]  # fmt: skip
         assert first["duration_s"] == pytest.approx(min(95.0, length + 1))
         assert second["command"] == [
@@ -151,7 +156,7 @@ class TestTheSoundFile:
         menu = menu_plan(length_s=30.0, music_gain_db=11.24, fade_in_s=2.0, fade_out_s=3.0)
         sound_file(menu, work)
         first, second = fake_kit.encodes
-        assert filters(first["command"]) == ["volume=11.24dB"]
+        assert filters(first["command"]) == [*AS_PLAYED.split(","), "volume=11.24dB"]
         assert filters(second["command"]) == [
             "afade=t=in:st=0:d=2.000",
             "afade=t=out:st=27.000:d=3.000",
@@ -180,22 +185,22 @@ class TestTheSoundFile:
     ) -> None:
         sound_file(menu_plan(length_s=30.0, **fades), work)
         first, second = fake_kit.encodes
-        assert not filters(first["command"])
+        assert filters(first["command"]) == AS_PLAYED.split(",")
         assert filters(second["command"]) == expected
 
     def test_with_the_automatic_length_the_fades_are_made_on_the_whole_plays(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
-        """One decoded play, whose length is measured, then the plays and their fades: the
+        """One decoded play, whose length is counted, then the plays and their fades: the
         fade-out ends with the last one, whatever the length that the file announced."""
         play = work / "menu01-play.wav"
-        fake_kit.media[play.name] = media(play, seconds=95.005, audio=(0,), video=None)
+        fake_kit.decoded[play.name] = 95.005
         file = sound_file(menu_plan(fade_in_s=1.5, fade_out_s=3.0), work)
         assert file == work / "menu01-music.flac"
         first, second = fake_kit.encodes
         assert first["command"] == [
             "ffmpeg", *COMMAND, *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
-            "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
+            "-af", AS_PLAYED, "-c:a", "pcm_s24le", "-rf64", "auto", str(play),
         ]  # fmt: skip
         assert first["duration_s"] == pytest.approx(95.0)
         assert second["command"] == [
@@ -210,12 +215,30 @@ class TestTheSoundFile:
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
         play = work / "menu01-play.wav"
-        fake_kit.media[play.name] = media(play, seconds=400.0, audio=(0,), video=None)
         file = sound_file(menu_plan(music_s=400.0, fade_out_s=2.0), work)
         assert file == work / "menu01-music.flac"
         first, second = fake_kit.encodes
-        assert first["command"][-1] == str(play) and "-af" not in first["command"]
+        assert first["command"][-1] == str(play)
+        assert filters(first["command"]) == AS_PLAYED.split(",")
         assert filters(second["command"]) == ["afade=t=out:st=398.000:d=2.000"]
+
+    def test_the_plays_of_a_short_music_are_counted_to_the_sample(
+        self, fake_kit: SimpleNamespace, work: Path
+    ) -> None:
+        """Its length of 99.5 ms is rounded to 100 ms in the plan: 6 000 plays of that would leave
+        the clip 3 s short."""
+        fake_kit.decoded["menu01-play.wav"] = 4_388 / 44_100
+        sound_file(menu_plan(music_s=0.1, length_s=600.0), work)
+        _first, second = fake_kit.encodes
+        command = second["command"]
+        assert int(command[command.index("-stream_loop") + 1]) == 6_032
+
+    def test_a_play_that_holds_no_sound_is_refused(
+        self, fake_kit: SimpleNamespace, work: Path
+    ) -> None:
+        fake_kit.decoded["menu01-play.wav"] = 0.0
+        with pytest.raises(BackendError, match=r"durée de theme\.flac inconnue"):
+            sound_file(menu_plan(length_s=30.0), work)
 
 
 def with_music(plan: DiscPlan, music: Path, seconds: float | None, **changes: Any) -> DiscPlan:

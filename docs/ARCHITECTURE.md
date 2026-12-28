@@ -440,7 +440,11 @@
   (`-stream_loop`, into a FLAC file of the working folder) until it lasts that long at least
   (`MUSIC_AT_LEAST_S`, `music_plays`); a length chosen for the menu (`Menu.clip_duration_ms`,
   `MenuPlan.length_s`, since 2.8.0; `bdmvkit_writer.clip_seconds`) is reached exactly instead, the music
-  repeated and cut there, and the fades are applied once to the whole clip. `bdmvkit` then encodes the clip
+  repeated and cut there, and the fades are applied once to the whole clip. What is repeated or faded is one
+  play of the music, decoded first into a WAV file of the working folder as the disc plays it (its samples one
+  after another at 48 kHz, its gain applied), never the file of the user: a file made of several put end to end
+  would repeat its first part only, `-t` would cut a sound that starts late or has holes by the times of its
+  source, and the thousands of plays of a very short sound are counted from its samples. `bdmvkit` then encodes the clip
   of the menu (its first audio track in AC-3 stereo, its picture held), and the object of the menu plays it
   again without end. Each new start of the clip blacked the screen of the player of the
   trials for a few seconds (QUALIFICATION §5): a music of 20 s did so every 20 s, a repeated one does so

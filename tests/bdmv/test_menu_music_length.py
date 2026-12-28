@@ -12,6 +12,7 @@ import dataclasses
 import math
 import shutil
 import subprocess
+from array import array
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -267,3 +268,65 @@ def test_a_chosen_length_is_filled_when_the_header_says_too_much(
     assert FFMPEG is not None
     sound = BdmvkitWriter()._looped_music(FFMPEG, menu, raw, tmp_path, TaskContext())
     assert probe_sound(sound).duration_ms == 60_000
+
+
+def _looped(prepared: Prepared, work: Path, music: Path, **changes: Any) -> Path:
+    """The sound file of the clip of a menu with ``music``, made by the real ffmpeg."""
+    plan = with_music(prepared.plan, music, **changes)
+    menu = BdmvkitWriter()._measured_music(plan, TaskContext()).menus[0]
+    assert FFMPEG is not None
+    return BdmvkitWriter()._looped_music(FFMPEG, menu, music, work, TaskContext())
+
+
+def _samples(path: Path) -> array:
+    """The sound of ``path``, in 16 bits mono at 48 kHz."""
+    assert FFMPEG is not None
+    command = [
+        FFMPEG, "-v", "error", "-nostdin", "-i", str(path),
+        "-ac", "1", "-ar", "48000", "-f", "s16le", "-",
+    ]  # fmt: skip
+    done = subprocess.run(command, check=True, capture_output=True, timeout=120)
+    return array("h", done.stdout)
+
+
+def _peak(samples: array) -> int:
+    return max(map(abs, samples), default=0)
+
+
+@integration
+@needs_ffmpeg
+def test_a_sound_that_starts_late_is_heard(prepared: Prepared, tmp_path: Path) -> None:
+    """A video used as a music, whose sound starts 6 s after its picture."""
+    late = tmp_path / "late.mkv"
+    _ffmpeg(
+        "-f", "lavfi", "-i", "color=c=black:s=64x64:r=25:d=10",
+        "-itsoffset", "6", "-f", "lavfi", "-i", "sine=duration=4",
+        "-c:v", "mpeg4", "-c:a", "flac", str(late),
+    )  # fmt: skip
+    sound = _looped(prepared, tmp_path, late, length_s=3.0)
+    assert probe_sound(sound).duration_ms == 3_000
+    assert _peak(_samples(sound)[-4_800:]) > 1_000
+
+
+@integration
+@needs_ffmpeg
+def test_a_short_sound_fills_a_long_length(prepared: Prepared, tmp_path: Path) -> None:
+    """A sound of 99.5 ms, played thousands of times: the length is reached and faded out."""
+    click = tmp_path / "click.wav"
+    _ffmpeg(
+        "-f", "lavfi", "-i", "sine=sample_rate=44100", "-af", "atrim=end_sample=4388", str(click)
+    )
+    sound = _looped(prepared, tmp_path, click, length_s=600.0, fade_out_s=2.0)
+    assert probe_sound(sound).duration_ms == 600_000
+    samples = _samples(sound)
+    assert _peak(samples[-480:]) < _peak(samples[:48_000]) // 20
+
+
+@integration
+@needs_ffmpeg
+def test_a_rate_that_flac_cannot_take_is_resampled(prepared: Prepared, tmp_path: Path) -> None:
+    """705 600 Hz, what a DSD128 file decodes to."""
+    fast = tmp_path / "fast.wav"
+    _ffmpeg("-f", "lavfi", "-i", "sine=sample_rate=705600:duration=2", str(fast))
+    sound = _looped(prepared, tmp_path, fast, length_s=5.0, fade_in_s=1.0)
+    assert probe_sound(sound).duration_ms == 5_000

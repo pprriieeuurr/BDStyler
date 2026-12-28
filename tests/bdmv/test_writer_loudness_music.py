@@ -23,6 +23,8 @@ from bdstyler.tasks import TaskContext
 from .writer_support import FakeDisc, FakeLoudness, Prepared, media
 
 GAIN = "volume=11.24dB"
+#: The filters that give the music of a menu as the disc plays it, before its gain.
+AS_PLAYED = "asetpts=N/SR/TB,aresample=48000"
 MENU = "Menu principal"
 
 
@@ -51,6 +53,10 @@ def menu_with(seconds: float | None, gain: float | None = None) -> MenuPlan:
     )
 
 
+def filter_graph(command: list[str]) -> str:
+    return command[command.index("-af") + 1]
+
+
 def looped(menu: MenuPlan, work: Path) -> Path:
     """What the writer hands to ``bdmvkit`` as the sound file of ``menu``."""
     return BdmvkitWriter()._looped_music("ffmpeg", menu, Path("theme.flac"), work, TaskContext())
@@ -66,7 +72,7 @@ class TestTheFileOfTheMusic:
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
             "-stream_loop", "0", *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-af", GAIN, "-c:a", "flac", str(file),
+            "-map", "0:a:0", "-af", f"{AS_PLAYED},{GAIN}", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 400.0
         assert file.is_file()
@@ -78,7 +84,8 @@ class TestTheFileOfTheMusic:
         play, repeat = fake_kit.encodes
         assert play["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0", "-af", "volume=-3.50dB",
+            *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
+            "-af", "asetpts=N/SR/TB,aresample=48000,volume=-3.50dB",
             "-c:a", "pcm_s24le", "-rf64", "auto", str(work / "menu01-play.wav"),
         ]  # fmt: skip
         assert repeat["command"] == [
@@ -106,7 +113,8 @@ class TestTheFileOfTheMusic:
         file = looped(menu_with(100.0), work)
         play, repeat = fake_kit.encodes
         assert play["command"][-1] == str(work / "menu01-play.wav")
-        assert "-stream_loop" not in play["command"] and "-af" not in play["command"]
+        assert "-stream_loop" not in play["command"]
+        assert filter_graph(play["command"]) == AS_PLAYED
         assert repeat["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
             "-stream_loop", "2", *SOUND_INPUT, "-i", str(work / "menu01-play.wav"),
@@ -123,7 +131,7 @@ class TestTheFileOfTheMusic:
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
             "-stream_loop", "0", *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-af", "volume=-4.00dB", "-c:a", "flac", str(file),
+            "-map", "0:a:0", "-af", f"{AS_PLAYED},volume=-4.00dB", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 0.0  # no length to follow the progress by
 
@@ -131,14 +139,14 @@ class TestTheFileOfTheMusic:
         """``None`` is "none"; a ``0.0`` is a gain like another, written as it is given."""
         file = looped(menu_with(400.0, 0.0), work)
         assert file == work / "menu01-music.flac"
-        assert "volume=0.00dB" in fake_kit.encodes[0]["command"]
+        assert filter_graph(fake_kit.encodes[0]["command"]) == f"{AS_PLAYED},volume=0.00dB"
 
     @pytest.mark.parametrize("seconds", [10.0, 95.0, 150.0, 299.0, 300.0, 301.0, 3600.0])
     def test_the_gain_is_written_whatever_the_number_of_plays(
         self, fake_kit: SimpleNamespace, work: Path, seconds: float
     ) -> None:
         assert looped(menu_with(seconds, 2.0), work) == work / "menu01-music.flac"
-        assert "volume=2.00dB" in fake_kit.encodes[0]["command"]
+        assert filter_graph(fake_kit.encodes[0]["command"]) == f"{AS_PLAYED},volume=2.00dB"
 
 
 @pytest.fixture
@@ -189,7 +197,7 @@ class TestTheMusicInTheWriter:
         loops = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".flac"]
         assert len(plays) == len(loops) == 2
         for command in plays:
-            assert command[command.index("-af") + 1] == GAIN
+            assert filter_graph(command) == f"{AS_PLAYED},{GAIN}"
         for command in loops:
             assert "-af" not in command
             assert command[command.index("-stream_loop") + 1] == "3"  # 4 plays of 95 s
@@ -224,7 +232,7 @@ class TestTheMusicInTheWriter:
         assert Path(first["music"]).name == "menu01-music.flac"  # not the file of the user
         (command, _) = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".flac"]
         assert command[command.index("-stream_loop") + 1] == "0"
-        assert command[command.index("-af") + 1] == GAIN
+        assert filter_graph(command) == f"{AS_PLAYED},{GAIN}"
 
     def test_without_the_setting_a_long_music_is_the_file_of_the_user(
         self,
@@ -289,7 +297,7 @@ class TestTheMusicInTheWriter:
             "un gain plus grand ferait dépasser -2 dBTP à ses crêtes.",
         )
         (command,) = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".wav"]
-        assert command[command.index("-af") + 1] == "volume=3.99dB"
+        assert filter_graph(command) == f"{AS_PLAYED},volume=3.99dB"
 
     def test_a_menu_without_music_is_not_measured(
         self, fake_kit: SimpleNamespace, fake_loudness: FakeLoudness, prepared: Prepared

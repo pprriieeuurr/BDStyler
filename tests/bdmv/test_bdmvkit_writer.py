@@ -2042,7 +2042,10 @@ class TestMenuMusic:
         assert "music" not in chapters  # a silent menu: added as it always was
         play = work / "menu01-play.wav"  # one play decoded first, which is repeated
         (decoded,) = [job for job in fake_kit.encodes if job["out"] == play]
-        assert decoded["command"][-6:-1] == ["0:a:0", "-c:a", "pcm_s24le", "-rf64", "auto"]
+        assert decoded["command"][-8:-1] == [
+            "0:a:0", "-af", "asetpts=N/SR/TB,aresample=48000",
+            "-c:a", "pcm_s24le", "-rf64", "auto",
+        ]  # fmt: skip
         assert str(music) in decoded["command"]
         (repeat,) = [job for job in fake_kit.encodes if job["out"] == looped]
         assert repeat["command"][1:] == [

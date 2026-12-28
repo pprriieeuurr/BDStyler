@@ -300,6 +300,10 @@ _SAME_LENGTH_S = 0.002
 #: A music whose header says a length further than this from the decoded one (s) is not given as
 #: it is to ``bdmvkit``, which makes the clip of a still menu as long as the header says.
 _HEADER_OFF_S = 0.5
+#: The music of a menu as the disc plays it: its samples one after another, at 48 kHz. ``-t``
+#: counts the times of the source, which can start late or have holes, and would cut the sound
+#: that is left of them; a WAV of a DSD rate (705 600 Hz) cannot go into FLAC either.
+_AS_PLAYED = ("asetpts=N/SR/TB", "aresample=48000")
 #: The part of the progress bar that the measure of the musics takes: they are decoded, about 10 s
 #: for an hour of sound on the development machine.
 _MUSIC_SHARE = 0.01
@@ -844,6 +848,15 @@ def _fades(menu: MenuPlan, total_s: float) -> list[str]:
         start = (total - fade_out) / 1000
         filters.append(f"afade=t=out:st={start:.3f}:d={fade_out / 1000:.3f}")
     return filters
+
+
+def _music_not_repeated(menu: MenuPlan, error: Exception) -> BackendError:
+    assert menu.music is not None
+    return BackendError(
+        tr("Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error}).").format(
+            menu=menu.name, file=menu.music.name, error=error
+        )
+    )
 
 
 def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
@@ -1958,7 +1971,7 @@ class BdmvkitWriter:
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
     ) -> Path:
         """The sound file of the clip of ``menu``, written into the working folder (the first
-        audio track of its ``music``, in FLAC: without loss).
+        audio track of its ``music`` as the disc plays it, :data:`_AS_PLAYED`, in FLAC).
 
         With neither a length chosen nor a fade: the music played as many times in a row as it
         takes to last :data:`MUSIC_AT_LEAST_S`; the music itself when once is enough — unless the
@@ -1974,11 +1987,13 @@ class BdmvkitWriter:
         What is repeated or faded is one play of the music, decoded into PCM first, never the file
         of the user: a file made of several put end to end (a chained Ogg, concatenated files)
         repeats its first part only, and the filters start again where the format of a sound
-        changes, the fades with them.
+        changes, the fades with them. Its length is counted to the sample: the plays of a short
+        music are thousands, whose errors would add up.
         """
         length = menu.music_s  # measured by _measured_music
         gain = menu.music_gain_db
         level = [] if gain is None else [volume_filter(gain)]
+        heard = [*_AS_PLAYED, *level]
         looped = work_dir / f"menu{menu.number:02d}-music.flac"
         chosen = None if length is None else menu.length_s
         fades = menu.fade_in_s > 0 or menu.fade_out_s > 0
@@ -1993,24 +2008,29 @@ class BdmvkitWriter:
                     return music
                 self._write_music(
                     ffmpeg, menu, music, looped, context,
-                    loops=0, filters=level, duration_s=length or 0.0,
+                    loops=0, filters=heard, duration_s=length or 0.0,
                 )  # fmt: skip
                 return looped
         play = work_dir / f"menu{menu.number:02d}-play.wav"
         most = None if chosen is None else chosen + 1  # no more of it than the clip takes
         self._write_music(
-            ffmpeg, menu, music, play, context, filters=level, cut_s=most,
+            ffmpeg, menu, music, play, context, filters=heard, cut_s=most,
             duration_s=min(length or 0.0, most) if most is not None else length or 0.0,
         )  # fmt: skip
-        if chosen is not None:
-            assert length is not None
-            loops = math.ceil(chosen / length) + 1  # plays to spare: -t is always reached
-            total = chosen
+        try:  # no progress of its own: it takes a moment
+            one = self._decoded_length(play, length or 0.0, TaskContext(cancel=context.cancel))
+        except FfmpegError as exc:
+            raise _music_not_repeated(menu, exc) from exc
+        if one <= 0:
+            raise BackendError(
+                tr("Menu « {menu} » : durée de {file} inconnue.").format(
+                    menu=menu.name, file=music.name
+                )
+            )
+        if chosen is None:
+            loops, total = plays - 1, one * plays  # the fade-out ends with the last play
         else:
-            loops = plays - 1
-            total = (length or 0.0) * plays
-            if fades:  # to the sample, for the fade-out to end with the last play
-                total = self._probe_sound(play).duration_ms / 1000 * plays
+            loops, total = math.ceil(chosen / one) + 1, chosen  # a play to spare for -t
         self._write_music(
             ffmpeg, menu, play, looped, context, loops=loops,
             filters=_fades(menu, total), cut_s=chosen, duration_s=total,
@@ -2050,12 +2070,7 @@ class BdmvkitWriter:
                 cancel=context.cancel,
             )  # fmt: skip
         except FfmpegError as exc:
-            assert menu.music is not None
-            raise BackendError(
-                tr("Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error}).").format(
-                    menu=menu.name, file=menu.music.name, error=exc
-                )
-            ) from exc
+            raise _music_not_repeated(menu, exc) from exc
 
     def _copy_clip(
         self,
