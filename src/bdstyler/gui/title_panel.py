@@ -48,6 +48,8 @@ from bdstyler.bdmv.audio_chain import describe_briefly, sound_name
 from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
 from bdstyler.bdmv.plan import (
     FORCEABLE_SOURCES,
+    MAX_AUDIO_TRACKS,
+    MAX_SUBTITLE_TRACKS,
     AudioDecision,
     SubtitleSource,
     audio_decision,
@@ -658,7 +660,12 @@ class TitlePanel(QScrollArea):
                 else track.label or tr("non analysé")
             )
             disc = disc_tip = ""
-            if track.enabled:
+            if track.enabled and numbers[track.stream_index] > MAX_AUDIO_TRACKS:
+                disc = tr("ignorée")
+                disc_tip = tr("Un titre du disque a au plus {count} pistes audio.").format(
+                    count=MAX_AUDIO_TRACKS
+                )
+            elif track.enabled:
                 decision = audio_decision(
                     stream,
                     track.language,
@@ -715,6 +722,11 @@ class TitlePanel(QScrollArea):
                 disc_tip = tr(
                     "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
                     "inconnue ou PGS d'une autre taille d'image)."
+                )
+            elif track.enabled and number == MAX_SUBTITLE_TRACKS:
+                disc = tr("ignorée")
+                disc_tip = tr("Un titre du disque a au plus {count} pistes de sous-titres.").format(
+                    count=MAX_SUBTITLE_TRACKS
                 )
             elif track.enabled and source is not None:
                 number += 1
@@ -919,7 +931,8 @@ class TitlePanel(QScrollArea):
             self.audio_mode_box.show_track(None)
             return
         track = title.audio_tracks[row]
-        if not track.enabled:
+        number = disc_numbers(title.audio_tracks).get(track.stream_index, 0)
+        if not track.enabled or number > MAX_AUDIO_TRACKS:  # not burned: nothing to choose
             self.audio_mode_box.show_track(None)
             return
         streams = title.media.audio if title.media is not None else []

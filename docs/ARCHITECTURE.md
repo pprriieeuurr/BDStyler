@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (2.8.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.8.2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -946,6 +946,7 @@ BDStyler/
 │  │  ├─ loudness.py                 ✅ the loudness of an audio stream (EBU R128: integrated, true peak, range): the command of the pass through
 │  │  │                                 ffmpeg's `ebur128`, its summary read as it is written, the layout that will be written; no target in it
 │  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
+│  │  ├─ console.py                  ✅ NO_WINDOW: the flag that starts a program without a console window (Windows), 0 elsewhere
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
 │  ├─ burn/                          burning a disc image on a BD-R, a BD-RE or a DVD (experimental) — NO Qt import
@@ -995,6 +996,9 @@ BDStyler/
 │  │  │                                 warning and the report, the pictures to pick (`frame_pick`) — no Qt, no bdmvkit
 │  │  ├─ field_coding.py             ✅ when a title can have its fields (real 1080i, experimental: kept from an interlaced source, built from a progressive one at twice the rate of the disc): the conditions and their reasons, no Qt
 │  │  ├─ stream_memory.py            ✅ the audio and subtitle choices of the menus kept by the disc: bdmvkit completed
+│  │  ├─ program_map.py              ✅ the program map table of a movie with many tracks, which runs over several transport packets, read
+│  │  │                                 and retyped whole: bdmvkit completed, its first packet only otherwise — no Qt
+│  │  ├─ kit_consoles.py             ✅ the programs of bdmvkit without a window when BDStyler has no console: bdmvkit completed
 │  │  ├─ popup.py                    ✅ the pop-up menu of a movie (since 2.4.0, experimental): its pictures read before anything is
 │  │  │                                 encoded, its buttons declared to the program of bdmvkit, their commands for each PlayList of the
 │  │  │                                 movie, its files added once the disc is written, the room that it takes
@@ -1554,7 +1558,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **32974 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **33050 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2256,7 +2260,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 1.6.11, 1.6.12, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.0.9, 2.0.10, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.1.8, 2.1.9, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6, 2.3.0, 2.3.1, 2.3.2, 2.3.3, 2.3.4, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.5.0, 2.5.1, 2.5.2, 2.6.0, 2.6.1, 2.6.2, 2.7.0, 2.8.0 and 2.8.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 1.6.11, 1.6.12, 1.6.13, 1.6.14, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.0.9, 2.0.10, 2.0.11, 2.0.12, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.1.8, 2.1.9, 2.1.10, 2.1.11, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6, 2.2.7, 2.2.8, 2.3.0, 2.3.1, 2.3.2, 2.3.3, 2.3.4, 2.3.5, 2.3.6, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.5.0, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.6.0, 2.6.1, 2.6.2, 2.6.3, 2.6.4, 2.7.0, 2.7.1, 2.7.2, 2.8.0, 2.8.1 and 2.8.2,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2606,4 +2610,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    and on a phone.
    Release 2.8.1 (2026-12-28) no longer copies a video that its file says to turn, which reached the disc
    sideways or upside down: it is encoded, which turns it, and a forced copy of it stops the compilation.
-   The lines still maintained get the fix as patch releases.
+   The lines still maintained got the fix the same day, with those of the music of a menu that 2.8.0 made,
+   in 2.7.1, 2.6.3, 2.5.3, 2.4.5, 2.3.5, 2.2.7, 2.1.10, 2.0.11 and 1.6.13.
+   Release 2.8.2 (2026-12-28) keeps the times of the PGS subtitles of a `.ts`, `.m2ts` or `.mts` video,
+   compiles a movie with many sound and subtitle tracks, whose table of streams runs over more than one transport
+   packet, and opens no console window on Windows. The lines still maintained got the fixes in 2.7.2,
+   2.6.4, 2.5.4, 2.4.6, 2.3.6, 2.2.8, 2.1.11, 2.0.12 and 1.6.14.

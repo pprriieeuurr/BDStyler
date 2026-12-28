@@ -13,12 +13,12 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.i18n import tr, tr_noop
 
 __all__ = [
@@ -60,7 +60,6 @@ VIDEO_FORMATS: Final = "mov,matroska,avi,mpegts,mpeg,flv,asf,ogg,rm,nut,gif"
 VIDEO_INPUT: Final = ("-format_whitelist", VIDEO_FORMATS)
 #: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"
-_CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
 _VERSION = re.compile(r"\bversion\s+(\S+)")
 _X264 = re.compile(r"^\s*V\S*\s+libx264\s", re.MULTILINE)
 
@@ -176,7 +175,7 @@ def _run(command: list[str], timeout: float) -> tuple[str, str | None]:
             errors="replace",
             timeout=timeout,
             check=False,
-            creationflags=_CREATION_FLAGS,
+            creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired:
         return "", tr("ne répond pas (plus de {timeout:g} s)").format(timeout=timeout)

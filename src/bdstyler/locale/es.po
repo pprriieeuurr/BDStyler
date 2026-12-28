@@ -1831,6 +1831,11 @@ msgstr ""
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
 msgstr "«{name}» no se ha analizado: el audio se codificará en AC-3 estéreo."
 
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "plus de {max_audio_tracks} pistes audio : les suivantes sont ignorées."
+msgstr "más de {max_audio_tracks} pistas de audio: las siguientes se ignoran."
+
 #: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
 msgid "un disque AVCHD ne porte pas de DTS"
 msgstr "un disco AVCHD no admite DTS"
@@ -2612,11 +2617,11 @@ msgstr ""
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
-"tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con el "
-"sonido conservado tal cual)"
+"tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con las "
+"pistas de audio de este título)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -5792,6 +5797,10 @@ msgstr "Vídeo: {description} — {verdict}"
 msgid "non retenue"
 msgstr "no seleccionada"
 
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr "ignorada"
+
 #: bdstyler/core/media_import.py
 #, python-brace-format
 msgid "Audio #{index} : {description} — {action}{reasons}"
@@ -7525,6 +7534,11 @@ msgstr "ffmpeg se detuvo con un error (código {returncode}): {detail}"
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "No se encuentra «ffprobe»: {hint}."
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr "Respuesta ilegible de ffprobe para «{name}»."
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
@@ -7572,11 +7586,6 @@ msgstr "«{name}» no contiene ninguna imagen de vídeo."
 #, python-brace-format
 msgid "Durée de la vidéo « {name} » inconnue."
 msgstr "Duración del vídeo «{name}» desconocida."
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
-msgstr "Respuesta ilegible de ffprobe para «{name}»."
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
@@ -12929,6 +12938,11 @@ msgstr "Detener la reproducción"
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes audio."
+msgstr "Un título del disco tiene como máximo {count} pistas de audio."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr "Grabar el flujo #{stream_index}"
 
@@ -12945,16 +12959,17 @@ msgid "Aucun sous-titre"
 msgstr "Ningún subtítulo"
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr "ignorada"
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
 "inconnue ou PGS d'une autre taille d'image)."
 msgstr ""
 "Este formato no se graba (XSUB, archivo de subtítulos desconocido, pista "
 "desconocida o PGS de otro tamaño de imagen)."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes de sous-titres."
+msgstr "Un título del disco tiene como máximo {count} pistas de subtítulos."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -13585,6 +13600,14 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#, python-brace-format
+#~ msgid ""
+#~ "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+#~ "gardé tel quel)"
+#~ msgstr ""
+#~ "tasa máxima de {rate:.1f} Mbit/s anunciada ({limit:.1f} como máximo con el "
+#~ "sonido conservado tal cual)"
 
 #, python-brace-format
 #~ msgid ""

@@ -132,6 +132,8 @@ for a 1080 one.
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
 ``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end, but
 for the clips of the menus with a video behind them, which it stops.
+It reads the program map table of each clip whole, that of a movie with many tracks running over
+several packets (:mod:`bdstyler.bdmv.program_map`).
 
 A 720 disc (``DiscPlan.video_format``, **experimental**, never tried on a player): ``bdmvkit``
 0.8.0 writes it only below its ``Disc`` façade, which is 1080 only. This module fills the façade
@@ -165,7 +167,7 @@ import importlib
 import math
 import shutil
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from functools import partial
@@ -192,6 +194,7 @@ from bdstyler.bdmv.idr_start import (
     make_first_picture_idr,
 )
 from bdstyler.bdmv.kept_selection import kept_selection
+from bdstyler.bdmv.kit_consoles import hide_consoles
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.off_standard import VIDEO_CODES, declare_in_index, declared_rates
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
@@ -219,6 +222,7 @@ from bdstyler.bdmv.popup import (
     write_popups,
 )
 from bdstyler.bdmv.popup_stream import PopupPage
+from bdstyler.bdmv.program_map import whole_program_maps
 from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
@@ -246,6 +250,7 @@ from bdstyler.encoders.ffprobe import (
     probe_menu_video,
     probe_rotation,
     probe_sound,
+    sounds_of_unknown_rate,
 )
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
@@ -257,6 +262,7 @@ from bdstyler.tasks import (
     CancelCheck,
     ProgressCallback,
     TaskContext,
+    ToolError,
     UnsupportedPlanError,
 )
 
@@ -327,6 +333,10 @@ _DISC_BYTES = {
 }
 _RESERVE = 0.03
 _MAX_TS_BPS = 48_000_000
+#: With AC-3 sounds alone, the picture of a movie has 40 Mbit/s while they take no more than
+#: this (nine of 640 kbit/s): the stream holds both, its packet headers taking less than the 8 %
+#: of the estimate. Past it, the picture has what the sounds leave.
+_AC3_BESIDE_40_BPS = 9 * 640_000
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
 _HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
@@ -590,8 +600,8 @@ def _clip_command(
     changed; a track without a source stream becomes silence; chapter starts become
     key frames; each stream gets the PID that the playlists cite. The video is encoded at the
     job's average rate if it has one (``bitrate`` of ``encode_clip``), otherwise at constant
-    quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less with a sound that
-    is kept and heavy, and at most 16 Mbit/s with a buffer of 14 Mbit on a DVD (``disc``, AVCHD:
+    quality: CRF 17 rather than 19 if ``high``; its peak rate is 40 Mbit/s, less beside heavy
+    or many sounds, and at most 16 Mbit/s with a buffer of 14 Mbit on a DVD (``disc``, AVCHD:
     :func:`max_video_bps`, :mod:`bdstyler.bdmv.avchd`); its x264 settings code the fields of the
     source instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
     :func:`~bdstyler.bdmv.video_chain.coding_args`).
@@ -743,12 +753,17 @@ def _max_peak_bps(disc: DiscType) -> int:
 def max_video_bps(title: TitlePlan, disc: DiscType = DiscType.BD25) -> int:
     """The highest rate that the picture of a movie may have: 40 Mbit/s, and no more than what its
     sound and subtitles leave of the transport stream (as :func:`_fit_rates` bounds it) when it
-    keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. The sound of a
-    default disc never reaches that, and its limit is the constant it always was. On a DVD
-    (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
+    keeps a sound that is not AC-3 — LPCM or DTS, which can take tens of Mbit/s. With AC-3 alone,
+    it is 40 Mbit/s as it always was, unless the sounds take more than
+    :data:`_AC3_BESIDE_40_BPS` together (many of them: a title holds up to 32), and then what
+    they leave of the stream, the subtitles apart.
+    On a DVD (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
     """
     if not disc.avchd and all(audio.codec == "ac3" for audio in title.audio):
-        return _MAX_VIDEO_BPS
+        sound = sum(audio_bps(audio) for audio in title.audio)
+        if sound <= _AC3_BESIDE_40_BPS:
+            return _MAX_VIDEO_BPS
+        return int(_MAX_TS_BPS / _MUX_OVERHEAD) - sound
     return min(_max_peak_bps(disc), int(_max_ts_bps(disc) / _MUX_OVERHEAD) - _other_bps(title))
 
 
@@ -1264,13 +1279,13 @@ def _fitted(
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
-    """``bdmvkit``, ``bdmvkit.encode`` and ``bdmvkit.formats``, imported on demand."""
+    """``bdmvkit``, ``bdmvkit.encode`` and ``bdmvkit.formats``, imported on demand. The programs
+    that ``bdmvkit`` starts show no console window (:mod:`bdstyler.bdmv.kit_consoles`).
+    """
     try:
-        return (
-            importlib.import_module("bdmvkit"),
-            importlib.import_module("bdmvkit.encode"),
-            importlib.import_module("bdmvkit.formats"),
-        )
+        kit = importlib.import_module("bdmvkit")
+        encode = importlib.import_module("bdmvkit.encode")
+        formats = importlib.import_module("bdmvkit.formats")
     except ImportError as exc:
         raise BackendUnavailableError(
             tr(
@@ -1278,6 +1293,8 @@ def _import_kit() -> tuple[Any, Any, Any]:
                 '(pip install "bdstyler[bdmvkit]").'
             )
         ) from exc
+    hide_consoles(encode)
+    return kit, encode, formats
 
 
 class BdmvkitWriter:
@@ -1477,6 +1494,7 @@ class BdmvkitWriter:
                     with (
                         rates,
                         kept_selection(),
+                        whole_program_maps(),
                         bounded_graphics(),
                         remembered_streams(out_dir) as relisted,
                     ):
@@ -1502,6 +1520,7 @@ class BdmvkitWriter:
                             declare_in_index(out_dir, formats.video_codes(rate))
                         popups = _popup_files(disc, formats, plan, pages, relisted)
                 except kit.BdmvError as exc:
+                    context.check()  # Ctrl+C in a console stops the ffmpeg of the library too
                     raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
             step = avchd.POPUP_STEP if plan.disc_type.avchd else None
@@ -1941,12 +1960,41 @@ class BdmvkitWriter:
             (stream, offset): work_dir / f"{stem}{stream}{shifted_suffix(offset)}.sup"
             for stream, offset in wanted
         }
-        try:
+        # the picture and the sound of the clip, so that the subtitles keep their times with them
+        clip = [job.video_stream, *(t.stream for t in job.tracks if t.stream is not None)]
+
+        def extract(copied: list[int], decoded: list[int]) -> None:
             run_ffmpeg(
-                pgs_extraction_command(ffmpeg, title.source, extracted),
+                pgs_extraction_command(ffmpeg, title.source, extracted, copied, decoded),
                 duration_s=job.duration_s,
                 cancel=context.cancel,
             )
+
+        def tries() -> Iterator[tuple[list[int], list[int]]]:
+            """The streams of the clip that each try copies to nothing, and those it decodes."""
+            yield clip, []
+            # ffmpeg cannot copy, even to nothing, a sound whose sample rate it does not find,
+            # one that starts after what it reads to analyze the file. Decoded to nothing, it
+            # counts from the start of the file, as it does in the clip
+            try:
+                unknown = sounds_of_unknown_rate(title.source)
+            except ToolError:
+                unknown = frozenset()
+            late = [stream for stream in clip if stream in unknown]
+            if late:
+                rest = [stream for stream in clip if stream not in unknown]
+                yield rest, late
+                yield rest, []  # a sound with no packet at all cannot be decoded either
+            yield [], []  # the subtitles alone, which no sound can make fail
+
+        try:
+            for copied, decoded in tries():
+                try:
+                    extract(copied, decoded)
+                    break
+                except FfmpegError:
+                    if not copied and not decoded:
+                        raise
         except FfmpegError as exc:
             raise BackendError(
                 tr(

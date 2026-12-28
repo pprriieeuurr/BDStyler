@@ -11,7 +11,7 @@ import shutil
 import struct
 import sys
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, ClassVar
@@ -273,6 +273,8 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
     monkeypatch.setattr(bdmvkit_writer, "remembered_streams", remembered_streams)
     monkeypatch.setattr(bdmvkit_writer, "kept_selection", kept_selection)
+    # the real one completes bdmvkit's reading of the clips (test_program_map.py)
+    monkeypatch.setattr(bdmvkit_writer, "whole_program_maps", nullcontext)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)

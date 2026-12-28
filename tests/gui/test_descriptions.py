@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from bdstyler import i18n
-from bdstyler.bdmv.plan import MAX_SUBTITLE_TRACKS, compile_project
+from bdstyler.bdmv.plan import MAX_AUDIO_TRACKS, MAX_SUBTITLE_TRACKS, compile_project
 from bdstyler.gui.descriptions import (
     chapter_choices,
     describe_action,
@@ -110,6 +110,14 @@ class TestTheSounds:
             "1 · Deutsch · stéréo",
             "2 · English · 5.1",
         ]
+
+    def test_there_are_no_more_than_the_disc_takes(
+        self, sample_project: Project, film: Title
+    ) -> None:
+        film.media = None
+        film.audio_tracks = [TrackSelection(stream_index=index) for index in range(40)]
+        numbers = [number for number, _ in sound_choices(sample_project, film)]
+        assert numbers == list(range(1, MAX_AUDIO_TRACKS + 1))
 
     def test_without_an_analysis_the_language_is_enough_and_a_code_without_a_name_is_shown(
         self, sample_project: Project, film: Title

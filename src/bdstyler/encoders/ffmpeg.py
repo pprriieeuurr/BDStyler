@@ -24,7 +24,7 @@ import math
 import re
 import shutil
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -302,11 +302,34 @@ def extraction_command(
     return command
 
 
-def pgs_extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
+def pgs_extraction_command(
+    ffmpeg: str,
+    source: Path,
+    outputs: Mapping[int, Path],
+    clip_streams: Iterable[int] = (),
+    decoded_streams: Iterable[int] = (),
+) -> list[str]:
     """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
     file, its segments as they are: a single read of the file for all the tracks.
+
+    ``clip_streams``: the video and the sound streams that the clip of the disc takes, copied to
+    nothing by the same command. Without ``-copyts``, ffmpeg counts the times of a transport
+    stream (``.ts``, ``.m2ts``) from the earliest of the streams that a command takes, one whose
+    start its probing did not find counting from the start of the file. A command that took the
+    subtitles alone counted them from the first subtitle when that one came in what is probed (the
+    first seconds of a file of a low bit rate), and showed every one of them earlier by that time.
+
+    ``decoded_streams``: the sounds of the clip that ffmpeg cannot copy, those whose sample rate
+    it does not find (a sound of a transport stream that starts after what it reads to analyze
+    the file). They are decoded to nothing instead, and count as in the clip.
     """
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
+    for streams, codec in ((clip_streams, ["-c", "copy"]), (decoded_streams, [])):
+        taken = list(dict.fromkeys(streams))
+        if taken:
+            for index in taken:
+                command += ["-map", f"0:{index}"]
+            command += [*codec, "-f", "null", "-"]
     for index, out in outputs.items():
         command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "sup", str(out)]
     return command

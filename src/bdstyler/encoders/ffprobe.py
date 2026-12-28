@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT, VIDEO_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -158,6 +159,24 @@ def find_ffprobe(ffprobe: str | None = None) -> str:
     return executable
 
 
+def sounds_of_unknown_rate(path: Path, *, ffprobe: str | None = None) -> frozenset[int]:
+    """The sound streams of ``path`` whose sample rate ffprobe does not find: in a transport
+    stream, those whose first packet comes after what it reads to analyze the file. ffmpeg
+    cannot copy such a stream, even to nothing.
+    """
+    try:
+        answer = json.loads(run_probe(path, ffprobe=ffprobe))
+    except (ValueError, RecursionError) as exc:  # not JSON, or numbers and nesting without end
+        raise ProbeError(
+            tr("Réponse de ffprobe illisible pour « {name} ».").format(name=path.name)
+        ) from exc
+    return frozenset(
+        int(stream["index"])
+        for stream in answer.get("streams", [])
+        if stream.get("codec_type") == "audio" and not _int(stream.get("sample_rate"))
+    )
+
+
 def run_probe(
     path: Path,
     *,
@@ -183,6 +202,7 @@ def run_probe(
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         raise ProbeError(
@@ -322,6 +342,7 @@ def _counted_seconds(executable: str, path: Path, stream: int) -> float | None:
             errors="replace",
             timeout=_COUNT_SECONDS,
             check=False,
+            creationflags=NO_WINDOW,
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
@@ -408,6 +429,7 @@ def _measure_timing(
                 errors="replace",
                 timeout=min(timeout, _TIMED_SECONDS),
                 check=False,
+                creationflags=NO_WINDOW,
             )
         except (subprocess.TimeoutExpired, OSError):
             break  # the next place would be as slow

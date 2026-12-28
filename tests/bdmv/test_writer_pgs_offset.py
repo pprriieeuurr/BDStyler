@@ -39,7 +39,8 @@ FILM = Path("film.mkv")
 
 
 class Ffmpeg:
-    """Stands in for ``run_ffmpeg``: writes the ``.sup`` file that each ``-map 0:N`` asks for."""
+    """Stands in for ``run_ffmpeg``: writes the ``.sup`` file that each ``-map 0:N`` asks for
+    (not the streams of the clip, copied to nothing by the same command)."""
 
     def __init__(self, tmp_path: Path, streams: dict[int, tuple[Display, ...]]) -> None:
         self.calls: list[list[str]] = []
@@ -52,7 +53,7 @@ class Ffmpeg:
     def __call__(self, command: list[str], **_: Any) -> None:
         self.calls.append(command)
         for k, part in enumerate(command):
-            if part == "-map":
+            if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
                 Path(command[k + 6]).write_bytes(self.sources[int(command[k + 1].split(":")[1])])
 
 
@@ -117,6 +118,7 @@ class TestOneStreamOneRead:
         own(tmp_path, plan, clip)
         (command,) = ffmpeg.calls
         assert [command[k + 1] for k, part in enumerate(command) if part == "-map"] == [
+            "0:0",  # the picture of the clip, so that the times are its own
             "0:3",
             "0:4",
         ]
@@ -240,12 +242,91 @@ class TestFailures:
         with pytest.raises(BackendError, match="n'ont pas pu être extraits"):
             own(tmp_path, plan, clip)
 
+    def test_a_sound_that_ffmpeg_cannot_copy_is_decoded_in_a_second_read(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A sound that starts late has no sample rate that ffmpeg finds: it refuses to copy
+        it, even to nothing. Decoded, it counts as in the clip."""
+
+        def refuses_to_copy_it(command: list[str], **kwargs: Any) -> None:
+            if "0:2" in command[: command.index("copy")]:
+                ffmpeg.calls.append(command)
+                raise FfmpegError("sample rate not set")
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", refuses_to_copy_it)
+        monkeypatch.setattr(bdmvkit_writer, "sounds_of_unknown_rate", lambda _: frozenset({2}))
+        plan, clip = job((3, 0))
+        sounds = (SimpleNamespace(stream=1), SimpleNamespace(stream=2))
+        own(tmp_path, plan, dataclasses.replace(clip, tracks=sounds))
+        _, second = ffmpeg.calls
+        assert second[second.index("-map") : -1] == [
+            "-map", "0:0", "-map", "0:1", "-c", "copy", "-f", "null", "-",
+            "-map", "0:2", "-f", "null", "-",
+            "-map", "0:3", "-c:s", "copy", "-f", "sup",
+        ]  # fmt: skip
+
+    def test_a_sound_that_cannot_be_decoded_either_is_left_out(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A sound with no packet at all, such as the empty AC-3 core that ffmpeg reports
+        beside a TrueHD without one."""
+
+        def refuses_the_empty_sound(command: list[str], **kwargs: Any) -> None:
+            if "0:2" in command:
+                ffmpeg.calls.append(command)
+                raise FfmpegError("sample rate not set")
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", refuses_the_empty_sound)
+        monkeypatch.setattr(bdmvkit_writer, "sounds_of_unknown_rate", lambda _: frozenset({2}))
+        plan, clip = job((3, 0))
+        sounds = (SimpleNamespace(stream=1), SimpleNamespace(stream=2))
+        own(tmp_path, plan, dataclasses.replace(clip, tracks=sounds))
+        assert [
+            [command[k + 1] for k, part in enumerate(command) if part == "-map"]
+            for command in ffmpeg.calls
+        ] == [["0:0", "0:1", "0:2", "0:3"]] * 2 + [["0:0", "0:1", "0:3"]]
+
+    @pytest.mark.parametrize(
+        ("late", "reads"),
+        [
+            ({7}, [["0:0", "0:1", "0:3"], ["0:3"]]),  # no sound of the clip is late
+            ({1}, [["0:0", "0:1", "0:3"]] * 2 + [["0:0", "0:3"], ["0:3"]]),
+        ],
+    )
+    def test_the_subtitles_alone_are_the_last_resort(
+        self,
+        tmp_path: Path,
+        ffmpeg: Ffmpeg,
+        monkeypatch: pytest.MonkeyPatch,
+        late: set[int],
+        reads: list[list[str]],
+    ) -> None:
+        """A read that no sound can make fail, as before the streams of the clip were taken with
+        the subtitles."""
+
+        def refuses_the_clip(command: list[str], **kwargs: Any) -> None:
+            if "null" in command:
+                ffmpeg.calls.append(command)
+                raise FfmpegError("sample rate not set")
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", refuses_the_clip)
+        monkeypatch.setattr(bdmvkit_writer, "sounds_of_unknown_rate", lambda _: frozenset(late))
+        plan, clip = job((3, 0))
+        own(tmp_path, plan, dataclasses.replace(clip, tracks=(SimpleNamespace(stream=1),)))
+        assert [
+            [command[k + 1] for k, part in enumerate(command) if part == "-map"]
+            for command in ffmpeg.calls
+        ] == reads
+
     def test_a_stream_that_is_not_pgs_is_refused_with_its_number(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         def junk(command: list[str], **_: Any) -> None:
             for k, part in enumerate(command):
-                if part == "-map":
+                if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
                     Path(command[k + 6]).write_bytes(b"not pgs")
 
         monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", junk)
@@ -301,6 +382,8 @@ class TestThroughTheWholeWriting:
         _, work = self.write(fake_kit, prepared, tmp_path, (5, 1500), (5, 0), (6, -1000))
         (extraction,) = fake_kit.extractions  # a read for the two streams
         assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:0",  # the picture and the sound of the clip
+            "0:2",
             "0:5",
             "0:6",
         ]

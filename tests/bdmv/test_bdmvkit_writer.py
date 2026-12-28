@@ -455,6 +455,23 @@ class TestWrite:
             self.run(prepared)
         assert work_dirs(prepared.out) == []
 
+    def test_a_cancel_that_stops_the_ffmpeg_of_bdmvkit_is_a_cancellation(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # bdstyler-cli: Ctrl+C reaches the ffmpeg of the library, whose error it then raises
+        stop = {"asked": False}
+        write = FakeDisc.write
+
+        def interrupted(disc: FakeDisc, out_dir: str, **kwargs: Any) -> dict[str, int]:
+            stop["asked"] = True
+            return write(disc, out_dir, **kwargs)
+
+        monkeypatch.setattr(FakeDisc, "write", interrupted)
+        FakeDisc.fail_on_write = True
+        with pytest.raises(OperationCancelled):
+            self.run(prepared, cancel=lambda: stop["asked"])
+        assert work_dirs(prepared.out) == []
+
 
 #: The picture of a movie in the filter graph of the simulated kit: square pixels, then its fit.
 FIT = f"{_SQUARE_PIXELS},fit=24000/1001"
@@ -697,6 +714,7 @@ class TestSubtitles:
         (extraction,) = fake_kit.extractions  # the bonus has no such track: nothing to extract
         assert extraction[6:] == [
             "-i", str(film.source),
+            "-map", "0:0", "-map", "0:2", "-c", "copy", "-f", "null", "-",  # the clip's times
             "-map", "0:5", "-c:s", "copy", "-f", "sup", str(work / "title01-pgs5-source.sup"),
         ]  # fmt: skip
         assert not (work / "title01-pgs5-source.sup").exists()
@@ -725,6 +743,8 @@ class TestSubtitles:
         BdmvkitWriter().write(plan, prepared.assets, prepared.out)
         (extraction,) = fake_kit.extractions
         assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:0",
+            "0:2",
             "0:5",
             "0:6",
         ]
@@ -1308,7 +1328,7 @@ class TestVideoCopy:
         assert option(encoded, "-maxrate") == "30620444"
         assert result.warnings[0].startswith("« Film » : copie de la vidéo refusée après examen")
         assert (
-            "débit de crête de 40.0 Mbit/s annoncé (30.6 au plus avec le son gardé"
+            "débit de crête de 40.0 Mbit/s annoncé (30.6 au plus avec les pistes audio de ce titre)"
             in (result.warnings[0])
         )
 

@@ -99,6 +99,37 @@ it works. The project file and the `.bdtemplate` file do not change.
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
 
+## 2.8.2 — 2026-12-28
+
+Fixes of 2.8.1 and of earlier versions: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few
+seconds early, a movie with many sound and subtitle tracks failed after all its encoding, and console windows
+opened while a disc was compiled on Windows. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
 ## 2.8.1 — 2026-12-28
 
 A fix of 2.8.0 and of earlier versions: **Copy without re-encoding** wrote a video that its file says to
@@ -166,6 +197,63 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.2 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.7.1 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written, as a forced copy at 1080p 50 or 59.94 did already.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
+
 ## 2.7.0 — 2026-12-28
 
 **Texts can follow the names of the videos, and compiled discs can have a folder of their own** (issues
@@ -206,6 +294,63 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.4 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.6.3 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written, as a forced copy at 1080p 50 or 59.94 did already.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.6.2 — 2026-12-28
 
@@ -313,6 +458,63 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.4 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.5.3 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written, as a forced copy at 1080p 50 or 59.94 did already.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.5.2 — 2026-12-28
 
@@ -441,6 +643,62 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.6 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.4.5 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.4.4 — 2026-12-28
 
@@ -692,6 +950,62 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.6 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.3.5 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
+
 ## 2.3.4 — 2026-12-28
 
 Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
@@ -887,6 +1201,62 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.8 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.2.7 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.2.6 — 2026-12-28
 
@@ -1345,6 +1715,62 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.11 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.1.10 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
+
 ## 2.1.9 — 2026-12-28
 
 Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
@@ -1638,6 +2064,62 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.12 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 2.0.11 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 2.0.10 — 2026-12-28
 
@@ -2369,6 +2851,62 @@ and 1.4).
 * **A command chosen in the search of commands with the arrow keys and Enter ran twice** ("New menu"
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
+
+## 1.6.14 — 2026-12-28
+
+Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
+and subtitle tracks failed after all its encoding, and console windows opened while a disc was compiled on
+Windows. They are those of 2.8.2. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **PGS subtitles taken from a `.ts`, `.m2ts` or `.mts` video no longer show a few seconds early** when the
+  first one comes in the first seconds of the video (since 1.1.1): compile such a disc again.
+* **A movie with many sound and subtitle tracks now compiles.** Such a movie (7 sounds and 10 subtitles
+  could be enough) failed after all its encoding, with `IndexError: index out of range` or a track said to
+  be missing from its clip: the table of its streams (the PMT) runs over one transport packet, and
+  the library that writes the disc (`bdmvkit` 0.8.0) read the first one only. BDStyler now reads it whole, and
+  marks the DTS-HD tracks in it whatever its length. The **Diagnose a disc** check of such a clip reads it
+  whole too. Such a disc has not been tried on a player.
+* **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
+  checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
+  starts; the report of the analysis, and the track list of the title (on a computer as on Android), say
+  which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced.
+* **No console window opens any more on Windows** while videos are analyzed and a disc is compiled:
+  ffmpeg and ffprobe, those that the disc library starts too, run without a window of their own.
+* **A compilation stopped with Ctrl+C in `bdstyler-cli` while a menu is encoded** is reported as
+  cancelled, not as failed.
+
+## 1.6.13 — 2026-12-28
+
+Fixes: **Copy without re-encoding** wrote a video that its file says to turn sideways or upside down, and a menu
+with music could end in silence, cut its music or repeat only a part of it. The project file and the
+`.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+* **A menu with music could end in silence, or cut the music**, when the header of its sound file tells a wrong
+  length (some AAC or MP3 files, music taken from a video): a music that lasts five minutes or more by that
+  header, on a disc without **Normalize the volume**, was given to the disc as it is. It is now written to the
+  working folder first, and the menu lasts what the music plays. How many times a music is repeated still comes
+  from that header, so a header that overstates the length can make a menu shorter than five minutes. Compile
+  again a disc with such a music.
+* **A menu music made of several sounds put end to end** (a chained Ogg or Opus file, FLAC files glued
+  together) is now repeated whole: only a part of it was repeated, which could make a menu much shorter than
+  five minutes. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample rate, only
+  the first part is used, as ffmpeg reads no further; a chained Opus file that ffmpeg gives no length for,
+  such as a long one, is still refused.) Compile again a disc with such a music.
 
 ## 1.6.12 — 2026-12-28
 

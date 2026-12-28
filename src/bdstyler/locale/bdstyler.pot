@@ -1631,6 +1631,11 @@ msgstr ""
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
 msgstr ""
 
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "plus de {max_audio_tracks} pistes audio : les suivantes sont ignorées."
+msgstr ""
+
 #: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
 msgid "un disque AVCHD ne porte pas de DTS"
 msgstr ""
@@ -2247,8 +2252,8 @@ msgstr ""
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
@@ -5081,6 +5086,10 @@ msgstr ""
 msgid "non retenue"
 msgstr ""
 
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr ""
+
 #: bdstyler/core/media_import.py
 #, python-brace-format
 msgid "Audio #{index} : {description} — {action}{reasons}"
@@ -6691,6 +6700,11 @@ msgstr ""
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr ""
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr ""
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
@@ -6733,11 +6747,6 @@ msgstr ""
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "Durée de la vidéo « {name} » inconnue."
-msgstr ""
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
 msgstr ""
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
@@ -11699,6 +11708,11 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes audio."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr ""
 
@@ -11715,13 +11729,14 @@ msgid "Aucun sous-titre"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
 "inconnue ou PGS d'une autre taille d'image)."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes de sous-titres."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
