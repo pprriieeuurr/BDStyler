@@ -1,0 +1,193 @@
+# Temporary, removed once it has run: makes the pictures of the guide and of the web site on
+# Windows, once with the code of main and once with that of this branch, on machines alike, and
+# commits to the branch only the pictures that the branch draws differently.
+
+name: Screenshots (temporary)
+
+on:
+  push:
+    branches: [claude/charming-thompson-xruqy0]
+    paths: [.github/workflows/screenshots-temporary.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-temporary
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  pictures:
+    name: Pictures with the code of ${{ matrix.code }}
+    runs-on: windows-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: main, ref: e0680ce28fc603034dafa41d2beec9649e65519f }
+          - { code: branch }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install BDStyler, bdmvkit, udfkit and an ffmpeg with libbluray
+        run: |
+          python -m pip install -e . -c constraints.txt
+          python -m pip install --require-hashes --no-deps -r requirements-disc.txt
+          choco install ffmpeg-full --no-progress -y
+          ffmpeg -hide_banner -version | sed -n 1p
+          ffmpeg -hide_banner -protocols | grep -w bluray
+          ls C:/Windows/Fonts/{segoeui*,seguisym,arial*,georgia*,impact,verdana*,trebuc*}.ttf
+
+      - name: Pictures of the guide
+        run: |
+          python - <<'EOF'
+          import subprocess
+          import sys
+
+          # The folder of the sample project can be read in the pictures: those of the pictures
+          # that are committed.
+          WORK = {
+              "en": "C:/Movies/Summer Holiday",
+              "fr": "C:/Films/Vacances d'\u00e9t\u00e9",
+              "de": "C:/Filme/Sommerurlaub",
+              "es": "C:/Pel\u00edculas/Nuestro verano",
+              "it": "C:/Film/Vacanze estive",
+          }
+          failed = []
+          for language, work in WORK.items():
+              print(f"== {language}", flush=True)
+              tool = [sys.executable, "tools/make_screenshots.py"]
+              if subprocess.run([*tool, "--language", language, "--work", work]).returncode:
+                  failed.append(language)
+          sys.exit(f"failed: {failed}" if failed else 0)
+          EOF
+
+      - name: Pictures of the web site
+        env:
+          QT_QPA_PLATFORM: offscreen  # the films are made with Qt before any window
+        # The folder of the committed pictures; kept, as Windows may still hold a file in it.
+        run: python website/tools/make_screens.py --work C:/Movies/Site --keep
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.code }}
+          path: |
+            docs/images
+            website/static/img
+          retention-days: 3
+          if-no-files-found: error
+
+  keep:
+    name: Keep the pictures that the branch changes
+    needs: pictures
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pictures-main
+          path: ${{ runner.temp }}/main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pictures-branch
+          path: ${{ runner.temp }}/branch
+
+      - name: Compare, then commit what differs
+        env:
+          BRANCH: claude/charming-thompson-xruqy0
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "pillow==11.3.0 \
+            --hash=sha256:13f87d581e71d9189ab21fe0efb5a23e9f28552d5be6979e84001d3b8505abe8" \
+            > "$RUNNER_TEMP/pillow.txt"
+          python -m pip install --require-hashes --no-deps -r "$RUNNER_TEMP/pillow.txt"
+          python - "$RUNNER_TEMP/main" "$RUNNER_TEMP/branch" <<'EOF'
+          import re
+          import shutil
+          import sys
+          from pathlib import Path
+
+          from PIL import Image, ImageChops
+
+          before, after = Path(sys.argv[1]), Path(sys.argv[2])
+          #: Menus drawn by the renderer of the disc, which the interface does not take part in:
+          #: the same code draws the edges of their letters a little differently from a run to
+          #: the next, by what the process has drawn before.
+          RENDER = re.compile(
+              r"(template-.+|(first-disc|wedding|series|languages|look|menu-from-scratch"
+              r"|test-disc|android|share-a-template)(-small)?)\.webp"
+          )
+
+
+          def alike(first: Path, second: Path) -> bool:
+              if first.read_bytes() == second.read_bytes():
+                  return True
+              with Image.open(first) as a, Image.open(second) as b:
+                  if a.size != b.size:
+                      return False
+                  difference = ImageChops.difference(a.convert("RGBA"), b.convert("RGBA"))
+                  limit = 40 if RENDER.fullmatch(second.name) else 0
+                  return max(band.getextrema()[1] for band in difference.split()) <= limit
+
+
+          drawn_alike, replaced, unknown = 0, [], []
+          for new in sorted(path for path in after.rglob("*") if path.is_file()):
+              name = new.relative_to(after)
+              old = before / name
+              if old.is_file() and alike(old, new):
+                  drawn_alike += 1  # the branch draws it as main does: the committed one stays
+              elif name.as_posix().startswith(("docs/images/", "website/static/img/")) and (
+                  name.is_file()
+              ):
+                  replaced.append(name.as_posix())
+                  shutil.copyfile(new, name)
+              else:
+                  unknown.append(name.as_posix())
+          print(f"drawn alike: {drawn_alike}; replaced: {len(replaced)}; unknown: {len(unknown)}")
+          for name in replaced:
+              print("replaced", name)
+          for name in unknown:
+              print("::warning::a picture without a committed counterpart:", name)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/images website/static/img
+          if git diff --cached --quiet; then
+            echo "no picture differs"
+            exit 0
+          fi
+          {
+            printf 'Docs: the screenshots that the reworked interface changes are redone\n\n'
+            printf 'Made on windows-latest by the temporary workflow, with the code of main and\n'
+            printf 'with that of the branch: only the pictures drawn differently are replaced.\n\n'
+            git log -1 --format='%(trailers:only)'
+          } > "$RUNNER_TEMP/message"
+          git commit -q -F "$RUNNER_TEMP/message"
+          git pull --rebase origin "$BRANCH"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:$BRANCH"
