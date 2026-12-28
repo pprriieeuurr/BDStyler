@@ -15,11 +15,20 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QRectF, QTextBoundaryFinder
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QTextLayout, QTextOption
+from PySide6.QtCore import QRectF, QSizeF, QTextBoundaryFinder
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QImage,
+    QPainter,
+    QTextLayout,
+    QTextOption,
+)
 
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import thumbnail_area
+from bdstyler.core.chapter_menus import ChapterMenuOptions, chapter_pages
 from bdstyler.core.thumbnail_area import (
     label_font,
     label_plate,
@@ -28,15 +37,18 @@ from bdstyler.core.thumbnail_area import (
     plate_text_area,
 )
 from bdstyler.gui import menu_raster, painting
+from bdstyler.gui.chapter_menu_ops import qt_measure
 from bdstyler.models import (
     RGBA,
     Button,
     ButtonState,
     ButtonStyle,
+    Chapter,
     FontStyle,
     Project,
     Rect,
     StateStyle,
+    Title,
 )
 from bdstyler.raster import RasterError, menus
 
@@ -165,11 +177,14 @@ def test_outside_is_not_empty_for_a_label_at_an_angle() -> None:
     assert outside(apart("corner"))  # so that the test above tests what is between them
 
 
-@pytest.mark.skipif(
+CORE_TEXT = pytest.mark.skipif(
     sys.platform == "darwin",
     reason="Qt lays text out through Core Text on macOS: other line heights than on Windows "
     "and Linux, which the phone follows",
 )
+
+
+@CORE_TEXT
 @pytest.mark.parametrize(
     "label",
     [
@@ -187,6 +202,44 @@ def test_both_draw_the_same(fonts: Path, side: str, label: str) -> None:
         pair = (qt_picture(button, state), our_picture(button, state, fonts))
         assert difference(pair, 1) < 0.03, state
         assert difference(pair, 96) == 0, state
+
+
+@CORE_TEXT
+def test_both_leave_a_range_of_years_whole_on_a_small_plate(fonts: Path) -> None:
+    # Qt does not cut between the two years: on a plate too narrow for them, one line cut
+    button = apart("below", "2019–2024")
+    button.label_rect = Rect(0, 188, 72, 100)
+    plate = plate_on_menu(button)
+    for image in (
+        qt_picture(button, ButtonState.NORMAL),
+        our_picture(button, ButtonState.NORMAL, fonts),
+    ):
+        rows = [
+            y
+            for y in range(plate.y, plate.bottom)
+            if any(at(button, image, x, y)[0] > 128 for x in range(plate.x, plate.right))
+        ]
+        assert rows and rows[-1] - rows[0] < 14  # one line of the smallest letters, 12 pixels
+
+
+def test_a_chapter_name_with_a_range_of_years_stays_whole(fonts: Path) -> None:
+    # no line ends inside the range, so what counts is its width, not a letter's on average
+    names = ["Highlights (2019–2024)", "The beach"]
+    title = Title(
+        name="Film",
+        source_path=Path("film.mkv"),
+        chapters=[Chapter(time_ms=i * 10_000, name=name) for i, name in enumerate(names)],
+    )
+    project = Project.new("Pages")
+    font = FontStyle(family="Liberation Sans", size=40)
+    project.main_menu().elements.append(Button(label="Lecture", font=font))
+    project.add_title(title)
+    options = ChapterMenuOptions(
+        columns=4, rows=3, thumbnails=True, labels_beside=True, standalone=True
+    )
+    pages = chapter_pages(project, title.id, options, measure=qt_measure())
+    buttons = [b for page in pages for b in page.buttons() if b.label_rect is not None]
+    assert [b.label for b in buttons] == names
 
 
 #: A character of the Basic Multilingual Plane where the braces are, stuck to others or apart
@@ -306,6 +359,26 @@ def test_the_room_that_a_font_adds_between_its_lines_counts(
     monkeypatch.setattr(painting, "QFontMetricsF", Metrics)
     line = SimpleNamespace(height=lambda: 40.0)
     assert painting._spread([line], QFont(), 43.2, QImage()) is spread  # type: ignore[list-item]
+    # and the painter then sets the lines of a plate as far apart as they were counted
+    image = QImage(320, 200, QImage.Format.Format_ARGB32)
+    painter = QPainter(image)
+    area = QRectF(0, 0, 320, 200)
+    close = painting._paint_close_lines(
+        painter, area, "un deux", painting.make_font(FontStyle(size=36)), 43.2, area
+    )
+    painter.end()
+    assert close is spread
+
+
+def test_a_plate_holds_only_what_drawtext_sets_inside_it(
+    qapp: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # drawText starts each line on a whole pixel: SimSun takes a few more than its lines add up to
+    button = apart("below", "un deux")
+    area, image = QRectF(0, 0, 300, 200), QImage(8, 8, QImage.Format.Format_ARGB32)
+    assert painting._plate_holds(button, label_font(button), area, image)
+    monkeypatch.setattr(painting, "_label_size", lambda *args, **kwargs: QSizeF(100, 201))
+    assert not painting._plate_holds(button, label_font(button), area, image)
 
 
 def test_a_font_wider_than_estimated_is_drawn_smaller_not_cut(
@@ -326,7 +399,7 @@ def test_a_font_wider_than_estimated_is_drawn_smaller_not_cut(
     small = ink(button, image)
     button.font = replace(button.font, size=drawn)
     button.label_rect = Rect(0, 188, 240, 600)  # room for all of it at that size
-    assert ink(button, qt_picture(button, ButtonState.NORMAL)) <= small / 0.95
+    assert small == pytest.approx(ink(button, qt_picture(button, ButtonState.NORMAL)), rel=0.05)
 
 
 def drawn_outside(image: QImage, reference: QImage) -> int:

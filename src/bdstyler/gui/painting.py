@@ -643,9 +643,8 @@ def _plate_holds(button: Button, font: FontStyle, area: QRectF, device: QPaintDe
     pitch = LINE_HEIGHT * font.size
     if _spread(lines, made, pitch, device):
         return pitch * len(lines) <= area.height()
-    leading = max(QFontMetricsF(made, device).leading(), 0.0)
-    height = sum(line.height() for line in lines) + leading * (len(lines) - 1)
-    return height <= area.height()
+    # as drawText sets them, which starts each line on a whole pixel
+    return _label_size(button.label, font, area.width()).height() <= area.height()
 
 
 def _plate_letters(button: Button, area: QRectF, device: QPaintDevice) -> FontStyle:

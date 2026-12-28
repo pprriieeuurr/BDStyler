@@ -47,13 +47,13 @@ from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges,
 from bdstyler.core.page_layout import finish, grid
 from bdstyler.core.thumbnail_area import (
     LINE_HEIGHT,
+    estimated_plate_width,
     fits_lines,
     fitting_size,
     label_room,
     plate_text_area,
     thumbnail_layout,
 )
-from bdstyler.core.thumbnail_area import estimated_width as estimated_text
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     ELLIPSIS,
@@ -252,7 +252,9 @@ def _plate_holds(button: Button, measure: TextMeasure) -> Callable[[str], bool] 
         # plate whose label does not fit it (so that none of the page is drawn smaller)
         return fits_lines(
             candidate, area.width - _MARGIN, lines, lambda piece: measure(piece, button.font)
-        ) and fits_lines(candidate, area.width, lines, lambda piece: estimated_text(piece, size))
+        ) and fits_lines(
+            candidate, area.width, lines, lambda piece: estimated_plate_width(piece, size)
+        )
 
     return holds
 

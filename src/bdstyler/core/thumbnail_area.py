@@ -73,6 +73,7 @@ __all__ = [
     "MenuFrames",
     "ProjectFrames",
     "ThumbnailLayout",
+    "estimated_plate_width",
     "estimated_width",
     "fits_lines",
     "fitting_size",
@@ -132,6 +133,8 @@ _NEVER_FIRST: Final = (
 _SPACES: Final = (
     " \t\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u200b\u205f\u3000"
 )
+#: No-break spaces and hyphen: a quote or a dash after one of them starts a word, as after a space.
+_GLUE: Final = "\xa0\u2007\u2011\u202f"
 #: Nor after these: the inverted marks of Spanish, the full-width dollar, which goes with what
 #: follows it, and a sign of Malayalam written before its letter.
 _NEVER_LAST: Final = "\xa1\xbf\u0d4e\u2e18\uff04"
@@ -172,6 +175,11 @@ _BREAKS: Final = re.compile("[\n\u2028\u2029]")
 #: label to be drawn: in a lower room they would be cut into their letters, and the label takes
 #: one line. A little higher, two lines still lose some of their accents, tails and capitals.
 _TWO_LINES: Final = 1.6
+#: How wide a figure and an en dash are, in sizes of the font, in Liberation Sans, the font of
+#: the phone, and in Arial: less than :func:`_letter_width` counts. A plate counts them so, or a
+#: name with a range of years ("2019–2024"), where no line may end, would be cut or made smaller
+#: for nothing: the computer checks its plates with Qt anyway.
+_FIGURE_WIDTH: Final = 0.56
 #: The smallest letters that a label on a plate is shrunk to, so that it fits: below that, it is
 #: cut at the edge of its text area instead. Letters that are already smaller are not shrunk.
 _SMALLEST_PLATE_LETTERS: Final = 12
@@ -345,6 +353,24 @@ def estimated_width(text: str, size: float) -> float:
     return sum(map(_letter_width, text)) * size
 
 
+def _plate_letter_width(letter: str) -> float:
+    """:func:`_letter_width` as a plate counts it: figures and en dashes as wide as they are."""
+    return _FIGURE_WIDTH if letter in "0123456789\u2013" else _letter_width(letter)
+
+
+def estimated_plate_width(text: str, size: float) -> float:
+    """About how wide ``text`` is in a line of a plate, in pixels, at ``size``."""
+    return sum(map(_plate_letter_width, text)) * size
+
+
+def _is_hebrew(letter: str) -> bool:
+    return "\u0590" <= letter <= "\u05ff" or "\ufb1d" <= letter <= "\ufb4f"
+
+
+def _is_east_asian(letter: str) -> bool:
+    return bool(letter) and unicodedata.east_asian_width(letter) in ("W", "F")
+
+
 def _may_start_a_line(before: str, piece: str) -> bool:
     """Whether Qt may wrap a line between ``before``, what comes before in a paragraph, and
     ``piece``, a part of it that :data:`_CUTS` cuts off. Where in doubt, ``False``.
@@ -376,15 +402,18 @@ def _may_start_a_line(before: str, piece: str) -> bool:
         return False  # Thai, whose words Qt finds with a dictionary where there is one (Linux)
     if last in _AS_A_LETTER or last in _NEVER_LAST or category(last) == "Ps":
         return False
-    opens = len(base) < 2 or base[-2] in _SPACES or category(base[-2]) in ("Ps", "Pi")
+    opens = len(base) < 2 or base[-2] in _SPACES + _GLUE or category(base[-2]) in ("Ps", "Pi")
     # an opening quote, unless it closes one, as "\u201c" does in German
     if category(last) == "Pi" and opens:
         return False
     # a hyphen that starts a word, or a range of numbers ("2019\u20132024")
     if last in "\u2010\u2013" and (opens or first.isdigit()):
         return False
-    if last == "/" and ("\u0590" <= first <= "\u05ff" or "\ufb1d" <= first <= "\ufb4f"):
-        return False  # before Hebrew
+    if last == "/" and _is_hebrew(first):
+        return False
+    # Hebrew writes a hyphen after a letter of it, with the word that follows ("ה-DVD")
+    if last in "-\u2010\u2013" and _is_hebrew(base[-2:-1]) and not _is_hebrew(first):
+        return False
     if last == "\uff05" and first < "\u2e80":
         return False  # a full-width percent sign goes with a word after it
     if first == "\u2014":
@@ -397,6 +426,8 @@ def _may_start_a_line(before: str, piece: str) -> bool:
     kind = category(first)
     if kind == "Ps":
         return True
+    if kind == "Pi":  # Qt wraps before a quote between Chinese or Japanese characters
+        return _is_east_asian(last) and _is_east_asian(follower)
     return kind[0] in "LN" and kind != "Lm" and first not in _STUCK_BEFORE
 
 
@@ -412,10 +443,14 @@ def plate_pieces(paragraph: str) -> list[str]:
 
 
 def _lines_of(
-    text: str, size: float, width: float, cut: Callable[[str], list[str]] = _CUTS.split
+    text: str,
+    size: float,
+    width: float,
+    cut: Callable[[str], list[str]] = _CUTS.split,
+    letter: Callable[[str], float] = _letter_width,
 ) -> int:
     """How many lines ``text`` takes once wrapped to ``width``, as the renderers wrap it, by the
-    widths of :func:`_letter_width`, each paragraph cut into pieces by ``cut``.
+    widths that ``letter`` gives, each paragraph cut into pieces by ``cut``.
     """
     count = 0
     for paragraph in text.split("\n"):
@@ -423,7 +458,7 @@ def _lines_of(
         line = ""  # what the current line holds
         for piece in cut(paragraph):
             longer = line + piece
-            if line and sum(map(_letter_width, longer.rstrip())) * size > width:
+            if line and sum(map(letter, longer.rstrip())) * size > width:
                 count += 1
                 longer = piece
             line = longer
@@ -616,7 +651,7 @@ def smallest_plate_letters(button: Button) -> int:
 def _plate_font(button: Button) -> FontStyle:
     """The font of a label on its plate: that of the button, its letters shrunk until the lines
     of the label, wrapped, fit its text area, and so does its widest piece that cannot be cut
-    (both by the estimates of :func:`_letter_width`), down to
+    (both by the estimates of :func:`_plate_letter_width`), down to
     :data:`_SMALLEST_PLATE_LETTERS`: what does not fit even then is cut at the text area.
     """
     plate = label_plate(button)
@@ -637,10 +672,11 @@ def _fits(text: str, size: float, width: float, height: float) -> bool:
     """Whether the lines of ``text``, wrapped to ``width`` as a plate wraps it, fit ``height`` at
     ``size``, and none of its pieces is wider alone than ``width``.
     """
-    if _lines_of(text, size, width, plate_pieces) * LINE_HEIGHT * size > height:
+    lines = _lines_of(text, size, width, plate_pieces, _plate_letter_width)
+    if lines * LINE_HEIGHT * size > height:
         return False
     return all(
-        estimated_width(piece.rstrip(), size) <= width
+        estimated_plate_width(piece.rstrip(), size) <= width
         for paragraph in text.split("\n")
         for piece in plate_pieces(paragraph)
     )

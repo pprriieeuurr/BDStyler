@@ -170,6 +170,10 @@ class TestTheLayout:
             ("中——中", ["中", "——", "中"]),
             # Thai: only a space ends a line next to its letters (Linux uses a dictionary)
             ("中ไทย ไทย", ["中ไทย ", "ไทย"]),
+            # Chinese: before an opening quote too, between two of its characters
+            ("和“新年", ["和", "“新", "年"]),
+            # Hebrew writes a hyphen after a letter, with the word that follows
+            ("ה-DVD", ["ה-DVD"]),
             # Japanese: not before a small kana or the long vowel mark
             ("ちょっとコーヒー", ["ちょっ", "と", "コー", "ヒー"]),
         ],

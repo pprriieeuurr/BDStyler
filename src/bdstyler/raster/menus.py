@@ -378,9 +378,9 @@ def _label_on_plate(
     area = _Area(area.left + dx, area.top + dy, area.right + dx, area.bottom + dy)
     font = label_font(button)
     # wrapped as the core counts the lines of a plate, which is as the computer wraps it
-    label = painter.wrapped(button.label, font, area.width, plate_pieces)
-    down = 0.0 if painter.text_height(label, font, area.width) > area.height else 0.5
-    painter.text(area, label, font, style.text_color, 0.5, down)
+    high = painter.text_height(button.label, font, area.width, cut=plate_pieces) > area.height
+    down = 0.0 if high else 0.5
+    painter.text(area, button.label, font, style.text_color, 0.5, down, cut=plate_pieces)
 
 
 def _box_of_button(
@@ -625,32 +625,29 @@ class _Painter(Canvas):
         across: float,
         down: float,
         one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
         that stays at the left of each line, and above the first one. ``one_line``: only the first
-        line.
+        line. ``cut``: the pieces that its paragraphs are wrapped by.
         """
-        letters, box = self.letters(area, text, font, across, down, one_line)
+        letters, box = self.letters(area, text, font, across, down, one_line, cut)
         self.fill(letters, RGBA.from_hex(color), box)
 
-    def wrapped(
-        self, text: str, font: FontStyle, width: float, cut: Callable[[str], list[str]]
-    ) -> str:
-        """``text`` with a line break where its lines wrap to ``width``, its paragraphs cut into
-        pieces by ``cut``.
-        """
-        face = read_face(self._fonts, font.bold, font.italic)
-        return "\n".join(_lines(face, text, font.size, width, cut))
-
     def text_height(
-        self, text: str, font: FontStyle, width: float, one_line: bool = False
+        self,
+        text: str,
+        font: FontStyle,
+        width: float,
+        one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> float:
         """What the lines of ``text`` take once wrapped to ``width``, as :meth:`letters` lays them
         out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
         height = face.ascent(font.size) + face.descent(font.size)
-        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
         return height + math.ceil(height) * (len(lines) - 1)
 
     def text_width(self, text: str, font: FontStyle, width: float, one_line: bool = False) -> float:
@@ -669,12 +666,13 @@ class _Painter(Canvas):
         across: float,
         down: float,
         one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines = _lines(face, text, font.size, area.width)
+        lines = _lines(face, text, font.size, area.width, cut)
         if one_line:
             del lines[1:]
         ascent = face.ascent(font.size)
