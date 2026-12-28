@@ -314,6 +314,7 @@ QPushButton[variant="danger"] {{ color: {danger}; }}
    a button filled with the main color, with a pixel less of padding so that nothing moves. The
    other buttons and controls below say it the same way. */
 QPushButton[variant="ghost"]:focus, QPushButton[variant="link"]:focus {{ border-color: {accent}; }}
+QPushButton:checked:focus {{ border-color: {text}; }}  /* held down, its edge has the color */
 QPushButton:default:focus, QPushButton[variant="primary"]:focus {{
     border: 2px solid {text}; padding: 4px 13px;
 }}
@@ -438,6 +439,9 @@ QCheckBox::indicator:checked:disabled, QTableView::indicator:checked:disabled {{
 [locked="true"] QLabel:disabled, [locked="true"] QCheckBox:disabled,
 [locked="true"] QLineEdit:disabled, [locked="true"] QSpinBox:disabled,
 [locked="true"] QComboBox:disabled {{ color: {muted}; }}
+[locked="true"] QPushButton:checked:disabled {{
+    background: {accent_soft}; border-color: {subtle};
+}}
 [locked="true"] QCheckBox::indicator:disabled {{ border-color: {subtle}; }}
 [locked="true"] QCheckBox::indicator:checked:disabled {{
     background: {subtle}; border-color: {subtle}; image: url("{check}");

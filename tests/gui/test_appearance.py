@@ -376,6 +376,11 @@ def ticked(box: QAbstractButton) -> QAbstractButton:
     return box
 
 
+def held(button: QPushButton) -> QPushButton:
+    button.setCheckable(True)
+    return ticked(button)
+
+
 def default(button: QPushButton) -> QPushButton:
     button.setDefault(True)
     return button
@@ -450,6 +455,7 @@ CONTROLS: dict[str, tuple[Callable[[], QWidget | tuple[QWidget, QWidget]], str]]
     "inspector link": (lambda: push(variant="link"), "inspector"),
     "footer secondary": (lambda: entered(push(variant="secondary")), "compileDialog"),
     "footer danger": (lambda: entered(push(variant="danger")), "compileDialog"),
+    "held down": (lambda: held(push(variant="secondary")), "compileDialog"),  # the star
     "dialog link": (lambda: entered(push(variant="link")), "compileDialog"),
     "dialog secondary": (lambda: entered(push(variant="secondary")), "paletteDialog"),
     "dialog danger": (lambda: entered(push(variant="danger")), "paletteDialog"),
@@ -724,6 +730,26 @@ class TestFocus:
         )
         assert down < up / 2
         box.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    def test_a_button_held_down_stays_so_to_see_while_the_settings_are_locked(
+        self, qapp: QApplication, scheme: str
+    ) -> None:
+        """The star of "Compile disc", locked while it compiles, looked like one never ticked."""
+        design_theme.apply(qapp, tokens.theme("blue", scheme))
+        area = QWidget()
+        area.setProperty("locked", True)
+        row = QHBoxLayout(area)
+        buttons = [push(), held(push())]
+        for button in buttons:
+            button.setEnabled(False)
+            row.addWidget(button)
+        area.show()
+        QApplication.processEvents()
+        off, on = (button.grab().toImage() for button in buttons)
+        middle = off.height() // 2  # the ground, beside the words
+        assert off.pixelColor(5, middle) != on.pixelColor(5, middle)
+        area.close()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("where", ["toolbar", "statusBar"])
