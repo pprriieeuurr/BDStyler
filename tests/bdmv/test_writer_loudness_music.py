@@ -83,17 +83,24 @@ class TestTheFileOfTheMusic:
         ]  # fmt: skip
         assert call["duration_s"] == 300.0  # three plays of 100 s
 
-    def test_without_a_gain_one_play_is_the_music_itself(
+    def test_without_a_gain_one_play_is_written_too_so_that_its_length_is_exact(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
-        assert looped(menu_with(400.0), work) == Path("theme.flac")
-        assert fake_kit.encodes == [] and list(work.iterdir()) == []
+        file = looped(menu_with(400.0), work)
+        assert file == work / "menu01-music.flac"
+        (call,) = fake_kit.encodes
+        assert call["command"] == [
+            "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
+            "-stream_loop", "0", *SOUND_INPUT, "-i", "theme.flac",
+            "-map", "0:a:0", "-c:a", "flac", str(file),
+        ]  # fmt: skip
 
-    def test_a_music_of_an_unknown_length_is_the_music_itself_without_a_gain(
+    def test_a_music_of_an_unknown_length_is_written_once(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
-        assert looped(menu_with(None), work) == Path("theme.flac")
-        assert fake_kit.encodes == []
+        assert looped(menu_with(None), work) == work / "menu01-music.flac"
+        (call,) = fake_kit.encodes
+        assert "-af" not in call["command"]
 
     def test_without_a_gain_three_plays_are_written_as_they_always_were(
         self, fake_kit: SimpleNamespace, work: Path
@@ -216,7 +223,7 @@ class TestTheMusicInTheWriter:
         assert command[command.index("-stream_loop") + 1] == "0"
         assert command[command.index("-af") + 1] == GAIN
 
-    def test_without_the_setting_a_long_music_is_the_file_of_the_user(
+    def test_without_the_setting_a_long_music_is_written_without_a_gain(
         self,
         fake_kit: SimpleNamespace,
         fake_loudness: FakeLoudness,
@@ -228,8 +235,10 @@ class TestTheMusicInTheWriter:
         )
         write(dataclasses.replace(sung, normalize_loudness=False), prepared)
         assert fake_loudness.calls == []
-        assert [Path(m["music"]).name for m in FakeDisc.instances[0].menus] == ["theme.flac"] * 2
-        assert [c for c in fake_kit.encodes if c["out"].suffix == ".flac"] == []
+        files = [Path(m["music"]).name for m in FakeDisc.instances[0].menus]
+        assert files == ["menu01-music.flac", "menu02-music.flac"]
+        loops = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".flac"]
+        assert all("-af" not in command for command in loops)
 
     def test_a_music_that_cannot_be_measured_is_left_as_it_is_and_the_menu_is_named(
         self,
