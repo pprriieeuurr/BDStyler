@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QAction,
     QCloseEvent,
     QDragEnterEvent,
+    QDragMoveEvent,
     QDropEvent,
     QGuiApplication,
     QImageReader,
@@ -646,9 +647,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self._mouse_last = True
         elif kind in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride):
             self._mouse_last = False  # a key that is a shortcut comes as the latter alone
-        # A drag that comes in over a text field, from a window that covered this one: the field
-        # would take the files for text. The offer covers it first, and the window gets them.
-        elif kind == QEvent.Type.DragEnter and isinstance(event, QDragEnterEvent):
+        # A drag over a text field, as it moves or as it comes in from a window that covered
+        # this one: the field would take the files for text. The offer covers it first, and the
+        # window gets them.
+        elif kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove) and isinstance(
+            event, QDragMoveEvent
+        ):
             self._offer_drop(event)
         return False
 
@@ -2621,7 +2625,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if self._offer_drop(event):
             event.acceptProposedAction()
 
-    def _offer_drop(self, event: QDragEnterEvent) -> bool:
+    def _offer_drop(self, event: QDragMoveEvent) -> bool:
         """Shows over the window what dropping the files held would do; False where the window
         takes none of them.
         """
@@ -2629,13 +2633,23 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if dropped is None and not self._video_paths(event):
             return False
         # Images are for the canvas, which says where they go: over it, they stay its own.
-        if not any(p.suffix.lower() in IMAGE_EXTENSIONS for p in self._dropped_paths(event)):
+        if self._holds_images(event) and self._over_canvas(event.position().toPoint()):
+            self._drop_overlay.hide()
+        elif not self._drop_overlay.isVisible():
             self._drop_overlay.offer(
                 tr("Relâchez pour ouvrir le fichier")
                 if dropped is not None
                 else tr("Relâchez pour ajouter les vidéos")
             )
         return True
+
+    def _over_canvas(self, position: QPoint) -> bool:
+        """Whether ``position``, in the window, is on a menu that takes pictures."""
+        view = self.current_view()
+        if view is None or not view.isVisible() or view.menu_scene.simulation:
+            return False
+        viewport = view.viewport()
+        return viewport.rect().contains(viewport.mapFrom(self, position))
 
     def dropEvent(self, event: QDropEvent) -> None:
         self._drop_overlay.hide()
@@ -2658,6 +2672,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if not mime.hasUrls():
             return []
         return [Path(url.toLocalFile()) for url in mime.urls() if url.isLocalFile()]
+
+    @classmethod
+    def _holds_images(cls, event: QDragMoveEvent) -> bool:
+        return any(p.suffix.lower() in IMAGE_EXTENSIONS for p in cls._dropped_paths(event))
 
     @classmethod
     def _video_paths(cls, event: QDragEnterEvent | QDropEvent) -> list[Path]:

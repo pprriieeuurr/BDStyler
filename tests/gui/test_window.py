@@ -2808,11 +2808,11 @@ class TestDrop:
     """Videos, a project or a template held over the window."""
 
     @staticmethod
-    def held(window: MainWindow, *paths: Path) -> QDragEnterEvent:
+    def held(window: MainWindow, *paths: Path, at: QPoint | None = None) -> QDragEnterEvent:
         mime = QMimeData()
         mime.setUrls([QUrl.fromLocalFile(str(path)) for path in paths])
         event = QDragEnterEvent(
-            QPoint(10, 10),
+            at or QPoint(10, 10),
             Qt.DropAction.CopyAction,
             mime,
             Qt.MouseButton.LeftButton,
@@ -2855,10 +2855,16 @@ class TestDrop:
         QApplication.processEvents()
         assert not overlay.isVisible() and added == [[tmp_path / "film.mkv"]]
 
+    @pytest.mark.parametrize("held_with", [[], ["cover.jpg"]], ids=["alone", "with a picture"])
     @pytest.mark.parametrize("field", ["name of a title", "content of a text"])
     @pytest.mark.parametrize("entering", ["over the menu", "over the field"])
     def test_over_a_field_a_drop_does_what_the_offer_says(
-        self, window: MainWindow, tmp_path: Path, field: str, entering: str
+        self,
+        window: MainWindow,
+        tmp_path: Path,
+        field: str,
+        entering: str,
+        held_with: list[str],
     ) -> None:
         """Held over the window, then over a text field, files were typed into it as their
         address when released, while the offer said that they were added. So were files that
@@ -2869,7 +2875,9 @@ class TestDrop:
         window.add_title_paths = added.append  # type: ignore[method-assign]
         window.activateWindow()
         mime = QMimeData()
-        mime.setUrls([QUrl.fromLocalFile(str(film))])
+        mime.setUrls(
+            [QUrl.fromLocalFile(str(path)) for path in [film, *map(tmp_path.joinpath, held_with)]]
+        )
         if field == "name of a title":
             mime.setText(QUrl.fromLocalFile(str(film)).toString())  # as some file managers do
             window.show_title(window.document.project.titles[0].id)
@@ -2929,5 +2937,10 @@ class TestDrop:
         assert overlay is not None
         assert not self.held(window, tmp_path / "logo.png").isAccepted()
         assert not overlay.isVisible()
+        view = window.current_view()
+        assert view is not None
+        canvas = view.viewport().mapTo(window, view.viewport().rect().center())
+        self.held(window, tmp_path / "logo.png", tmp_path / "film.mkv", at=canvas)
+        assert not overlay.isVisible()  # over the menu, the pictures go where it says
         self.held(window, tmp_path / "logo.png", tmp_path / "film.mkv")
-        assert not overlay.isVisible()
+        assert overlay.isVisible()  # elsewhere, the video is added
