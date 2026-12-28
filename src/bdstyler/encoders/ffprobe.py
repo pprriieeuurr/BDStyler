@@ -32,6 +32,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -153,6 +154,7 @@ def run_probe(
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         raise ProbeError(
@@ -305,6 +307,7 @@ def _measure_timing(
                 errors="replace",
                 timeout=min(timeout, _TIMED_SECONDS),
                 check=False,
+                creationflags=NO_WINDOW,
             )
         except (subprocess.TimeoutExpired, OSError):
             break  # the next place would be as slow

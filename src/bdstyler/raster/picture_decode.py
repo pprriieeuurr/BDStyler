@@ -13,6 +13,7 @@ import stat
 import subprocess
 from pathlib import Path
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import FitMode
@@ -98,7 +99,9 @@ def _read(
         "-i", str(path), "-vf", filters, "-frames:v", "1",
         "-f", "rawvideo", "-pix_fmt", "rgba", "-",
     ]  # fmt: skip
-    done = subprocess.run(command, capture_output=True, check=False, timeout=TIMEOUT_S)
+    done = subprocess.run(
+        command, capture_output=True, check=False, timeout=TIMEOUT_S, creationflags=NO_WINDOW
+    )
     if done.returncode or len(done.stdout) != 4 * width * height:
         return None
     return done.stdout
