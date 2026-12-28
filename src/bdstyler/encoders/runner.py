@@ -29,7 +29,6 @@ from __future__ import annotations
 import contextlib
 import queue
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -37,6 +36,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, OperationCancelled, ToolError
 
@@ -58,8 +58,6 @@ LineCallback = Callable[[str], None]
 #: it; says whether it kept the line for itself (then it is not part of the tail of a failure).
 StderrSink = Callable[[str], bool]
 
-#: On Windows, no black console for each program started from the interface.
-_CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
 #: Seconds given to a program that was killed for its pipes to close: a grandchild that inherited
 #: them (a wrapper script) keeps them open, and nothing may wait for it.
 _REAP_TIMEOUT = 5.0
@@ -130,7 +128,7 @@ def run_process(
             cwd=cwd,
             encoding="utf-8",  # tools' output: UTF-8 whatever the system language
             errors="replace",
-            creationflags=_CREATION_FLAGS,
+            creationflags=NO_WINDOW,
         )
     except OSError as exc:
         raise BackendUnavailableError(
@@ -225,7 +223,7 @@ def run_capture(
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            creationflags=_CREATION_FLAGS,
+            creationflags=NO_WINDOW,
         )
     except OSError as exc:
         raise BackendUnavailableError(
