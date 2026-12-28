@@ -159,6 +159,7 @@ from bdstyler.bdmv.idr_start import (
     make_first_picture_idr,
 )
 from bdstyler.bdmv.kept_selection import kept_selection
+from bdstyler.bdmv.kit_consoles import hide_consoles
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
@@ -998,13 +999,13 @@ def _fitted(
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
-    """``bdmvkit``, ``bdmvkit.encode`` and ``bdmvkit.formats``, imported on demand."""
+    """``bdmvkit``, ``bdmvkit.encode`` and ``bdmvkit.formats``, imported on demand. The programs
+    that ``bdmvkit`` starts show no console window (:mod:`bdstyler.bdmv.kit_consoles`).
+    """
     try:
-        return (
-            importlib.import_module("bdmvkit"),
-            importlib.import_module("bdmvkit.encode"),
-            importlib.import_module("bdmvkit.formats"),
-        )
+        kit = importlib.import_module("bdmvkit")
+        encode = importlib.import_module("bdmvkit.encode")
+        formats = importlib.import_module("bdmvkit.formats")
     except ImportError as exc:
         raise BackendUnavailableError(
             tr(
@@ -1012,6 +1013,8 @@ def _import_kit() -> tuple[Any, Any, Any]:
                 '(pip install "bdstyler[bdmvkit]").'
             )
         ) from exc
+    hide_consoles(encode)
+    return kit, encode, formats
 
 
 class BdmvkitWriter:
