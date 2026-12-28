@@ -123,11 +123,11 @@ the saved file. The project file and the `.bdtemplate` file do not change.
   the keys.
 * **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
   an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
-* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Remove**
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
   then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
 * **Tab from one chapter cell to the next** closed the cell that it had just opened.
 * **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
-  new time that moved the rows left it on the same row, and **Remove** then acted on another chapter. A
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
   chapter that an undo takes away no longer leaves another one selected.
 * **Saving, compiling, closing and opening another project now enter first what is still in a field**:
   Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
@@ -182,6 +182,47 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.1 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter, track or title**: after an undo that removed a row above or
+  gave a title its previous video back, what was typed on in a cell went to whatever had taken that row,
+  and a redo that brought back the pop-up menu of another title moved the panel there while the cell kept
+  the keys.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added or duplicated, the pop-up menu of a title made or opened, a Redo that brings a menu
+  back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
+* **A series of copies no longer asks about a refused disc every two seconds** when that disc was of another
+  make than the one just burned (a rewritable disc holding data, for instance): it waits for the disc to leave
+  the drive, then looks at the next one.
 
 ## 2.5.0 — 2026-12-27
 
@@ -242,6 +283,44 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.3 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter, track or title**: after an undo that removed a row above or
+  gave a title its previous video back, what was typed on in a cell went to whatever had taken that row,
+  and a redo that brought back the pop-up menu of another title moved the panel there while the cell kept
+  the keys.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added or duplicated, the pop-up menu of a title made or opened, a Redo that brings a menu
+  back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
 
 ## 2.4.2 — 2026-12-27
 
@@ -428,6 +507,41 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.3 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added or duplicated, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
+
 ## 2.3.2 — 2026-12-27
 
 Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
@@ -561,6 +675,41 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.5 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** or removing it with **×** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
 
 ## 2.2.4 — 2026-12-27
 
@@ -957,6 +1106,41 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.8 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
+
 ## 2.1.7 — 2026-12-27
 
 Fixes of 2.5.0, for the menus of a disc in Kodi and the room of a forced copy, and one of 2.6.0, for a
@@ -1188,6 +1372,41 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.9 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  title bar changed that row (an element shown again, its former name given back): it is now kept.
 
 ## 2.0.8 — 2026-12-27
 
@@ -1857,6 +2076,43 @@ and 1.4).
 * **A command chosen in the search of commands with the arrow keys and Enter ran twice** ("New menu"
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
+
+## 1.6.11 — 2026-12-27
+
+Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **In the panel of a title** (a chapter's name or time, the language of a track, the offset of a subtitle
+  track), what was being typed was dropped when the panel was filled again: an undo or a redo, the elements
+  of a menu reordered or grouped, a menu added, the default button deleted. It now stays with its chapter or
+  its track, even when the rows move, and it is dropped only if that is gone, if the track is no longer
+  burned, or if the value itself has changed meanwhile.
+* **It could be written to another chapter or track**: after an undo that removed a row above or gave a
+  title its previous video back, what was typed on in a cell went to whatever had taken that row.
+* **Keys typed on after an Undo had removed the track being typed in** acted on the menu: **Delete** removed
+  an element, **B** or **T** added one. The list now keeps them until a cell is chosen.
+* **Clicking another chapter or track while typing in a cell** jumped back to the row typed in: **Delete**
+  then removed that chapter instead of the one clicked, and an offset went to the wrong subtitle track.
+* **Tab from one chapter cell to the next** closed the cell that it had just opened.
+* **The selection of the chapter and track lists goes with its chapter or track**: an undo, a redo or a
+  new time that moved the rows left it on the same row, and **Delete** then acted on another chapter. A
+  chapter that an undo takes away no longer leaves another one selected.
+* **Saving, compiling, closing and opening another project now enter first what is still in a field**:
+  Ctrl+S and the Save button wrote the project without it, and the window could close without asking.
+* **A font family typed without Enter** was lost when the form of its element was taken down (a menu added,
+  an element duplicated or added, the simulation), or replaced by an undo of another step.
+* **A layer name typed without Enter** was lost when another menu came to the editor while the line stayed
+  open: a menu added, a Redo that brings a menu back.
+* **A field of a file could go on showing what an Undo had replaced**, when its text had been typed again,
+  and choosing that file with **…** then did nothing.
+* **An Undo could not be redone** when a layer name was being typed and the Undo made the list of layers
+  again (an element added or brought to front, then undone): the name was written after it. It is now
+  dropped instead.
+* **A layer name being typed** was replaced by the name of its row when the Undo or the Redo button of the
+  toolbar changed that row (an element shown again, its former name given back): it is now kept.
+* **Switching between the two interfaces** lost a font family, a layer name or a thumbnail instant typed
+  and not entered: it is now entered first.
 
 ## 1.6.10 — 2026-12-27
 
