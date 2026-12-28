@@ -196,7 +196,6 @@ class TestTheWheelOverThePropertiesPanel:
         assert box.value() == value
         assert doc.undo_stack.count() == 0
 
-
     def test_the_states_of_a_button_stay_under_a_wheel_that_scrolls(
         self, doc: ProjectDocument, shown: Callable[[QScrollArea, int], None]
     ) -> None:

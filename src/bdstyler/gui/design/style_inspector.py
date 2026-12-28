@@ -48,7 +48,8 @@ QTreeView#layersPanel::item:selected {{ background: transparent; border: none; p
 QTreeView#layersPanel QLineEdit {{ min-height: 0; padding: 1px 4px; }}
 /* ==== narrower buttons and tables in the panel on the right ================ */
 #inspector QPushButton {{ padding-left: 10px; padding-right: 10px; }}
-#inspector QPushButton[variant="tight"] {{ padding-left: 8px; padding-right: 8px; }}  /* two abreast */
+/* for two buttons side by side */
+#inspector QPushButton[variant="tight"] {{ padding-left: 8px; padding-right: 8px; }}
 #inspector QPushButton[variant="link"] {{ padding: 1px 3px; }}
 #inspector QPushButton[variant="primary"]:focus {{ padding-left: 9px; padding-right: 9px; }}
 QTableWidget#trackTable QHeaderView::section, QTableWidget#chapterTable QHeaderView::section {{
