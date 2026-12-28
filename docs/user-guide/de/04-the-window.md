@@ -104,8 +104,10 @@ ein auf dem Menü abgelegtes Bild wird zu einem Bild des Menüs.
 Der Bereich rechts zeigt in vier Registerkarten, woran Sie gerade arbeiten:
 
 * **Eigenschaften**: das ausgewählte Element (sein Text oder seine Beschriftung, seine Position und Größe,
-  was eine Schaltfläche tut); ist nichts ausgewählt, das Menü selbst: sein Name, sein Hintergrund, seine
-  Musik und ein kurzer Abschnitt **Informationen**.
+  was eine Schaltfläche tut); sind mehrere Elemente ausgewählt, die
+  [Position und Größe der Auswahl](06-menus.md#die-größe-mehrerer-elemente-auf-einmal-ändern); ist nichts
+  ausgewählt, das Menü selbst: sein Name, sein Hintergrund, seine Musik und ein kurzer Abschnitt
+  **Informationen**.
 * **Titel**: der im linken Bereich ausgewählte Titel ([Videos und
   Titel](05-videos-and-titles.md#die-registerkarte-titel)).
 * **Navigation**: wohin die Pfeiltasten der Fernbedienung von der ausgewählten Schaltfläche führen
@@ -156,7 +158,8 @@ darf, ohne dass Sie das Fenster **Disc kompilieren** öffnen müssen. Sie zeigt 
 **Disc: BD-25 (1080p)** und rechts **≤ 18,4 GB / 25,0 GB**, über einem Balken: Auf einer BD-25, mit Video
 in 1080p (oder in einem anderen Format der Disc), darf die Disc *bis zu* 18,4 GB ihrer 25 GB belegen. Sie
 folgt Ihrem Tun einen Augenblick nach Ihrer letzten Änderung: einen Titel hinzufügen oder löschen, ein
-Video analysieren, Musik für ein Menü wählen, die Disc oder das Video ändern.
+Video analysieren, Musik oder ein Video für ein Menü wählen, die
+[Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs), die Disc oder das Video ändern.
 
 * **Die Größe ist eine Obergrenze, nie ein Versprechen.** Bevor die Videos umgewandelt sind, kann BDStyler
   nicht wissen, wie viel Platz sie brauchen werden. Bei **Standardqualität** und **Hoher Qualität**
@@ -164,8 +167,10 @@ Video analysieren, Musik für ein Menü wählen, die Disc oder das Video ändern
   [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)); die tatsächliche Disc ist meist
   viel kleiner. Der Preis dieser Vorsicht: Schon etwa 75 Minuten Video erscheinen als mehr, als eine BD-25
   fassen *darf* (etwa 35 Minuten als mehr, als eine DVD-5 fassen darf). Deshalb steht im Text **≤** und ist
-  der Balken **schraffiert**. Mit **An die Disc angepasst** werden die Videos mit der durchschnittlichen
-  Rate umgewandelt, die so berechnet wird, dass sie die Disc füllt: Die angezeigte Größe ist die der so
+  der Balken **schraffiert**. Ein Menü mit einem
+  [Video dahinter](06-menus.md#ein-video-hinter-einem-menü) wird mit dem Platz gerechnet, den sein Clip
+  höchstens belegen kann. Mit **An die Disc angepasst** werden die Videos mit der durchschnittlichen Rate
+  umgewandelt, die so berechnet wird, dass sie die Disc füllt: Die angezeigte Größe ist die der so
   berechneten Disc, und der Balken ist voll ausgefüllt.
 * **Die Farbe** des Balkens sagt, wie viel von der Disc das ist. Die **Akzentfarbe** von BDStyler (Blau,
   wenn Sie keine andere gewählt haben): bis zu 90 % ihres Platzes. **Bernstein**: über 90 % — bisher wurde

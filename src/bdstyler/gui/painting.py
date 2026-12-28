@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 from collections.abc import Callable, Hashable, Sequence
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -37,18 +38,22 @@ from PySide6.QtGui import (
     QPixmap,
     QPolygonF,
     QTextLayout,
+    QTextLine,
     QTextOption,
 )
 
 from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import (
+    LINE_HEIGHT,
     frame_box,
     label_font,
     label_for,
+    label_plate,
     layout_of,
     one_line_label,
     one_line_text,
     sign_is_cut,
+    smallest_plate_letters,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -601,6 +606,128 @@ def _paint_button_picture(
     painter.restore()
 
 
+def _plate_lines(
+    label: str, font: QFont, width: float, device: QPaintDevice
+) -> tuple[QTextLayout, list[QTextLine]]:
+    """The lines of ``label`` once wrapped to ``width``, as ``drawText`` wraps them, and the
+    layout that holds them.
+    """
+    # a line break of the label is a line separator to QTextLayout, as drawText takes it
+    layout = QTextLayout(label.replace("\n", "\u2028"), font, device)
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignHCenter))
+    lines: list[QTextLine] = []
+    layout.beginLayout()
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(width)
+        lines.append(line)
+    layout.endLayout()
+    return layout, lines
+
+
+def _spread(lines: Sequence[QTextLine], font: QFont, pitch: float, device: QPaintDevice) -> bool:
+    """Whether ``drawText`` sets ``lines`` further than ``pitch`` apart: a font whose lines are
+    higher (Segoe UI, Comic Sans), or one that adds room between them (Nirmala Text, Gabriola).
+    """
+    leading = max(QFontMetricsF(font, device).leading(), 0.0)
+    return any(line.height() + leading > pitch for line in lines)
+
+
+def _plate_holds(button: Button, font: FontStyle, area: QRectF, device: QPaintDevice) -> bool:
+    """Whether ``area``, the text area of the plate, holds the label of ``button`` whole in
+    ``font``, its lines as :func:`_paint_label_plate` sets them.
+    """
+    made = make_font(font)
+    _, lines = _plate_lines(button.label, made, area.width(), device)
+    if any(line.naturalTextWidth() > area.width() for line in lines):
+        return False
+    pitch = LINE_HEIGHT * font.size
+    if _spread(lines, made, pitch, device):
+        return pitch * len(lines) <= area.height()
+    # as drawText sets them, which starts each line on a whole pixel
+    return _label_size(button.label, font, area.width()).height() <= area.height()
+
+
+def _plate_letters(button: Button, area: QRectF, device: QPaintDevice) -> FontStyle:
+    """The letters of the label of ``button`` on its plate: those of ``label_font``, made smaller
+    still while Qt needs more room than the core counted (a font wider than its estimate, such as
+    Verdana), down to the same smallest size.
+    """
+    font = label_font(button)
+    if _plate_holds(button, font, area, device):
+        return font
+    low, high = smallest_plate_letters(button), font.size - 1
+    while low < high:  # what fits at a size fits at any smaller one
+        middle = (low + high + 1) // 2
+        if _plate_holds(button, replace(font, size=middle), area, device):
+            low = middle
+        else:
+            high = middle - 1
+    return replace(font, size=low)
+
+
+def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) -> None:
+    """The plate of a label placed apart from the picture (``thumbnail_area.label_plate``), from
+    the corner of the picture box: the fill of the state and its border, as those of a rectangle
+    button with the same corners, then the label in the color of the text of the state, centred,
+    cut at the text area of the plate; a label higher than that area is written from its top.
+    """
+    plate = label_plate(button)
+    if plate is None:
+        return
+    style = button.style.for_state(state)
+    half = style.border_width / 2
+    box = QRectF(plate.box.left, plate.box.top, plate.box.width, plate.box.height)
+    body = box.adjusted(half, half, -half, -half)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QBrush(to_qcolor(style.fill)))
+    painter.drawRoundedRect(body, plate.radius, plate.radius)
+    if style.border_width > 0:
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
+        painter.drawRoundedRect(body, plate.radius, plate.radius)
+    if plate.text is None:
+        return
+    area = QRectF(plate.text.left, plate.text.top, plate.text.width, plate.text.height)
+    font = _plate_letters(button, area, painter.device())
+    higher = _label_size(button.label, font, area.width()).height() > area.height()
+    painter.setPen(to_qcolor(style.text_color))
+    painter.setFont(make_font(font))
+    pitch = LINE_HEIGHT * font.size
+    if higher and _paint_close_lines(painter, area, button.label, make_font(font), pitch, box):
+        return
+    down = Qt.AlignmentFlag.AlignTop if higher else Qt.AlignmentFlag.AlignVCenter
+    painter.drawText(area, button.label, _wrapped(Qt.AlignmentFlag.AlignHCenter | down))
+
+
+def _paint_close_lines(
+    painter: QPainter, area: QRectF, label: str, font: QFont, pitch: float, plate: QRectF
+) -> bool:
+    """The text of a plate whose font takes more than ``pitch`` a line (:func:`_spread`: Segoe UI,
+    Comic Sans, the font that stands in for one without a character of it), its lines ``pitch``
+    apart: that is what the core counts to fit a text to its plate
+    (:data:`~bdstyler.core.thumbnail_area.LINE_HEIGHT`), as the other renderer lays its lines.
+    Centred, or from the top where the lines do not fit, and cut at the text area (and by as much
+    above and below it as a line is higher than ``pitch``, never past ``plate``). ``False``, and
+    nothing drawn: ``drawText`` sets them no further apart.
+    """
+    layout, lines = _plate_lines(label, font, area.width(), painter.device())
+    if not _spread(lines, font, pitch, painter.device()):
+        return False
+    excess = max(max(line.height() for line in lines) - pitch, 0.0)
+    room = area.height() - pitch * len(lines)
+    top = max(room / 2, 0.0)
+    for number, line in enumerate(lines):
+        # each line in its slot, what it takes more on both sides of it
+        line.setPosition(QPointF(0, top + number * pitch - (line.height() - pitch) / 2))
+    # a clip of the painter: QTextLayout only leaves out the lines that are wholly outside its own
+    painter.save()
+    clip = area.adjusted(0, -excess / 2, 0, excess / 2).intersected(plate)
+    painter.setClipRect(clip, Qt.ClipOperation.IntersectClip)
+    layout.draw(painter, area.topLeft())
+    painter.restore()
+    return True
+
+
 def paint_button(
     painter: QPainter,
     button: Button,
@@ -619,6 +746,10 @@ def paint_button(
     with ``hole``, nothing: the pixels are made transparent, which is what the disc carries, the
     picture of the video being in the background of its menu. Not both. A ``frame`` of another
     size is not drawn, and the sign stays. Nothing here ever asks for a picture: the caller has it.
+
+    The box of the picture is at the origin of the painter. A label placed apart from the picture
+    is drawn on its plate (:func:`_paint_label_plate`), which may go beyond that box, to the left
+    and above it too: the button covers its ``footprint``.
     """
     if frame is not None and hole:
         raise ValueError("a button shows the picture of its video or a hole in its place, not both")
@@ -670,6 +801,16 @@ def paint_button(
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(to_qcolor(style.border_color))
             painter.drawPath(shape_path(made.ring))
+
+    if layout is not None and button.label_rect is not None:  # the label is apart from the box
+        if not shown and not cut:
+            sign = layout.sign
+            _paint_thumbnail_placeholder(
+                painter, QRectF(sign.left, sign.top, sign.width, sign.height)
+            )
+        _paint_label_plate(painter, button, state)
+        painter.restore()
+        return
 
     font = label_font(button)
     label = button.label

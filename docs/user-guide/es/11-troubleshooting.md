@@ -98,6 +98,8 @@ elegido.
   discos DVD+R DL).
 * O elige **Vídeo: Ajustado al disco**: la calidad se adapta para llenar el disco, sin pasarse.
 * O quita un título, o reparte los títulos en dos discos (dos proyectos).
+* Los menús con música o con un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) también ocupan espacio: elige una
+  [**Duración del menú**](06-menus.md#la-duración-de-un-menú) más corta, o un fondo fijo en lugar de un vídeo.
 
 ### No hay suficiente espacio libre
 
@@ -197,7 +199,9 @@ Los menús emergentes son experimentales. Lo que hay que comprobar está en las
 ### La pantalla se pone negra cuando la música de un menú vuelve a empezar
 
 La música de los menús es experimental (consulta [Los menús](06-menus.md#la-música)). Quita la música del
-menú si tu reproductor hace esto, y comunícalo.
+menú si tu reproductor hace esto, y comunícalo. Un menú con música, o con un vídeo de fondo, vuelve a empezar
+cuando termina su clip: una [**Duración del menú**](06-menus.md#la-duración-de-un-menú) más larga, como
+**Automática (≥ 5 min)**, hace que eso ocurra menos a menudo.
 
 ## Cuando BDStyler se detiene
 

@@ -81,8 +81,9 @@ from bdstyler.bdmv.subtitle_notes import (
     styles_experimental_note,
     styles_simplified_note,
 )
-from bdstyler.i18n import join_list, tr, trn
+from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    RGBA,
     TERMINOLOGIC_LANGUAGES,
     Action,
     ActionKind,
@@ -95,6 +96,7 @@ from bdstyler.models import (
     DiscType,
     EncodingMode,
     FieldOrder,
+    FitMode,
     FrameRate,
     Issue,
     MediaInfo,
@@ -118,8 +120,10 @@ from bdstyler.models.validation import in_popup, popup_name
 from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 
 __all__ = [
+    "AVCHD_MENU_VIDEO_BPS",
     "FORCEABLE_SOURCES",
     "MAX_SUBTITLE_TRACKS",
+    "MENU_VIDEO_BPS",
     "STOP",
     "AudioPlan",
     "ButtonImages",
@@ -148,6 +152,11 @@ __all__ = [
     "without_forced_copy_box",
 ]
 
+#: Peak rate of the video of the clip of a menu with a video behind it (since 2.8.0), on a
+#: Blu-ray disc and on an AVCHD one (bit/s): the clip lasts minutes, and must not take the room of
+#: the movies.
+MENU_VIDEO_BPS = 10_000_000
+AVCHD_MENU_VIDEO_BPS = 8_000_000
 #: Maximum number of channels requested from the AC-3 encoder (5.1); beyond that: downmix.
 _AC3_SURROUND = 6
 #: Maximum number of subtitle tracks written per title (commercial discs rarely have more).
@@ -440,12 +449,38 @@ class MenuPlan:
     buttons: tuple[ButtonPlan, ...]
     #: Sound file played while the menu is shown, again and again; ``None``: a silent menu.
     music: Path | None = None
-    #: Length of the music (s) from its analysis; ``None``: unknown, or no music.
+    #: Length of the music (s) from its analysis; ``None``: unknown, or no music. The writer
+    #: replaces it by the length that the file decodes to.
     music_s: float | None = None
+    #: What the header of the file of the music says of its length (s), once the writer has
+    #: decoded it: off by minutes for some files, which ``bdmvkit`` would take for its clip;
+    #: ``None``: not decoded.
+    music_header_s: float | None = None
     #: Gain (dB) that the writer gives the music to bring it to the loudness of the disc (since
     #: 1.3.0, :mod:`bdstyler.bdmv.loudness`), from its measure; ``None``: none, which the plan
     #: leaves it as: it is the writer that measures.
     music_gain_db: float | None = None
+    #: Length chosen for the clip of a menu that moves (s); ``None``: automatic
+    #: (:func:`~bdstyler.bdmv.bdmvkit_writer.clip_seconds`), or a still menu. Since 2.8.0.
+    length_s: float | None = None
+    #: Fade of the music at the start and at the end of that clip (s), once for the clip; 0: none.
+    #: Since 2.8.0.
+    fade_in_s: float = 0.0
+    fade_out_s: float = 0.0
+    #: Video that plays behind the menu, again and again (since 2.8.0); ``None``: the background
+    #: is a picture. With a video, ``background`` names a transparent picture of what the menu
+    #: shows over it (its elements, and the pictures of the videos in its buttons).
+    video: Path | None = None
+    #: Length of that video (s) from its analysis, and the index of its video stream in the file;
+    #: ``None``: not known (the writer measures them).
+    video_s: float | None = None
+    video_stream: int | None = None
+    #: How the video fills the frame, and the color around it and behind its transparent parts
+    #: (the background color of the menu composed over black, ``#RRGGBB``).
+    video_fit: FitMode = FitMode.COVER
+    background_color: str = "#000000"
+    #: Peak rate of the video of the clip (bit/s).
+    video_max_bps: int = MENU_VIDEO_BPS
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -640,10 +675,13 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
 
     menu_plans: list[MenuPlan] = []
     for menu in ordered:
-        plan, notes = _menu_plan(menu, menu_numbers[menu.id], numbering, voiced, subtitled)
+        plan, notes = _menu_plan(
+            menu, menu_numbers[menu.id], numbering, voiced, subtitled, avchd=avchd
+        )
         menu_plans.append(plan)
         warnings += notes
     warnings += _music_notes(menu_plans)
+    warnings += _video_notes(menu_plans)
     for index, title in enumerate(project.titles):
         popup, notes = _popup_plan(title, films[title.id], numbering, voiced, subtitled)
         title_plans[index] = replace(title_plans[index], popup=popup)
@@ -776,6 +814,19 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
                     tr(
                         "Menu « {name} » : le fichier de musique « {path} » est introuvable."
                     ).format(name=menu.name, path=music.path),
+                    menu_id=menu.id,
+                )
+            )
+        video = menu.background.video
+        if video is not None and not slots and not video.is_file():
+            found.append(
+                Issue(
+                    Severity.ERROR,
+                    "menu.video_file_missing",
+                    tr(
+                        "Menu « {name} » : le fichier de la vidéo de fond « {path} » est "
+                        "introuvable."
+                    ).format(name=menu.name, path=video),
                     menu_id=menu.id,
                 )
             )
@@ -1670,18 +1721,26 @@ def _resized_text(index: int, video: VideoStreamInfo, frame: tuple[int, int]) ->
 
 
 def _menu_plan(
-    menu: Menu, number: int, numbering: _Numbering, voiced: _PerMovie, subtitled: _PerMovie
+    menu: Menu,
+    number: int,
+    numbering: _Numbering,
+    voiced: _PerMovie,
+    subtitled: _PerMovie,
+    *,
+    avchd: bool = False,
 ) -> tuple[MenuPlan, list[Issue]]:
     notes: list[Issue] = []
     slug = f"m{number}"
-    if menu.background.kind is BackgroundKind.VIDEO:
+    background = menu.background
+    video = background.video
+    if background.kind is BackgroundKind.VIDEO and video is None:
         notes.append(
             Issue(
                 Severity.WARNING,
-                "menu.video_background_unsupported",
+                "menu.video_background_empty",
                 tr(
-                    "Menu « {name} » : le fond vidéo n'est pas encore gravé, la couleur de "
-                    "fond est utilisée."
+                    "Menu « {name} » : aucune vidéo de fond n'est choisie, la couleur de fond "
+                    "est utilisée."
                 ).format(name=menu.name),
                 menu_id=menu.id,
             )
@@ -1698,6 +1757,7 @@ def _menu_plan(
     width, height = menu.size
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
+    chosen_ms = menu.clip_duration_ms if menu.moves else None
     plan = MenuPlan(
         number=number,
         slug=slug,
@@ -1710,8 +1770,26 @@ def _menu_plan(
         buttons=tuple(buttons),
         music=music.path if music is not None else None,
         music_s=length_ms / 1000 if length_ms is not None else None,
+        length_s=chosen_ms / 1000 if chosen_ms is not None else None,
+        fade_in_s=music.fade_in_ms / 1000 if music is not None else 0.0,
+        fade_out_s=music.fade_out_ms / 1000 if music is not None else 0.0,
+        video=video,
+        video_s=(
+            None
+            if video is None or background.video_duration_ms is None
+            else background.video_duration_ms / 1000
+        ),
+        video_fit=background.fit,
+        background_color=_over_black(background.color),
+        video_max_bps=AVCHD_MENU_VIDEO_BPS if avchd else MENU_VIDEO_BPS,
     )
     return plan, notes
+
+
+def _over_black(color: str) -> str:
+    """``color`` (``#RRGGBB`` or ``#RRGGBBAA``) composed over black, ``#RRGGBB``."""
+    red, green, blue, alpha = RGBA.from_hex(color)
+    return "#" + "".join(f"{round(channel * alpha / 255):02X}" for channel in (red, green, blue))
 
 
 def _shown_buttons(menu: Menu) -> tuple[list[Button], list[Issue]]:
@@ -1753,7 +1831,7 @@ def _button_plan(
     return ButtonPlan(
         id=button.id,
         label=button.label,
-        rect=button.rect,
+        rect=button.footprint(),  # with a label apart from the picture: it is in its pictures
         images=ButtonImages(
             normal=f"{stem}_{ButtonState.NORMAL.value}.png",
             selected=f"{stem}_{ButtonState.SELECTED.value}.png",
@@ -1866,11 +1944,13 @@ def _beside_empty_places(menu: Menu, buttons: Sequence[Button]) -> list[Button]:
     drawn = [each.rect for each in menu.elements if each.visible and not isinstance(each, Button)]
     empty = [
         place
-        for place in places_left_empty(menu.size, [button.rect for button in buttons])
+        for place in places_left_empty(menu.size, [button.footprint() for button in buttons])
         if any(rect.intersects(place) for rect in drawn)
     ]
     around = [Rect(place.x - 1, place.y - 1, place.width + 2, place.height + 2) for place in empty]
-    return [button for button in buttons if any(button.rect.intersects(each) for each in around)]
+    return [
+        button for button in buttons if any(button.footprint().intersects(each) for each in around)
+    ]
 
 
 def _popup_size_notes(title: Title, popup: MenuPlan) -> list[Issue]:
@@ -1931,6 +2011,35 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
             with_music[0].source_id,
         )
     ]
+
+
+def _video_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the videos behind the menus put at risk, and the room that their clips may take (each
+    menu has its own; no size while the length of a music is not known); nothing on a disc without
+    one.
+    """
+    with_video = [menu for menu in menus if menu.video is not None]
+    if not with_video:
+        return []
+    if any(m.music is not None and m.music_s is None and m.length_s is None for m in with_video):
+        message = trn(
+            "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine.",
+            "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine.",
+            len(with_video),
+        ).format(count=len(with_video))
+    else:
+        # imported here: the writer, which counts the room of the clips, imports this module
+        from bdstyler.bdmv.bdmvkit_writer import menu_room
+
+        size = format_size(sum(menu_room(menu) for menu in with_video), 1)
+        message = trn(
+            "Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine. Son clip "
+            "peut prendre au plus environ {size}.",
+            "{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une platine. "
+            "Chacun a son clip : ensemble, ils peuvent prendre au plus environ {size}.",
+            len(with_video),
+        ).format(size=size, count=len(with_video))
+    return [Issue(Severity.WARNING, "menu.video_experimental", message, with_video[0].source_id)]
 
 
 def _plays_a_movie(jump: Destination | None) -> TypeGuard[Destination]:

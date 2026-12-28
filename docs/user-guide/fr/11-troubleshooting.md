@@ -98,6 +98,9 @@ disque choisi.
   **DVD-9 AVCHD**, si vous avez des DVD+R DL).
 * Ou choisissez **Vidéo : Ajustée au disque** : la qualité s'adapte pour remplir le disque, sans plus.
 * Ou retirez un titre, ou répartissez les titres sur deux disques (deux projets).
+* Les menus qui ont une musique ou une [vidéo derrière eux](06-menus.md#une-vidéo-derrière-un-menu) prennent aussi
+  de la place : choisissez une [**Durée du menu**](06-menus.md#la-durée-dun-menu) plus courte, ou un fond fixe au
+  lieu d'une vidéo.
 
 ### Il n'y a pas assez de place libre
 
@@ -198,7 +201,9 @@ Les menus pop-up sont expérimentaux. Ce qu'il faut vérifier est dans les
 ### L'écran devient noir quand la musique d'un menu repart
 
 La musique des menus est expérimentale (voir [Les menus](06-menus.md#la-musique)). Retirez la musique du
-menu si votre lecteur fait cela, et signalez-le.
+menu si votre lecteur fait cela, et signalez-le. Un menu avec une musique, ou avec une vidéo derrière lui,
+repart quand son clip se termine : une [**Durée du menu**](06-menus.md#la-durée-dun-menu) plus longue, comme
+**Automatique (≥ 5 min)**, fait que cela arrive moins souvent.
 
 ## Quand BDStyler s'arrête
 

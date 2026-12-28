@@ -5,6 +5,9 @@ of its buttons, and what it shows behind a button is in the pictures of that but
 (``gui/menu_raster.py`` says why). Having no background, it shows no picture of a video: such a
 button keeps the play sign.
 
+A menu with a video behind it (since 2.8.0, experimental) has a transparent background: its
+elements alone, which its clip lays over the video and the color.
+
 Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
 effects of an element add to it (a shadow, an outline, a gradient) is worked out by
 :mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
@@ -19,7 +22,9 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+import unicodedata
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
@@ -33,10 +38,13 @@ from bdstyler.core.thumbnail_area import (
     frames_of,
     label_font,
     label_for,
+    label_plate,
     layout_of,
     one_line_label,
     one_line_text,
+    plate_pieces,
     sign_is_cut,
+    smallest_plate_letters,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -82,14 +90,20 @@ __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
 
 
-def _lines(face: Face, text: str, size: float, width: float) -> list[str]:
+def _lines(
+    face: Face,
+    text: str,
+    size: float,
+    width: float,
+    cut: Callable[[str], list[str]] = _CUTS.split,
+) -> list[str]:
     """The lines of ``text``, cut where Qt cuts them, no wider than ``width`` but for a word that
-    is wider alone.
+    is wider alone, each paragraph cut into pieces by ``cut``.
     """
     lines: list[str] = []
     for paragraph in text.split("\n"):
         lines.append("")
-        for piece in _CUTS.split(paragraph):
+        for piece in cut(paragraph):
             longer = lines[-1] + piece
             if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
                 lines.append(piece)
@@ -98,6 +112,32 @@ def _lines(face: Face, text: str, size: float, width: float) -> list[str]:
     return lines
 
 
+def _may_part(before: str, part: str) -> bool:
+    """Whether a piece of a plate too wide for it may be cut between ``before`` and ``part``, as
+    Qt cuts it: before an em dash after a sign or a mark, such as "%" or "#", and after a dash
+    before one, such as "\u20ac" or "\u00bf", or before an opening bracket. Elsewhere not: a range
+    keeps its two numbers ("9h\u201317h"), and a dash stays with the word that it starts.
+    """
+    last, first = before[-1:], part[:1]
+    if first == "\u2014":
+        if last in _KEPT_BEFORE_AN_EM_DASH:
+            return False
+        kind = unicodedata.category(last)
+        return kind[0] == "S" or kind in ("Po", "Pc", "Pd")
+    if last not in ("\u2013", "\u2014") or first in _KEPT_AFTER_A_DASH:
+        return False
+    kind = unicodedata.category(first)
+    # a dash that starts a word, after a space or a no-break one, stays with it, but before these
+    if last == "\u2013" and before[-2:-1] in ("", "\xa0", "\u2007", "\u2011", "\u202f"):
+        return kind in ("Ps", "Sc", "Nd") or first in _BEFORE_AFTER_A_WORD_DASH
+    return kind[0] == "S" or kind in ("Ps", "Po", "Pc")
+
+
+#: Marks that Qt never puts at the start of a line after a dash, marks after which it never cuts
+#: before an em dash, and marks before which it cuts after a dash that starts a word.
+_KEPT_AFTER_A_DASH = "!,./:;?\u037e\"'|\u2044\u2026\u203c\u205e"
+_KEPT_BEFORE_AN_EM_DASH = "\"'\u00a1\u00bf\u2014"
+_BEFORE_AFTER_A_WORD_DASH = "%\u2030\u00a1\u00bf+\u00b1\u2212\u00b0\u2116"
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
@@ -143,7 +183,11 @@ def render_menu_assets(
     for menu_plan in plan.menus:
         menu = _unchanged(project, menu_plan)
         shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
-        save(menu_plan.background, _background(menu, fonts, pictures_read, shown).rgb(), *menu.size)
+        if menu_plan.video is None:
+            background = _background(menu, fonts, pictures_read, shown).rgb()
+        else:  # its video and its color are under it in its clip
+            background = _around(_Painter(*menu.size, fonts, pictures_read), menu, shown).rgba()
+        save(menu_plan.background, background, *menu.size)
         save_shared(_states(menu, menu_plan, fonts, pictures_read, shown=shown))
     for title in plan.titles:
         if title.popup is None:
@@ -169,7 +213,7 @@ def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
         )
     for button_plan in menu_plan.buttons:
         button = menu.get_button(button_plan.id)
-        if button is None or button.rect != button_plan.rect:
+        if button is None or button.footprint() != button_plan.rect:
             raise RasterError(
                 tr(
                     "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
@@ -295,7 +339,9 @@ def draw_button(
     frame: Frame | None = None,
     hole: bool = False,
 ) -> Canvas:
-    """A button in ``state``, at its size, as the disc shows it.
+    """A button in ``state``, at its size, as the disc shows it: that of its box, or, with a
+    label apart from the picture, that of its ``footprint`` (the picture's ``left`` and ``top``
+    then tell where its corner is from the corner of the box, 0 or negative).
 
     ``read``: the pictures already read by ffmpeg for what is drawn with this one, and where it
     puts those it reads (:data:`~bdstyler.raster.picture_decode.Decoded`); none are kept without.
@@ -317,18 +363,101 @@ def _button(
     frame: Frame | None = None,
     hole: bool = False,
 ) -> _Painter:
-    """The fill of the state, the picture of the button in it, what a video has in its box, the
-    border, then the label: the border is over the picture, which is over the fill, and a picture
-    that cannot be read leaves the plain box.
-
-    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
-    outline of the fill of the button with the widest border of its states), else a hole if
-    ``hole``, else the play sign, which is drawn over the border as it always was.
+    """The button on a picture of its footprint: its box (:func:`_box_of_button`), then, if its
+    label is apart from the picture, that label on its plate, around or over the box.
 
     In a pop-up menu all of it is drawn over what ``panel`` shows in the place of the button.
     """
     if frame is not None and hole:
         raise ValueError("a button shows the picture of its video or a hole in its place, not both")
+    # The picture of its box, without a label apart.
+    box = _box_of_button(button, state, fonts, read, panel=panel, frame=frame, hole=hole)
+    if button.active_label() is None:
+        return box
+    rect, whole = button.rect, button.footprint()
+    dx, dy = rect.x - whole.x, rect.y - whole.y
+    painter = _Painter(whole.width, whole.height, fonts, read)
+    if panel is not None:
+        painter.copy(panel, whole.x, whole.y)
+    painter.put(box, dx, dy)
+    _label_on_plate(painter, button, state, dx, dy)
+    painter.left, painter.top = -dx, -dy
+    return painter
+
+
+def _label_on_plate(
+    painter: _Painter, button: Button, state: ButtonState, dx: int, dy: int
+) -> None:
+    """The plate of a label apart from the picture (``thumbnail_area.label_plate``), the corner
+    of the box of the button being at (``dx``, ``dy``): the fill of the state and its border, as
+    those of a rectangle button with the same corners, then the label in the color of the text of
+    the state, centred, cut at the text area; a label higher than that area is written from its
+    top.
+    """
+    plate = label_plate(button)
+    if plate is None:
+        return
+    style = button.style.for_state(state)
+    box = _Area(*plate.box)
+    box = _Area(box.left + dx, box.top + dy, box.right + dx, box.bottom + dy)
+    painter.box(box, style.fill, plate.radius, style.border_color, style.border_width)
+    if plate.text is None:
+        return
+    area = _Area(*plate.text)
+    area = _Area(area.left + dx, area.top + dy, area.right + dx, area.bottom + dy)
+    font = _plate_letters(painter, button, area)
+    cut = painter.plate_cut(font, area.width)
+    high = painter.text_height(button.label, font, area.width, cut=cut) > area.height
+    down = 0.0 if high else 0.5
+    painter.text(area, button.label, font, style.text_color, 0.5, down, cut=cut)
+
+
+def _plate_letters(painter: _Painter, button: Button, area: _Area) -> FontStyle:
+    """The letters of the label of ``button`` on its plate: those of ``label_font``, made smaller
+    still while Liberation Sans draws a line wider than the plate or more lines than it holds (a
+    symbol wider than the core counts it, such as "\u25b6" or "\u2192"), down to the same smallest
+    size, as the computer does with Qt (``gui.painting._plate_letters``).
+    """
+    font = label_font(button)
+
+    def holds(size: int) -> bool:
+        sized = replace(font, size=size)
+        cut = painter.plate_cut(sized, area.width)
+        return (
+            painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
+            and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
+        )
+
+    if holds(font.size):
+        return font
+    low, high = smallest_plate_letters(button), font.size - 1
+    while low < high:  # what fits at a size fits at any smaller one
+        middle = (low + high + 1) // 2
+        if holds(middle):
+            low = middle
+        else:
+            high = middle - 1
+    return replace(font, size=low)
+
+
+def _box_of_button(
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None,
+    *,
+    panel: Canvas | None,
+    frame: Frame | None,
+    hole: bool,
+) -> _Painter:
+    """The fill of the state, the picture of the button in it, what a video has in its box, the
+    border, then the label: the border is over the picture, which is over the fill, and a picture
+    that cannot be read leaves the plain box. A label apart from the picture is not drawn here.
+
+    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
+    outline of the fill of the button with the widest border of its states), else a hole if
+    ``hole``, else the play sign, which is drawn over the border as it always was.
+    """
     style = button.style.for_state(state)
     painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     if panel is not None:
@@ -357,6 +486,10 @@ def _button(
         painter.sign(_Area(*layout.sign), within)
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
+    if layout is not None and button.label_rect is not None:  # the label is apart from the box
+        if not shown and not cut:
+            painter.sign(_Area(*layout.sign))
+        return painter
     font = label_font(button)
     one_line = one_line_label(button)
     label = one_line_text(button.label) if one_line else button.label
@@ -549,32 +682,67 @@ class _Painter(Canvas):
         across: float,
         down: float,
         one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
         that stays at the left of each line, and above the first one. ``one_line``: only the first
-        line.
+        line. ``cut``: the pieces that its paragraphs are wrapped by.
         """
-        letters, box = self.letters(area, text, font, across, down, one_line)
+        letters, box = self.letters(area, text, font, across, down, one_line, cut)
         self.fill(letters, RGBA.from_hex(color), box)
 
     def text_height(
-        self, text: str, font: FontStyle, width: float, one_line: bool = False
+        self,
+        text: str,
+        font: FontStyle,
+        width: float,
+        one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> float:
         """What the lines of ``text`` take once wrapped to ``width``, as :meth:`letters` lays them
         out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
         height = face.ascent(font.size) + face.descent(font.size)
-        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
         return height + math.ceil(height) * (len(lines) - 1)
 
-    def text_width(self, text: str, font: FontStyle, width: float, one_line: bool = False) -> float:
+    def text_width(
+        self,
+        text: str,
+        font: FontStyle,
+        width: float,
+        one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
+    ) -> float:
         """How wide the widest line of ``text`` is once wrapped to ``width``, as :meth:`letters`
         lays them out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
         return max(face.place(line.rstrip(), font.size)[1] for line in lines)
+
+    def plate_cut(self, font: FontStyle, width: float) -> Callable[[str], list[str]]:
+        """What the text of a plate of ``width`` is wrapped by in this font: the pieces of
+        ``plate_pieces``, by which the core counts its lines, and, of a piece wider than the plate
+        on its own, the cuts of ``_CUTS`` where Qt cuts it too (:func:`_may_part`).
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+
+        def cut(paragraph: str) -> list[str]:
+            pieces: list[str] = []
+            for piece in plate_pieces(paragraph):
+                if face.place(piece.rstrip(), font.size)[1] <= width:
+                    pieces.append(piece)
+                    continue
+                for number, part in enumerate(filter(None, _CUTS.split(piece))):
+                    if number and not _may_part(pieces[-1], part):
+                        pieces[-1] += part
+                    else:
+                        pieces.append(part)
+            return pieces
+
+        return cut
 
     def letters(
         self,
@@ -584,12 +752,13 @@ class _Painter(Canvas):
         across: float,
         down: float,
         one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines = _lines(face, text, font.size, area.width)
+        lines = _lines(face, text, font.size, area.width, cut)
         if one_line:
             del lines[1:]
         ascent = face.ascent(font.size)

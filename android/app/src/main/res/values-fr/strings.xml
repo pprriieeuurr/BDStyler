@@ -114,6 +114,10 @@
     <string name="menu_background">Fond</string>
     <string name="menu_video">Vidéo</string>
     <string name="menu_music">Musique</string>
+    <string name="menu_fade_in">Fondu d’entrée (s)</string>
+    <string name="menu_fade_out">Fondu de sortie (s)</string>
+    <string name="menu_clip_duration">Durée du menu (s, 0 = automatique)</string>
+    <string name="menu_clip_hint">La platine relance le menu à la fin, après un court moment de noir : plus la durée est courte, plus cela arrive souvent. En automatique : au moins 5 minutes, et au moins autant que la vidéo (jusqu’à 10 minutes), la musique jouée en entier ; sans musique, la vidéo est jouée en entier, 10 minutes au plus.</string>
     <string name="menu_default_button">Bouton par défaut</string>
     <string name="menu_first_button">(premier bouton)</string>
     <string name="menu_elements">Éléments</string>
@@ -181,6 +185,13 @@
     <string name="button_thumbnail_title">Titre source</string>
     <string name="button_no_thumbnail">(aucune — texte seul)</string>
     <string name="button_thumbnail_time">Instant de l’image</string>
+    <string name="button_label_place">Libellé</string>
+    <string name="label_place_inside">Dans le bouton</string>
+    <string name="label_place_below">Sous l\'image</string>
+    <string name="label_place_right">À droite de l\'image</string>
+    <string name="label_place_left">À gauche de l\'image</string>
+    <string name="label_place_above">Au-dessus de l\'image</string>
+    <string name="label_place_custom">Placé à la main</string>
     <string name="titles_add_videos">Ajouter des vidéos</string>
     <string name="titles_none">Aucun titre : ajoutez des vidéos.</string>
     <string name="title_choose_video">Choisir la vidéo…</string>

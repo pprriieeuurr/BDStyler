@@ -46,7 +46,9 @@ cuando las páginas son el menú del disco). Son menús como los demás, y puede
 Lo que conviene saber de ellos (todavía no probados en un reproductor):
 
 * Se añaden después de tu último menú, con el aspecto del menú principal: su fondo, sus botones y su fuente,
-  copiados. **La música de un menú no se copia**, porque cada página es un clip propio.
+  copiados. **La música de un menú no se copia**, porque cada página es un clip propio. Un
+  [vídeo de fondo](#un-vídeo-de-fondo) del menú principal sí se copia, y cada página tiene entonces un clip propio
+  con ese vídeo, que ocupa espacio en el disco (el cuadro de diálogo **Generar** dice cuánto).
 * **Con Volver, nada lleva a la primera página**: coloca un botón con la acción **Ir a un menú** hacia ella en el
   menú donde la quieras ([Los botones](07-buttons.md)). Con páginas que son el menú del disco no hay nada que
   colocar: la primera es el menú principal ([Vídeos y títulos](05-videos-and-titles.md#capítulos)).
@@ -54,8 +56,9 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   añade o quita páginas al final, y respeta tus cambios: decoraciones, textos, fondos, los botones que hiciste y
   el menú al que lleva **Volver**. Un botón que reproduce un capítulo del título, o que va a la página anterior o
   a la siguiente, cuenta como hecho por BDStyler aunque lo hayas hecho tú, y uno cuya etiqueta cambiaste recupera
-  el nombre de su capítulo. El número de columnas y de filas no puede cambiar al actualizar: elimina las páginas
-  y genéralas de nuevo.
+  el nombre de su capítulo. Cada botón conserva el sitio de su nombre (debajo de la imagen o a su lado), y un botón
+  nuevo toma el del primer botón de capítulo. El número de columnas y de filas no puede cambiar al actualizar:
+  elimina las páginas y genéralas de nuevo.
 * Si eliminas una página a mano, **Actualizar el menú de capítulos** la rehace, y los botones que llevaban a ella
   apuntan a las páginas que quedan. Un botón tuyo que llevaba a una página que una actualización quita no apunta
   después a nada: apúntalo a otra página.
@@ -65,8 +68,14 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en cada hueco, ponlas al día con
   **Actualizar el menú de capítulos**.
 * Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla
-  para ellas); un botón de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores
-  junto con los de los demás menús.
+  para ellas). Desde la 2.8.0, una segunda casilla, **El texto junto a la imagen**, que se puede marcar después de
+  esa, pone la imagen a la izquierda de cada botón y el nombre del capítulo a su derecha, en varias líneas si hace
+  falta, en lugar de debajo ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Cuando
+  hay nombres largos, las letras de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para
+  que quepan; un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar cortado igualmente, con «…». Si después
+  actualizas el menú, se conserva ese tamaño. Un botón
+  de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores junto con los de los
+  demás menús.
 
 ## Las propiedades de un menú
 
@@ -86,6 +95,8 @@ muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Inf
   vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
+* **Duración del menú** (desde la 2.8.0), solo en un menú con música o con un vídeo de fondo: cuánto dura su
+  clip en el disco ([La duración de un menú](#la-duración-de-un-menú)).
 * **Fondo** y **Música**: ver más abajo.
 * **Información**: cuántos elementos y botones tiene el menú, la plantilla del proyecto y la
   [comprobación Blu-ray](04-the-window.md#el-panel-propiedades).
@@ -101,10 +112,36 @@ de la [lista de capas](#capas)), donde **Tipo** ofrece:
   * **Ajustar dentro**: se muestra la imagen entera, con el color de fondo alrededor si su forma no es
     16:9.
   * **Estirar**: la imagen se estira hasta el menú, deformada si hace falta.
-* **Vídeo en bucle**: se ofrece, pero **todavía no se graba**: el disco usa en su lugar el color de fondo,
-  y las comprobaciones lo dicen.
+* **Vídeo en bucle** (desde la 2.8.0): un vídeo se reproduce detrás del menú, una y otra vez. También tiene un
+  **Ajuste**. Consulta [Un vídeo de fondo](#un-vídeo-de-fondo).
 
 Mejor resultado: una imagen de 1920 × 1080 píxeles, o más grande, con la forma 16:9.
+
+### Un vídeo de fondo
+
+Elige **Vídeo en bucle** en **Tipo** y luego selecciona el archivo con el botón **…** de la fila **Vídeo** (MKV,
+MP4, MOV, AVI, M2TS, MTS, TS, M4V, WMV; los demás archivos, con «Todos los archivos»). Los botones, los textos y
+las imágenes del menú quedan por encima del vídeo. **Ajuste** adapta el vídeo al menú como hace con una imagen:
+**Rellenar (recortar)**, **Ajustar dentro** (el color de fondo se ve alrededor) o **Estirar**. Un archivo que
+BDStyler no puede leer, o que no contiene ningún vídeo, se rechaza, y el menú no cambia.
+
+> [!WARNING]
+> **Un vídeo de fondo en un menú es experimental: nunca se ha probado en un reproductor.** Pruébalo primero en un
+> disco regrabable.
+
+* **El sonido del vídeo no se oye.** Un menú solo reproduce su [música](#la-música); sin música, es silencioso.
+* El vídeo se reproduce **en bucle** mientras se muestra el menú. Se repite para llenar la
+  [duración del menú](#la-duración-de-un-menú), y se corta si es más largo.
+* El editor, las imágenes de los menús en el panel izquierdo y la [simulación](08-trying-the-disc.md) muestran solo
+  la **primera imagen** del vídeo.
+* Al crear el disco, cada menú con vídeo recibe un clip propio, hecho a partir del vídeo. Esto tarda unos minutos
+  por cada menú, y el clip ocupa **espacio en el disco**: como máximo unos 450 MB para un clip de cinco minutos en
+  un disco Blu-ray. Bajo los campos, BDStyler dice cuánto dura el clip de este menú y cuánto ocupa como máximo. Una
+  **Duración del menú** más corta da un clip mucho más pequeño.
+* Si el archivo se mueve, se renombra o se elimina, BDStyler se niega a crear el disco hasta que lo elijas de
+  nuevo. Mientras no se haya elegido ningún vídeo, se usa el color de fondo.
+* Un proyecto hecho con una versión anterior que ya tenía un vídeo en bucle ahora lo pone en el disco.
+* Un menú emergente no tiene fondo: no tiene vídeo.
 
 ## La música
 
@@ -113,7 +150,14 @@ Un menú puede reproducir música mientras se muestra. En la sección **Música*
 lo retira; un menú sin música es silencioso.
 
 La música suena en bucle mientras se muestra el menú. Una música corta se repite seguida hasta durar al
-menos cinco minutos.
+menos cinco minutos, salvo que elijas una [duración para el menú](#la-duración-de-un-menú).
+
+Desde la 2.8.0, **Fundido de entrada** y **Fundido de salida**, que aparecen una vez elegida una música, hacen que
+el volumen de la música suba al principio del menú y baje al final, durante 0 a 60 segundos (0: sin fundido). Cada
+uno se aplica
+**una sola vez a todo el clip**, no en cada repetición de la música: el fundido de salida llega justo antes de que
+el reproductor vuelva a empezar el menú. Un fundido más largo que el clip se acorta. Cambiar la música conserva
+los fundidos.
 
 > [!WARNING]
 > **La música de los menús es experimental.** La han reproducido dos reproductores. En el primero, cada vez
@@ -121,6 +165,22 @@ menos cinco minutos.
 > botón. La versión 1.0 cambió la forma en que el disco lo gestiona: en el segundo, con un disco de la
 > versión 1.0, no ocurrió ninguna de las dos cosas; el primero no se ha vuelto a probar. Pruébala primero
 > en un disco regrabable.
+
+## La duración de un menú
+
+Un menú con música, o con un vídeo de fondo, es una pequeña película que el reproductor vuelve a empezar cuando
+termina. Eso puede mostrar un breve momento en negro. Desde la 2.8.0, **Duración del menú**, en la sección
+**Menú**, decide cuánto dura la película:
+
+* **Automática (≥ 5 min)**, el valor inicial: al menos cinco minutos, para que el menú vuelva a empezar pocas
+  veces. La música se reproduce entera, tantas veces como haga falta; si además hay un vídeo, el menú dura al menos
+  lo que dura el vídeo (hasta 10 minutos). Con un vídeo y sin música, el vídeo se reproduce entero, tantas veces
+  como haga falta; si dura más de 10 minutos, se corta ahí.
+* Una duración que tú elijas, de 5 segundos a 1 hora: la música y el vídeo se repiten, o se cortan, para llenarla
+  exactamente.
+
+Una duración corta hace que el disco ocupe menos y se cree antes, pero el menú vuelve a empezar más a menudo.
+Un menú fijo (sin música ni vídeo) y un menú emergente no son películas de este tipo: no tienen ese campo.
 
 ## Añadir elementos
 
@@ -150,7 +210,9 @@ convierte en una imagen del menú.
   con su grupo cuando el rectángulo toca uno de ellos, y ningún rectángulo empieza sobre él.
 * **Arrastra** un elemento seleccionado para moverlo. Las **flechas del teclado** lo mueven un píxel,
   **Mayús**+flechas diez.
-* **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.
+* **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño. Con varios elementos
+  seleccionados, consulta
+  [Cambiar el tamaño de varios elementos a la vez](#cambiar-el-tamaño-de-varios-elementos-a-la-vez).
 * **Supr** elimina la selección.
 * **Haz doble clic** en un elemento para ir a su campo principal en la pestaña **Propiedades** (el texto de
   un texto, la etiqueta de un botón). En un elemento de un [grupo](#agrupar), también lo saca de su grupo.
@@ -162,6 +224,36 @@ izquierda, en píxeles, desde la esquina superior izquierda del menú) y el tama
 del elemento. Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles (1280 × 720
 en un disco 720p: el tamaño del menú es el del disco). La sección de encima, que lleva el nombre de la clase
 de elemento (**Texto**, **Imagen**, **Forma** o **Botón**), contiene su **Nombre**, que es solo para ti.
+
+### Cambiar el tamaño de varios elementos a la vez
+
+Desde la 2.8.0, cuando están seleccionados dos elementos o más que no están bloqueados (o un grupo), los rodea un
+marco discontinuo con ocho tiradores. Arrastra un tirador para cambiar el tamaño de todos a la vez: conservan su
+disposición entre sí.
+
+* Una **esquina** conserva las proporciones mientras **Conservar las proporciones** (más abajo) está marcada, como
+  al principio; si mantienes pulsada **Mayús**, ocurre lo contrario. Un **lado** estira en una sola dirección.
+* La esquina o el lado opuestos se quedan en su sitio, y los bordes que se mueven
+  [son atraídos](#cuadrícula-magnetismo-y-zonas-seguras) por las líneas del menú. Un elemento que estaba dentro del
+  menú se queda dentro, y ningún lado de más de 16 píxeles se vuelve más corto que eso.
+* Una forma girada con un ángulo que no es un múltiplo de 90 grados obliga a toda la selección a conservar sus
+  proporciones. Un elemento bloqueado se queda como está; un elemento oculto de un grupo cuyo tamaño se cambia
+  entero sigue a su grupo.
+* Un botón de vídeo cuyo texto está [separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen) cambia de
+  tamaño con su texto.
+* Un solo **Ctrl+Z** deshace todo el cambio de tamaño.
+
+En la pestaña **Propiedades**, con varios elementos seleccionados, **Zona de la selección** da la caja que los
+rodea a todos: **X**, **Y**, **↔** (ancho) y **↕** (alto). Escribe **X** o **Y** para mover los elementos juntos, y
+**↔** o **↕** para cambiar su tamaño desde la esquina superior izquierda. Dos casillas deciden cómo, para los campos
+y para los tiradores:
+
+* **Conservar las proporciones**, marcada al principio: el ancho y el alto cambian juntos.
+* **Redimensionar también los textos**, sin marcar al principio: las letras, los bordes, las esquinas redondeadas,
+  los contornos y las sombras también cambian de tamaño, según el menor de los dos factores. Sin ella, conservan su
+  tamaño.
+
+BDStyler no conserva las dos casillas una vez cerrada la ventana.
 
 ### Visible y bloqueado
 
@@ -529,7 +621,8 @@ Todo el cambio se deshace con un solo **Ctrl+Z**.
 plantilla tuya. Después se ofrece en las páginas **Inicio** y **Nuevo**, junto a las plantillas de
 BDStyler. En la ventana que pide su nombre, una casilla de **Imágenes y música** deja un archivo **enlazado**
 en lugar de solo copiarlo: cada proyecto nuevo lee entonces ese archivo tal como está (una miniatura rehecha
-para cada disco, por ejemplo). Los menús emergentes de los títulos quedan fuera: sus botones son las pistas y
+para cada disco, por ejemplo). Un [vídeo de fondo](#un-vídeo-de-fondo) no se conserva: el menú toma en su lugar
+su color de fondo liso. Los menús emergentes de los títulos quedan fuera: sus botones son las pistas y
 los capítulos de tus vídeos.
 Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
 otra persona.

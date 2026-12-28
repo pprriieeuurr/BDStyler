@@ -16,7 +16,9 @@ templates (written in 1080 coordinates), and one menu on its own.
   the plane still fills it. A rectangle is never empty and, if it was in the plane, it still is
   (the edges of the plane go to the edges of the other plane, and rounding keeps the order). A
   shape turned a quarter turn fills the box by which it is placed, its own box turned: that box
-  is scaled so, and the shape takes the own box that it places.
+  is scaled so, and the shape takes the own box that it places. The box of a label apart from
+  its button's picture (kept relative to the button) is scaled in the menu the same way, then
+  taken from the corner of the scaled button: a label flush with it stays flush.
 * A length (letters, outline, border, radius, blur) is rounded to the nearest pixel, half up (so
   one that was not zero is at least one pixel), and held in the limits of the model, the outline,
   the offset and the blur of the effects in what the editors offer. The offset of a shadow is a
@@ -36,7 +38,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any
+from typing import Any, TypeVar
 
 from bdstyler.models import (
     Button,
@@ -59,6 +61,7 @@ from bdstyler.models.base import (
     SHADOW_OFFSET_OFFERED,
     STROKE_LIMIT,
 )
+from bdstyler.models.geometry import clamped_rect
 from bdstyler.models.shapes import extent, unturned
 
 __all__ = [
@@ -68,8 +71,10 @@ __all__ = [
     "ratio",
     "scale_length",
     "scale_rect_by_edges",
+    "scaled_lengths",
     "scaled_menu",
     "scaling_changes",
+    "with_scaled_lengths",
 ]
 
 
@@ -183,6 +188,18 @@ def _write(target: Any, path: str, value: Any) -> None:
     setattr(target, last, value)
 
 
+def _scaled_label(button: Button, label: Rect, rect: Rect, factor: Fraction) -> Rect:
+    """The box of the label apart of ``button``, whose box becomes ``rect``: scaled by its edges
+    in the menu, then taken from the corner of ``rect`` again, so that a label flush with a side
+    of its button stays so, and one inside the menu stays inside it.
+    """
+    in_menu = clamped_rect(
+        button.rect.x + label.x, button.rect.y + label.y, label.width, label.height
+    )
+    scaled = scale_rect_by_edges(in_menu, factor)
+    return clamped_rect(scaled.x - rect.x, scaled.y - rect.y, scaled.width, scaled.height)
+
+
 def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
     changes: list[MenuChange] = []
     if isinstance(element, ShapeElement) and element.rotation % 180 == 90:
@@ -194,14 +211,45 @@ def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
         rect = scale_rect_by_edges(element.rect, factor)
     if rect != element.rect:
         changes.append(MenuChange(element.id, "rect", rect))
+    if isinstance(element, Button) and element.label_rect is not None:
+        label = _scaled_label(element, element.label_rect, rect, factor)
+        if label != element.label_rect:
+            changes.append(MenuChange(element.id, "label_rect", label))
+    for path, value in scaled_lengths(element, factor).items():
+        changes.append(MenuChange(element.id, path, value))
+    return changes
+
+
+def scaled_lengths(element: ElementBase, factor: Fraction) -> dict[str, int]:
+    """The lengths of ``element`` (:data:`LENGTHS`) multiplied by ``factor``, those that change:
+    dotted path to new value. Each is rounded half up (a length that was not zero keeps at least
+    one pixel, with its sign, even by a small factor) and held where the model, or for the effects
+    the editors, accept it.
+    """
+    changed: dict[str, int] = {}
     for path, high in LENGTHS.get(type(element), ()):
         old = _read(element, path)
         if path in _OFFERED:
             high = min(high, max(_OFFERED[path], abs(old)))
         new = _scaled_length(old, factor, high)
+        if old and not new:  # a factor small enough rounds it away
+            new = 1 if old > 0 else -1
         if new != old:
-            changes.append(MenuChange(element.id, path, new))
-    return changes
+            changed[path] = new
+    return changed
+
+
+_Element = TypeVar("_Element", bound=ElementBase)
+
+
+def with_scaled_lengths(element: _Element, factor: Fraction) -> _Element:
+    """A copy of ``element`` whose lengths are multiplied by ``factor``
+    (:func:`scaled_lengths`), its boxes as they were.
+    """
+    scaled = copy.deepcopy(element)
+    for path, value in scaled_lengths(element, factor).items():
+        _write(scaled, path, value)
+    return scaled
 
 
 def scaling_changes(menu: Menu, target: MenuResolution) -> list[MenuChange]:

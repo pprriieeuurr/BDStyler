@@ -976,6 +976,23 @@ class TestMenuMusic:
         disc["streams"]["00002"]["ig"]["ics"]["pages"][0]["default_selected"] = 0xFFFF
         return disc
 
+    def test_a_menu_with_a_video_moves_without_sound(self) -> None:
+        """A video behind a menu (since 2.8.0) gives no sound: the menu moves all the same."""
+        expected = dataclasses.replace(
+            EXPECTED, menus=(dataclasses.replace(EXPECTED.menus[0], video=True),)
+        )
+        disc = self.disc()
+        disc["playlists"]["00002"] = playlist("00002", ["video", "ig"], marks=1)
+        checks = check_disc(expected, disc)
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        assert "menu Main: played to the end of its video (still_mode=0)" in texts
+        assert "menu Main: 0 audio track(s) in the MPLS (no music: 0)" in texts
+        disc["playlists"]["00002"]["items"][0]["still_mode"] = 2
+        assert judged(disc, expected) == [
+            "menu Main: played to the end of its video (still_mode=2)"
+        ]
+
     def test_a_menu_with_music_passes_every_check(self) -> None:
         checks = check_disc(self.EXPECTED, self.disc())
         assert failures(checks) == []

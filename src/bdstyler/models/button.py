@@ -13,7 +13,7 @@ from .base import COORDINATE_LIMIT, STROKE_LIMIT, check_range
 from .color import WHITE, normalize_color
 from .elements import ElementBase, FontStyle
 from .enums import ButtonState, Direction, ElementKind, FitMode, ShapeKind
-from .geometry import Rect
+from .geometry import Rect, clamped_rect
 
 
 @dataclass(kw_only=True)
@@ -162,7 +162,62 @@ class Button(ElementBase):
     #: The title whose name the label shows: renamed, the video renames the label too
     #: (:mod:`bdstyler.core.title_names`). ``None``: a label of its own.
     name_title_id: str | None = None
+    #: The box of the label placed apart from the video picture (since 2.8.0), relative to the
+    #: top-left corner of ``rect``, which is then the box of the picture; ``None``: the label is
+    #: under the picture, inside ``rect``. Only a button that shows a video has one
+    #: (:meth:`active_label`); it is kept, but not used, otherwise.
+    label_rect: Rect | None = None
 
     def __post_init__(self) -> None:
         if self.thumbnail_time_ms < 0:
             raise ValueError(tr("Button : le temps de vignette ne peut pas être négatif"))
+
+    def active_label(self, rect: Rect | None = None) -> Rect | None:
+        """The box of the label placed apart from the picture, in menu coordinates, for the
+        picture box ``rect`` (the button's without it); ``None`` for a button whose label is
+        inside its box: one without :attr:`label_rect`, or that shows no video.
+
+        A ``rect`` of another size than the button's is the button as it would be resized: the
+        label is where :func:`label_after_resize` puts it, as whatever resizes the button writes
+        it.
+        """
+        if self.label_rect is None or self.thumbnail_title_id is None:
+            return None
+        base = self.rect if rect is None else rect
+        label = self.label_rect
+        if (base.width, base.height) != (self.rect.width, self.rect.height):
+            label = label_after_resize(self.rect, base, label)
+        return clamped_rect(base.x + label.x, base.y + label.y, label.width, label.height)
+
+    def footprint(self, rect: Rect | None = None) -> Rect:
+        """Everything that the button covers on the screen for the picture box ``rect`` (the
+        button's without it): that box, with the box of a label placed apart. On the disc, the
+        pictures of the button have this size.
+        """
+        base = self.rect if rect is None else rect
+        label = self.active_label(base)
+        return base if label is None else base.united(label)
+
+
+def label_after_resize(old: Rect, new: Rect, label: Rect) -> Rect:
+    """``label``, relative to the corner of a picture box, once that box has gone from the size
+    of ``old`` to the size of ``new`` (positions do not matter: the label follows the corner).
+
+    A label beside the box (wholly right of it and level with it) moves with its right edge, one
+    under it (wholly below and across it) with its bottom edge; a label as wide or as high as the
+    box, from the same corner, stays so. A label left of the box or above it follows the corner
+    anyway. The rule gives the same label whether the new size is reached at once or through any
+    other sizes, so that it can be applied at every keystroke.
+    """
+    x, y, width, height = label.x, label.y, label.width, label.height
+    level = y < old.height and y + height > 0
+    across = x < old.width and x + width > 0
+    if x == 0 and width == old.width:
+        width = new.width
+    elif x >= old.width and level:
+        x += new.width - old.width
+    if y == 0 and height == old.height:
+        height = new.height
+    elif y >= old.height and across:
+        y += new.height - old.height
+    return clamped_rect(x, y, width, height)

@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 13). How the file is saved, read, brought up to date and moved is in
+(schema 14). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `13`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.6 and the releases before it refuse a schema 13 file, as they would drop the names that its texts follow when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `14`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.7 and the releases before it refuse a schema 14 file, as they would drop the lengths, fades and label boxes of its menus when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -51,14 +51,16 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 10 | 2.3.0, and the release candidate 2.4.0rc1 | the shape of a button, `shape` in its [style](#button-style) |
 | 11 | 2.4.0 to 2.5.0 | the pop-up menu of a title: `popup` (experimental) |
 | 12 | 2.6.0 and its fixes | the DVD discs: `"dvd5"` and `"dvd9"` for `disc_type` (AVCHD, experimental) |
-| 13 | 2.7.0 and after | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
+| 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
+| 14 | 2.8.0 and after | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
 standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
 [a turned shape](#a-turned-shape)). The others change nothing: what an earlier file lacks is read with
-its default, such as no pop-up menu, no picture on a button, rectangles for the buttons, and no text that
-follows the name of a video.
+its default, such as no pop-up menu, no picture on a button, rectangles for the buttons, no text that
+follows the name of a video, an automatic length and no fade for the menu clips, and the text of each button
+in it.
 
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
 refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
@@ -90,6 +92,11 @@ A release that reads no further than schema 12, the 2.6 line included, refuses a
 links of the texts to the names of the videos when it saved it again, and renaming a video would no longer
 rename them. A release that writes schema 13 does so for every project and every template, whether or not a
 text follows a name.
+
+And a release that reads no further than schema 13, 2.7.0 included, refuses a schema 14 file: saving it again,
+it would lose the lengths and fades of the menu clips, and the texts apart from their pictures would go back
+into their buttons. 2.8.0 writes every project and every template at schema 14, whether or not a menu has any
+of them.
 
 ### The files of 2.2.0rc1
 
@@ -229,7 +236,8 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `name` | text | `"Menu"` | its name in BDStyler; the disc does not show it |
 | `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of the menu, in pixels: it must be that of the disc (`disc.video_format`: `"1920x1080"` for `"1080"`, `"1280x720"` for `"720"`), or the project is refused with the check `menu.resolution_mismatch` until the menu is converted (its elements are then moved and resized with it, and the lengths of their effects scaled: the width of an outline, the offsets and the blur of a shadow) |
 | `background` | [background](#background) | a dark color | |
-| `music` | `{"path", "duration_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis |
+| `music` | `{"path", "duration_ms", "fade_in_ms", "fade_out_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis; `fade_in_ms`, `fade_out_ms`: the fades of the sound at the start and at the end of the clip of the menu, once for the clip and not at each repetition, from 0 (none, the default) to 60000 (since 2.8.0, schema 14) |
+| `clip_duration_ms` | integer or `null` | `null` | the length of the clip of a menu that moves (music or video background), from 1000 to 3600000: the player starts the menu again when the clip ends. `null`: automatic, at least 5 minutes, and at least as long as the video (up to 10), the music played whole (since 2.8.0, schema 14, [the length of a menu clip](../advanced-guide/04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music)) |
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
@@ -268,8 +276,9 @@ template is not judged until a video is put in the slot.
 The `popup` of a [title](#title) has the fields of a menu, and these differences
 ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus) says why):
 
-* `name`, `background` and `music` are kept but not used: the interface names the menu after its title, and
-  the movie is what is behind it. The checks warn of a `background` that is not a color, and of a `music`;
+* `name`, `background`, `music` and `clip_duration_ms` are kept but not used: the interface names the menu
+  after its title, and the movie is what is behind it. The checks warn of a `background` that is not a color,
+  and of a `music`;
 * `resolution` must be the one of the disc, as for the other menus;
 * `elements`: no two visible buttons may overlap, or the project is refused (`popup.buttons_overlap`).
   Without a visible button, the menu is not on the disc (a warning);
@@ -297,11 +306,12 @@ neither shows it nor snaps to it.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `kind` | `"color"`, `"image"`, `"video"` | `"color"` | a video background is not burned yet: its color is used |
-| `color` | color | `"#0B1220FF"` | |
+| `kind` | `"color"`, `"image"`, `"video"` | `"color"` | what is behind the elements. `"video"`: the video of `video_path` plays again and again behind them, [a video behind a menu](../advanced-guide/04-menus-in-depth.md#a-video-behind-a-menu) (experimental, never tried on a player; burned since 2.8.0, its `color` taking its place before) |
+| `color` | color | `"#0B1220FF"` | also what is around a video that is `"contain"`, and what a transparent video lets through |
 | `image_path` | path or `null` | `null` | |
 | `video_path` | path or `null` | `null` | |
-| `fit` | `"stretch"`, `"cover"`, `"contain"` | `"cover"` | how the picture fills the menu: distorted to fill it, filling it and cropped, or whole with margins |
+| `video_duration_ms` | integer or `null` | `null` | the length of the video of `video_path`, from its analysis, for the estimate of the size of the disc; `null`: not analyzed (since 2.8.0, schema 14) |
+| `fit` | `"stretch"`, `"cover"`, `"contain"` | `"cover"` | how the picture or the video fills the menu: distorted to fill it, filling it and cropped, or whole with margins |
 
 ## elements
 
@@ -375,8 +385,8 @@ menu, snaps it, aligns it and shows its frame. At any other angle, and for every
 that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
 another angle never count: they are cut at the edge of the menu.
 
-The [check of the frame](checks.md#menus) asks that the `rect` of a text, of an image and of a button be
-inside the menu. A shape may go beyond the menu: what is beyond is cut on the disc (the desktop editor
+The [check of the frame](checks.md#menus) asks that the `rect` of a text, of an image and of a button, and the
+`label_rect` of a button whose text is apart, be inside the menu. A shape may go beyond the menu: what is beyond is cut on the disc (the desktop editor
 shows it around the menu). A shape is refused only when it is wholly outside: when neither its `rect`
 nor the box above (the one that its `rect` becomes at a quarter turn) has a pixel in the menu, and two
 boxes that only share an edge have none in common. The check does not read the `rotation` of a shape:
@@ -422,6 +432,7 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 | `actions` | list of [actions](#action) | `[]` | what it does when activated: track choices, then one destination (only the first destination is kept) |
 | `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows (since 2.2.0, experimental: the editor shows it, and the disc has it in the background of the menu). Without a picture that can be taken (a slot, a video that is not analyzed or not found), a button too small, BDStyler draws a play sign in its place. A button of a [pop-up menu](#a-pop-up-menu) shows none |
 | `thumbnail_time_ms` | integer | `0` | the moment of that title to show, in milliseconds, from 0; taken as the picture of the video that shows then (after the end of the video, its last picture) |
+| `label_rect` | `{"x", "y", "width", "height"}` or `null` | `null` | the box of the text apart from the picture, `x` and `y` counted from the top left corner of the button's `rect`, which is then the box of the picture; the two are one button. Only a button with a `thumbnail_title_id` uses it. `null`: the text is in the button (since 2.8.0, schema 14, experimental, [the text apart from the picture](../advanced-guide/04-menus-in-depth.md#the-text-apart-from-the-picture)) |
 | `name_title_id` | id or `null` | `null` | a title whose name the `label` shows: renaming that title writes its new name in `label` (schema 13), as for a [text](#text) |
 
 #### button style
@@ -489,8 +500,8 @@ shown; the other elements are left out:
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 13,
-  "app_version": "2.7.0",
+  "schema_version": 14,
+  "app_version": "2.8.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

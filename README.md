@@ -18,17 +18,20 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.7.0.** New since 2.6: a text or a button can **show the name of a video**, which it follows when the
-> video is renamed, and the names can come from **a list**, a text file with one name per line (on the **New**
-> page, in an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder
-> of your choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed
-> a video coded as field pictures and copied with **Force the copy**, which could play at twice its speed, and a
-> text that lost its no-break spaces when edited, and 2.6.1 what was typed in a field and not entered yet. New
-> since 2.5: a disc can
-> be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and
-> BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real DVD has been
-> burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that asked again
-> and again about a refused disc.
+> **Version 2.8.0.** New since 2.7: a menu with music can last **as long as you choose**, the music **faded in
+> and out**; a **video can play behind a menu** (**experimental**, tried on no player); the **text of a video
+> button** can be set **apart from its picture**, and **several elements resized at once** (on a computer). A
+> project saved by 2.8.0 does not open in any earlier version.
+> New since 2.6: a text or a button can **show the name of a video**, which it follows when the video is
+> renamed, and the names can come from **a list**, a text file with one name per line (on the **New** page, in
+> an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder of your
+> choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed a video
+> coded as field pictures and copied with **Force the copy**, which could play at twice its speed, and a text
+> that lost its no-break spaces when edited, and 2.6.1 what was typed in a field and not entered yet. New since
+> 2.5: a disc can be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read
+> AVCHD), and BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real
+> DVD has been burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that
+> asked again and again about a refused disc.
 > New since 2.4: **chapter pages can be the disc's menu**, without a main menu (on a computer); a **1080p video
 > at 50 or 59.94 pictures a second** can be copied without re-encoding onto a Blu-ray disc (**experimental**,
 > outside the Blu-ray standard, tried on no player); and three faults of the menus of a disc in Kodi 21 are
@@ -52,11 +55,13 @@ burned with it.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
-> frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD and,
+> frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD,
 > since 2.5.0, for what Kodi needs (the menu clips, large button pictures and the first milliseconds of a
-> sound, tried on no set-top player), and what follows is about them.
-> **A project saved by this version no longer opens in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
-> in 2.1, in 2.0 or in 1.x** (the project file is at schema 13). The whole pipeline works and its output is read back by independent software
+> sound, tried on no set-top player) and, since 2.8.0, for the menus with a video behind them or a chosen
+> length, and what follows is about them.
+> **A project saved by this version no longer opens in 2.7, in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
+> in 2.1, in 2.0 or in 1.x** (the project file is at schema 14). The whole pipeline works and its output is
+> read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -151,9 +156,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
   more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
-  them, not looked at closely yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
-  guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
-  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
+  them, not looked at closely yet); moving, resizing (several selected elements together too, since 2.8.0),
+  snapping (to the other items, the frame, the safe areas, the guides and the grid), rulers with guides you drag
+  out of them, alignment and even spacing, grouping, a layers list (hide, lock, rename, reorder), copy and paste
+  (from one menu or project to another), zoom, undo/redo.
   Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
   a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show
   **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
@@ -161,7 +167,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   [QUALIFICATION](docs/QUALIFICATION.md)), or **a frame of one of your videos** (a title and an instant,
   taken by ffmpeg and burned in the background of the menu behind a transparent area of the button, since
   2.2.0, not in a pop-up menu; **experimental**, no player has shown one yet, and the qualification disc has a variant for it,
-  `--thumbnails`: [QUALIFICATION](docs/QUALIFICATION.md)), its
+  `--thumbnails`: [QUALIFICATION](docs/QUALIFICATION.md)) — the text of such a button can then stand beside
+  the picture instead of in it, since 2.8.0, **experimental** —, its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
@@ -171,10 +178,16 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
   played while the menu is shown, again and again from its start; a short one is repeated on the disc
   until it lasts five minutes, as a player may black the screen for a moment each time it starts the
-  music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
+  music of a menu again. Since 2.8.0, you can choose how long the menu plays before it starts again, and
+  fade the music in and out. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
-* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md). On a computer, they can also be the disc's only menu, without a main menu: **Previous** and **Next** then cross from title to title.
+* **A video behind a menu** (since 2.8.0, **experimental, never tried on a player**): the background of a menu
+  can be a video that plays again and again behind its texts and buttons, covering the screen or fitted inside
+  it; the menu's music is its only sound. Its clip takes room on the disc, up to about 445 MB for five
+  minutes. The [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a player,
+  `--video-menu`.
+* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); with pictures on the buttons, their names can stand beside them (since 2.8.0); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md). On a computer, they can also be the disc's only menu, without a main menu: **Previous** and **Next** then cross from title to title.
 * **A pop-up menu for a title** (new in 2.4.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of
@@ -365,9 +378,10 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   burn it on a computer. The compilation takes about as long as the videos, often longer, and goes on with
   the screen off. The **editor** opens a project made on a computer, makes one from a template, or takes
   over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
-  with a finger; their colors, their graphic effects, actions and navigation), its titles (videos,
-  chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc, with undo and
-  redo, and compiles it. A project saved
+  with a finger; their colors, their graphic effects, actions and navigation; their music and its fades, a
+  looping video behind them, the length of their clips, the text of a video button beside its picture), its
+  titles (videos, chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc,
+  with undo and redo, and compiles it. A project saved
   back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
   chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your
   own templates, burning. **The editor has not been used on a phone yet** (its screens are only compiled
@@ -458,7 +472,8 @@ where the same commands use `.venv/bin/python`.
    </details>
 
 3. Compose the main menu: add a text, an image, a shape (**Shape** lists them) or a button from the
-   toolbar, and set the background of the menu (the **Background** row under the layers). For each button,
+   toolbar, and set the background of the menu, a color, a picture or a looping video (the **Background** row
+   under the layers). For each button,
    the tabs on the right set what it does (**Properties**), how it looks in its three states (**Style**) and
    where the remote-control arrows lead from it (**Navigation**). With nothing selected, **Style** shows the
    colors of the menus. **Simulation** (the switch at the top, or F5) lets you try the disc with the remote
@@ -541,7 +556,8 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
 * `new PROJECT VIDEO... --template TEMPLATE` makes a project from a template: the videos take its slots in the
   order of their names, the slots left empty are removed, and its linked files are used. Options set the
   name, the disc, the quality, the frame rate, the video format and the size and color of the subtitles,
-  replace backgrounds, musics, pictures and texts, and add subtitle files; `new --help` lists them
+  replace backgrounds, musics, pictures and texts, put videos behind menus, set how long a menu plays and
+  the fades of its music, and add subtitle files; `new --help` lists them
   ([the command line](docs/advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos)).
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
   encoded and whether the disc chosen in the project holds them. With `--iso`, the ISO image is wanted too,

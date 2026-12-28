@@ -98,8 +98,9 @@ déposée sur le menu devient une image du menu.
 Le volet de droite montre ce sur quoi vous travaillez, en quatre onglets :
 
 * **Propriétés** : l'élément sélectionné (son texte ou son libellé, sa position et sa taille, ce que fait un
-  bouton) ; quand rien n'est sélectionné, le menu lui-même : son nom, son fond et sa musique, et une courte
-  section **Informations**.
+  bouton) ; quand plusieurs éléments sont sélectionnés, la [position et la taille de la
+  sélection](06-menus.md#redimensionner-plusieurs-éléments-à-la-fois) ; quand rien n'est sélectionné, le menu
+  lui-même : son nom, son fond et sa musique, et une courte section **Informations**.
 * **Titre** : le titre sélectionné dans le volet de gauche
   ([Vidéos et titres](05-videos-and-titles.md#longlet-titre)).
 * **Navigation** : où mènent les flèches de la télécommande depuis le bouton sélectionné
@@ -148,7 +149,8 @@ peut se remplir, sans ouvrir la boîte **Compiler le disque**. Elle se lit, par 
 (1080p)** et, à droite, **≤ 18,4 Go / 25,0 Go**, au-dessus d'une barre : sur un BD-25, avec une vidéo en
 1080p (ou un autre format du disque), le disque peut prendre *jusqu'à* 18,4 Go de ses 25 Go. Elle suit ce
 que vous faites un instant après votre dernière modification : ajouter ou supprimer un titre, analyser une
-vidéo, choisir une musique pour un menu, changer le disque ou la vidéo.
+vidéo, choisir une musique ou une vidéo pour un menu, changer sa [durée](06-menus.md#la-durée-dun-menu), le
+disque ou la qualité de la vidéo.
 
 * **La taille est une borne supérieure, jamais une promesse.** Tant que les vidéos ne sont pas
   converties, BDStyler ne peut pas savoir la place qu'elles prendront. En **Qualité standard** et en
@@ -156,9 +158,10 @@ vidéo, choisir une musique pour un menu, changer le disque ou la vidéo.
   16 Mbit/s pour un [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental)) ; le vrai
   disque est le plus souvent bien plus petit. Le prix de cette prudence : environ 75 minutes de vidéo se
   lisent déjà comme plus que ce qu'un BD-25 *peut* contenir (environ 35 minutes comme plus que ce qu'un
-  DVD-5 peut contenir). C'est pourquoi le texte dit **≤** et la barre est **hachurée**. Avec **Ajustée au
-  disque**, les vidéos sont converties au débit moyen calculé pour remplir le disque : la taille affichée est
-  celle du disque ainsi calculé, et la barre est pleine.
+  DVD-5 peut contenir). C'est pourquoi le texte dit **≤** et la barre est **hachurée**. Un menu qui a une
+  [vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) est compté pour le maximum que son clip peut
+  prendre. Avec **Ajustée au disque**, les vidéos sont converties au débit moyen calculé pour remplir le
+  disque : la taille affichée est celle du disque ainsi calculé, et la barre est pleine.
 * **La couleur** de la barre dit quelle part du disque cela fait. La **couleur principale** de BDStyler
   (bleu, sauf si vous en avez choisi une autre) : jusqu'à 90 % de sa place. **Ambre** : au-dessus de
   90 % — aucun disque rempli près de sa capacité n'a encore été gravé (voir

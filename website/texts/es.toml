@@ -217,7 +217,7 @@ picture = ["Imagen", "Un vídeo 4K se reduce a ese tamaño. De la conversión se
 picture_marks = ["Full HD"]
 sound = ["Sonido", "Varias pistas", "Varios idiomas por película: elige el espectador."]
 subtitles = ["Subtítulos", "Varias pistas por película, a elección del espectador."]
-menus = ["Menús", "Tres estados por botón", "Fondos, textos, imágenes, quince formas, música y una misma paleta para todo el disco."]
+menus = ["Menús", "Tres estados por botón", "Fondos, textos, imágenes, quince formas, música y una misma paleta para todo el disco. Experimental, nunca probado en un reproductor: un vídeo de fondo y fundidos para la música."]
 chapters = ["Capítulos", "A mano o detectados", "En los fotogramas negros, los silencios y los cambios de escena."]
 discs = ["Discos", "Se vuelven a leer enteros después de grabarlos y se comparan con la imagen."]
 interface = ["Interfaz", "En cinco idiomas, oscura o clara."]
@@ -234,7 +234,7 @@ text = "MP4, MKV, MOV, AVI… BDStyler los examina y, cuando crea el disco, los 
 
 [[home.steps.list]]
 title = "Diseña los menús"
-text = "Un fondo, textos, imágenes, botones y quince formas, que colocas con el ratón como en una diapositiva."
+text = "Un fondo, textos, imágenes, botones y quince formas, que colocas con el ratón como en una diapositiva. A partir de la 2.8.0, puedes redimensionar varios elementos a la vez. El texto de un botón de vídeo puede ir además separado de la imagen (experimental, nunca probado en un reproductor)."
 
 [[home.steps.list]]
 title = "Enlaza los botones"
@@ -690,7 +690,8 @@ title = "Menús"
 id = "video-background"
 open = true
 question = "¿Puede un menú tener un vídeo de fondo?"
-answer = "Todavía no: un menú tiene un fondo fijo (un color o una imagen) y puede llevar música."
+answer = "Sí, a partir de la versión 2.8.0: en las propiedades del menú, en **Fondo**, pon **Tipo** en **Vídeo en bucle**. El vídeo se reproduce detrás de los textos y los botones. Su propio sonido no se usa: sin música, el menú queda en silencio. Puedes elegir cuánto dura el menú antes de volver a empezar y hacer que su música entre y salga con un fundido. Es experimental, nunca se ha probado en un reproductor, y un menú así ocupa más espacio en el disco."
+more = "guide:06-menus#the-background"
 
 [[faq.groups.list]]
 id = "without-menu"

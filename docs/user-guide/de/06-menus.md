@@ -49,7 +49,9 @@ auf keinem Player ausprobiert):
 
 * Sie werden nach Ihrem letzten Menü hinzugefügt, im Aussehen des Hauptmenüs: sein Hintergrund, seine
   Schaltflächen und seine Schrift werden kopiert. **Die Musik eines Menüs wird nicht kopiert**, denn jede
-  Seite ist ein eigener Clip.
+  Seite ist ein eigener Clip. Ein [Video hinter dem Hauptmenü](#ein-video-hinter-einem-menü) wird kopiert,
+  und jede Seite hat dann einen eigenen Clip mit diesem Video, der Platz auf der Disc belegt (das Fenster
+  **Kapitelmenü erzeugen** sagt, wie viel).
 * **Mit Zurück führt nichts zur ersten Seite**: Setzen Sie in dem Menü, in dem Sie sie haben möchten, eine
   Schaltfläche mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)). Bei Seiten, die
   das Menü der Disc sind, ist nichts zu platzieren: Die erste ist das Hauptmenü
@@ -59,8 +61,10 @@ auf keinem Player ausprobiert):
   in Ruhe: Dekorationen, Texte, Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu
   dem **Zurück** führt. Eine Schaltfläche, die ein Kapitel des Titels abspielt oder zur Seite davor oder
   danach führt, gilt als von BDStyler erstellt, auch wenn Sie sie selbst erstellt haben, und eine, deren
-  Beschriftung Sie geändert haben, bekommt wieder den Namen ihres Kapitels. Die Zahl der Spalten und Zeilen
-  lässt sich beim Aktualisieren nicht ändern: Löschen Sie die Seiten und erzeugen Sie sie neu.
+  Beschriftung Sie geändert haben, bekommt wieder den Namen ihres Kapitels. Jede Schaltfläche behält, wo ihr
+  Name steht (unter dem Bild oder daneben), und eine neue Schaltfläche übernimmt das von der ersten
+  Kapitelschaltfläche. Die Zahl der Spalten und Zeilen lässt sich beim Aktualisieren nicht ändern: Löschen
+  Sie die Seiten und erzeugen Sie sie neu.
 * Wenn Sie eine Seite von Hand löschen, erstellt **Kapitelmenü aktualisieren** sie neu, und die
   Schaltflächen, die zu ihr führten, werden auf die Seiten gerichtet, die bleiben. Eine Schaltfläche von
   Ihnen, die zu einer Seite führte, die eine Aktualisierung wegnimmt, zeigt danach auf nichts: Richten Sie
@@ -71,8 +75,13 @@ auf keinem Player ausprobiert):
   bleibt). Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem Platz ein Video
   ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
 * Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein
-  Kästchen dafür); eine Schaltfläche einer Seite ist für die **Farbpalette** wie jede andere und ändert ihre
-  Farben mit denen der anderen Menüs.
+  Kästchen dafür). Seit 2.8.0 gibt es ein zweites Kästchen, **Text neben dem Bild**, das sich nach dem ersten
+  ankreuzen lässt: Es setzt auf jeder Schaltfläche das Bild nach links und den Namen des Kapitels rechts
+  daneben, wenn nötig auf mehreren Zeilen, statt darunter
+  ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Sind Namen lang, wird die Schrift der
+  Kapitelnamen auf allen Seiten gleich kleiner, damit sie hineinpassen; ein sehr langer Name, oder ein langer bei
+  4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden. Eine spätere Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer Seite ist für die
+  **Farbpalette** wie jede andere und ändert ihre Farben mit denen der anderen Menüs.
 
 ## Die Eigenschaften eines Menüs
 
@@ -94,6 +103,8 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Re
   umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
+* **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik oder mit einem Video dahinter: wie lange sein
+  Clip auf der Disc dauert ([Die Dauer eines Menüs](#die-dauer-eines-menüs)).
 * **Hintergrund** und **Musik**: siehe unten.
 * **Informationen**: wie viele Elemente und Schaltflächen das Menü enthält, die Vorlage des Projekts und die
   [Blu-ray-Prüfung](04-the-window.md#der-bereich-eigenschaften).
@@ -110,10 +121,40 @@ Zeile **Hintergrund** am Ende der [Ebenenliste](#ebenen)), wo **Typ** anbietet:
   * **Einpassen**: Das ganze Bild wird gezeigt, mit der Hintergrundfarbe drumherum, wenn sein Format
     nicht 16:9 ist.
   * **Strecken**: Das Bild wird auf das Menü gestreckt, notfalls verzerrt.
-* **Video in Schleife**: angeboten, aber **noch nicht gebrannt**: Die Disc verwendet stattdessen die
-  Hintergrundfarbe, und die Prüfungen sagen es.
+* **Video in Schleife** (seit 2.8.0): Hinter dem Menü läuft ein Video, immer wieder. Auch dafür gibt es
+  eine **Skalierung**. Siehe [Ein Video hinter einem Menü](#ein-video-hinter-einem-menü).
 
 Bestes Ergebnis: ein Bild mit 1920 × 1080 Pixeln oder größer im Format 16:9.
+
+### Ein Video hinter einem Menü
+
+Wählen Sie **Video in Schleife** als **Typ** und dann die Datei mit der Schaltfläche **…** in der Zeile
+**Video** (MKV, MP4, MOV, AVI, M2TS, MTS, TS, M4V, WMV; andere Dateien über „Alle Dateien“). Die
+Schaltflächen, Texte und Bilder des Menüs bleiben über dem Video. **Skalierung** passt das Video an das Menü
+an, wie ein Bild: **Füllen (beschneiden)**, **Einpassen** (die Hintergrundfarbe ist drumherum zu sehen) oder
+**Strecken**. Eine Datei, die BDStyler nicht lesen kann oder die kein Video enthält, wird abgelehnt, und das
+Menü bleibt, wie es war.
+
+> [!WARNING]
+> **Ein Video hinter einem Menü ist experimentell: Es wurde noch nie auf einem Player ausprobiert.**
+> Probieren Sie es zuerst auf einer wiederbeschreibbaren Disc aus.
+
+* **Der Ton des Videos ist nicht zu hören.** Ein Menü spielt nur seine [Musik](#musik); ohne Musik ist es
+  stumm.
+* Das Video läuft **in einer Schleife**, solange das Menü angezeigt wird. Es wird wiederholt, um die
+  [Dauer des Menüs](#die-dauer-eines-menüs) zu füllen, und abgeschnitten, wenn es länger ist.
+* Der Editor, die Bilder der Menüs im linken Bereich und die [Simulation](08-trying-the-disc.md) zeigen nur
+  das **erste Bild** des Videos.
+* Beim Erstellen der Disc bekommt jedes Menü mit einem Video einen eigenen Clip, der aus dem Video gemacht
+  wird. Das dauert bei jedem Menü ein paar Minuten, und der Clip belegt **Platz auf der Disc**: höchstens
+  etwa 450 MB bei einem Clip von fünf Minuten auf einer Blu-ray-Disc. Unter den Feldern sagt BDStyler, wie
+  lange der Clip dieses Menüs dauert und wie viel er höchstens belegt. Eine kürzere **Menüdauer** ergibt
+  einen viel kleineren Clip.
+* Wird die Datei verschoben, umbenannt oder gelöscht, erstellt BDStyler die Disc erst, wenn Sie sie erneut
+  auswählen. Solange kein Video gewählt ist, wird die Hintergrundfarbe verwendet.
+* Ein mit einer älteren Version erstelltes Projekt, das schon ein Video in Schleife hatte, bringt es jetzt
+  auf die Disc.
+* Ein Pop-up-Menü hat keinen Hintergrund: Es hat kein Video.
 
 ## Musik
 
@@ -122,7 +163,14 @@ Menüs wählt **Auswählen…** eine Tondatei (MP3, M4A, AAC, FLAC, OGG, Opus, W
 **Entfernen** nimmt sie wieder weg; ein Menü ohne Musik ist stumm.
 
 Die Musik läuft in einer Schleife, solange das Menü angezeigt wird. Eine kurze Musik wird aneinandergereiht
-wiederholt, damit sie mindestens fünf Minuten dauert.
+wiederholt, damit sie mindestens fünf Minuten dauert, außer Sie wählen eine
+[Dauer für das Menü](#die-dauer-eines-menüs).
+
+Seit 2.8.0 lassen **Einblendung** und **Ausblendung**, die erscheinen, sobald eine Musik gewählt ist, die
+Musik zu Beginn des Menüs anschwellen und an seinem Ende leiser werden, über 0 bis 60 Sekunden (bei 0 gibt
+es keine). Beide gelten **einmal für den ganzen Clip**, nicht bei jeder Wiederholung der Musik: Die
+Ausblendung kommt, kurz bevor der Player das Menü neu startet. Eine Ein- oder Ausblendung, die länger als der
+Clip ist, wird gekürzt. Wenn Sie die Musik wechseln, bleiben Ein- und Ausblendung erhalten.
 
 > [!WARNING]
 > **Menümusik ist experimentell.** Zwei Player haben sie abgespielt. Auf dem ersten wurde der Bildschirm
@@ -130,6 +178,23 @@ wiederholt, damit sie mindestens fünf Minuten dauert.
 > Schaltfläche zurück. Version 1.0 hat geändert, wie die Disc damit umgeht: Auf dem zweiten, mit einer
 > Disc der Version 1.0, trat weder das eine noch das andere auf; der erste wurde seitdem nicht noch einmal
 > ausprobiert. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
+
+## Die Dauer eines Menüs
+
+Ein Menü mit Musik oder mit einem Video dahinter ist ein kurzer Film, den der Player neu startet, wenn er zu
+Ende ist. Dabei kann kurz ein Schwarzbild zu sehen sein. Seit 2.8.0 legt **Menüdauer** im Abschnitt **Menü**
+fest, wie lang dieser Film ist:
+
+* **Automatisch (≥ 5 min)**, die Vorgabe: mindestens fünf Minuten, damit das Menü selten von vorn beginnt.
+  Die Musik wird ganz gespielt, so oft wie nötig; hat das Menü auch ein Video, dauert es mindestens so lange
+  wie das Video (bis zu 10 Minuten). Bei einem Video ohne Musik wird das Video ganz abgespielt, so oft wie
+  nötig; ein Video, das länger als 10 Minuten ist, wird dort abgeschnitten.
+* Eine eigene Dauer, von 5 Sekunden bis zu 1 Stunde: Musik und Video werden wiederholt oder abgeschnitten,
+  um diese Zeit genau zu füllen.
+
+Eine kurze Dauer macht die Disc kleiner und schneller fertig, aber das Menü beginnt öfter von vorn. Ein Menü
+ohne Musik und ohne Video sowie ein Pop-up-Menü sind keine solchen Filme: Bei ihnen gibt es dieses Feld
+nicht.
 
 ## Elemente hinzufügen
 
@@ -160,7 +225,9 @@ des Menüs.
   ihm beginnt kein Rechteck.
 * **Ziehen** Sie ein ausgewähltes Element, um es zu verschieben. Die **Pfeiltasten** verschieben es um
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
-* **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
+* **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern. Bei mehreren
+  ausgewählten Elementen siehe
+  [Die Größe mehrerer Elemente auf einmal ändern](#die-größe-mehrerer-elemente-auf-einmal-ändern).
 * **Entf** löscht die Auswahl.
 * **Doppelklicken** Sie auf ein Element, um zu seinem Hauptfeld auf der Registerkarte **Eigenschaften** zu
   springen (dem Text eines Textes, der Beschriftung einer Schaltfläche). Bei einem Element einer
@@ -174,6 +241,37 @@ des Elements an. Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1
 (1280 × 720 bei einer 720p-Disc: Die Größe des Menüs ist die Größe der Disc). Der Abschnitt darüber, nach
 der Art des Elements benannt (**Text**, **Bild**, **Form** oder **Schaltfläche**), enthält seinen
 **Name**, der nur für Sie ist.
+
+### Die Größe mehrerer Elemente auf einmal ändern
+
+Seit 2.8.0 umgibt ein gestrichelter Rahmen mit acht Griffen die Auswahl, wenn zwei oder mehr nicht gesperrte
+Elemente (oder eine Gruppe) ausgewählt sind. Ziehen Sie an einem Griff, um die Größe aller zusammen zu ändern:
+Sie behalten ihre Anordnung untereinander.
+
+* Beim Ziehen an einer **Ecke** bleiben die Proportionen erhalten, solange **Proportionen beibehalten** (unten)
+  angehakt ist, wie es anfangs der Fall ist; mit gedrückter **Umschalt**taste ist es umgekehrt. Ein Griff an
+  einer **Seite** streckt nur in eine Richtung.
+* Die gegenüberliegende Ecke oder Seite bleibt, wo sie ist, und die Ränder
+  [rasten ein](#raster-einrasten-und-sicherheitsbereiche). Ein Element, das im Menü war, bleibt darin, und
+  keine Seite, die länger als 16 Pixel ist, wird kürzer als 16 Pixel.
+* Eine Form, die um einen anderen Winkel als eine Vierteldrehung gedreht ist, zwingt die ganze Auswahl, ihre
+  Proportionen zu behalten. Ein gesperrtes Element bleibt, wie es ist; ein ausgeblendetes Element einer
+  Gruppe, deren Größe als Ganzes geändert wird, folgt seiner Gruppe.
+* Eine Video-Schaltfläche, deren Text [getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild) steht, wird
+  mitsamt ihrem Text skaliert.
+* Ein einziges **Strg+Z** nimmt die ganze Größenänderung zurück.
+
+Sind mehrere Elemente ausgewählt, gibt **Bereich der Auswahl** auf der Registerkarte **Eigenschaften** den
+Kasten an, der sie alle umschließt: **X**, **Y**, **↔** (Breite) und **↕** (Höhe). Geben Sie **X** oder **Y**
+ein, um die Elemente zusammen zu verschieben, **↔** oder **↕**, um ihre Größe von der linken oberen Ecke aus
+zu ändern. Zwei Kästchen legen fest, wie das geschieht, für die Felder und für die Griffe:
+
+* **Proportionen beibehalten**, anfangs angehakt: Breite und Höhe ändern sich gemeinsam.
+* **Auch die Texte skalieren**, anfangs nicht angehakt: Buchstaben, Rahmen, abgerundete Ecken, Konturen und
+  Schatten werden mit skaliert, um den kleineren der beiden Faktoren. Ohne das Häkchen behalten sie ihre
+  Größe.
+
+BDStyler merkt sich die beiden Kästchen nicht, wenn Sie das Fenster schließen.
 
 ### Sichtbar und gesperrt
 
@@ -564,9 +662,10 @@ Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 eigene Vorlage auf. Sie erscheint dann auf den Seiten **Start** und **Neu**, neben den Vorlagen von
 BDStyler. Im Fenster, das nach dem Namen fragt, behält ein Kästchen unter **Bilder und Musik** eine Datei als
 **Verknüpfung**, statt sie nur zu kopieren: Jedes neue Projekt liest die Datei dann so, wie sie ist (zum
-Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Die Pop-up-Menüs der Titel gehören nicht zur
-Vorlage: Ihre Schaltflächen sind die Spuren und die Kapitel Ihrer Videos.
-Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
-jemand anderen weiterzugeben.
+Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Ein
+[Video hinter einem Menü](#ein-video-hinter-einem-menü) wird nicht übernommen: Das Menü bekommt stattdessen
+seine einfarbige Hintergrundfarbe. Die Pop-up-Menüs der Titel gehören nicht zur Vorlage: Ihre Schaltflächen
+sind die Spuren und die Kapitel Ihrer Videos. Siehe [Templates](../../advanced-guide/05-templates.md) (auf
+Englisch), um eine Vorlage an jemand anderen weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

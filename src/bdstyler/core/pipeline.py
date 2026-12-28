@@ -495,8 +495,10 @@ def disc_usage(project: Project, *, writer: BdmvWriter) -> DiscUsage:
 
 
 def _missing_videos(plan: DiscPlan) -> list[str]:
-    """Missing videos: the compilation would fail, maybe after hours of encoding."""
-    return [
+    """Missing videos, of the movies and behind the menus: the compilation would fail, maybe after
+    hours of encoding.
+    """
+    missing = [
         tr(
             "La vidéo du titre « {name} » est introuvable ({source}) : rouvrez le "
             "projet pour la chercher dans un dossier."
@@ -504,6 +506,15 @@ def _missing_videos(plan: DiscPlan) -> list[str]:
         for title in plan.titles
         if not title.source.is_file()
     ]
+    missing += [
+        tr(
+            "La vidéo de fond du menu « {name} » est introuvable ({source}) : rouvrez le "
+            "projet pour la chercher dans un dossier."
+        ).format(name=menu.name, source=menu.video)
+        for menu in plan.menus
+        if menu.video is not None and not menu.video.is_file()
+    ]
+    return missing
 
 
 def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tuple[str, ...]:

@@ -181,6 +181,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         extracted=PGS_OF_THE_SOURCE,  # what ffmpeg finds in each of them
         extraction_error=None,
         rotations={},  # by file name: the rotation that the file asks its players for
+        decoded={},  # by file name: what a music decodes to (s), when its header says else
     )
 
     def run_ffmpeg(
@@ -225,6 +226,9 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
 
     def rotation(self: BdmvkitWriter, source: Path, stream: int) -> int:
         return state.rotations.get(source.name, 0)
+
+    def decoded(self: BdmvkitWriter, music: Path, header_s: float, context: object) -> float:
+        return state.decoded.get(music.name, header_s)
 
     kit = ModuleType("bdmvkit")
     kit.Disc = FakeDisc  # type: ignore[attr-defined]
@@ -274,6 +278,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
     monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
     monkeypatch.setattr(BdmvkitWriter, "_rotation", rotation)
+    monkeypatch.setattr(BdmvkitWriter, "_decoded_length", decoded)
     return state
 
 

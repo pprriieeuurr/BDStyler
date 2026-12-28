@@ -100,8 +100,10 @@ sul menu diventa un'immagine del menu.
 Il riquadro di destra mostra ciò su cui stai lavorando, in quattro schede:
 
 * **Proprietà**: l'elemento selezionato (il suo testo o la sua etichetta, la sua posizione e le sue
-  dimensioni, ciò che fa un pulsante); se non c'è niente di selezionato, il menu stesso: il suo nome, lo
-  sfondo e la musica, e una breve sezione **Informazioni**.
+  dimensioni, ciò che fa un pulsante); con più elementi selezionati, la
+  [posizione e le dimensioni della selezione](06-menus.md#ridimensionare-più-elementi-insieme); se non c'è
+  niente di selezionato, il menu stesso: il suo nome, lo sfondo e la musica, e una breve sezione
+  **Informazioni**.
 * **Titolo**: il titolo selezionato nel riquadro di sinistra
   ([Video e titoli](05-videos-and-titles.md#la-scheda-titolo)).
 * **Navigazione**: dove portano le frecce del telecomando dal pulsante selezionato
@@ -150,8 +152,8 @@ L'**indicatore delle dimensioni**, nella barra degli strumenti, ti dice mentre l
 il disco, senza aprire la finestra **Compila il disco**. Si legge per esempio **Disco: BD-25 (1080p)** e, a
 destra, **≤ 18,4 GB / 25,0 GB**, sopra una barra: su un BD-25, con il video in 1080p (o in un altro formato
 del disco), il disco può occupare *fino a* 18,4 GB dei suoi 25 GB. Segue ciò che fai un attimo dopo
-l'ultima modifica: aggiungere o eliminare un titolo, analizzare un video, scegliere una musica per un menu,
-cambiare il disco o il video.
+l'ultima modifica: aggiungere o eliminare un titolo, analizzare un video, scegliere una musica o un video per
+un menu, cambiarne la [durata](06-menus.md#la-durata-di-un-menu), cambiare il disco o il video.
 
 * **La dimensione è un limite superiore, mai una promessa.** Prima che i video vengano convertiti,
   BDStyler non può sapere quanto spazio occuperanno. Con **Qualità standard** e **Alta qualità** conta ogni
@@ -159,9 +161,10 @@ cambiare il disco o il video.
   [disco su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale)); il disco reale di solito è molto
   più piccolo. Il prezzo di tanta prudenza: circa 75 minuti di video si leggono già come più di quanto un
   BD-25 *possa* contenere (circa 35 minuti come più di quanto possa contenere un DVD-5). Per questo il testo
-  dice **≤** e la barra è **tratteggiata**. Con **Adattato al disco**, i video vengono convertiti alla
-  velocità media calcolata per riempire il disco: la dimensione mostrata è quella del disco così calcolato, e
-  la barra è piena.
+  dice **≤** e la barra è **tratteggiata**. Un menu con un [video dietro](06-menus.md#un-video-dietro-un-menu)
+  è contato per il massimo che il suo clip può occupare. Con **Adattato al disco**, i video vengono convertiti
+  alla velocità media calcolata per riempire il disco: la dimensione mostrata è quella del disco così
+  calcolato, e la barra è piena.
 * **Il colore** della barra dice quanta parte del disco si occupa. Il **colore principale** di BDStyler
   (blu, se non ne hai scelto un altro): fino al 90 % del suo spazio. **Ambra**: oltre il 90 %
   — non è ancora stato masterizzato nessun disco riempito quasi al limite della capacità (vedi

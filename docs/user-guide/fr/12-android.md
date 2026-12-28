@@ -53,6 +53,16 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
     ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    Depuis la 2.8.0, une vidéo peut jouer derrière un menu (expérimental, jamais essayé sur un lecteur) :
+    **Vidéo en boucle** dans **Fond**, puis **Vidéo** pour choisir un fichier du téléphone, et **Ajustement**.
+    Le téléphone mesure la vidéo et refuse un fichier qu'il ne peut pas lire ([Une vidéo derrière un
+    menu](06-menus.md#une-vidéo-derrière-un-menu)). Un menu avec une musique ou une vidéo a **Durée du menu (s,
+    0 = automatique)**, et sa musique a **Fondu d’entrée (s)** et **Fondu de sortie (s)**, en secondes entières
+    ([La durée d'un menu](06-menus.md#la-durée-dun-menu)). Un bouton qui montre une vidéo a un choix
+    **Libellé** : **Dans le bouton**, **Sous l'image**, **À droite de l'image**, **À gauche de l'image** ou
+    **Au-dessus de l'image** ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Faire
+    glisser la plaque déplace tout le bouton ; le texte seul ne peut pas être déplacé sur le téléphone, et
+    **Placé à la main** dit qu'un ordinateur l'a posé sur l'image.
     Un bouton peut montrer une image ([Les boutons](07-buttons.md#les-images-sur-un-bouton)) : dans son
     **Apparence**, **Image des trois états** avec son **Ajustement**, et **Image de cet état** pour l'état
     choisi au-dessus ; **Choisir…** prend une image du téléphone et **Retirer** l'enlève. Une image qui
@@ -161,7 +171,7 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 > [!WARNING]
 > Rien de tout cela n'a encore été essayé sur un téléphone ni sur une tablette, et un seul lecteur a montré un
 > menu pop-up, fait sur un ordinateur. Et un projet enregistré par cette version de BDStyler, avec ou sans
-> menu pop-up, ne peut plus être ouvert par la version 2.6 ni par les précédentes, sur un téléphone comme sur
+> menu pop-up, ne peut plus être ouvert par la version 2.7 ni par les précédentes, sur un téléphone comme sur
 > un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette

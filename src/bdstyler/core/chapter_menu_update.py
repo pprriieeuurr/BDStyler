@@ -17,6 +17,10 @@ that the generator made:
   added after the last one, or taken away from the end, as the chapters need; the links between
   the pages are made again, and the arrows of a page whose buttons changed (those of its
   generated buttons) are computed again.
+* **Labels beside pictures** (``Button.label_rect``): the cell of the grid is what the button
+  covers, picture and label together. A button that covers it already is left where it is;
+  another one is laid out in it as it was in what it covered. A new button takes the arrangement
+  of the first chapter button.
 * **What stays**: the decorations, the texts and the heading, the background, the music, the
   guides, the name of every page, the buttons made by hand and the button that goes back (its
   target is the choice of whoever generated the pages, an update has none to offer), and the look
@@ -45,6 +49,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from fractions import Fraction
 
 from bdstyler.core.chapter_menus import (
     ELLIPSIS,
@@ -54,16 +59,15 @@ from bdstyler.core.chapter_menus import (
     Item,
     TextMeasure,
     draft_pages,
-    elide_label,
     estimated_width,
+    fitted_label,
     look_of,
     page_name,
     refusal,
-    room,
 )
 from bdstyler.core.chapter_series import SeriesLinks, crosses
 from bdstyler.core.disc_start import start_after_menu_removal
-from bdstyler.core.menu_scaling import scaled_menu
+from bdstyler.core.menu_scaling import scale_length, scaled_menu
 from bdstyler.core.page_edit import FieldChange, PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.core.page_layout import finish
 from bdstyler.models import (
@@ -92,6 +96,57 @@ __all__ = [
 ]
 
 _GRID = (Role.CHAPTER, Role.FROM_START)
+
+
+@dataclass(frozen=True, slots=True)
+class _Arrangement:
+    """Where the picture and the label of a chapter button are in what it covers (its
+    ``footprint``), for one whose label is apart from its picture.
+    """
+
+    width: int
+    height: int
+    picture: Rect  # from the corner of the footprint, as ``label``
+    label: Rect
+
+
+def _arrangement(button: Button) -> _Arrangement | None:
+    label = button.active_label()
+    if label is None:
+        return None
+    whole = button.footprint()
+    return _Arrangement(
+        whole.width,
+        whole.height,
+        button.rect.moved(-whole.x, -whole.y),
+        label.moved(-whole.x, -whole.y),
+    )
+
+
+def _arrange(button: Button, cell: Rect, arrangement: _Arrangement) -> None:
+    """Lays ``button`` out in ``cell`` as ``arrangement`` says, stretched to its size."""
+    across = Fraction(cell.width, arrangement.width)
+    down = Fraction(cell.height, arrangement.height)
+
+    def stretched(rect: Rect) -> Rect:
+        left, right = scale_length(rect.x, across), scale_length(rect.right, across)
+        top, bottom = scale_length(rect.y, down), scale_length(rect.bottom, down)
+        return Rect(left, top, max(1, right - left), max(1, bottom - top))
+
+    picture, label = stretched(arrangement.picture), stretched(arrangement.label)
+    button.rect = picture.moved(cell.x, cell.y)
+    button.label_rect = label.moved(-picture.x, -picture.y)
+
+
+def _placed_in(button: Button, cell: Rect) -> None:
+    """Puts ``button``, which plays a chapter, in its ``cell`` of the grid: its box there, or, if
+    its label is apart, the box and the label together, arranged as they are now.
+    """
+    arrangement = _arrangement(button)
+    if arrangement is None:
+        button.rect = cell
+    elif button.footprint() != cell:
+        _arrange(button, cell, arrangement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,11 +248,14 @@ class _Planner:
         first = next((grid[0] for grid in self.grid if grid), None)
         #: The first chapter button shows a picture of the video: so do all the others.
         self.shows = first is not None and first.thumbnail_title_id is not None
+        #: How the first chapter button has its label beside its picture, for the new buttons.
+        self.arrangement = _arrangement(first) if first is not None else None
         self.options = ChapterMenuOptions(
             columns=marker.columns,
             rows=marker.rows,
             thumbnails=self.shows,
             standalone=self.series.is_standalone(title.id),
+            labels_beside=self.arrangement is not None,
         )
         self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
         self.drafts: dict[MenuResolution, list[Draft]] = {}
@@ -402,8 +460,13 @@ class _Planner:
         page, source = donor
         if page.resolution is not menu.resolution:
             source = scaled_menu(page, menu.resolution).get_button(source.id) or source
+        size = button.font.size
         button.style = copy.deepcopy(source.style)
         button.font = copy.deepcopy(source.font)
+        if button.thumbnail_title_id is None and source.active_label() is not None:
+            # an arrow styled on a chapter button with its name beside: those letters may have
+            # been made small for the names, which an arrow does not have
+            button.font.size = size
 
     def _arrival(self, made: Button, donor: tuple[Menu, Button] | None, menu: Menu) -> Button:
         """The button ``made`` by the generator, new in the page ``menu``, with a look."""
@@ -414,13 +477,15 @@ class _Planner:
 
     # -- the buttons that stay ------------------------------------------------------------
     def _cut(self, button: Button, item: Item) -> None:
-        button.label = elide_label(item.label, button.font, room(button), self.measure)
+        button.label = fitted_label(button, item.label, self.measure)
 
     def _rewrite(self, button: Button, item: Item, cell: Rect, was: Role | None) -> None:
         """The chapter button ``button`` becomes the one that ``item`` asks for, in ``cell``."""
         if button.actions != [item.action]:
             button.actions = [copy.copy(item.action)]
-        button.rect = cell
+        if self.shows:  # first: a picture makes a label apart count
+            self._thumbnail(button, item)
+        _placed_in(button, cell)
         if item.action.kind is ActionKind.JUMP_TITLE:
             keep = was is Role.FROM_START  # whoever worded that button knew what it says
         else:
@@ -428,8 +493,6 @@ class _Planner:
             keep = keep and not self._bare(button, item)
         if not keep:
             self._cut(button, item)
-        if self.shows:
-            self._thumbnail(button, item)
 
     def _bare(self, button: Button, item: Item) -> bool:
         """Whether the label of ``button`` is nothing but "…" and some of the name of its chapter
@@ -438,7 +501,7 @@ class _Planner:
         """
         if button.label != ELLIPSIS:
             return False
-        return elide_label(item.label, button.font, room(button), self.measure) != ELLIPSIS
+        return fitted_label(button, item.label, self.measure) != ELLIPSIS
 
     def _thumbnail(self, button: Button, item: Item) -> None:
         """A picture of the video where there is none; its instant is moved when it is no longer
@@ -452,6 +515,13 @@ class _Planner:
             if time < item.start_ms or (item.end_ms is not None and time >= item.end_ms):
                 button.thumbnail_time_ms = item.instant_ms
 
+    def _take_arrangement(self, button: Button) -> None:
+        """A new chapter button, laid out by the generator in its cell, takes the arrangement of
+        the first one of the pages.
+        """
+        if self.arrangement is not None:
+            _arrange(button, button.footprint(), self.arrangement)
+
     # -- a page that stays ------------------------------------------------------------------
     def _kept(self, number: int, ids: list[str]) -> Menu:
         """The page ``number`` as it will be; ``ids``: those of all the pages that there will be."""
@@ -464,9 +534,10 @@ class _Planner:
             assert made is not None
             if rank < len(buttons):
                 was = self._role(original, self.grid[number][rank])
-                self._rewrite(buttons[rank], item, made.rect, was)
+                self._rewrite(buttons[rank], item, made.footprint(), was)
                 continue
             button = self._arrival(made, self._look_of_rank(rank, number), page)
+            self._take_arrangement(button)
             self._cut(button, item)
             after = [e.id for e in page.elements].index(buttons[-1].id) + 1 if buttons else None
             page.elements.insert(
@@ -565,6 +636,7 @@ class _Planner:
         for rank, (item, grid_id) in enumerate(zip(ideal.items, ideal.grid, strict=True)):
             button = self._existing(page, grid_id)
             self._style(button, self._look_of_rank(rank, len(self.pages)), page)
+            self._take_arrangement(button)
             self._cut(button, item)
         after = ids[number + 1] if number + 1 < len(ids) else self.after
         links: list[tuple[Role, str | None, str | None]] = [

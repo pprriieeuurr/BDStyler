@@ -297,6 +297,11 @@ msgstr "«{title}»: nessuna traccia audio da copiare in {file}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
+msgstr "Menu «{menu}»: impossibile ripetere la musica {file} ({error})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid ""
 "le son, les sous-titres, les menus et les vidéos copiées remplissent déjà un "
 "{disc} : il ne reste rien pour la vidéo ajustée au disque"
@@ -537,6 +542,11 @@ msgstr "Scrittura del disco: playlist, menu, indice…"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "bdmvkit n'a pas laissé encoder le fond vidéo de : {menus}."
+msgstr "bdmvkit non ha permesso di codificare lo sfondo video di: {menus}."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "bdmvkit : {error}"
 msgstr "bdmvkit: {error}"
 
@@ -577,6 +587,11 @@ msgstr "immagine mancante: {name}"
 #, python-brace-format
 msgid "musique introuvable : {music}"
 msgstr "musica non trovata: {music}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "vidéo de fond introuvable : {video}"
+msgstr "video di sfondo non trovato: {video}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -693,11 +708,6 @@ msgid ""
 msgstr ""
 "«{title}»: la traccia di sottotitoli PGS (flusso {stream}) di {file} è "
 "illeggibile ({error})."
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
-msgstr "Menu «{menu}»: impossibile ripetere la musica {file} ({error})."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -1069,7 +1079,7 @@ msgstr ""
 "menu «{menu}»: il pulsante «{button}» ({width}×{height} in {x}, {y}) non è "
 "nel riquadro di {frame_width}×{frame_height}"
 
-#: bdstyler/bdmv/disc_720.py
+#: bdstyler/bdmv/disc_720.py bdstyler/bdmv/video_menu.py
 #, python-brace-format
 msgid "Encodage du menu « {menu} » impossible — {error}"
 msgstr "Impossibile codificare il menu «{menu}» — {error}"
@@ -1611,6 +1621,13 @@ msgstr "Menu «{name}»: il file musicale «{path}» non è stato trovato."
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
+"Menu « {name} » : le fichier de la vidéo de fond « {path} » est introuvable."
+msgstr ""
+"Menu «{name}»: il file del video di sfondo «{path}» non è stato trovato."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
 "Le menu « {name} » n'a aucun bouton visible : un menu de disque en exige un."
 msgstr ""
 "Il menu «{name}» non ha alcun pulsante visibile: un menu del disco ne "
@@ -1898,10 +1915,10 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
-"Menu « {name} » : le fond vidéo n'est pas encore gravé, la couleur de fond "
-"est utilisée."
+"Menu « {name} » : aucune vidéo de fond n'est choisie, la couleur de fond est "
+"utilisée."
 msgstr ""
-"Menu «{name}»: lo sfondo video non viene ancora masterizzato, si usa il "
+"Menu «{name}»: non è stato scelto alcun video di sfondo, viene usato il "
 "colore di sfondo."
 
 #: bdstyler/bdmv/plan.py
@@ -1976,6 +1993,36 @@ msgid ""
 msgstr ""
 "Musica dei menu: funzione sperimentale, riletta da programmi e ancora poco "
 "provata su un lettore."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine."
+msgid_plural ""
+"{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une "
+"platine."
+msgstr[0] ""
+"Menu con sfondo video: funzione sperimentale, mai provata su un lettore."
+msgstr[1] ""
+"{count} menu con sfondo video: funzione sperimentale, mai provata su un "
+"lettore."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"Menu à fond vidéo : fonction expérimentale, jamais essayée sur une platine. "
+"Son clip peut prendre au plus environ {size}."
+msgid_plural ""
+"{count} menus à fond vidéo : fonction expérimentale, jamais essayée sur une "
+"platine. Chacun a son clip : ensemble, ils peuvent prendre au plus environ "
+"{size}."
+msgstr[0] ""
+"Menu con sfondo video: funzione sperimentale, mai provata su un lettore. La "
+"sua clip può occupare fino a circa {size}."
+msgstr[1] ""
+"{count} menu con sfondo video: funzione sperimentale, mai provata su un "
+"lettore. Ognuno ha la propria clip: insieme possono occupare fino a circa "
+"{size}."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -2655,6 +2702,20 @@ msgid "{count} tranche illisible"
 msgid_plural "{count} tranches illisibles"
 msgstr[0] "{count} slice illeggibile"
 msgstr[1] "{count} slice illeggibili"
+
+#: bdstyler/bdmv/video_menu.py
+#, python-brace-format
+msgid "Encodage du menu à fond vidéo « {menu} » (quelques minutes)…"
+msgstr "Codifica del menu con sfondo video «{menu}» (qualche minuto)…"
+
+#: bdstyler/bdmv/video_menu.py
+#, python-brace-format
+msgid ""
+"La bibliothèque « bdmvkit » installée ne sait pas écrire un menu à fond "
+"vidéo : il lui manque {lacking}."
+msgstr ""
+"La libreria «bdmvkit» installata non sa scrivere un menu con sfondo video: "
+"le manca {lacking}."
 
 #: bdstyler/bdmv/writer_loudness.py
 #, python-brace-format
@@ -3640,12 +3701,42 @@ msgid "image de fond d'un menu (nom ou numéro), ou de tous"
 msgstr "immagine di sfondo di un menu (nome o numero), o di tutti"
 
 #: bdstyler/cli.py
+msgid "[MENU=]VIDÉO"
+msgstr "[MENU=]VIDEO"
+
+#: bdstyler/cli.py
+msgid "vidéo de fond d'un menu (nom ou numéro), ou de tous"
+msgstr "video di sfondo di un menu (nome o numero), o di tutti"
+
+#: bdstyler/cli.py
 msgid "[MENU=]SON"
 msgstr "[MENU=]SUONO"
 
 #: bdstyler/cli.py
 msgid "musique d'un menu (nom ou numéro), ou de tous"
 msgstr "musica di un menu (nome o numero), o di tutti"
+
+#: bdstyler/cli.py
+msgid "[MENU=]SECONDES"
+msgstr "[MENU=]SECONDI"
+
+#: bdstyler/cli.py
+msgid ""
+"durée d'un menu avec musique ou vidéo de fond (nom ou numéro), ou de tous ; "
+"0 : automatique"
+msgstr ""
+"durata di un menu con musica o video di sfondo (nome o numero), o di tutti; "
+"0: automatica"
+
+#: bdstyler/cli.py
+msgid "fondu d'entrée de la musique d'un menu (nom ou numéro), ou de tous"
+msgstr ""
+"dissolvenza in entrata della musica di un menu (nome o numero), o di tutti"
+
+#: bdstyler/cli.py
+msgid "fondu de sortie de la musique d'un menu (nom ou numéro), ou de tous"
+msgstr ""
+"dissolvenza in uscita della musica di un menu (nome o numero), o di tutti"
 
 #: bdstyler/cli.py
 msgid "IMAGE=FICHIER"
@@ -3983,6 +4074,20 @@ msgstr "{option} richiede «nome=valore», non «{value}»"
 #, python-brace-format
 msgid "aucun menu « {name} » : la commande templates les nomme"
 msgstr "nessun menu «{name}»: il comando templates li elenca"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"--menu-length attend de 1 à 3600 secondes, ou 0 (automatique), pas « {value} "
+"»"
+msgstr ""
+"--menu-length richiede da 1 a 3600 secondi, oppure 0 (automatica), non "
+"«{value}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{option} attend de 0 à 60 secondes, pas « {value} »"
+msgstr "{option} richiede da 0 a 60 secondi, non «{value}»"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -5830,6 +5935,15 @@ msgstr ""
 #: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid ""
+"La vidéo de fond du menu « {name} » est introuvable ({source}) : rouvrez le "
+"projet pour la chercher dans un dossier."
+msgstr ""
+"Il video di sfondo del menu «{name}» non è stato trovato ({source}): riapri "
+"il progetto per cercarlo in una cartella."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
 "Menu « {menu} » : l'image de fond « {image} » est introuvable ; le fond sera "
 "de couleur unie."
 msgstr ""
@@ -6299,6 +6413,44 @@ msgstr "più modelli si chiamano «{name}»: {keys}"
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
 msgid ""
+"le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas "
+"de durée à choisir"
+msgstr ""
+"il menu «{name}» non è animato (né musica né video di sfondo): non ha una "
+"durata da scegliere"
+
+#: bdstyler/core/quick_disc.py
+msgid ""
+"aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut "
+"rien changer"
+msgstr ""
+"nessun menu è animato (né musica né video di sfondo): --menu-length non può "
+"cambiare nulla"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid ""
+"le menu « {name} » n'a pas de musique : {option} ne peut pas s'y appliquer"
+msgstr "il menu «{name}» non ha musica: non gli si può applicare {option}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "aucun menu n'a de musique : {option} ne peut rien changer"
+msgstr "nessun menu ha musica: {option} non può cambiare nulla"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "{option} est donné deux fois pour tous les menus"
+msgstr "{option} compare due volte per tutti i menu"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "{option} est donné deux fois pour le menu « {name} »"
+msgstr "{option} compare due volte per il menu «{name}»"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid ""
 "« {name} » ne désigne rien dans les menus : la commande templates nomme les "
 "images et les textes"
 msgstr ""
@@ -6309,6 +6461,17 @@ msgstr ""
 #, python-brace-format
 msgid "« {name} » est remplacé deux fois"
 msgstr "«{name}» viene sostituito due volte"
+
+#: bdstyler/core/quick_disc.py
+msgid "une image et une vidéo sont données pour le fond de tous les menus"
+msgstr ""
+"sono indicati sia un'immagine sia un video per lo sfondo di tutti i menu"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "une image et une vidéo sont données pour le fond du menu « {name} »"
+msgstr ""
+"sono indicati sia un'immagine sia un video per lo sfondo del menu «{name}»"
 
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
@@ -7411,6 +7574,15 @@ msgstr ""
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
+msgid ""
+"« {name} » n'est pas une vidéo que BDStyler puisse lire pour un menu : "
+"convertissez-la en MP4 ou en MKV."
+msgstr ""
+"«{name}» non è un video che BDStyler possa leggere per un menu: convertilo "
+"in MP4 o MKV."
+
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
 msgid "code de retour {returncode}"
 msgstr "codice di uscita {returncode}"
 
@@ -7418,6 +7590,16 @@ msgstr "codice di uscita {returncode}"
 #, python-brace-format
 msgid "ffprobe n'a pas pu lire « {name} » : {detail}"
 msgstr "ffprobe non è riuscito a leggere «{name}»: {detail}"
+
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "« {name} » ne contient aucune image vidéo."
+msgstr "«{name}» non contiene alcuna immagine video."
+
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Durée de la vidéo « {name} » inconnue."
+msgstr "Durata del video «{name}» sconosciuta."
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
@@ -8871,6 +9053,20 @@ msgstr ""
 "capitolo. Sperimentale: non ancora provato su un lettore."
 
 #: bdstyler/gui/chapter_menu_dialog.py
+msgid "Le &texte à côté de l'image"
+msgstr "Il &testo accanto all'immagine"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
+"lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
+"en lettres plus petites ; un nom très long reste coupé."
+msgstr ""
+"Su ogni pulsante, l'immagine a sinistra e il nome del capitolo alla sua "
+"destra, invece del nome sotto l'immagine. Se necessario, il nome occupa più "
+"righe, in caratteri più piccoli; un nome molto lungo viene comunque tagliato."
+
+#: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"
 msgstr "&Colonne:"
 
@@ -8944,6 +9140,21 @@ msgid ""
 msgstr ""
 "Il menu principale attuale, «{name}», viene conservato, ma niente vi porterà "
 "più."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"La page reprend la vidéo de fond de « {name} » : son clip dure {duration} et "
+"prend au plus environ {size}."
+msgid_plural ""
+"Chaque page reprend la vidéo de fond de « {name} » et a son clip de "
+"{duration} : au plus environ {size} chacune."
+msgstr[0] ""
+"La pagina riutilizza il video di sfondo di «{name}»: la sua clip dura "
+"{duration} e occupa fino a circa {size}."
+msgstr[1] ""
+"Ogni pagina riutilizza il video di sfondo di «{name}» e ha la propria clip "
+"di {duration}: fino a circa {size} ciascuna."
 
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
@@ -9916,6 +10127,11 @@ msgid "Ajouter une image"
 msgstr "Aggiungi un'immagine"
 
 #: bdstyler/gui/main_window.py
+msgid "Le texte d'un bouton ne se supprime pas seul : Échap revient au bouton."
+msgstr ""
+"Il testo di un pulsante non si può eliminare da solo: Esc torna al pulsante."
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "{count} élément copié"
 msgid_plural "{count} éléments copiés"
@@ -10184,11 +10400,25 @@ msgstr "&Annulla {action}"
 msgid "&Rétablir {action}"
 msgstr "&Ripeti {action}"
 
-#: bdstyler/gui/menu_editor/scene.py
+#: bdstyler/gui/menu_editor/group_handles.py bdstyler/gui/menu_editor/scene.py
+#: bdstyler/gui/properties_panel.py
 msgid "Redimensionner"
 msgstr "Ridimensiona"
 
+#: bdstyler/gui/menu_editor/items.py bdstyler/gui/menu_editor/scene.py
+msgid "Déplacer le texte"
+msgstr "Sposta il testo"
+
+#: bdstyler/gui/menu_editor/items.py
+msgid "Redimensionner le texte"
+msgstr "Ridimensiona il testo"
+
+#: bdstyler/gui/menu_editor/items.py
+msgid "Maj : inverser « Conserver les proportions »"
+msgstr "Maiusc: inverte «Mantieni le proporzioni»"
+
 #: bdstyler/gui/menu_editor/scene.py bdstyler/gui/operations.py
+#: bdstyler/gui/properties_panel.py
 msgid "Déplacer"
 msgstr "Sposta"
 
@@ -10335,6 +10565,14 @@ msgstr "Incolla"
 #: bdstyler/gui/operations.py
 msgid "Couper"
 msgstr "Taglia"
+
+#: bdstyler/gui/operations.py
+msgid "Texte dans le bouton"
+msgstr "Testo nel pulsante"
+
+#: bdstyler/gui/operations.py
+msgid "Placer le texte"
+msgstr "Posiziona il testo"
 
 #: bdstyler/gui/operations.py
 msgid "Aligner à gauche"
@@ -11053,6 +11291,115 @@ msgid "Géométrie"
 msgstr "Geometria"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Texte séparé de l'image"
+msgstr "Testo separato dall'immagine"
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Le texte est écrit sur une plaque à part, qu'on place autour de l'image : la "
+"zone du bouton, sur le disque, réunit les deux."
+msgstr ""
+"Il testo è scritto su una targhetta a parte, da posizionare intorno "
+"all'immagine: l'area del pulsante, sul disco, le comprende entrambe."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Zone du texte"
+msgstr "Area del testo"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Position horizontale du texte"
+msgstr "Posizione orizzontale del testo"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Position verticale du texte"
+msgstr "Posizione verticale del testo"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Largeur du texte"
+msgstr "Larghezza del testo"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Hauteur du texte"
+msgstr "Altezza del testo"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Dessous"
+msgstr "Sotto"
+
+#: bdstyler/gui/properties_panel.py
+msgid "À droite"
+msgstr "A destra"
+
+#: bdstyler/gui/properties_panel.py
+msgid "À gauche"
+msgstr "A sinistra"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Au-dessus"
+msgstr "Sopra"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Zone de la sélection"
+msgstr "Area della selezione"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Position horizontale de la sélection"
+msgstr "Posizione orizzontale della selezione"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Position verticale de la sélection"
+msgstr "Posizione verticale della selezione"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Largeur de la sélection"
+msgstr "Larghezza della selezione"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Hauteur de la sélection"
+msgstr "Altezza della selezione"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Conserver les proportions"
+msgstr "Mantieni le proporzioni"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Redimensionner aussi les textes"
+msgstr "Ridimensiona anche i testi"
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Les lettres, les bordures, les coins arrondis, les contours et les ombres "
+"changent aussi, du plus petit des deux facteurs (largeur et hauteur)."
+msgstr ""
+"Cambiano anche le lettere, i bordi, gli angoli arrotondati, i contorni e le "
+"ombre, in base al minore dei due fattori di scala (larghezza e altezza)."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Avec une forme inclinée, toute la sélection garde ses proportions."
+msgstr "Con una forma inclinata, tutta la selezione mantiene le proporzioni."
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Changer la largeur ou la hauteur, ou tirer un coin, conserve les "
+"proportions. Maj, en tirant un coin, fait le contraire."
+msgstr ""
+"Se modifichi la larghezza o l'altezza, o trascini un angolo, le proporzioni "
+"vengono mantenute. Tenendo premuto Maiusc mentre trascini un angolo succede "
+"il contrario."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Texte des boutons vidéo"
+msgstr "Testo dei pulsanti video"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Dans le bouton"
+msgstr "Nel pulsante"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Géométrie du texte"
+msgstr "Geometria del testo"
+
+#: bdstyler/gui/properties_panel.py
 msgid ""
 "Le menu prend la taille du disque : ses éléments sont déplacés et "
 "redimensionnés dans la même proportion, en une seule étape d'annulation"
@@ -11081,6 +11428,32 @@ msgstr "Risoluzione"
 #: bdstyler/gui/properties_panel.py
 msgid "(premier bouton)"
 msgstr "(primo pulsante)"
+
+#: bdstyler/gui/properties_panel.py
+msgid " s"
+msgstr " s"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Automatique (≥ 5 min)"
+msgstr "Automatica (≥ 5 min)"
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"À la fin de cette durée, la platine relance le menu après un court moment de "
+"noir : plus elle est courte, plus cela arrive souvent. En automatique, le "
+"menu dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 "
+"minutes) ; sa musique est jouée en entier. Sans musique, sa vidéo est jouée "
+"en entier, 10 minutes au plus."
+msgstr ""
+"Al termine di questa durata, il lettore riavvia il menu dopo un breve "
+"istante di schermo nero: più la durata è breve, più spesso succede. In "
+"automatico, il menu dura almeno 5 minuti e almeno quanto il suo video (fino "
+"a 10 minuti); la musica viene riprodotta per intero. Senza musica, il video "
+"viene riprodotto per intero, al massimo 10 minuti."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Durée du menu"
+msgstr "Durata del menu"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
@@ -11115,13 +11488,22 @@ msgstr "Colore"
 msgid "Ajustement du fond"
 msgstr "Adattamento dello sfondo"
 
+#: bdstyler/gui/properties_panel.py
+msgid "Type de fond"
+msgstr "Tipo di sfondo"
+
+#: bdstyler/gui/properties_panel.py
+#, python-brace-format
+msgid "Clip du menu : {duration}, au plus environ {size} sur le disque."
+msgstr "Clip del menu: {duration}, fino a circa {size} sul disco."
+
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"
 msgstr "Video"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Type de fond"
-msgstr "Tipo di sfondo"
+msgid "Vidéo de fond"
+msgstr "Video di sfondo"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Opacité"
@@ -11142,6 +11524,30 @@ msgstr "Rimuovi"
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Fichier"
 msgstr "File"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Fondu d'entrée"
+msgstr "Dissolvenza in entrata"
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"La musique monte peu à peu au début du menu, une seule fois : pas à chaque "
+"répétition du fichier. 0 : pas de fondu."
+msgstr ""
+"La musica si alza gradualmente all'inizio del menu, una sola volta: non a "
+"ogni ripetizione del file. 0: nessuna dissolvenza."
+
+#: bdstyler/gui/properties_panel.py
+msgid "Fondu de sortie"
+msgstr "Dissolvenza in uscita"
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"La musique baisse peu à peu à la fin du menu, avant que la platine le "
+"relance. 0 : pas de fondu."
+msgstr ""
+"La musica si abbassa gradualmente alla fine del menu, prima che il lettore "
+"lo riavvii. 0: nessuna dissolvenza."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Aucune : le menu est silencieux."
@@ -12962,12 +13368,59 @@ msgstr "Il pulsante «{label}» non è raggiungibile con il telecomando."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "Menu « {name} » : sa durée doit aller de 1 seconde à 1 heure."
+msgstr ""
+"Menu «{name}»: la sua durata deve essere compresa tra 1 secondo e 1 ora."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Menu « {name} » : les fondus de sa musique doivent durer de 0 à 60 secondes."
+msgstr ""
+"Menu «{name}»: le dissolvenze della sua musica devono durare da 0 a 60 "
+"secondi."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Menu « {name} » : la zone du bouton « {first} », qui réunit son image et son "
+"texte séparé, chevauche le bouton « {second} » ; écartez-les."
+msgstr ""
+"Menu «{name}»: l'area del pulsante «{first}», che comprende la sua immagine "
+"e il suo testo separato, si sovrappone al pulsante «{second}»; distanziali."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Menu « {name} » : avec des textes séparés de leur image, les images de ses "
+"boutons sont trop grandes pour la mémoire d'une platine ({most} millions de "
+"pixels au plus, en comptant les trois états de chaque bouton) ; rapprochez "
+"les textes de leur image ou réduisez les textes."
+msgstr ""
+"Menu «{name}»: con i testi separati dalle immagini, le immagini dei suoi "
+"pulsanti sono troppo grandi per la memoria di un lettore (al massimo {most} "
+"milioni di pixel, contando i tre stati di ogni pulsante); avvicina i testi "
+"alle loro immagini o riduci i testi."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid ""
 "{popup} : les boutons « {first} » et « {second} » se chevauchent ; le format "
 "des disques ne le permet pas, écartez-les."
 msgstr ""
 "{popup}: i pulsanti «{first}» e «{second}» si sovrappongono; il formato dei "
 "dischi non lo permette, distanziali."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"{popup} : les boutons « {first} » et « {second} » se chevauchent (la zone "
+"d'un bouton au texte séparé réunit son image et son texte) ; le format des "
+"disques ne le permet pas, écartez-les."
+msgstr ""
+"{popup}: i pulsanti «{first}» e «{second}» si sovrappongono (l'area di un "
+"pulsante con testo separato comprende la sua immagine e il suo testo); il "
+"formato dei dischi non lo permette, distanziali."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
@@ -13227,6 +13680,14 @@ msgstr "Piano non supportato: {problems}"
 
 #~ msgid "Sur le disque"
 #~ msgstr "Sul disco"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Menu « {name} » : le fond vidéo n'est pas encore gravé, la couleur de fond "
+#~ "est utilisée."
+#~ msgstr ""
+#~ "Menu «{name}»: lo sfondo video non viene ancora masterizzato, si usa il "
+#~ "colore di sfondo."
 
 #~ msgid ""
 #~ "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."

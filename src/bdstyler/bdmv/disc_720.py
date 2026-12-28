@@ -29,8 +29,9 @@ a key picture every second, and :func:`menu_command` is ``encode.encode_menu``'s
 720 frame; tests/bdmv/test_disc_720.py compares both with the pinned library, and fails if the
 library no longer has what this module relies on (:func:`missing`).
 
-A 720 disc has no menu with a video background: :func:`write_720` refuses it rather than write
-what nobody has looked at. The pop-up menus of its movies are not made here, nor by ``bdmvkit``
+The clip of a menu with a video behind it is made as on a 1080 disc, at the 720 frame
+(:mod:`bdstyler.bdmv.video_menu`, since 2.8.0): a video background that is not of one of them is
+refused. The pop-up menus of its movies are not made here, nor by ``bdmvkit``
 (:mod:`bdstyler.bdmv.popup`): one given to ``Disc.add_popup`` is refused too.
 
 No Qt here.
@@ -42,9 +43,10 @@ import dataclasses
 import importlib
 import inspect
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
@@ -53,11 +55,15 @@ from bdstyler.i18n import tr
 from bdstyler.models import VideoFormat
 from bdstyler.tasks import BackendError, TaskContext
 
+if TYPE_CHECKING:  # it imports this module
+    from bdstyler.bdmv.video_menu import VideoMenus
+
 __all__ = [
     "FACADE_RATE",
     "SUPPORTED_RATES",
     "VIDEO",
     "fit_filter",
+    "ig_stream_of",
     "menu_command",
     "missing",
     "retarget",
@@ -244,7 +250,8 @@ def menu_command(
     keys: Sequence[float] = (),
 ) -> list[str]:
     """The command that makes the clip of a menu of a 720 disc: ``bdmvkit.encode.encode_menu``'s
-    for a picture (a video background is refused), at the 720 frame. The picture ``background``
+    for a picture (a video behind a menu is made by :mod:`bdstyler.bdmv.video_menu`), at the 720
+    frame. The picture ``background``
     held for ``seconds``, the IG stream ``sup`` as its buttons, and with ``music`` that sound
     file (AC-3 stereo, padded with silence to the length of the clip).
     """
@@ -296,17 +303,23 @@ def write_disc(
     work_dir: Path,
     context: TaskContext,
     message: str,
+    videos: VideoMenus | None = None,
 ) -> None:
     """Writes the folder of ``disc`` (a ``bdmvkit.Disc`` filled for ``plan``) into ``out_dir``,
     moving the clips into it: ``Disc.write`` for a 1080 disc — exactly its call: no play-all, the
     menus of a draft encoded fast —, :func:`write_720` for a 720 one. ``work_dir``: where the
     files that a step needs for a while go; ``message``: what the progress says while the menus
-    are made.
+    are made; ``videos``: the menus with a video behind them, whose clips they make.
     """
     if plan.video_format is not VideoFormat.HD_720:
+        if videos:
+            videos.attach(disc, draft=draft, context=context)
         disc.write(str(out_dir), move=True, play_all=False, fast=draft)
         return
-    write_720(disc, plan, out_dir, draft=draft, work_dir=work_dir, context=context, message=message)
+    write_720(
+        disc, plan, out_dir, draft=draft, work_dir=work_dir, context=context, message=message,
+        videos=videos,
+    )  # fmt: skip
 
 
 def write_720(
@@ -318,6 +331,7 @@ def write_720(
     work_dir: Path,
     context: TaskContext,
     message: str,
+    videos: VideoMenus | None = None,
 ) -> None:
     """``Disc.write`` for a 720 disc, step by step (see the module): the checks, the program made
     a 720 one, the clip of each menu with its IG stream on the 1280×720 frame, then the folder.
@@ -329,7 +343,8 @@ def write_720(
         raise BackendError(tr("le menu pop-up de bdmvkit n'est pas géré sur un disque 720p"))
     names = {menu.slug: menu.name for menu in plan.menus}
     for menu in disc.menus:
-        if library.encode.is_video(menu.background):
+        of_videos = videos is not None and menu.id in videos
+        if not of_videos and library.encode.is_video(menu.background):
             raise BackendError(
                 tr(
                     "menu « {menu} » : un fond animé n'est pas encore géré sur un disque 720p"
@@ -349,13 +364,21 @@ def write_720(
     for position, (menu, planned) in enumerate(zip(disc.menus, program.menus, strict=True)):
         number = len(disc.titles) + position + 1
         planned.clip = str(streams / f"{number:05d}.m2ts")
+        start, end = position / len(disc.menus), (position + 1) / len(disc.menus)
+        if videos is not None and menu.id in videos:
+            videos.make(
+                library, navigation, menu, planned, fps,
+                frame=library.formats.FRAMES[VIDEO],
+                code=library.formats.video_codes(fps, VIDEO)[1],
+                video_args=partial(video_args, library.formats), draft=draft, number=number,
+                context=context, start=start, end=end,
+            )  # fmt: skip
+            continue
         _menu_clip(
             library, navigation, menu, planned, fps, ffmpeg=ffmpeg, draft=draft,
             work_dir=work_dir, context=context, number=number,
             name=names.get(menu.id, menu.id),
-            on_fraction=context.window(
-                position / len(disc.menus), (position + 1) / len(disc.menus), message
-            ),
+            on_fraction=context.window(start, end, message),
         )  # fmt: skip
     library.nav.write_program(program, str(out_dir), move=True)
 
@@ -391,12 +414,14 @@ def _check_streams(library: Any, number: int, title: Any) -> None:
             )
 
 
-def _buttons(library: Any, navigation: Any, menu: Any, planned: Any, name: str) -> list[Any]:
+def _buttons(
+    library: Any, navigation: Any, menu: Any, planned: Any, name: str, frame: tuple[int, int]
+) -> list[Any]:
     """The buttons of ``menu`` as ``igs.Button``: their pictures read, their commands those of the
-    navigation (``Disc.write`` does the same, but checks the buttons against 1920×1080: here, the
-    1280×720 frame).
+    navigation (``Disc.write`` does the same, but checks the buttons against 1920×1080 only: here,
+    against ``frame``).
     """
-    frame_width, frame_height = library.formats.FRAMES[VIDEO]
+    frame_width, frame_height = frame
     found = []
     for button, program_button in zip(menu.buttons, planned.buttons, strict=True):
         width, height, selected = library.encode.picture(button.selected)
@@ -428,6 +453,30 @@ def _buttons(library: Any, navigation: Any, menu: Any, planned: Any, name: str) 
     return found
 
 
+def ig_stream_of(
+    library: Any,
+    navigation: Any,
+    menu: Any,
+    planned: Any,
+    name: str,
+    *,
+    code: int,
+    frame: tuple[int, int],
+) -> bytes:
+    """The IG stream of the buttons of ``menu`` (``bdmvkit``'s ``Disc.menus``, its program
+    ``planned``), on a frame of ``frame`` pixels at the rate of code ``code``; ``name``: that of
+    the menu, for the messages.
+    """
+    stream: bytes = library.igs.ig_stream(
+        _buttons(library, navigation, menu, planned, name, frame),
+        code,
+        default=menu.default,
+        follow_selection=navigation.follows_selection(menu.id),
+        size=frame,
+    )
+    return stream
+
+
 def _seconds(library: Any, menu: Any) -> float:
     """How long the clip of ``menu`` lasts: what it says, else its music, else a second."""
     if menu.seconds is not None:
@@ -454,14 +503,10 @@ def _menu_clip(
     muxed with its picture (and its music), the stream type of the IG stream corrected.
     """
     formats = library.formats
-    code = formats.video_codes(fps, VIDEO)[1]
-    stream = library.igs.ig_stream(
-        _buttons(library, navigation, menu, planned, name),
-        code,
-        default=menu.default,
-        follow_selection=navigation.follows_selection(menu.id),
-        size=formats.FRAMES[VIDEO],
-    )
+    stream = ig_stream_of(
+        library, navigation, menu, planned, name,
+        code=formats.video_codes(fps, VIDEO)[1], frame=formats.FRAMES[VIDEO],
+    )  # fmt: skip
     sup = work_dir / f"menu{number:02d}.sup"
     sup.write_bytes(stream)
     seconds = _seconds(library, menu)

@@ -63,9 +63,10 @@ Eine gute Probe vor jeder Disc:
 7. Während jedes Titels mit Pop-up-Menü öffnet **P** es, seine Schaltflächen tun, was sie sagen, und eine von
    ihnen führt zurück zum Hauptmenü.
 
-Die Simulation spielt weder die Videos noch die Musik der Menüs noch die Untertitel, und sie kann nicht
-sagen, wie sich ein bestimmter Player verhält. Sie beginnt mit dem geöffneten Menü, spielt also auch den
-Titel nicht ab, der die Disc startet ([Videos und Titel](05-videos-and-titles.md#wiedergabe)). Die
-gebrannte Disc auf Ihrem Player anzusehen bleibt die letzte Probe.
+Die Simulation spielt weder die Videos (ein [Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü)
+zeigt sein erstes Bild) noch die Musik der Menüs noch die Untertitel, und sie kann nicht sagen, wie sich ein
+bestimmter Player verhält. Sie beginnt mit dem geöffneten Menü, spielt also auch den Titel nicht ab, der die
+Disc startet ([Videos und Titel](05-videos-and-titles.md#wiedergabe)). Die gebrannte Disc auf Ihrem Player
+anzusehen bleibt die letzte Probe.
 
 Weiter: [Die Disc erstellen](09-making-the-disc.md).

@@ -7,7 +7,7 @@ d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-
 Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
 fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
-Le guide suit **BDStyler 2.7**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.8**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le

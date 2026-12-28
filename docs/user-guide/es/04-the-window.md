@@ -98,8 +98,9 @@ a ser una imagen del menú.
 El panel de la derecha muestra aquello en lo que estás trabajando, en cuatro pestañas:
 
 * **Propiedades**: el elemento seleccionado (su texto o su etiqueta, su posición y su tamaño, lo que hace un
-  botón); sin nada seleccionado, el propio menú: su nombre, su fondo y su música, y una breve sección
-  **Información**.
+  botón); con varios elementos seleccionados, la
+  [posición y el tamaño de la selección](06-menus.md#cambiar-el-tamaño-de-varios-elementos-a-la-vez); sin nada
+  seleccionado, el propio menú: su nombre, su fondo y su música, y una breve sección **Información**.
 * **Título**: el título seleccionado en el panel izquierdo ([Vídeos y
   títulos](05-videos-and-titles.md#la-pestaña-título)).
 * **Navegación**: adónde llevan las flechas del mando desde el botón seleccionado
@@ -146,8 +147,8 @@ El **medidor de tamaño**, en la barra de herramientas, te dice, mientras trabaj
 llenarse el disco, sin abrir la ventana **Compilar el disco**. Dice, por ejemplo, **Disco: BD-25 (1080p)**
 y, a la derecha, **≤ 18,4 GB / 25,0 GB**, encima de una barra: en un BD-25, con vídeo en 1080p (u otro
 formato del disco), el disco puede ocupar *hasta* 18,4 GB de sus 25 GB. Sigue lo que haces un momento
-después de tu último cambio: añadir o eliminar un título, analizar un vídeo, elegir una música para un
-menú, cambiar el disco o el vídeo.
+después de tu último cambio: añadir o eliminar un título, analizar un vídeo, elegir una música o un vídeo para
+un menú, cambiar su [duración](06-menus.md#la-duración-de-un-menú), el disco o el vídeo.
 
 * **El tamaño es un máximo, nunca una promesa.** Antes de convertir los vídeos, BDStyler no puede saber
   cuánto espacio ocuparán. Con **Calidad estándar** y **Alta calidad** cuenta cada película a la
@@ -155,7 +156,8 @@ menú, cambiar el disco o el vídeo.
   [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental)); el disco real suele ser mucho más
   pequeño. El precio de tanta prudencia: unos 75 minutos de vídeo ya se leen como más de lo que *puede*
   contener un BD-25 (unos 35 minutos, como más de lo que puede contener un DVD-5). Por eso el texto dice
-  **≤** y la barra está **rayada**. Con **Ajustado al disco**, los vídeos se convierten a la velocidad media
+  **≤** y la barra está **rayada**. Un menú con un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) se cuenta con
+  lo máximo que puede ocupar su clip. Con **Ajustado al disco**, los vídeos se convierten a la velocidad media
   calculada para llenar el disco: el tamaño mostrado es el del disco así calculado, y la barra es lisa.
 * **El color** de la barra dice qué parte del disco es. El **color principal** de BDStyler (azul, salvo que
   hayas elegido otro): hasta el 90 % de su espacio. **Ámbar**: por encima del 90 % (todavía no se ha

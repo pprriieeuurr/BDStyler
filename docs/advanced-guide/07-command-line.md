@@ -134,7 +134,10 @@ Project saved: C:\Videos\season1.bdstyler
 | `--frame-rate RATE` | the rate of the disc, among those of its format |
 | `--subtitle-size small\|normal\|large`, `--subtitle-color white\|yellow` | the look of the subtitles drawn from a text |
 | `--background [MENU=]IMAGE` | the background picture of a menu (its name or number), or of every menu |
+| `--video-background [MENU=]VIDEO` | a [video behind a menu](04-menus-in-depth.md#a-video-behind-a-menu), or behind every menu (experimental, since 2.8.0) |
 | `--music [MENU=]SOUND` | the music of a menu, or of every menu |
+| `--menu-length [MENU=]SECONDS` | how long the clip of a menu with music or a video lasts: 1 to 3600 seconds, or 0 for automatic (since 2.8.0) |
+| `--fade-in [MENU=]SECONDS`, `--fade-out [MENU=]SECONDS` | the [fades](04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music) of the music of a menu: 0 to 60 seconds (since 2.8.0) |
 | `--picture PICTURE=FILE` | replaces a picture laid on a menu: its number, else the name of its file, else that of the element |
 | `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
 | `--names FILE` | gives the videos the names of a list, one per line, in the order of the slots ([names of the videos](05-templates.md#names-of-the-videos)) |
@@ -144,10 +147,18 @@ Project saved: C:\Videos\season1.bdstyler
 | `--overwrite` | replaces a project already there (only a project that BDStyler can open) |
 | `--language CODE`, `--json` | the language of the messages and of the template; the result as JSON |
 
-The `--background`, `--music`, `--picture`, `--text` and `--subtitles` options can be given several times. A
-text is looked for as it is written, then without regard to capitals: every text or button that has it is
-replaced. A reference that names nothing, a file that cannot be used, two files for one menu or an element
-changed twice stops the command, and nothing is written.
+The `--background`, `--video-background`, `--music`, `--menu-length`, `--fade-in`, `--fade-out`, `--picture`,
+`--text` and `--subtitles` options can be given several times. A text is looked for as it is written, then
+without regard to capitals: every text or button that has it is replaced. A reference that names nothing, a file
+that cannot be used, two files for one menu or an element changed twice stops the command, and nothing is
+written.
+
+Without `MENU=`, an option applies to every menu that it can apply to; a menu named takes precedence over it.
+`--background` and `--video-background` cannot both be given to one menu, nor both without `MENU=`.
+`--menu-length` applies to the menus that have a music or a video behind them, `--fade-in` and `--fade-out` to
+those that have a music, after what `--music` and `--video-background` of the same command put there; it is
+an error if none can take them, if a menu named cannot, or if one of them is given twice for one menu or twice
+for all. The seconds may be written with a point or a comma.
 
 With `--names`, the texts and the buttons that show the name of a video take the new one, after what `--text`
 replaced; a text given by `--text` no longer follows its video. A name of the list beyond the videos of the
@@ -159,9 +170,9 @@ whose only buttons led to them goes too, the main menu aside
 chapter buttons whose video has no such chapter are removed with the empty slots, and the command says how many. A
 page of videos that has none left, and nothing but buttons to other menus, goes too, unless a menu or a video could no
 longer be reached without it; a button to it that also chooses a sound or subtitle track stays, and shows the main
-menu. The command says too when what a `--text` or a `--picture` replaced, or the menu of a `--background` or a
-`--music`, was removed. If the project cannot be compiled yet (a menu left without a button, for instance), it is
-written all the same and the command says why.
+menu. The command says too when what a `--text` or a `--picture` replaced, or a menu that another option names,
+was removed. If the project cannot be compiled yet (a menu left without a button, for instance), it is written
+all the same and the command says why.
 
 With `--json`, the result is an object with `project`, `template` (`key`, `name`), `name`, `titles` (`name`,
 `video`), `removed_slots`, `removed_chapter_buttons`, `frame_rate`, `warnings` and `errors` (why it cannot be

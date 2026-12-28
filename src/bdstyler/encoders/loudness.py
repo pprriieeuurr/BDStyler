@@ -138,9 +138,11 @@ def loudness_command(
         *(SOUND_INPUT if sound else ()), "-i", str(source),
         "-map", f"0:{stream}" if stream is not None else "0:a:0",
     ]  # fmt: skip
+    meter = f"aformat=channel_layouts={meter_layout(channels)},ebur128=peak=true:framelog=quiet"
     if duration_s:
         command += ["-t", f"{duration_s:.3f}"]
-    meter = f"aformat=channel_layouts={meter_layout(channels)},ebur128=peak=true:framelog=quiet"
+        if sound:  # -t counts the samples: the timestamps of a sound can start late
+            meter = f"asetpts=N/SR/TB,{meter}"
     return [*command, "-af", meter, "-f", "null", "-"]
 
 

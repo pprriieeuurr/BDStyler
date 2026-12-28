@@ -85,6 +85,59 @@ it works. The project file and the `.bdtemplate` file do not change.
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
 
+## 2.8.0 — 2026-12-28
+
+**Menus: a chosen length with fades, a video behind the menu, the text of a video button apart from its
+picture, and several elements resized at once**, the four suggestions of a user who tested 2.6.0.
+**Nothing of it has been tried on a player.**
+
+### Added
+
+* **The length and the fades of a menu with music** ([issue 45](https://github.com/pprriieeuurr/BDStyler/issues/45)).
+  In the properties of the menu, **Menu length**: **Automatic (≥ 5 min)**, as before, or from 5 seconds to an
+  hour, the music repeated and cut there; a short clip makes a much smaller menu, made much faster, which the
+  player starts again more often. **Fade-in** and **Fade-out** of the music, 0 to 60 seconds, once over the
+  whole clip. On the command line, `bdstyler-cli new --menu-length`, `--fade-in` and `--fade-out`; on
+  Android too.
+* **A video behind a menu** ([issue 2](https://github.com/pprriieeuurr/BDStyler/issues/2), experimental). The
+  **Looping video** background is now burned, on a Blu-ray at 1080 or 720 and on an AVCHD disc: the video plays
+  in a loop behind the buttons, filled, fitted or stretched; its own sound is not used, and the menu music
+  plays with it. Such a menu takes more room on the disc, which the size gauge counts, and a few minutes to
+  encode. On the command line, `--video-background`; on Android too. The editor shows the first picture of
+  the video.
+* **The text of a video button apart from its picture** ([issue 47](https://github.com/pprriieeuurr/BDStyler/issues/47)).
+  In the properties of a button that shows a video, **Text separate from the picture**, then **Below**,
+  **Right**, **Left** or **Above**, or place it by hand: the text gets a plate of its own, where it wraps on
+  several lines; a name too long for its plate is drawn in smaller letters, then cut, and a bigger plate shows
+  it larger. The chapter menus can put **The text beside the picture**: the letters of the chapter names then get
+  smaller as needed so that long names fit (a very long one is still cut, and with 4 or 5 columns a long one can
+  be). On Android, a **Label** choice puts the text under, right of, left of or above the picture; moving or
+  resizing the text by hand, and **The text beside the picture** in the chapter menus, are on the computer only.
+* **Several elements resized at once** ([issue 48](https://github.com/pprriieeuurr/BDStyler/issues/48), on a
+  computer). Handles around the selection, or a group, resize all of it as one block, keeping the spaces
+  between the elements in proportion; its position and size can also be typed. **Keep proportions** and
+  **Resize the text too** say what changes with it.
+
+### Changed
+
+* **The project file moves to schema 14**: 2.7 and every earlier release refuse a project or a template saved
+  by this version.
+* A project that already had a looping video background, which was ignored until now with a warning, puts the
+  video on the disc on every menu that has it, including chapter pages made from such a menu, each with a clip
+  of its own (up to about 400 MB per 5 minutes on a Blu-ray). A video that is missing, cannot be read or holds
+  no video now stops the compilation. Until you choose the video again, the size gauge counts at least 10
+  minutes of it for each of these menus.
+
+### Fixed
+
+* The length of the music of a menu is now read from its sound, not from the header of its file, which some
+  files get wrong (some AAC or MP3 files, music taken from a video): a menu could end in silence, or cut the
+  music.
+* A music of a menu made of several sounds put end to end (a chained Ogg or Opus file, FLAC files glued
+  together) is repeated whole: earlier versions repeated only a part of it, which could make the menu start
+  again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
+  rate, only the first part is used, as ffmpeg reads no further.)
+
 ## 2.7.0 — 2026-12-28
 
 **Texts can follow the names of the videos, and compiled discs can have a folder of their own** (issues

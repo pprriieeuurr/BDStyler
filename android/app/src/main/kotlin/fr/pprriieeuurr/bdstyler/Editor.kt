@@ -613,6 +613,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                 "menu_id" to purpose.menuId,
                 "field" to "background.video_path",
                 "value" to paths.first(),
+                slow = true, // its length is measured, which may read the whole file
             )
             is Purpose.Relink -> edit("relink", "old" to purpose.path, "new" to paths.first())
             else -> {}

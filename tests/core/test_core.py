@@ -337,7 +337,12 @@ class TestProjectIO:
             "thick",
             "low",
         )
-        assert saved["menus"][0]["music"] == {"path": "theme.mp3", "duration_ms": 95_500}
+        assert saved["menus"][0]["music"] == {
+            "path": "theme.mp3",
+            "duration_ms": 95_500,
+            "fade_in_ms": 0,
+            "fade_out_ms": 0,
+        }
         assert saved["menus"][1]["music"] is None
         loaded = load_project(path)
         assert loaded.disc.subtitle_size is SubtitleSize.LARGE

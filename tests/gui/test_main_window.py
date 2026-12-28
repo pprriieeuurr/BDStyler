@@ -1050,7 +1050,7 @@ class TestPropertiesPanel:
 
         solid = ("Couleur unie", ["Type", "Couleur"])
         image = ("Image fixe", ["Type", "Couleur", "Image", "Ajustement"])
-        video = ("Vidéo en boucle", ["Type", "Couleur", "Vidéo"])
+        video = ("Vidéo en boucle", ["Type", "Couleur", "Vidéo", "Ajustement"])
         assert background() == solid
         choose("Image fixe")  # the menu is not selected again
         assert menu.background.kind is BackgroundKind.IMAGE
@@ -1082,7 +1082,8 @@ class TestPropertiesPanel:
         # where the only commands are that the panel does not offer under it: the stacking order
         assert shown == [
             "2 éléments sélectionnés.\nPour changer leur ordre d'empilement, utilisez les outils "
-            "« Organiser » de la barre d'outils."
+            "« Organiser » de la barre d'outils.",
+            "Zone de la sélection",  # above the fields that move and resize them as one
         ]
 
     def test_multiple_selection_offers_the_commands_on_the_elements(

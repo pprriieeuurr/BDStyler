@@ -53,6 +53,14 @@ class Rect:
     def moved(self, dx: int, dy: int) -> Rect:
         return Rect(self.x + dx, self.y + dy, self.width, self.height)
 
+    def united(self, other: Rect) -> Rect:
+        """The smallest rectangle that holds both, held within the limits of the model."""
+        left = min(self.x, other.x)
+        top = min(self.y, other.y)
+        right = max(self.right, other.right)
+        bottom = max(self.bottom, other.bottom)
+        return clamped_rect(left, top, right - left, bottom - top)
+
     def contains(self, other: Rect) -> bool:
         """True if ``other`` is entirely inside this rectangle."""
         return (
@@ -78,3 +86,15 @@ class Rect:
         x = min(max(self.x, bounds.x), max(bounds.x, bounds.right - self.width))
         y = min(max(self.y, bounds.y), max(bounds.y, bounds.bottom - self.height))
         return Rect(x, y, self.width, self.height)
+
+
+def clamped_rect(x: int, y: int, width: int, height: int) -> Rect:
+    """A rectangle of these values, each held within the limits of the model (at least 1 × 1):
+    for a rectangle worked out from others, which a file written by hand may put near the limits.
+    """
+    return Rect(
+        min(max(x, -COORDINATE_LIMIT), COORDINATE_LIMIT),
+        min(max(y, -COORDINATE_LIMIT), COORDINATE_LIMIT),
+        min(max(width, 1), COORDINATE_LIMIT),
+        min(max(height, 1), COORDINATE_LIMIT),
+    )

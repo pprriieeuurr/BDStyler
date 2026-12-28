@@ -8,7 +8,8 @@ the disc. :func:`measure_all` is that first pass: it measures
 * every sound track that a clip encodes in AC-3 (``codec == "ac3"`` with a stream: a track that is
   copied, an LPCM or DTS track kept, a silence made up for a file without sound, are none of
   them: the writer gives a copy no gain, it has none to give);
-* the music of every menu, as the stereo that ``bdmvkit`` encodes it as.
+* the music of every menu, as the stereo that ``bdmvkit`` encodes it as: as far as it is heard (a
+  length chosen for the menu may cut it), without its fades, which come after the gain.
 
 **Once per sound, as it will be written**: the same stream of the same file, written with the same
 channels for as long, is measured once, whatever the number of titles that carry it; the same
@@ -76,8 +77,12 @@ class _Sound(NamedTuple):
 
 
 def _music_of(menu: MenuPlan) -> _Sound:
+    """The music of ``menu``, as far as it is heard: a length chosen shorter cuts it."""
     assert menu.music is not None
-    return _Sound(menu.music, None, MENU_CHANNELS, menu.music_s, music=True)
+    heard = menu.music_s
+    if menu.length_s is not None:
+        heard = menu.length_s if heard is None else min(heard, menu.length_s)
+    return _Sound(menu.music, None, MENU_CHANNELS, heard, music=True)
 
 
 @dataclass(frozen=True, slots=True)

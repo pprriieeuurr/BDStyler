@@ -12,6 +12,16 @@ the outline of a text, a turned shape). The item keeps the rectangle that holds 
 that he sees (:mod:`.geometry`): the frame, the handles and what a click takes are on the turned
 box, and a shape turned a quarter turn is moved and resized by the box that it fills
 (:meth:`ElementItem.placed_rect`).
+
+The label of a video button placed apart from its picture (``Button.label_rect``) is a part of its
+item: a click on its plate selects the button, which a drag moves with its label, and the frame
+and the handles stay on the picture. A click on the plate of the button that is already selected
+alone selects the label itself (``MenuScene.select_label``): a frame and handles on the plate,
+which move and resize the label alone.
+
+With several elements selected, handles around all of them (:class:`GroupHandle`, not children of
+any item) resize them as one block (:mod:`.group_handles`); meanwhile each item shows the copy of
+its element that the resize makes (:meth:`ElementItem.apply_preview`).
 """
 
 from __future__ import annotations
@@ -41,6 +51,8 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core import effects
+from bdstyler.core.snapping import Box, Line
+from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
     ButtonState,
@@ -49,6 +61,7 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     TextElement,
+    label_after_resize,
     shapes,
 )
 
@@ -68,6 +81,7 @@ from .geometry import (
 )
 
 if TYPE_CHECKING:
+    from .group_handles import GroupHandles
     from .scene import MenuScene
 
 #: Beneath the outline of a selected element: it stays in sight on what has the main color (and
@@ -85,6 +99,8 @@ _BADGE_ASTRIDE_BELOW = 48
 #: (which are gray when that main color is orange or red).
 _DEFAULT_BADGE = QColor("#d96b27")
 _PLAIN_BADGE = QColor("#4b5563")
+#: The least width and height that a resize handle gives a box (``geometry.resized_rect``).
+_LEAST_SIZE = 16.0
 
 
 class _ResizeHandle(QGraphicsRectItem):
@@ -140,12 +156,7 @@ class _ResizeHandle(QGraphicsRectItem):
         option: QStyleOptionGraphicsItem,
         widget: QWidget | None = None,
     ) -> None:
-        painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.setPen(QPen(QColor(current().accent), 1.5))  # the main color of now
-        painter.setBrush(self.brush())
-        painter.drawRoundedRect(self.rect().adjusted(0.5, 0.5, -0.5, -0.5), 2.0, 2.0)
-        painter.restore()
+        _paint_handle(painter, self)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         # A locked element is resized by nothing, whatever handle it still shows.
@@ -202,10 +213,36 @@ class _ResizeHandle(QGraphicsRectItem):
                 tolerance=snapper.tolerance,
                 largest=largest,
             )
+            rect = self._label_within(rect)
             if self._stays_in_frame(unturned_box(rect, rotation)):
                 self._owner.apply_placed_rect(rect)
                 scene.set_hit_lines(edge_lines(rect, self._anchor, snapper.lines))
         event.accept()
+
+    def _label_within(self, rect: QRectF) -> QRectF:
+        """``rect``, the edges that the handle moves drawn back as far as a label apart from the
+        picture, which follows them or the corner, would go beyond the frame: the edge stops
+        where the label meets the frame, as it does for the picture. What this cannot settle,
+        :meth:`_stays_in_frame` refuses.
+        """
+        element = self._owner.element
+        frame = self._kept_in
+        if frame is None or not isinstance(element, Button) or element.active_label() is None:
+            return rect
+        covered = element.footprint(self._owner.settled_as(rect))
+        left, top, right, bottom = rect.left(), rect.top(), rect.right(), rect.bottom()
+        anchor = self._anchor
+        if anchor.moves_left:
+            left += max(0, frame.x - covered.x)
+        if anchor.moves_right:
+            right -= max(0, covered.right - frame.right)
+        if anchor.moves_top:
+            top += max(0, frame.y - covered.y)
+        if anchor.moves_bottom:
+            bottom -= max(0, covered.bottom - frame.bottom)
+        if right - left < _LEAST_SIZE or bottom - top < _LEAST_SIZE:
+            return rect
+        return QRectF(QPointF(left, top), QPointF(right, bottom))
 
     def _stays_in_frame(self, rect: QRectF) -> bool:
         """Whether the element, shown in ``rect`` (scene coordinates), is still in the frame that
@@ -250,10 +287,233 @@ class _ResizeHandle(QGraphicsRectItem):
             scene.set_hit_lines(())
 
 
+class _LabelPart(QGraphicsRectItem):
+    """What moves or resizes the label of a button apart from its picture while the label is
+    selected. Like a resize handle of the picture, it keeps the mouse for the whole gesture,
+    shows it, and writes it at the release of the left button; the mouse lost, the preview is
+    dropped.
+    """
+
+    def __init__(self, owner: ButtonItem) -> None:
+        super().__init__(owner)
+        self._owner = owner
+        self._start: QRectF | None = None  # the plate, in the scene, as of the press
+        self._press_pos = QPointF()
+        self._bounds = QRectF()  # how far an edge of the plate may go, as of the press
+        self._snapper: Snapper | None = None
+        self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton)
+
+    @property
+    def owner(self) -> ButtonItem:
+        return self._owner
+
+    def _step_text(self) -> str:
+        """The name of the undo step that the gesture makes."""
+        raise NotImplementedError
+
+    def _moved_box(
+        self, start: QRectF, delta: QPointF, snapper: Snapper
+    ) -> tuple[QRectF, tuple[Line, ...]]:
+        """Where the plate goes, the mouse gone ``delta`` from where it was pressed, and the
+        lines that it lies on there."""
+        raise NotImplementedError
+
+    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        scene = self._owner.menu_scene()
+        box = self._owner.label_scene_box()
+        if (
+            event.button() != Qt.MouseButton.LeftButton
+            or self._owner.element.locked
+            or scene is None
+            or box is None
+        ):
+            event.ignore()
+            return
+        self._start = box
+        self._press_pos = event.scenePos()
+        self._bounds = scene.sceneRect().united(box)
+        self._snapper = scene.snapper()  # the lines of its own picture too
+        event.accept()
+
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        scene = self._owner.menu_scene()
+        if self._start is None or self._snapper is None or scene is None:
+            return
+        box, lines = self._moved_box(self._start, event.scenePos() - self._press_pos, self._snapper)
+        self._owner.apply_label_box(box)
+        scene.set_hit_lines(lines)
+        event.accept()
+
+    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if self._start is None or event.button() != Qt.MouseButton.LeftButton:
+            return
+        self._start = self._snapper = None
+        scene = self._owner.menu_scene()
+        if scene is not None:
+            scene.set_hit_lines(())
+            scene.commit_label(self._owner, self._step_text())
+        event.accept()
+
+    def sceneEvent(self, event: QEvent) -> bool:
+        # the mouse lost without the release, which has written the change (see _ResizeHandle)
+        if event.type() == QEvent.Type.UngrabMouse and self._start is not None:
+            self._start = self._snapper = None
+            self._owner.drop_label_preview()
+            scene = self._owner.menu_scene()
+            if scene is not None:
+                scene.set_hit_lines(())
+        return super().sceneEvent(event)
+
+
+class _LabelGrip(_LabelPart):
+    """The plate of a selected label: its dashed frame, and what moves it."""
+
+    def __init__(self, owner: ButtonItem) -> None:
+        super().__init__(owner)
+        self.setCursor(Qt.CursorShape.SizeAllCursor)
+        self.setZValue(999_999)  # under the handles
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        painter.save()
+        pen = QPen(QColor(current().accent), 1.5, Qt.PenStyle.DashLine)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(self.rect())
+        painter.restore()
+
+    def _step_text(self) -> str:
+        return tr("Déplacer le texte")
+
+    def _moved_box(
+        self, start: QRectF, delta: QPointF, snapper: Snapper
+    ) -> tuple[QRectF, tuple[Line, ...]]:
+        box = start.translated(delta)
+        placed = snapper.place(Box(box.x(), box.y(), box.width(), box.height()))
+        return QRectF(QPointF(placed.x, placed.y), box.size()), placed.lines
+
+
+class _LabelHandle(_LabelPart):
+    """A resize handle of the plate of a selected label, as those of a picture look."""
+
+    def __init__(self, owner: ButtonItem, anchor: HandleAnchor) -> None:
+        super().__init__(owner)
+        self._anchor = anchor
+        half = _ResizeHandle.SIZE / 2
+        self.setRect(-half, -half, _ResizeHandle.SIZE, _ResizeHandle.SIZE)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.setCursor(anchor.cursor)
+        self.setBrush(QBrush(QColor("white")))
+        self.setPen(QPen(QColor(current().accent), 1.5))  # counted in the bounding rectangle
+        self.setZValue(1_000_000)
+
+    @property
+    def anchor(self) -> HandleAnchor:
+        return self._anchor
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        _paint_handle(painter, self)
+
+    def _step_text(self) -> str:
+        return tr("Redimensionner le texte")
+
+    def _moved_box(
+        self, start: QRectF, delta: QPointF, snapper: Snapper
+    ) -> tuple[QRectF, tuple[Line, ...]]:
+        rect = resized_rect(
+            start,
+            self._anchor,
+            delta,
+            bounds=self._bounds,
+            grid=snapper.grid,
+            lines=snapper.lines,
+            tolerance=snapper.tolerance,
+        )
+        return rect, edge_lines(rect, self._anchor, snapper.lines)
+
+
+class GroupHandle(QGraphicsRectItem):
+    """A resize handle of the box around several selected elements: it looks like the handle of
+    one, and gives what the mouse does with it to what resizes them (:class:`.GroupHandles`).
+
+    It takes the right button too, and does nothing with it: a press of it on a handle that stands
+    over the background would otherwise clear the selection before the menu opens.
+    """
+
+    def __init__(self, owner: GroupHandles, anchor: HandleAnchor) -> None:
+        half = _ResizeHandle.SIZE / 2
+        super().__init__(-half, -half, _ResizeHandle.SIZE, _ResizeHandle.SIZE)
+        self._owner = owner
+        self._anchor = anchor
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton | Qt.MouseButton.RightButton)
+        self.setCursor(anchor.cursor)
+        self.setBrush(QBrush(QColor("white")))
+        self.setPen(QPen(QColor(current().accent), 1.5))  # counted in the bounding rectangle
+        self.setZValue(1_000_001)
+        if anchor.fx != 0.5 and anchor.fy != 0.5:  # a corner, which may keep the proportions
+            self.setToolTip(tr("Maj : inverser « Conserver les proportions »"))
+
+    @property
+    def anchor(self) -> HandleAnchor:
+        return self._anchor
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionGraphicsItem,
+        widget: QWidget | None = None,
+    ) -> None:
+        _paint_handle(painter, self)
+
+    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        left = event.button() == Qt.MouseButton.LeftButton
+        if left and not self._owner.press(self._anchor, event.scenePos()):
+            event.ignore()
+            return
+        event.accept()
+
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        self._owner.move(event.scenePos(), event.modifiers())
+        event.accept()
+
+    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._owner.release()
+        event.accept()
+
+    def sceneEvent(self, event: QEvent) -> bool:
+        # the mouse lost without the release, which has written the change (see _ResizeHandle)
+        if event.type() == QEvent.Type.UngrabMouse:
+            self._owner.drop()
+        return super().sceneEvent(event)
+
+
+def _paint_handle(painter: QPainter, handle: QGraphicsRectItem) -> None:
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setPen(QPen(QColor(current().accent), 1.5))  # the main color of now
+    painter.setBrush(handle.brush())
+    painter.drawRoundedRect(handle.rect().adjusted(0.5, 0.5, -0.5, -0.5), 2.0, 2.0)
+    painter.restore()
+
+
 class ElementItem(QGraphicsItem):
     """Item associated with a menu element."""
 
     MARGIN = 4.0  # repaint margin around the frame (selection outline)
+    #: What the item shows instead of its element while a block is resized (apply_preview).
+    _preview: MenuElement | None = None
 
     def __init__(self, element: MenuElement) -> None:
         super().__init__()
@@ -307,6 +567,12 @@ class ElementItem(QGraphicsItem):
         """
         return placed_box(self.scene_rect(), self._rotation)
 
+    def covered_rect(self) -> QRectF:
+        """What the element covers in the scene as it is shown: :meth:`placed_rect`, and for a
+        button its label apart from its picture.
+        """
+        return self.placed_rect()
+
     def placed_offset(self) -> QPointF:
         """How far the corner of :meth:`placed_rect` is from the position of the item."""
         return placed_box(QRectF(QPointF(), self._size), self._rotation).topLeft()
@@ -333,6 +599,7 @@ class ElementItem(QGraphicsItem):
 
     # -- synchronization with the model ----------------------------------------
     def sync_from_model(self) -> None:
+        self._preview = None
         rect = self._element.rect
         scene = self.menu_scene()
         self._syncing = True
@@ -363,6 +630,23 @@ class ElementItem(QGraphicsItem):
         scene = self.menu_scene()
         if scene is not None:
             scene.item_geometry_changed()
+
+    def apply_preview(self, element: MenuElement) -> None:
+        """Shows ``element``, a copy of the element of the item that the resize of several
+        elements made (its box, its label, its letters…); the model is not touched.
+        """
+        rect = element.rect
+        self._syncing = True
+        try:
+            self.prepareGeometryChange()
+            self._preview = element
+            self._size = QSizeF(rect.width, rect.height)
+            self._measure()
+            self.setPos(rect.x, rect.y)
+            self._layout_handles()
+        finally:
+            self._syncing = False
+        self.update()
 
     def apply_placed_rect(self, box: QRectF) -> None:
         """Live preview of a resize, told by the box that places the element (see
@@ -472,6 +756,8 @@ class ElementItem(QGraphicsItem):
 
     def display_element(self) -> MenuElement:
         """Element to paint: the model, or a copy at the preview size during a resize."""
+        if self._preview is not None:
+            return self._preview
         rect = self._element.rect
         width, height = round(self._size.width()), round(self._size.height())
         if (width, height) == (rect.width, rect.height):
@@ -576,8 +862,133 @@ class ShapeItem(ElementItem):
 
 
 class ButtonItem(ElementItem):
-    """Button: its appearance depends on the displayed state (preview or remote simulation)."""
+    """Button: its appearance depends on the displayed state (preview or remote simulation).
 
+    A label apart from its picture is drawn and hit with it; selected on its own
+    (:meth:`set_label_selected`), it has a frame and handles of its own.
+    """
+
+    #: The label box shown while the mouse moves or resizes it, from the corner of the picture.
+    _label_preview: Rect | None = None
+    _label_selected = False
+    _label_grip: _LabelGrip | None = None
+    _label_handles: tuple[_LabelHandle, ...] = ()
+
+    # -- the label apart from the picture ------------------------------------
+    def label_box(self) -> QRectF | None:
+        """The plate of the label apart from the picture, from the corner of the item, as shown
+        now; ``None`` for a label inside the box of the button.
+        """
+        element = self.display_element()
+        assert isinstance(element, Button)
+        label = element.active_label()
+        if label is None:
+            return None
+        box = label.moved(-element.rect.x, -element.rect.y)
+        return QRectF(box.x, box.y, box.width, box.height)
+
+    def label_scene_box(self) -> QRectF | None:
+        """:meth:`label_box` in the scene."""
+        box = self.label_box()
+        return None if box is None else box.translated(self.pos())
+
+    def covered_rect(self) -> QRectF:
+        covered, label = super().covered_rect(), self.label_scene_box()
+        return covered if label is None else covered.united(label)
+
+    def label_selected(self) -> bool:
+        return self._label_selected
+
+    def set_label_selected(self, selected: bool) -> None:
+        """Gives the label its frame and its handles, or takes them away."""
+        if selected and self._label_grip is None:
+            self._label_grip = _LabelGrip(self)
+            self._label_handles = tuple(_LabelHandle(self, anchor) for anchor in HandleAnchor)
+        self._label_selected = selected
+        self._layout_label_parts()
+        self.update()
+
+    def label_parts(self) -> list[QGraphicsRectItem]:
+        """What moves and resizes the label: the plate and its handles (empty before the label
+        was first selected).
+        """
+        grip = self._label_grip
+        return [] if grip is None else [grip, *self._label_handles]
+
+    def apply_label_box(self, box: QRectF) -> None:
+        """Live preview of the plate at ``box`` (scene coordinates); the model is not touched."""
+        rect = to_rect(box.translated(-self.pos()))
+        self.prepareGeometryChange()
+        self._label_preview = rect
+        self._measure()
+        self._layout_handles()
+        self.update()
+
+    def drop_label_preview(self) -> None:
+        if self._label_preview is None:
+            return
+        self.prepareGeometryChange()
+        self._label_preview = None
+        self._measure()
+        self._layout_handles()
+        self.update()
+
+    def label_preview(self) -> Rect | None:
+        """The plate being moved or resized, from the corner of the picture."""
+        return self._label_preview
+
+    def sync_from_model(self) -> None:
+        self._label_preview = None
+        super().sync_from_model()
+
+    def display_element(self) -> MenuElement:
+        shown = super().display_element()
+        if self._preview is not None:  # with its own label box
+            return shown
+        model = self.element
+        assert isinstance(shown, Button) and isinstance(model, Button)
+        label = self._label_preview if self._label_preview is not None else model.label_rect
+        if label is None:
+            return shown
+        if shown is not model:  # a resize: the label follows the picture as a release writes it
+            label = label_after_resize(model.rect, shown.rect, label)
+        return shown if label == shown.label_rect else dataclasses.replace(shown, label_rect=label)
+
+    def _measure(self) -> None:
+        super()._measure()
+        box = self.label_box()
+        if box is not None:
+            margin = self.MARGIN
+            self._bounds = self._bounds.united(box.adjusted(-margin, -margin, margin, margin))
+
+    def shape(self) -> QPainterPath:
+        path = super().shape()
+        box = self.label_box()
+        if box is not None:
+            path.setFillRule(Qt.FillRule.WindingFill)  # where the two overlap, too
+            path.addRect(box)
+        return path
+
+    def _layout_handles(self) -> None:
+        super()._layout_handles()
+        self._layout_label_parts()
+
+    def _layout_label_parts(self) -> None:
+        grip = self._label_grip
+        if grip is None:
+            return
+        box = self.label_box()
+        shown = self._label_selected and box is not None
+        for part in (grip, *self._label_handles):
+            part.setVisible(shown)
+        if box is None:
+            return
+        grip.setRect(box)
+        for handle in self._label_handles:
+            anchor = handle.anchor
+            handle.setPos(box.x() + anchor.fx * box.width(), box.y() + anchor.fy * box.height())
+
+    # -- drawing ----------------------------------------------------------------
     def paint_content(self, painter: QPainter) -> None:
         element = self.display_element()
         assert isinstance(element, Button)

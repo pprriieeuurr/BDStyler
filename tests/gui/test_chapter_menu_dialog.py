@@ -67,6 +67,18 @@ def seen(dialog: ChapterMenuDialog, label: QLabel) -> bool:
     return label.isVisibleTo(dialog)
 
 
+class TestTheNamesBesideThePictures:
+    def test_the_choice_waits_for_the_pictures(self, make: Make) -> None:
+        dialog = make()
+        assert not dialog.beside.isEnabled() and not dialog.options().labels_beside
+        dialog.thumbnails.setChecked(True)
+        assert dialog.beside.isEnabled() and not dialog.options().labels_beside
+        dialog.beside.setChecked(True)
+        assert dialog.options().labels_beside and dialog.options().thumbnails
+        dialog.thumbnails.setChecked(False)  # the choice stays, and says nothing without them
+        assert not dialog.beside.isEnabled() and not dialog.options().labels_beside
+
+
 class TestWhatItOffers:
     def test_it_starts_from_the_grid_of_the_templates_and_the_main_menu(self, make: Make) -> None:
         dialog = make(13, extra_menus=2)

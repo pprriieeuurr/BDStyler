@@ -62,9 +62,10 @@ Un bon essai, avant chaque disque :
 7. Pendant chaque titre qui a un menu pop-up, **P** l'ouvre, ses boutons font ce qu'ils disent, et l'un
    d'eux ramène au menu principal.
 
-La simulation ne joue ni les vidéos, ni la musique des menus, ni les sous-titres, et elle ne peut pas dire
-comment se comportera tel ou tel lecteur. Elle part du menu ouvert : elle ne joue donc pas non plus le
-titre qui démarre le disque ([Vidéos et titres](05-videos-and-titles.md#lecture)). Regarder le disque
-gravé sur votre lecteur reste l'essai final.
+La simulation ne joue ni les vidéos (une [vidéo derrière un menu](06-menus.md#une-vidéo-derrière-un-menu)
+montre sa première image), ni la musique des menus, ni les sous-titres, et elle ne peut pas dire comment se
+comportera tel ou tel lecteur. Elle part du menu ouvert : elle ne joue donc pas non plus le titre qui démarre
+le disque ([Vidéos et titres](05-videos-and-titles.md#lecture)). Regarder le disque gravé sur votre lecteur
+reste l'essai final.
 
 Suite : [Fabriquer le disque](09-making-the-disc.md).

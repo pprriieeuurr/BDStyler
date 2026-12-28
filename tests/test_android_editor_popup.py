@@ -319,6 +319,8 @@ class TestWhatItCannotBe:
             ("set_menu", {"field": "background.color", "value": "#FF0000"}),
             ("set_menu", {"field": "background.image_path", "value": "back.png"}),
             ("set_menu", {"field": "background.video_path", "value": "loop.mp4"}),
+            ("set_menu", {"field": "clip_duration", "value": 30}),
+            ("set_menu", {"field": "music.fade_in", "value": 2}),
         ],
     )
     def test_a_menu_of_the_disc(

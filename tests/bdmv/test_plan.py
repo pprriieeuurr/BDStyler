@@ -22,8 +22,6 @@ from bdstyler.models import (
     Action,
     ActionKind,
     AudioStreamInfo,
-    Background,
-    BackgroundKind,
     Button,
     Chapter,
     DiscType,
@@ -296,15 +294,8 @@ class TestWarnings:
         film = sample_project.titles[0]
         film.subtitle_tracks = [SubtitleTrack(stream_index=3)]  # title not analyzed: unknown
         film.encoding = EncodingMode.REMUX
-        sample_project.menus[0].background = Background(
-            kind=BackgroundKind.VIDEO, video_path=Path("fond.mp4")
-        )
         found = codes(compile_project(sample_project))
-        assert {
-            "title.subtitle_unknown",
-            "title.copy_refused",
-            "menu.video_background_unsupported",
-        } <= found
+        assert {"title.subtitle_unknown", "title.copy_refused"} <= found
 
     def test_validation_warnings_are_forwarded(self, sample_project: Project) -> None:
         main = sample_project.menus[0]

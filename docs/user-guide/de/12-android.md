@@ -52,7 +52,19 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü. Eine Schaltfläche kann ein Bild zeigen ([Schaltflächen](07-buttons.md#bilder-auf-einer-schaltfläche)):
+    Hauptmenü.
+    Seit 2.8.0 kann hinter einem Menü ein Video laufen (experimentell, noch nie auf einem Player
+    ausprobiert): Wählen Sie **Video in Schleife** bei **Hintergrund**, dann unter **Video** eine Datei des
+    Telefons; **Skalierung** passt es an. Das Telefon misst das Video und lehnt eine Datei ab, die es nicht
+    lesen kann ([Ein Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü)). Ein Menü mit Musik oder
+    mit einem Video hat **Menüdauer (s, 0 = automatisch)**, und seine Musik hat **Einblenden (s)** und
+    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Eine
+    Schaltfläche, die ein Video zeigt, hat eine Auswahl **Beschriftung**: **In der Schaltfläche**,
+    **Unter dem Bild**, **Rechts vom Bild**, **Links vom Bild** oder **Über dem Bild**
+    ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Wenn Sie am Feld mit dem Text ziehen,
+    bewegt sich die ganze Schaltfläche; den Text allein kann man auf dem Telefon nicht verschieben, und
+    **Von Hand platziert** besagt, dass er auf einem Computer über das Bild gelegt wurde.
+    Eine Schaltfläche kann ein Bild zeigen ([Schaltflächen](07-buttons.md#bilder-auf-einer-schaltfläche)):
     in ihrem **Aussehen** **Bild der drei Zustände** mit seiner **Skalierung** und **Bild dieses
     Zustands** für den darüber gewählten Zustand; **Auswählen…** nimmt ein Bild vom Telefon, und
     **Entfernen** nimmt es weg. Ein fehlendes Bild wird unter seinem Namen gesagt, und **Dieses Aussehen
@@ -165,7 +177,7 @@ Telefon macht dasselbe wie der Computer.
 > [!WARNING]
 > Nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert; erst ein Player hat ein
 > Pop-up-Menü gezeigt, und zwar eines, das auf einem Computer erstellt wurde. Und ein Projekt, das diese
-> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.6 oder älter nicht
+> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.7 oder älter nicht
 > mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie BDStyler auf jedem davon.
 
 ## Auf einem Tablet

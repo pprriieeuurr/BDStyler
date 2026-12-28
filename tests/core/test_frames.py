@@ -20,6 +20,7 @@ import pytest
 from bdstyler import i18n
 from bdstyler.core import frames
 from bdstyler.core.frames import (
+    BACKGROUND_WIDTH,
     DEFAULT_BUDGET,
     FrameCache,
     FrameFit,
@@ -27,6 +28,7 @@ from bdstyler.core.frames import (
     FrameSource,
     Unavailable,
     availability,
+    background_key,
     extract_for_preview,
     frame_index,
     frame_key,
@@ -41,6 +43,7 @@ from bdstyler.core.frames import (
 )
 from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
 from bdstyler.encoders.ffprobe import probe_media
+from bdstyler.encoders.tools import VIDEO_INPUT
 from bdstyler.models import Deinterlace, EncodingMode, FrameRate, ScanType, Title
 from bdstyler.tasks import OperationCancelled
 
@@ -487,6 +490,37 @@ def test_the_key_of_a_picture(analysed_title: TitleFactory) -> None:
     assert hash(frame_key(found, 10_010, 640)) == hash(key)
 
 
+def test_the_first_picture_of_the_video_behind_a_menu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    video = tmp_path / "loop.mp4"
+    assert background_key(video) is None
+    assert background_key(tmp_path) is None  # not a file
+    video.write_bytes(b"x")
+    status = video.stat()
+    key = background_key(video)
+    assert key == FrameKey(
+        video,
+        (status.st_mtime_ns, status.st_size),
+        0,
+        0,
+        BACKGROUND_WIDTH,
+        True,
+        background=True,
+    )
+    asked: list[tuple[Path, float, dict[str, object]]] = []
+
+    def extract(path: Path, time_s: float, **options: object) -> Frame:
+        asked.append((path, time_s, options))
+        return Frame(1, 1, bytes(4))
+
+    monkeypatch.setattr(frames, "extract_frame", extract)
+    extract_for_preview(key, lambda: False)
+    ((path, time_s, options),) = asked
+    assert (path, time_s, options["stream"], options["width"]) == (video, 0.0, "V:0", 1280)
+    assert options["flagged_only"] and options["input_options"] == VIDEO_INPUT
+
+
 def test_a_key_of_the_first_six_fields_is_a_preview() -> None:
     # the fields that came with the thumbnails (2.2.0) have a default: older callers still work
     key = FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 640, False)
@@ -842,3 +876,12 @@ def test_the_rules_and_the_extraction_import_without_qt() -> None:
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == ""
+
+
+def test_the_picture_behind_a_menu_of_a_real_video(
+    numbered_clip: Callable[..., Path],
+) -> None:
+    key = background_key(numbered_clip("mkv", fps=25))
+    assert key is not None
+    picture = extract_for_preview(key, lambda: False)
+    assert (picture.width, picture.height) == (BACKGROUND_WIDTH, 720)

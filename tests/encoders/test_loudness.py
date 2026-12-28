@@ -232,6 +232,16 @@ class TestTheCommand:
         assert command[at - len(SOUND_INPUT) : at] == list(SOUND_INPUT)
         assert "-format_whitelist" not in loudness_command("ffmpeg", Path("a.mkv"), 1, 2, 10.0)
 
+    def test_the_music_of_a_menu_is_cut_by_its_samples(self) -> None:
+        # -t on the timestamps would lose the sound of a file that starts late
+        command = loudness_command("ffmpeg", Path("theme.mkv"), None, 2, 10.0, sound=True)
+        assert command[command.index("-af") + 1].startswith("asetpts=N/SR/TB,aformat=")
+        for command in (
+            loudness_command("ffmpeg", Path("theme.mkv"), None, 2, None, sound=True),
+            loudness_command("ffmpeg", Path("film.mkv"), 1, 2, 10.0),
+        ):
+            assert command[command.index("-af") + 1].startswith("aformat=")
+
     def test_the_first_audio_stream_is_asked_by_its_place(self) -> None:
         command = loudness_command("ffmpeg", Path("a.wav"), None, 2, 10.0)
         assert command[command.index("-map") + 1] == "0:a:0"

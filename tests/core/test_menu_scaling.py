@@ -621,6 +621,10 @@ NOT_LENGTHS = {
     ("ImageElement", "opacity"),  # a percentage
     ("Button", "thumbnail_time_ms"),  # a time
     ("MenuMusic", "duration_ms"),  # a time
+    ("MenuMusic", "fade_in_ms"),  # a time
+    ("MenuMusic", "fade_out_ms"),  # a time
+    ("Menu", "clip_duration_ms"),  # a time
+    ("Background", "video_duration_ms"),  # a time
     ("Action", "chapter_number"),  # a number of the disc
     ("Action", "stream_number"),  # a number of the disc
     ("ChapterPages", "columns"),  # a number of buttons of a generated chapter page

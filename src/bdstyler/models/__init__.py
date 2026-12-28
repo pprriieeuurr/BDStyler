@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .action import Action, ActionKind
 from .base import new_id
-from .button import Button, ButtonStyle, Navigation, StateStyle
+from .button import Button, ButtonStyle, Navigation, StateStyle, label_after_resize
 from .chapter_pages import (
     ELLIPSIS,
     MAX_COLUMNS,
@@ -173,6 +173,7 @@ __all__ = [
     "from_jsonable",
     "is_elision",
     "is_valid_color",
+    "label_after_resize",
     "label_matches",
     "needs_from_start",
     "new_id",

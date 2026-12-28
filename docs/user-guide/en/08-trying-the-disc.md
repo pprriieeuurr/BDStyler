@@ -57,9 +57,10 @@ A good test, before every disc:
 7. During each title that has a pop-up menu, **P** opens it, its buttons do what they say, and one of them
    leads back to the main menu.
 
-The simulation does not play the videos, the music of the menus or the subtitles, and it cannot tell how
-a given player will behave. It starts in the menu that is open, so it does not play the title that
-starts the disc either ([Videos and titles](05-videos-and-titles.md#playback)). Watching the burned disc on
-your player remains the final test.
+The simulation does not play the videos (a [video behind a menu](06-menus.md#a-video-behind-a-menu) shows its
+first picture), the music of the menus or the subtitles, and it cannot tell how a given player will behave.
+It starts in the menu that is open, so it does not play the title that starts the disc either
+([Videos and titles](05-videos-and-titles.md#playback)). Watching the burned disc on your player remains the
+final test.
 
 Next: [Making the disc](09-making-the-disc.md).
