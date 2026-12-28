@@ -29,6 +29,7 @@ from bdstyler.core.page_layout import finish as _finish
 from bdstyler.core.page_layout import grid as _grid
 from bdstyler.core.palette import coloring_of_variants, disc_color_uses
 from bdstyler.core.standard_popup import standard_popup
+from bdstyler.core.title_names import link_names
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import tr, tr_noop, trc
 from bdstyler.models import (
@@ -279,11 +280,18 @@ def _graded(element: ShapeElement, to: str, angle: int) -> ShapeElement:
     return element
 
 
+def _named(element: TextElement, title: Title) -> TextElement:
+    """``element``, which shows the name of ``title`` once that video is renamed."""
+    element.name_title_id = title.id
+    return element
+
+
 def _project(titles: list[Title], menus: list[Menu], first_play: Action | None = None) -> Project:
     project = Project(name=tr("Nouveau projet"), titles=titles, menus=menus)
     project.top_menu_id = menus[0].id
     if first_play is not None:
         project.first_play = first_play
+    link_names(project)  # the cards follow the videos whose names they bear
     for title in titles:  # the Pop-up key works on every video of the disc
         title.popup = standard_popup(project, title)
     return project
@@ -354,7 +362,10 @@ def _movie(theme: _Theme) -> Project:
         _shape(Rect(1180, 40, 700, 700), _faded(theme.accent, "14"), shape=ShapeKind.ELLIPSE),
         *copy.deepcopy(letterbox),
         _shadowed(
-            _text(theme, tr("TITRE DU FILM"), Rect(160, 290, 1600, 170), size=150, title=True)
+            _named(
+                _text(theme, tr("TITRE DU FILM"), Rect(160, 290, 1600, 170), size=150, title=True),
+                film,
+            )
         ),
         _shape(Rect(820, 480, 280, 6), theme.accent),
         _text(
@@ -432,7 +443,9 @@ def _movie_and_bonuses(theme: _Theme) -> Project:
         bonus.end_action = _show(extras)  # after a bonus, back to the list of bonuses
     main.elements = [
         *_classic_frame(theme),
-        _text(theme, tr("Titre du film"), Rect(160, 250, 1600, 150), size=110, title=True),
+        _named(
+            _text(theme, tr("Titre du film"), Rect(160, 250, 1600, 150), size=110, title=True), film
+        ),
         _shape(Rect(760, 430, 400, 2), theme.accent),
         _shape(Rect(950, 421, 20, 20), theme.accent, shape=ShapeKind.ELLIPSE),
         _text(
@@ -639,7 +652,9 @@ def _direct_play(theme: _Theme) -> Project:
     film = Title(name=tr("Film"))
     main = _menu(tr("Menu principal"), theme)
     main.elements = [
-        _text(theme, tr("Titre du film"), Rect(160, 280, 1600, 120), size=84, title=True),
+        _named(
+            _text(theme, tr("Titre du film"), Rect(160, 280, 1600, 120), size=84, title=True), film
+        ),
         _shape(Rect(910, 430, 100, 2), theme.accent),
         _button(theme, trc("bouton de menu", "Lecture"), Rect(810, 500, 300, 90), _play(film)),
         _text(theme, tr("Chapitres"), Rect(160, 680, 1600, 50), size=30, color=theme.muted),

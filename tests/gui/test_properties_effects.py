@@ -49,7 +49,10 @@ SHADOW_ROWS = ["Ombre", "Couleur de l'ombre", "Décalage horizontal", "Décalage
 #: each row (the label of a field, or the text of a check box), from the top.
 FORMS = {
     "text": {
-        PROPERTIES: [("Texte", ["Nom", "Contenu"]), ("Position", ["Visible", "Verrouillé"])],
+        PROPERTIES: [
+            ("Texte", ["Nom", "Contenu", "Nom de la vidéo"]),
+            ("Position", ["Visible", "Verrouillé"]),
+        ],
         STYLE: [
             ("Police", ["Police", "Taille", "Gras", "Italique", "Couleur", "Alignement"]),
             ("Contour", ["Contour", "Épaisseur du contour"]),

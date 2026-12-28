@@ -136,6 +136,8 @@ beginnt dort.
 
 Die **Einstellungen** (**Datei › Einstellungen**) enthalten außerdem:
 
+* **Kompilierte Discs**: der Ordner, den BDStyler für neue Discs vorschlägt (leer: neben dem Projekt),
+  und ob davon auch ein ISO-Abbild erstellt wird.
 * **Darstellung**: **Wie das System** (Standard), das den hellen oder dunklen Modus des Systems
   übernimmt und mit ihm wechselt, **Dunkel** oder **Hell**. **Ansicht › Darstellung** unten im Fenster
   ändert sie ebenfalls.

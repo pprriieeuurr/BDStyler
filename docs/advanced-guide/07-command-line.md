@@ -137,6 +137,7 @@ Project saved: C:\Videos\season1.bdstyler
 | `--music [MENU=]SOUND` | the music of a menu, or of every menu |
 | `--picture PICTURE=FILE` | replaces a picture laid on a menu: its number, else the name of its file, else that of the element |
 | `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
+| `--names FILE` | gives the videos the names of a list, one per line, in the order of the slots ([names of the videos](05-templates.md#names-of-the-videos)) |
 | `--subtitles VIDEO=FILE` | adds a subtitle file (SRT, ASS, SSA or WebVTT) to a video, named by its path or its file name |
 | `--keep-order` | the videos in the order of the command line |
 | `--use-copies` | takes the copy of the template for a linked file that cannot be used, instead of stopping |
@@ -147,6 +148,10 @@ The `--background`, `--music`, `--picture`, `--text` and `--subtitles` options c
 text is looked for as it is written, then without regard to capitals: every text or button that has it is
 replaced. A reference that names nothing, a file that cannot be used, two files for one menu or an element
 changed twice stops the command, and nothing is written.
+
+With `--names`, the texts and the buttons that show the name of a video take the new one, after what `--text`
+replaced; a text given by `--text` no longer follows its video. A name of the list beyond the videos of the
+template is left, with a warning; an empty line keeps the name of its video.
 
 The chapter pages of an empty slot that are the disc's menu go with it, and the pages around them are joined; a menu
 whose only buttons led to them goes too, the main menu aside

@@ -18,14 +18,30 @@ import os
 import shutil
 import stat
 import sys
+import threading
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-__all__ = ["remove_all", "remove_empty_folder", "remove_path", "remove_tree"]
+__all__ = ["folder_found", "remove_all", "remove_empty_folder", "remove_path", "remove_tree"]
 
 #: The operations of ``shutil.rmtree`` that a "read-only" mark can refuse, hence worth a retry.
 _REMOVALS: tuple[Callable[..., Any], ...] = (os.unlink, os.remove, os.rmdir)
+
+
+def folder_found(path: Path, timeout: float = 2.0) -> bool:
+    """``path.is_dir()`` without the long wait of a network folder that does not answer: ``False``
+    once ``timeout`` seconds have passed (a share of a computer that is off can hold Windows for
+    tens of seconds). For a folder that the person kept and that may be gone, checked from a
+    window.
+    """
+    found: list[bool] = []
+    check = threading.Thread(
+        target=lambda: found.append(path.is_dir()), name="folder-check", daemon=True
+    )
+    check.start()
+    check.join(timeout)
+    return bool(found) and found[0]
 
 
 def remove_tree(path: Path) -> None:

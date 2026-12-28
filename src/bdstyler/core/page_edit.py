@@ -63,6 +63,8 @@ def apply_edit(menu: Menu, edit: PageEdit) -> None:
         if element is None:
             raise KeyError(change.element_id)
         setattr(element, change.field, copy.deepcopy(change.value))
+        if change.field == "label" and isinstance(element, Button):
+            element.name_title_id = None  # the text is no longer the name of its video
     if edit.set_default:
         menu.default_button_id = edit.default_button_id
 

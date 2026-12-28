@@ -868,6 +868,7 @@ class Sidebar(QWidget):
     #: The chapter menu of this title is to be generated, or updated if it has pages.
     chapterMenuRequested = Signal(str)
     removeSlotsRequested = Signal()
+    nameVideosRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
     backgroundRequested = Signal()
@@ -929,6 +930,11 @@ class Sidebar(QWidget):
         self.video_list.setUniformItemSizes(True)
         titles_heading = _Heading()
         self.titles_label = titles_heading.label
+        self.name_videos_button = icon_button(
+            "name_list", tr("Nommer les vidéos d'après une liste…"), size=15
+        )
+        self.name_videos_button.clicked.connect(self.nameVideosRequested)
+        titles_heading.add_button(self.name_videos_button)
         self.remove_slots_button = icon_button(
             "slots_remove", tr("Retirer les emplacements vides"), size=15
         )
@@ -937,6 +943,10 @@ class Sidebar(QWidget):
         self.add_title_button = icon_button("video_add", tr("Ajouter des vidéos…"), size=16)
         self.add_title_button.clicked.connect(self.addTitleRequested)
         titles_heading.add_button(self.add_title_button)
+        # a right click on the heading has the commands of the titles, as under the videos
+        self._titles_heading = titles_heading
+        titles_heading.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        titles_heading.customContextMenuRequested.connect(self._show_titles_context)
         self.slots_label = label("", "subtle")
         self.slots_label.setContentsMargins(6, 0, 0, 0)
         self.empty_titles = label(
@@ -1375,6 +1385,7 @@ class Sidebar(QWidget):
             )
             self.slots_label.setVisible(free > 0)
             self.remove_slots_button.setVisible(free > 0)
+            self.name_videos_button.setVisible(bool(titles))
             self.empty_titles.setVisible(not titles)
             self.empty_titles_button.setVisible(not titles)
             self.video_list.setVisible(bool(titles))
@@ -1456,6 +1467,17 @@ class Sidebar(QWidget):
     def _show_context(self, view: QListWidget, position: QPoint) -> None:
         menu = self.context_menu(view, position)
         menu.exec(view.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def titles_menu(self) -> QMenu:
+        """The menu of a right click on the heading of the titles."""
+        menu = QMenu(self)
+        fill_context_menu(menu, self, self._doc, "titles", "")
+        return menu
+
+    def _show_titles_context(self, position: QPoint) -> None:
+        menu = self.titles_menu()
+        menu.exec(self._titles_heading.mapToGlobal(position))
         menu.deleteLater()
 
     def _show_menu_context(self, position: QPoint) -> None:

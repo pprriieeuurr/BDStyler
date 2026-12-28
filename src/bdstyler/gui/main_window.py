@@ -74,6 +74,7 @@ from bdstyler.core.recovery import Recovery
 from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
+from bdstyler.core.title_names import NamesError, names_beyond, read_names, showing_names
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
 from bdstyler.core.video_format import picture_name
 from bdstyler.i18n import current_language, tr, trc, trn
@@ -136,7 +137,7 @@ from .shell.status_bar import TAB_REACHES_BAR, ViewButton, ZoomControls, editing
 from .shell.title_bar import TitleBar, saved_state
 from .shell.toolbar import Tool, Toolbar
 from .size_gauge import SizeGauge, StatusRoom
-from .template_files import TemplateFiles
+from .template_files import NAMES_FILTER, TemplateFiles, named_message
 from .template_form import TemplateForm
 from .template_gallery import StartChoice
 from .thumbnail_loader import ThumbnailLoader
@@ -251,6 +252,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.choose_template_destination: Callable[[str], Path | None] = (
             self._choose_template_destination_box
         )
+        #: A list of the names of the videos (the one used last is given), or ``None``.
+        self.choose_names_file: Callable[[Path | None], Path | None] = self._choose_names_file_box
         #: A main color of one's own: the one chosen, or ``None``.
         self.pick_color: Callable[[str], str | None] = lambda initial: ask_accent(self, initial)
         # … and to compile without really encoding (simulated writer and ISO image).
@@ -358,6 +361,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.popupRemovalRequested.connect(self.remove_title_popup)
         tree.chapterMenuRequested.connect(self.request_chapter_menu)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
+        tree.nameVideosRequested.connect(self.name_videos_from_list)
 
     def _build_window(self) -> None:
         """The title bar over the editor — the toolbar, then the panels around the menu — and,
@@ -498,6 +502,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         view.recentChosen.connect(self._open_from_backstage)
         view.browseRequested.connect(self._browse_from_backstage)
         view.folderRequested.connect(self._open_project_folder)
+        view.namesListToggled.connect(self._use_names_file)
+        view.namesListRequested.connect(self._choose_names_for_templates)
+        settings = self.settings_store.settings
+        view.set_names_list(settings.names_file, settings.use_names_file)
         self._header.templateSearchChanged.connect(view.set_template_filter)
         return view
 
@@ -744,6 +752,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         assert backstage is not None
         backstage.set_recent(self._existing_recent())
         backstage.set_info(self.document)
+        settings = self.settings_store.settings  # the list may have come or gone since
+        backstage.set_names_list(settings.names_file, settings.use_names_file)
         self._root.setCurrentWidget(backstage)
         backstage.show_page(page)
         self._header.set_backstage(True, templates=page == NEW)
@@ -787,6 +797,18 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _browse_from_backstage(self) -> None:
         self._start(StartChoice(browse=True))
+
+    def _use_names_file(self, use: bool) -> None:
+        """The check box of the New page: a list is chosen first if there is none yet."""
+        path = self.settings_store.settings.names_file
+        if use and path is None:
+            path = self.choose_names_file(None)
+        self.keep_names_file(path, use and path is not None)
+
+    def _choose_names_for_templates(self) -> None:
+        chosen = self.choose_names_file(self.settings_store.settings.names_file)
+        if chosen is not None:
+            self.keep_names_file(chosen, True)
 
     def _open_project_folder(self, folder: str) -> None:
         self.open_folder(Path(folder))
@@ -1360,6 +1382,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _update_title_actions(self) -> None:
         self.act_remove_slots.setEnabled(bool(empty_slots(self.document.project)))
+        self.act_name_videos.setEnabled(bool(self.document.project.titles))
         title = self._selected_title()
         for action in (self.act_title_video, self.act_title_rename, self.act_title_delete):
             action.setEnabled(title is not None)
@@ -1526,7 +1549,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.recovery.save_now()  # hours of encoding ahead: the unsaved changes are put aside
         dialog = CompileDialog(
             self.document.project,
-            base_dir=default_output_base(self.document.path),
+            base_dir=self._output_base(),
             writer=self.disc_writer(),
             iso_backend=self.iso_backend(),
             set_disc_field=self._set_disc_field,
@@ -1652,7 +1675,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             previous.deleteLater()  # dialog of a previous diagnosis, already closed
         dialog = DiagnosisDialog(
             self.document.project,
-            base_dir=default_output_base(self.document.path),
+            base_dir=self._output_base(),
             path=path,
             compare=compare,
             parent=self,
@@ -1735,7 +1758,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen, _ = QFileDialog.getOpenFileName(
             self,
             tr("Image ISO à graver"),
-            str(default_output_base(self.document.path)),
+            str(self._output_base()),
             tr("Images ISO (*.iso);;Tous les fichiers (*)"),
         )
         return Path(chosen) if chosen else None
@@ -1744,9 +1767,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen = QFileDialog.getExistingDirectory(
             self,
             tr("Dossier du disque à graver (celui qui contient BDMV)"),
-            str(default_output_base(self.document.path)),
+            str(self._output_base()),
         )
         return Path(chosen) if chosen else None
+
+    def _output_base(self) -> Path:
+        """Where the discs are: the folder chosen for them, else next to the project."""
+        return default_output_base(self.document.path, self.settings_store.settings.output_dir)
 
     def _diagnose_compiled(self, disc_dir: Path) -> None:
         """The disc just compiled, compared with the project that gave it: at once."""
@@ -1830,7 +1857,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         selected = set(scene.selected_ids())
         elements = [element for element in menu.elements if element.id in selected]
         if elements:
-            clipboard.copy_elements(elements)
+            clipboard.copy_elements(elements, showing_names(self.document.project, elements))
         return len(elements)
 
     def copy_selection(self) -> int:
@@ -1853,7 +1880,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         scene, view = self.current_scene(), self.current_view()
         if scene is None or view is None or self._view_settings.simulation:
             return []
-        pasted = ops.paste_elements(self.document, scene.menu_id, clipboard.clipboard_elements())
+        pasted = ops.paste_elements(
+            self.document,
+            scene.menu_id,
+            clipboard.clipboard_elements(),
+            clipboard.clipboard_named(),
+        )
         if pasted:
             scene.select_ids(pasted)
             view.setFocus()
@@ -2262,11 +2294,45 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.show_title(title_id)
         self._offer_preferences(analyses)
 
+    def _choose_names_file_box(self, previous: Path | None) -> Path | None:
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("Choisir la liste des noms"),
+            str(previous) if previous is not None else "",
+            tr(NAMES_FILTER),
+        )
+        return Path(chosen) if chosen else None
+
     def _choose_video_box(self, name: str) -> Path | None:
         chosen, _ = QFileDialog.getOpenFileName(
             self, tr("Vidéo de « {name} »").format(name=name), "", tr(VIDEO_FILTER)
         )
         return Path(chosen) if chosen else None
+
+    def name_videos_from_list(self) -> None:
+        """Gives the videos the names of a list, one per line in their order (undoable); the
+        texts that show their names follow (:mod:`bdstyler.core.title_names`). The list is found
+        again on the New page.
+        """
+        settings = self.settings_store.settings
+        chosen = self.choose_names_file(settings.names_file)
+        if chosen is None:
+            return
+        try:
+            names = read_names(chosen)
+        except NamesError as exc:
+            self.report_error(tr("Liste de noms non utilisée"), str(exc))
+            return
+        self.keep_names_file(chosen, settings.use_names_file)
+        count = ops.name_videos(self.document, names)
+        spare = names_beyond(self.document.project, names)
+        self.statusBar().showMessage(named_message(count, chosen, spare), 8000)
+
+    def keep_names_file(self, path: Path | None, use: bool) -> None:
+        """Keeps the list of names in the preferences and shows it on the New page."""
+        self._settings_saved(self.settings_store.set_names_file(path, use))
+        settings = self.settings_store.settings
+        self.file_view.set_names_list(settings.names_file, settings.use_names_file)
 
     def remove_empty_slots(self) -> None:
         """Removes the titles without a video and the buttons that lead to them (undoable)."""
@@ -2398,7 +2464,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         name, accepted = QInputDialog.getText(
             self, tr("Renommer le titre"), tr("Nom du titre :"), text=title.name
         )
-        if accepted and name.strip() and name != title.name:
+        if accepted and name.strip() and name.strip() != title.name:
             self.document.undo_stack.push(
                 SetFieldCommand.for_title(
                     self.document, title.id, "name", name.strip(), tr("Renommer le titre")

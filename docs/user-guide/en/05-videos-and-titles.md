@@ -24,6 +24,23 @@ of the list.
 * For a title that already has a video, the button reads **Replace the video…**. The title keeps its name,
   what follows it and the buttons that lead to it.
 
+### The names of the videos
+
+A text, or a button, can **show the name of a video**: renaming the title rewrites it at once. The heading
+"Movie title" and the video buttons of BDStyler's templates do. For another text or button, choose the video
+at **Video name** in the **Properties** tab. Writing another text by hand detaches the video; **Ctrl+Z**
+attaches it again.
+
+The names can come from a **list**: a plain text file (not RTF), one name per line, in the order of the
+videos; an empty line keeps the name of that video.
+
+* **New project**: on the **New** page, check **Name the videos from a list** and choose the file. BDStyler
+  remembers it: change what it holds before creating the next disc.
+* **Open project**: click the list button at the top of **Titles & videos** (or right-click that heading and
+  choose **Name the videos from a list…**). The buttons that bore the old name of a video follow it too,
+  except those of a pop-up menu that you changed by hand. **Ctrl+Z** undoes it all.
+* On the command line: [`bdstyler-cli new --names`](../../advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ### Removing what you do not need
 
 * **Remove the empty slots**, a button of the **Titles & videos** heading that shows while some are empty,
@@ -76,7 +93,7 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
 ### Name, file and analysis
 
 * **Name**: the name of the title in BDStyler (in the left pane, in the actions of the buttons). The
-  viewer never sees it: what appears on the screen is the text of the buttons.
+  viewer only sees it in the texts that [show it](#the-names-of-the-videos).
 * **File**: the video, with **Choose the video…** (or **Replace the video…**).
 * **Analysis**: the result of the analysis, with **Analyze again** and **Report…**.
 

@@ -25,6 +25,24 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * Bei einem Titel, der schon ein Video hat, heißt die Schaltfläche **Video ersetzen…**. Der Titel behält
   seinen Namen, was auf ihn folgt, und die Schaltflächen, die zu ihm führen.
 
+### Die Namen der Videos
+
+Ein Text oder eine Schaltfläche kann **den Namen eines Videos zeigen**: Wird der Titel umbenannt, ändert sich
+der Text sofort. Die Überschrift „Filmtitel“ und die Videoschaltflächen der Vorlagen von BDStyler tun das. Bei
+einem anderen Text oder Knopf wählen Sie das Video auf der Registerkarte **Eigenschaften** bei **Videoname**.
+Ein von Hand geschriebener anderer Text löst die Verknüpfung; **Strg+Z** stellt sie wieder her.
+
+Die Namen können aus einer **Liste** kommen: eine reine Textdatei (keine RTF-Datei), ein Name pro Zeile, in
+der Reihenfolge der Videos; eine leere Zeile behält den Namen dieses Videos.
+
+* **Neues Projekt**: Haken Sie auf der Seite **Neu** **Videos nach einer Liste benennen** an und wählen Sie die
+  Datei. BDStyler merkt sie sich: Ändern Sie ihren Inhalt, bevor Sie die nächste Disc anlegen.
+* **Offenes Projekt**: Klicken Sie oben in **Titel & Videos** auf die Schaltfläche mit der Liste (oder klicken
+  Sie mit der rechten Maustaste auf diese Kopfzeile und wählen Sie **Videos nach einer Liste benennen…**). Auch
+  die Schaltflächen, die den alten Namen eines Videos trugen, folgen ihm, außer denen eines Pop-up-Menüs,
+  das Sie von Hand geändert haben. **Strg+Z** macht alles rückgängig.
+* In der Befehlszeile: [`bdstyler-cli new --names`](../../advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ### Entfernen, was Sie nicht brauchen
 
 * **Leere Platzhalter entfernen**, eine Schaltfläche in der Kopfzeile **Titel & Videos**, die erscheint,
@@ -83,7 +101,7 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
 ### Name, Datei und Analyse
 
 * **Name**: der Name des Titels in BDStyler (im linken Bereich, in den Aktionen der Schaltflächen). Der
-  Zuschauer sieht ihn nie: Auf dem Bildschirm erscheint der Text der Schaltflächen.
+  Zuschauer sieht ihn nur in den Texten, die [ihn zeigen](#die-namen-der-videos).
 * **Datei**: das Video, mit **Video auswählen…** (oder **Video ersetzen…**).
 * **Analyse**: das Ergebnis der Analyse, mit **Erneut analysieren** und **Bericht…**.
 

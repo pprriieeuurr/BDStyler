@@ -24,6 +24,24 @@ titoli, in fondo all'elenco.
 * Per un titolo che ha già un video, il pulsante si chiama **Sostituisci il video…**. Il titolo conserva il
   nome, ciò che viene dopo e i pulsanti che portano a esso.
 
+### I nomi dei video
+
+Un testo, o un pulsante, può **mostrare il nome di un video**: rinominando il titolo, si riscrive subito. Lo
+fanno l'intestazione «Titolo del film» e i pulsanti dei video dei modelli di BDStyler. Per un altro testo o
+pulsante, scegli il video in **Nome del video**, nella scheda **Proprietà**. Scrivere a mano un altro testo
+scollega il video; **Ctrl+Z** lo ricollega.
+
+I nomi possono venire da un **elenco**: un file di testo semplice (non RTF), un nome per riga, nell'ordine dei
+video; una riga vuota mantiene il nome di quel video.
+
+* **Nuovo progetto**: nella pagina **Nuovo**, spunta **Assegna i nomi ai video da un elenco** e scegli il file.
+  BDStyler lo ricorda: cambiane il contenuto prima di creare il disco successivo.
+* **Progetto aperto**: fai clic sul pulsante dell'elenco, in cima a **Titoli & video** (o fai clic destro su
+  quell'intestazione e scegli **Assegna i nomi ai video da un elenco…**). Anche i pulsanti che portavano il
+  vecchio nome di un video lo seguono, tranne quelli di un menu a comparsa modificato a mano. **Ctrl+Z**
+  annulla tutto.
+* Da riga di comando: [`bdstyler-cli new --names`](../../advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos).
+
 ### Rimuovere ciò che non serve
 
 * **Rimuovi gli slot vuoti**, un pulsante dell'intestazione **Titoli & video** che compare finché ce ne
@@ -81,7 +99,7 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
 ### Nome, file e analisi
 
 * **Nome**: il nome del titolo in BDStyler (nel riquadro di sinistra, nelle azioni dei pulsanti). Lo
-  spettatore non lo vede mai: ciò che compare sullo schermo è il testo dei pulsanti.
+  spettatore lo vede solo nei testi che [lo mostrano](#i-nomi-dei-video).
 * **File**: il video, con **Scegli il video…** (o **Sostituisci il video…**).
 * **Analisi**: il risultato dell'analisi, con **Analizza di nuovo** e **Rapporto…**.
 

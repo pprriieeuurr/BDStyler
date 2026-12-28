@@ -9,7 +9,7 @@ image finds its file from any project.
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from PySide6.QtCore import QByteArray, QMimeData
 from PySide6.QtGui import QGuiApplication
@@ -28,16 +28,36 @@ FORMAT_VERSION = 2
 #: project files held them. 2.0.0b3, which gave schema 6 to the effects, copies the elements of
 #: version 2 already.
 _SCHEMA_6_VERSION = 1
+#: Optional key of a copy, which earlier versions leave aside: the identifiers of the copied
+#: elements that showed the name of the video they follow. A paste gives them the name that the
+#: video has then, should it have been renamed in between.
+_NAMED = "named"
 
 
-def encode_elements(elements: Sequence[MenuElement]) -> bytes:
-    """Clipboard content for ``elements`` (UTF-8 JSON)."""
-    payload = {
+def encode_elements(elements: Sequence[MenuElement], named: Collection[str] = ()) -> bytes:
+    """Clipboard content for ``elements`` (UTF-8 JSON); ``named``: those of them that show the
+    name of the video they follow.
+    """
+    payload: dict[str, object] = {
         "format": FORMAT_ID,
         "version": FORMAT_VERSION,
         "elements": [to_jsonable(element) for element in elements],
     }
+    if named:
+        payload[_NAMED] = sorted(named)
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+
+def named_elements(data: bytes) -> frozenset[str]:
+    """The identifiers that a clipboard content marks as showing the name of their video."""
+    try:
+        payload = json.loads(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return frozenset()
+    written = payload.get(_NAMED) if isinstance(payload, dict) else None
+    if not isinstance(written, list):
+        return frozenset()
+    return frozenset(value for value in written if isinstance(value, str))
 
 
 def decode_elements(data: bytes) -> list[MenuElement]:
@@ -66,10 +86,10 @@ def decode_elements(data: bytes) -> list[MenuElement]:
     return elements
 
 
-def copy_elements(elements: Sequence[MenuElement]) -> None:
-    """Puts ``elements`` on the system clipboard."""
+def copy_elements(elements: Sequence[MenuElement], named: Collection[str] = ()) -> None:
+    """Puts ``elements`` on the system clipboard (``named``: see :func:`encode_elements`)."""
     mime = QMimeData()
-    mime.setData(ELEMENTS_MIME, QByteArray(encode_elements(elements)))
+    mime.setData(ELEMENTS_MIME, QByteArray(encode_elements(elements, named)))
     QGuiApplication.clipboard().setMimeData(mime)
 
 
@@ -81,7 +101,16 @@ def has_elements() -> bool:
 
 def clipboard_elements() -> list[MenuElement]:
     """The elements on the clipboard; empty if there are none."""
+    return decode_elements(_content())
+
+
+def clipboard_named() -> frozenset[str]:
+    """Those of the elements on the clipboard that showed the name of their video."""
+    return named_elements(_content())
+
+
+def _content() -> bytes:
     mime = QGuiApplication.clipboard().mimeData()
     if mime is None or not mime.hasFormat(ELEMENTS_MIME):
-        return []
-    return decode_elements(bytes(mime.data(ELEMENTS_MIME).data()))
+        return b""
+    return bytes(mime.data(ELEMENTS_MIME).data())

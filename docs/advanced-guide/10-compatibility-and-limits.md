@@ -12,7 +12,7 @@ pre-releases included, only two test discs of the pop-up menu have been played, 
 (below), and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 to 2.6 write them in the same way, but for the menus with music (last line), the PGS tracks
+BDStyler 1.6.0 and 2.0 to 2.7 write them in the same way, but for the menus with music (last line), the PGS tracks
 that come from a video (see the Panasonic) and, since 2.5.0, what Kodi needs (the menu clips, large button pictures, the first milliseconds of a sound),
 tried on no set-top player:
 
@@ -488,7 +488,7 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 to 2.6 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
+BDStyler 2.0 to 2.7 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
 the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs (the menu clips, large button pictures, the first milliseconds of a sound), and, since 2.6.0, the
 discs on DVD, and their **Compile disc** and **Burn the disc** windows, drawn
 anew, work as those of 1.6.0: these problems are theirs too. The widths and heights in pixels and points below
@@ -536,6 +536,15 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.7.0
+
+* **A project saved by 2.7.0 no longer opens in any earlier version**: the project file is at schema 13
+  ([Files and settings](06-files-and-settings.md#the-project-file)), whether or not a text follows the name of
+  a video. Keep a copy of the projects that you still want to open in another version. The same goes for the
+  [templates](05-templates.md#the-bdtemplate-file) that it saves.
+* **The names of the videos in texts were checked by automated tests**, on the computer and on Android's
+  editor, not by hand.
 
 ## Known limits of 2.6.0
 

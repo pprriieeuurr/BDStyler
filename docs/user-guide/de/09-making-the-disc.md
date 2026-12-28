@@ -13,13 +13,18 @@ Disc kompilieren** oder **Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: B
 ## Ausgabe
 
 * **Disc-Ordner**: der Ordner, in den die Disc geschrieben wird. Er muss leer sein oder darf noch nicht
-  existieren; BDStyler schlägt einen freien Namen neben dem Projekt vor. Er wird zwei Ordner enthalten,
-  `BDMV` und `CERTIFICATE`: die Disc, genau so, wie sie gebrannt wird.
+  existieren; BDStyler schlägt einen freien Namen neben dem Projekt vor, oder in dem Ordner, den Sie für
+  Ihre Discs gewählt haben. Er wird zwei Ordner enthalten, `BDMV` und `CERTIFICATE`: die Disc, genau so, wie
+  sie gebrannt wird. Der **Stern** neben **Durchsuchen…** merkt sich den Ordner, der diesen enthält (ein
+  leerer Ordner, den Sie gewählt haben, wird selbst gemerkt, und die Disc kommt hinein): Die nächsten Discs
+  werden darin vorgeschlagen (ein zweiter Klick kehrt neben das Projekt zurück). Diesen Ordner stellt man
+  auch unter **Datei › Einstellungen**, **Kompilierte Discs**, ein.
 * **Auch ein ISO-Abbild erstellen (UDF 2.50, erneut gelesen und geprüft)**: die Disc, in eine einzige
   `.iso`-Datei gepackt, die Datei, die gebrannt wird. Lassen Sie das Häkchen gesetzt. Ist das Abbild
   erstellt, liest BDStyler es zur Prüfung zurück. Es ermöglicht auch, eine gebrannte Disc später zu
-  überprüfen ([Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen)).
-* **ISO-Abbild**: wohin das Abbild kommt, vorgeschlagen neben dem Projekt.
+  überprüfen ([Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen)). BDStyler merkt sich Ihre Wahl
+  für die nächsten Discs.
+* **ISO-Abbild**: wohin das Abbild kommt, vorgeschlagen neben dem Disc-Ordner.
 * **Disc am Ende der Kompilierung brennen**: Haken Sie es an, um ohne Warten zu brennen, wenn schon eine
   leere Disc im Brenner liegt (siehe [Brennen](10-burning.md)).
 

@@ -161,7 +161,7 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 > [!WARNING]
 > Rien de tout cela n'a encore été essayé sur un téléphone ni sur une tablette, et un seul lecteur a montré un
 > menu pop-up, fait sur un ordinateur. Et un projet enregistré par cette version de BDStyler, avec ou sans
-> menu pop-up, ne peut plus être ouvert par la version 2.5 ni par les précédentes, sur un téléphone comme sur
+> menu pop-up, ne peut plus être ouvert par la version 2.6 ni par les précédentes, sur un téléphone comme sur
 > un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette

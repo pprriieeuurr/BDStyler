@@ -48,6 +48,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QButtonGroup,
+    QCheckBox,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -75,7 +76,7 @@ from bdstyler.i18n import tr, trn
 from ..descriptions import describe_action
 from ..design import icons, tokens
 from ..design.tokens import current
-from ..design.widgets import label, separator
+from ..design.widgets import ElidedLabel, icon_button, label, separator
 from ..document import ProjectDocument
 from ..qt_utils import literal_tooltip
 from ..template_gallery import (
@@ -518,6 +519,43 @@ def _button(text: str, variant: str = "") -> QPushButton:
     return button
 
 
+class _NamesRow(QWidget):
+    """Whether a project made from a template names its videos after a list, and which list."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.box = QCheckBox(tr("Nommer les vidéos d'après une liste"))
+        self.box.setToolTip(
+            tr(
+                "Un fichier texte, un nom par ligne, dans l'ordre des vidéos ; les boutons et les "
+                "textes qui les montrent suivent. Une ligne vide garde le nom."
+            )
+        )
+        self.path = ElidedLabel(role="muted", mode=Qt.TextElideMode.ElideMiddle)
+        # No wider than the path, and cut in its middle when there is less room.
+        self.path.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        self.choose = icon_button("folder", tr("Choisir la liste…"), size=16)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        layout.addWidget(self.box)
+        layout.addWidget(self.path, 1)
+        layout.addWidget(self.choose)
+        layout.addStretch(0)
+        policy = self.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)  # the empty project has no video: nothing moves
+        self.setSizePolicy(policy)
+
+    def show_list(self, path: Path | None, use: bool) -> None:
+        self.box.setChecked(use and path is not None)
+        if path is None:
+            self.path.setText("")
+        elif path.is_file():
+            self.path.setText(str(path))
+        else:
+            self.path.setText(tr("{path} (introuvable)").format(path=path))
+
+
 def _card() -> tuple[QFrame, QVBoxLayout]:
     card = QFrame()
     card.setProperty("card", True)
@@ -546,6 +584,8 @@ class FileView(QWidget):
     recentChosen = Signal(str)  # path of a recent project
     browseRequested = Signal()  # another project is to be opened
     folderRequested = Signal(str)  # the folder of the project is to be shown
+    namesListToggled = Signal(bool)  # whether a new project takes its names from the list
+    namesListRequested = Signal()  # a list of names is to be chosen
 
     def __init__(
         self,
@@ -743,7 +783,20 @@ class FileView(QWidget):
             "Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste qu'à "
             "ajouter vos vidéos. Tout reste modifiable."
         )
-        header.addLayout(_heading(tr("Nouveau"), intro), 1)
+        #: The list that a new project takes the names of its videos from: a choice of the page,
+        #: on the line of its title, where it takes no room from the details of the template.
+        self.names_row = _NamesRow()
+        self.names_row.box.clicked.connect(self.namesListToggled)
+        self.names_row.choose.clicked.connect(self.namesListRequested)
+        title_line = QHBoxLayout()
+        title_line.setSpacing(16)
+        title_line.addWidget(label(tr("Nouveau"), "title"))
+        title_line.addWidget(self.names_row, 1, Qt.AlignmentFlag.AlignVCenter)
+        heading = QVBoxLayout()
+        heading.setSpacing(2)
+        heading.addLayout(title_line)
+        heading.addWidget(_muted(intro))
+        header.addLayout(heading, 1)
         self.import_button = _button(tr("Importer un modèle…"))
         self.import_button.setToolTip(tr("Ajouter à vos modèles celui d'un fichier reçu"))
         self.import_button.clicked.connect(self._import)
@@ -1029,6 +1082,7 @@ class FileView(QWidget):
             item = None
         template = self._templates.get(_value(item))
         self.details_panel.show_template(template)
+        self.names_row.setVisible(template is not None and bool(empty_slots(template.build())))
         self.create_button.setEnabled(template is not None)
         self._show_ready()
 
@@ -1053,6 +1107,10 @@ class FileView(QWidget):
     def _create_usual(self, key: str) -> None:
         """A template of the Home page starts at once, in its usual colors."""
         self.templateChosen.emit(key, "")
+
+    def set_names_list(self, path: Path | None, use: bool) -> None:
+        """The list of names that a new project takes, and whether it does."""
+        self.names_row.show_list(path, use)
 
     def set_recent(self, paths: Sequence[Path]) -> None:
         """The recent projects that exist, on the Home and Open pages."""

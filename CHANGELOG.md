@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.7.0 — not released yet
+## 2.8.0 — not released yet
 
 **The interface of the computer application has been looked over**, without moving its views or removing
 its commands: what the keyboard and the mouse wheel do, how it reads in both themes, and what it says while
@@ -75,6 +75,47 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **Why the original sound of a track cannot be kept is read whole** in the Title tab, where it could be cut in
   German or in French.
 * **Escape closes the box of missing files**, which opens the project without them.
+
+## 2.7.0 — 2026-12-28
+
+**Texts can follow the names of the videos, and compiled discs can have a folder of their own** (issues
+[42](https://github.com/pprriieeuurr/BDStyler/issues/42) and
+[43](https://github.com/pprriieeuurr/BDStyler/issues/43), asked by a viewer): a text or a button shows the name
+of a video and follows it when the video is renamed, the names can come from a list, and **Compile disc**
+proposes its outputs in the folder that you chose and remembers whether you also make an ISO image. The
+project file moves to schema 13: 2.6 and every earlier release refuse a project saved by 2.7.0.
+
+### Added
+
+* **A folder for your discs** ([issue 43](https://github.com/pprriieeuurr/BDStyler/issues/43)). The
+  **Compile disc** window proposes its outputs in the folder chosen for the discs, instead of next to the
+  project: keep it with the **star** next to **Browse…** (it keeps the folder that holds the disc shown,
+  or an empty folder that you chose, and the disc then goes in it), or set it in **File → Preferences**,
+  under **Compiled discs**. While that folder is missing (a drive that is unplugged), the outputs are
+  proposed as before and the checks say so.
+* **"Also create an ISO image" is remembered** from one disc to the next, once you tick or untick it and
+  compile; it is also in the preferences. "Burn the disc at the end" and the draft mode are deliberately
+  not remembered.
+* **Texts that follow the names of the videos** ([issue 42](https://github.com/pprriieeuurr/BDStyler/issues/42)).
+  A text or a button can show the name of a video (**Video name** in the **Properties** tab): renaming the
+  video rewrites it, writing another text by hand detaches it, and a button that shows the name of its
+  video and is set to play another one takes that one's name. In BDStyler's templates, the movie's heading
+  (**Movie**, **Movie and extras**, **Direct play**) does, and so do the buttons that bear the name of a
+  video. Projects and templates made before 2.7.0 have no such links: choose **Video name** for the texts
+  that should follow. On Android, renaming a video in the project editor updates the texts that follow it;
+  **Video name**, the lists and the folder of the discs are in the applications for computers.
+* **Names read from a list**: a plain text file, one name per line, in the order of the videos. On the **New**
+  page, **Name the videos from a list** applies it to each project made from a template (BDStyler remembers the
+  file); in an open project, **Name the videos from a list…** renames them in one step (and the buttons that
+  bore their old names then follow them); on the command line, `bdstyler-cli new --names FILE`.
+
+### Changed
+
+* **The project file moves to schema 13** (for the texts that follow names): 2.6 and every earlier release
+  refuse a project or a template saved by this version.
+* On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
+  ISO image there.
+* The preferences scroll on a screen too short for them.
 
 ## 2.6.2 — 2026-12-28
 

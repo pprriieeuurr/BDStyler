@@ -137,6 +137,8 @@ da lì.
 
 Le **Preferenze** (**File › Preferenze**) contengono anche:
 
+* **Dischi compilati**: la cartella che BDStyler propone per i nuovi dischi (vuota: accanto al progetto)
+  e se ne viene fatta anche un'immagine ISO.
 * **Aspetto**: **Come il sistema** (predefinito), che prende la modalità chiara o scura del sistema e
   cambia con essa, **Scuro** o **Chiaro**. Lo cambia anche **Visualizza › Aspetto**, in basso nella
   finestra.

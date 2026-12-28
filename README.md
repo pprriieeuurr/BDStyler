@@ -18,11 +18,13 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.6.2.** It fixes a video coded as field pictures (PAFF) and copied with **Force the copy**, which
-> could play at twice its speed (most likely what was reported on an Xbox One; not tried on a player), and a
-> text that lost its no-break spaces when edited. 2.6.1 fixed what was typed in a
-> field and not entered yet, which could be lost, written to another chapter or title, or left out of the saved
-> file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can
+> **Version 2.7.0.** New since 2.6: a text or a button can **show the name of a video**, which it follows when the
+> video is renamed, and the names can come from **a list**, a text file with one name per line (on the **New**
+> page, in an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder
+> of your choice**, and whether to also make an ISO image is remembered ([CHANGELOG](CHANGELOG.md)). 2.6.2 fixed
+> a video coded as field pictures and copied with **Force the copy**, which could play at twice its speed, and a
+> text that lost its no-break spaces when edited, and 2.6.1 what was typed in a field and not entered yet. New
+> since 2.5: a disc can
 > be made on a **DVD**, as an **AVCHD disc** (DVD-5 or DVD-9, for the Blu-ray players that read AVCHD), and
 > BDStyler burns DVDs too. Both are **experimental**: no player has played such a disc and no real DVD has been
 > burned (the burn was tried on a simulated drive only). 2.6.0 also fixed a series of copies that asked again
@@ -53,8 +55,8 @@ burned with it.
 > frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD and,
 > since 2.5.0, for what Kodi needs (the menu clips, large button pictures and the first milliseconds of a
 > sound, tried on no set-top player), and what follows is about them.
-> **A project saved by this version no longer opens in 2.5, in 2.4, in 2.3, in 2.2,
-> in 2.1, in 2.0 or in 1.x** (the project file is at schema 12). The whole pipeline works and its output is read back by independent software
+> **A project saved by this version no longer opens in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
+> in 2.1, in 2.0 or in 1.x** (the project file is at schema 13). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -131,6 +133,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   slots go away in one click, with their buttons. Since 2.4.0, their menus use the shapes, the effects and,
   on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
   pop-up menu: all **experimental** (see above), and each can be taken off.
+* **Video names that follow**: the heading and the video buttons of the templates show the names of the videos,
+  and renaming a video rewrites them. A **list of names** (a text file, one name per line) names all the videos
+  at once, also each time a project is made from a template; any text or button can be made to show a video's
+  name.
 * **Colors that can change at any time**: the **color palette** (**Style** tab, with nothing selected in the
   menu) lists the colors that the menus show, each one with what it paints; change one and it changes
   everywhere it is used. A project made from a template switches between its three colorings, previewed,
@@ -470,7 +476,8 @@ where the same commands use `.venv/bin/python`.
    ![The simulation mode: the first title started from the menu and stopped at its second chapter, with the chapters, the tracks chosen and the keys of the remote control](docs/images/simulation.png)
 
 4. **Compile** (the button of the toolbar, or `Ctrl+Shift+B`): the disc folder and the ISO image are
-   suggested next to the project. Once the disc is written, **Diagnose the disc** reads it back and
+   suggested next to the project, or in the folder chosen for your discs (the star of the window, or
+   **File → Preferences**), and BDStyler remembers whether you make an ISO image. Once the disc is written, **Diagnose the disc** reads it back and
    compares it with the project (**File → Diagnose a disc** does it for any disc folder or ISO image).
 
    ![The Compile disc dialog once the disc is written: the checks, the log, and the buttons to open the folder, diagnose or burn the disc](docs/images/compile-dialog.png)

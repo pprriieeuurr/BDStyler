@@ -20,8 +20,16 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QWidget
 
+from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import empty_slots
 from bdstyler.core.templates import get_template
+from bdstyler.core.title_names import (
+    NamesError,
+    apply_names,
+    names_beyond,
+    read_names,
+    rename_title,
+)
 from bdstyler.core.user_templates import (
     FILE_EXTENSION,
     KEY_PREFIX,
@@ -43,12 +51,33 @@ from .project_files import ProjectFiles
 from .qt_utils import picture_readable
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 
-__all__ = ["TEMPLATE_FILTER", "TemplateFiles", "template_filter"]
+__all__ = ["NAMES_FILTER", "TEMPLATE_FILTER", "TemplateFiles", "named_message", "template_filter"]
 
 _LOG = logging.getLogger(__name__)
 
 #: Filter of the template file dialogs (translated when displayed: ``template_filter()``).
 TEMPLATE_FILTER = tr_noop("Modèles BDStyler (*{extension});;Tous les fichiers (*)")
+#: Filter of the dialog of a list of names (translated when displayed).
+NAMES_FILTER = tr_noop("Listes de noms (*.txt);;Tous les fichiers (*)")
+
+
+def named_message(count: int, path: Path, spare: int) -> str:
+    """What giving the videos the names of the list ``path`` did: ``count`` videos renamed, and
+    ``spare`` names beyond the number of videos.
+    """
+    if count:
+        message = trn(
+            "{count} vidéo nommée d'après « {name} »",
+            "{count} vidéos nommées d'après « {name} »",
+            count,
+        ).format(count=count, name=path.name)
+    else:
+        message = tr("La liste « {name} » ne change aucun nom").format(name=path.name)
+    if spare > 0:
+        message += " — " + trn(
+            "{count} nom de trop dans la liste", "{count} noms de trop dans la liste", spare
+        ).format(count=spare)
+    return message
 
 
 def template_filter() -> str:
@@ -60,6 +89,7 @@ class TemplateFiles(ProjectFiles):
     """What the window does with templates."""
 
     if TYPE_CHECKING:  # provided by the window
+        settings_store: SettingsStore
         template_store: TemplateStore
         show_information: Callable[[str, str], None]
         ask_new_template: Callable[[Project], TemplateForm | None]
@@ -90,19 +120,22 @@ class TemplateFiles(ProjectFiles):
             _LOG.warning("Template not used: %s (%s)", key, exc)
             self.report_error(tr("Modèle illisible"), str(exc))
             return
+        named, unused = self._name_from_list(project)
         self.set_document(ProjectDocument(project))
         free = len(empty_slots(self.document.project))
         if free:
-            self.statusBar().showMessage(
-                trn(
-                    "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
-                    "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
-                    free,
-                ).format(name=template.name, count=free),
-                30000,
-            )
+            message = trn(
+                "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+                "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
+                "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+                "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
+                free,
+            ).format(name=template.name, count=free)
+            if named:
+                message = f"{named}. {message}"
+            self.statusBar().showMessage(message, 30000)
+        if unused:
+            self.show_information(tr("Liste de noms non utilisée"), unused)
         if problems:
             _LOG.warning("Linked files not used by the template %s: %s", key, "; ".join(problems))
             self.show_information(
@@ -111,6 +144,22 @@ class TemplateFiles(ProjectFiles):
                 + "\n\n"
                 + "\n".join(problems),
             )
+
+    def _name_from_list(self, project: Project) -> tuple[str, str]:
+        """Gives the videos of a new project the names of the list of the preferences, if the New
+        page says to; returns what was done, then why the list was not used (each "" if nothing).
+        """
+        settings = self.settings_store.settings
+        path = settings.names_file
+        if not settings.use_names_file or path is None or not empty_slots(project):
+            return "", ""
+        try:
+            names = read_names(path)
+        except NamesError as exc:
+            _LOG.warning("List of names not used: %s", exc)
+            return "", str(exc)
+        count = apply_names(project, names)
+        return named_message(count, path, names_beyond(project, names)), ""
 
     # ------------------------------------------------------------------ the templates
     def save_as_template(self) -> None:
@@ -127,7 +176,10 @@ class TemplateFiles(ProjectFiles):
             return
         kept = copy.deepcopy(project)
         for title, name in zip(kept.titles, form.slot_names, strict=True):
-            title.name = name or title.name
+            # a slot left as proposed keeps its texts, which may not be its name ("TITRE DU FILM");
+            # the form collapses the spaces of the names, so they are compared collapsed
+            if name and name != " ".join(title.name.split()):
+                rename_title(kept, title, name)
         try:
             template = store.add(
                 kept,

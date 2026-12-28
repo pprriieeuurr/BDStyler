@@ -101,6 +101,10 @@ def fill_context_menu(
             tr("Retirer les emplacements vides"), view.removeSlotsRequested.emit
         )
         remove.setEnabled(doc is not None and bool(empty_slots(doc.project)))
+        name = menu.addAction(
+            tr("Nommer les vidéos d'après une liste…"), view.nameVideosRequested.emit
+        )
+        name.setEnabled(doc is not None and bool(doc.project.titles))
     else:
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)

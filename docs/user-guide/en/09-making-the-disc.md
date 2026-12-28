@@ -13,12 +13,16 @@ saved project is safer.
 ## Output
 
 * **Disc folder**: the folder where the disc is written. It must be empty or not exist yet; BDStyler
-  suggests a free name next to the project. It will hold two folders, `BDMV` and `CERTIFICATE`: the disc,
-  exactly as it will be burned.
+  suggests a free name next to the project, or in the folder that you chose for your discs. It will hold two
+  folders, `BDMV` and `CERTIFICATE`: the disc, exactly as it will be burned. The **star** next to
+  **Browse…** keeps the folder that holds this one (an empty folder that you chose is kept itself, and the
+  disc goes in it): your next discs are suggested there (click again to go back next to the project). That
+  folder is also set in **File › Preferences**, under **Compiled discs**.
 * **Also create an ISO image (UDF 2.50, read back and verified)**: the disc packed into one `.iso` file,
   the file that gets burned. Keep it ticked. Once made, BDStyler reads the image back to check it. It is
   also what lets you check a burned disc later ([Checking a disc](10-burning.md#checking-a-disc)).
-* **ISO image**: where the image goes, suggested next to the project.
+  BDStyler remembers your choice for the next discs.
+* **ISO image**: where the image goes, suggested next to the disc folder.
 * **Burn the disc at the end of the compilation**: tick it to burn without waiting, if a blank disc is
   already in the burner (see [Burning](10-burning.md)).
 

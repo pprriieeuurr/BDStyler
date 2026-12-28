@@ -190,6 +190,28 @@ class TestTemplates:
         for widget in (view.details, view.variants, view.create_button):
             assert widget.isVisible() and not widget.visibleRegion().isEmpty()
 
+    @pytest.mark.parametrize("name", ["fr", "it", "es"])  # the longest words of the page
+    def test_the_list_of_names_takes_no_room_from_the_new_page(
+        self, qapp: QApplication, store: TemplateStore, tmp_path: Path, language: None, name: str
+    ) -> None:
+        """Ticked, with a long path: at 1024 x 536 the page must not grow sideways, and the
+        button that creates the project stays in it."""
+        i18n.install(name)
+        built = build(qapp, store)  # with a store, the header has "Importer un modèle…" too
+        view = built.view
+        view.resize(1024, 488)  # what is left of 1024 x 536 under the title bar
+        view.set_names_list(tmp_path / ("a long folder " * 4) / "names.txt", True)
+        view.show_page(NEW)
+        view.gallery.setCurrentRow(BUILT_IN.index("series"))
+        for _ in range(3):
+            qapp.processEvents()
+        page = view.stack.currentWidget()
+        assert page.horizontalScrollBar().maximum() == 0  # type: ignore[attr-defined]
+        row = view.names_row
+        assert row.isVisible() and row.visibleRegion().boundingRect() == row.rect()
+        assert not view.create_button.visibleRegion().isEmpty()
+        view.deleteLater()
+
     def test_a_template_is_created_in_the_colors_chosen(self, built: Built) -> None:
         view, heard = built.view, built.heard
         view.show_page(NEW)

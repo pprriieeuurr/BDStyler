@@ -3699,6 +3699,15 @@ msgstr ""
 "eine Untertiteldatei (SRT, ASS, SSA oder WebVTT) zu einem Video hinzufügen"
 
 #: bdstyler/cli.py
+msgid "FICHIER"
+msgstr "DATEI"
+
+#: bdstyler/cli.py
+msgid "liste des noms des vidéos, un par ligne, dans l'ordre des emplacements"
+msgstr ""
+"Liste der Videonamen, einer pro Zeile, in der Reihenfolge der Platzhalter"
+
+#: bdstyler/cli.py
 msgid "place les vidéos dans l'ordre de la ligne de commande"
 msgstr "die Videos in der Reihenfolge der Befehlszeile anordnen"
 
@@ -3920,6 +3929,10 @@ msgstr "Das Video „{path}“ wurde nicht gefunden"
 #, python-brace-format
 msgid "cadence « {rate} » impossible pour ce disque : {rates}"
 msgstr "Bildrate „{rate}“ für diese Disc nicht möglich: {rates}"
+
+#: bdstyler/cli.py
+msgid "la liste a plus de noms que le modèle n'a d'emplacements vidéo"
+msgstr "die Liste hat mehr Namen, als die Vorlage Videoplatzhalter hat"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -7165,6 +7178,30 @@ msgstr ""
 "Die Miniaturen können nicht extrahiert werden: {reason}; an ihrer Stelle "
 "wird das Wiedergabesymbol gebrannt."
 
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid ""
+"Liste de noms illisible : {path}\n"
+"{error}"
+msgstr ""
+"Namensliste nicht lesbar: {path}\n"
+"{error}"
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "Liste de noms trop grosse (plus de 64 Kio) : {path}"
+msgstr "Namensliste zu groß (über 64 KiB): {path}"
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "Ce n'est pas un fichier texte : {path}"
+msgstr "Keine Textdatei: {path}"
+
+#: bdstyler/core/title_names.py
+#, python-brace-format
+msgid "La liste ne contient aucun nom : {path}"
+msgstr "Die Liste enthält keinen Namen: {path}"
+
 #: bdstyler/core/tracks.py
 #, python-brace-format
 msgid "Piste {position} absente de la sélection"
@@ -7853,6 +7890,14 @@ msgstr "Leere Platzhalter &entfernen"
 msgid "Retire les titres sans vidéo et les boutons qui y mènent"
 msgstr ""
 "Entfernt die Titel ohne Video und die Schaltflächen, die zu ihnen führen"
+
+#: bdstyler/gui/actions.py
+msgid "Nommer les vidéos d'après une &liste…"
+msgstr "Videos nach einer &Liste benennen…"
+
+#: bdstyler/gui/actions.py
+msgid "Un fichier texte, un nom par ligne, dans l'ordre des vidéos"
+msgstr "Eine Textdatei, ein Name pro Zeile, in der Reihenfolge der Videos"
 
 #: bdstyler/gui/actions.py
 msgid "&Choisir la vidéo…"
@@ -9060,10 +9105,14 @@ msgid "Parcourir…"
 msgstr "Durchsuchen…"
 
 #: bdstyler/gui/compile_dialog.py
+msgid "Proposer les prochains disques dans ce dossier"
+msgstr "Die nächsten Discs in diesem Ordner vorschlagen"
+
+#: bdstyler/gui/compile_dialog.py
 msgid "Dossier du disque :"
 msgstr "Disc-Ordner:"
 
-#: bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/preferences_dialog.py
 msgid "Créer aussi une image ISO (UDF 2.50, relue et vérifiée)"
 msgstr "Auch ein ISO-Abbild erstellen (UDF 2.50, erneut gelesen und geprüft)"
 
@@ -9158,6 +9207,16 @@ msgstr "Disc brennen…"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
+msgid ""
+"Le dossier choisi pour les disques est introuvable : « {folder} » (disque "
+"amovible débranché ?). Le disque est proposé ailleurs."
+msgstr ""
+"Der für die Discs gewählte Ordner ist nicht zu finden: „{folder}“ "
+"(Wechseldatenträger nicht angeschlossen?). Die Disc wird an anderer Stelle "
+"vorgeschlagen."
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
 msgid "Prêt : {films}, {menus}, volume « {volume} »."
 msgstr "Bereit: {films}, {menus}, Volume „{volume}“."
 
@@ -9183,6 +9242,20 @@ msgstr "Größe unbekannt"
 #, python-brace-format
 msgid "≤ {size} / {disc}"
 msgstr "≤ {size} / {disc}"
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid ""
+"Les prochains disques sont proposés dans « {folder} ». Cliquer pour les "
+"proposer de nouveau à côté de leur projet."
+msgstr ""
+"Die nächsten Discs werden in „{folder}“ vorgeschlagen. Klicken Sie, um sie "
+"wieder neben ihrem Projekt vorzuschlagen."
+
+#: bdstyler/gui/compile_dialog.py
+#, python-brace-format
+msgid "Proposer les prochains disques dans « {folder} »"
+msgstr "Die nächsten Discs in „{folder}“ vorschlagen"
 
 #: bdstyler/gui/compile_dialog.py
 #, python-brace-format
@@ -9260,6 +9333,10 @@ msgstr "Disc-Ordner (leer oder neu)"
 #: bdstyler/gui/main_window.py
 msgid "Images ISO (*.iso);;Tous les fichiers (*)"
 msgstr "ISO-Abbilder (*.iso);;Alle Dateien (*)"
+
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/preferences_dialog.py
+msgid "Préférences"
+msgstr "Einstellungen"
 
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/main_window.py
 msgid "Compilation en cours"
@@ -10011,9 +10088,17 @@ msgid "« {name} » : {file} — {symbol} {status}"
 msgstr "„{name}“: {file} — {symbol} {status}"
 
 #: bdstyler/gui/main_window.py
+msgid "Choisir la liste des noms"
+msgstr "Namensliste wählen"
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "Vidéo de « {name} »"
 msgstr "Video von „{name}“"
+
+#: bdstyler/gui/main_window.py bdstyler/gui/template_files.py
+msgid "Liste de noms non utilisée"
+msgstr "Namensliste nicht verwendet"
 
 #: bdstyler/gui/main_window.py
 msgid "Aucun emplacement vide à retirer."
@@ -10414,6 +10499,14 @@ msgstr "Pop-up-Menü neu erstellen"
 msgid "Analyser le titre"
 msgstr "Titel analysieren"
 
+#: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
+msgid "Nom de la vidéo"
+msgstr "Videoname"
+
+#: bdstyler/gui/operations.py
+msgid "Nommer les vidéos"
+msgstr "Videos benennen"
+
 #: bdstyler/gui/operations.py
 msgid "Choisir la vidéo"
 msgstr "Video auswählen"
@@ -10645,10 +10738,6 @@ msgid "✓ {tool}, avec libx264 — {path}"
 msgstr "✓ {tool}, mit libx264 — {path}"
 
 #: bdstyler/gui/preferences_dialog.py
-msgid "Préférences"
-msgstr "Einstellungen"
-
-#: bdstyler/gui/preferences_dialog.py
 msgid "Dossier de ffmpeg et ffprobe"
 msgstr "Ordner von ffmpeg und ffprobe"
 
@@ -10659,6 +10748,18 @@ msgstr "Leer: ffmpeg und ffprobe aus dem PATH"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Vérifier"
 msgstr "Prüfen"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Vide : à côté du projet (sinon dans « Vidéos »)"
+msgstr "Leer: neben dem Projekt (sonst in „Videos“)"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Disques compilés"
+msgstr "Kompilierte Discs"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Dossier proposé pour les nouveaux disques :"
+msgstr "Vorgeschlagener Ordner für neue Discs:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Utiliser la barre de titre du système"
@@ -10700,6 +10801,22 @@ msgstr ""
 #, python-brace-format
 msgid "✗ Ce dossier n'existe pas : {folder}"
 msgstr "✗ Dieser Ordner existiert nicht: {folder}"
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Indiquez un chemin complet."
+msgstr "Geben Sie einen vollständigen Pfad an."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid ""
+"Ce dossier est introuvable : tant qu'il manque, les disques sont proposés à "
+"côté de leur projet."
+msgstr ""
+"Dieser Ordner ist nicht zu finden: Solange er fehlt, werden die Discs neben "
+"ihrem Projekt vorgeschlagen."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Dossier des disques compilés"
+msgstr "Ordner der kompilierten Discs"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format
@@ -11206,6 +11323,18 @@ msgid "Modifier le texte"
 msgstr "Text bearbeiten"
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Le texte suit le nom de la vidéo quand elle est renommée, à la main ou "
+"d'après une liste de noms. Écrire un autre texte détache la vidéo."
+msgstr ""
+"Der Text folgt dem Namen des Videos, wenn es umbenannt wird, von Hand oder "
+"nach einer Namensliste. Ein anderer Text löst die Verknüpfung."
+
+#: bdstyler/gui/properties_panel.py
+msgid "(aucune — texte libre)"
+msgstr "(keines — freier Text)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Alignement"
 msgstr "Ausrichtung"
 
@@ -11458,6 +11587,28 @@ msgid "Projets récents"
 msgstr "Letzte Projekte"
 
 #: bdstyler/gui/shell/file_view.py
+msgid "Nommer les vidéos d'après une liste"
+msgstr "Videos nach einer Liste benennen"
+
+#: bdstyler/gui/shell/file_view.py
+msgid ""
+"Un fichier texte, un nom par ligne, dans l'ordre des vidéos ; les boutons et "
+"les textes qui les montrent suivent. Une ligne vide garde le nom."
+msgstr ""
+"Eine Textdatei, ein Name pro Zeile, in der Reihenfolge der Videos; die "
+"Schaltflächen und Texte, die die Namen zeigen, folgen. Eine leere Zeile "
+"behält den Namen."
+
+#: bdstyler/gui/shell/file_view.py
+msgid "Choisir la liste…"
+msgstr "Liste wählen…"
+
+#: bdstyler/gui/shell/file_view.py
+#, python-brace-format
+msgid "{path} (introuvable)"
+msgstr "{path} (nicht gefunden)"
+
+#: bdstyler/gui/shell/file_view.py
 msgid "Accueil"
 msgstr "Start"
 
@@ -11614,6 +11765,10 @@ msgstr "Analysebericht…"
 #: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
 msgid "Analyser à nouveau"
 msgstr "Erneut analysieren"
+
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/shell/sidebar.py
+msgid "Nommer les vidéos d'après une liste…"
+msgstr "Videos nach einer Liste benennen…"
 
 #: bdstyler/gui/shell/sidebar.py
 msgid "(à choisir)"
@@ -11914,6 +12069,29 @@ msgstr ""
 #, python-brace-format
 msgid "Modèles BDStyler (*{extension});;Tous les fichiers (*)"
 msgstr "BDStyler-Vorlagen (*{extension});;Alle Dateien (*)"
+
+#: bdstyler/gui/template_files.py
+msgid "Listes de noms (*.txt);;Tous les fichiers (*)"
+msgstr "Namenslisten (*.txt);;Alle Dateien (*)"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "{count} vidéo nommée d'après « {name} »"
+msgid_plural "{count} vidéos nommées d'après « {name} »"
+msgstr[0] "{count} Video nach „{name}“ benannt"
+msgstr[1] "{count} Videos nach „{name}“ benannt"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "La liste « {name} » ne change aucun nom"
+msgstr "Die Liste „{name}“ ändert keinen Namen"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "{count} nom de trop dans la liste"
+msgid_plural "{count} noms de trop dans la liste"
+msgstr[0] "{count} Name zu viel in der Liste"
+msgstr[1] "{count} Namen zu viel in der Liste"
 
 #: bdstyler/gui/template_files.py
 msgid "Modèle introuvable"
