@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -111,8 +112,19 @@ def _lines(
     return lines
 
 
-#: A figure and a dash at the end of a piece: the two numbers of a range are not cut apart.
-_RANGE_OPEN = re.compile(r"\d[\u2010\u2013]$")
+def _may_part(before: str, part: str) -> bool:
+    """Whether a piece of a plate too wide for it may be cut between ``before`` and ``part``, as
+    Qt cuts it: before an em dash after a sign such as "%" or "\u20ac", and after a dash before one
+    or before an opening bracket. Elsewhere not: a range keeps its two numbers ("9h\u201317h"), and
+    a dash stays with the word that it starts.
+    """
+    last, first = before[-1:], part[:1]
+    if first == "\u2014":
+        return last != "" and (last in "%/|" or unicodedata.category(last)[0] == "S")
+    return last in ("\u2013", "\u2014") and (
+        first == "%" or unicodedata.category(first) == "Ps" or unicodedata.category(first)[0] == "S"
+    )
+
 
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
@@ -399,10 +411,13 @@ def _plate_letters(painter: _Painter, button: Button, area: _Area) -> FontStyle:
     def holds(size: int) -> bool:
         sized = replace(font, size=size)
         cut = painter.plate_cut(sized, area.width)
-        return (
-            painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
-            and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
-        )
+        try:
+            return (
+                painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
+                and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
+            )
+        except RasterError:  # a character that the font lacks: refused where it is drawn
+            return True
 
     if holds(font.size):
         return font
@@ -701,19 +716,22 @@ class _Painter(Canvas):
     def plate_cut(self, font: FontStyle, width: float) -> Callable[[str], list[str]]:
         """What the text of a plate of ``width`` is wrapped by in this font: the pieces of
         ``plate_pieces``, by which the core counts its lines, and, of a piece wider than the plate
-        on its own, the cuts of ``_CUTS``, where Qt breaks it too, but not between the two numbers
-        of a range ("2019\u20132024").
+        on its own, the cuts of ``_CUTS`` where Qt cuts it too (:func:`_may_part`).
         """
         face = read_face(self._fonts, font.bold, font.italic)
 
         def cut(paragraph: str) -> list[str]:
             pieces: list[str] = []
             for piece in plate_pieces(paragraph):
-                if face.place(piece.rstrip(), font.size)[1] <= width:
+                try:
+                    wide = face.place(piece.rstrip(), font.size)[1] > width
+                except RasterError:  # a character that the font lacks: refused where it is drawn
+                    wide = False
+                if not wide:
                     pieces.append(piece)
                     continue
-                for part in filter(None, _CUTS.split(piece)):
-                    if pieces and part[:1].isdigit() and _RANGE_OPEN.search(pieces[-1]):
+                for number, part in enumerate(filter(None, _CUTS.split(piece))):
+                    if number and not _may_part(pieces[-1], part):
                         pieces[-1] += part
                     else:
                         pieces.append(part)

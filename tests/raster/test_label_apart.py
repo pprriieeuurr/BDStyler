@@ -263,6 +263,33 @@ def test_the_phone_breaks_a_word_wider_than_its_plate_where_qt_does(fonts: Path)
     assert columns[0] > plate_on_menu(button).x + 5  # not clipped at the sides
 
 
+@pytest.mark.parametrize(
+    ("text", "pieces"),
+    [
+        # as Qt cuts: after a dash before a sign, and before an em dash after "%"
+        ("Dépenses\u2013\u20ac1500", ["Dépenses\u2013", "\u20ac1500"]),
+        ("100%\u2014Vacances", ["100%", "\u2014", "Vacances"]),
+        # not in a range, not after a dash that starts a word, nor after a no-break space
+        ("9h\u201317h", ["9h\u201317h"]),
+        ("\u2013Vacances (1999\u2013)", ["\u2013Vacances ", "(1999\u2013)"]),
+        ("Été\xa0\u2014 2024", ["Été\xa0\u2014 ", "2024"]),
+    ],
+)
+def test_the_phone_cuts_a_piece_too_wide_only_where_qt_does(
+    fonts: Path, text: str, pieces: list[str]
+) -> None:
+    painter = menus._Painter(1, 1, fonts)  # a plate of 1 pixel: every piece is too wide for it
+    assert painter.plate_cut(FontStyle(size=40), 1.0)(text) == pieces
+
+
+def test_the_phone_draws_a_plate_with_a_hidden_line_that_it_cannot_draw(fonts: Path) -> None:
+    # Liberation has no Chinese: refused where it would be drawn, and not on a line under the plate
+    button = apart("below", "Film" + "\n" * 7 + "\u6620")
+    button.label_rect = Rect(0, 188, 320, 56)
+    columns, _ = plate_ink(button, fonts)
+    assert columns
+
+
 def test_a_chapter_name_with_a_range_of_years_stays_whole(fonts: Path) -> None:
     # no line ends inside the range, so what counts is its width, not a letter's on average
     names = ["Highlights (2019–2024)", "The beach"]
