@@ -414,13 +414,18 @@
   in 1.3.0) for the disc it goes onto: 1080p at 23.976 (1920×1080, or the anamorphic 1440×1080 whose pixels
   are 4:3), 1080i at 25 and 29.97 on a disc at that rate (frames, MBAFF or flagged interlaced, whose fields
   are kept as the source has them; field pictures are refused), and 1280×720 progressive at 23.976, 50 and
-  59.94 on a 720 disc of that rate. A disc declares one format, so a video of another format or rate is
-  encoded, never mixed in; the one exception is a forced copy of a 1920×1080 progressive video at 50 or
-  59.94 (`copy_rules.OFF_STANDARD_RULES`, experimental, outside the standard, tried on no player): the clip
-  information and the PlayList of its title declare 1080p at its rate (`bdmv/off_standard.py`), and
-  `index.bdmv`, the menus and the other titles keep the disc's. Such a title is refused when its video takes
-  more than the stream of a disc leaves it (40 Mbit/s on average), or when its file says to turn it (a copy
-  cannot), and it counts for nothing in the suggestion of a disc rate (`core/media_import.py`). The clip of a
+  59.94 on a 720 disc of that rate. Whole progressive pictures coded as interlaced (PsF) are of the interlaced
+  rows: ffprobe reads them as progressive, so the analysis reads the SPS of a 1920×1080 H.264 video read so at
+  25 or 29.97 (`VideoStreamInfo.interlaced_coding`, `encoders/ffprobe.py: header_command`). A disc declares one
+  format, so a video of another format or rate is encoded, never mixed in; the two exceptions are forced copies,
+  experimental, outside the standard and tried on no player. A 1920×1080 video in progressive pictures at 25 or
+  29.97 goes onto a 1080 disc at that rate (`copy_rules.forced_interlaced_rule`; a DVD too), and one
+  at 50 or 59.94 onto a 1080 disc (`copy_rules.OFF_STANDARD_RULES`): the clip information and the
+  PlayList of its title declare 1080p at its rate (`bdmv/off_standard.py`), and `index.bdmv`, the
+  menus and the other titles keep the disc's. Either is refused when its file says to turn
+  it (a copy cannot). One at 50 or 59.94 is also refused when its video takes more than the stream of a disc
+  leaves it (40 Mbit/s on average), and counts for nothing in the suggestion of a disc rate
+  (`core/media_import.py`). The clip of a
   copy, once made, is read
   picture by picture (`bdmv/h264.py`: SPS, VUI, HRD, slice headers) and judged against the rules x264 follows for a Blu-ray, as the row gives them
   (`bdmv/video_copy.py`); its chapters move onto its key pictures (an IDR picture, or the I picture that opens a GOP
@@ -607,7 +612,7 @@
   about navigation traps: a track chosen that a title lacks, or that is another one there (the disc keeps a
   number, not a language); a "Choose audio track" without subtitles turns them off in libbluray.
 
-**Not yet**: copying a video that is not a row of the table of `bdmv/copy_rules.py` (1080p at 24, which `bdmvkit` cannot declare; 1440×1080 interlaced; field pictures; an interlaced video that ffprobe reads as progressive, as the 25 and 29.97 discs of BDStyler itself are), copying TrueHD (it needs an AC-3 core in the same stream, which ffmpeg does not make: it becomes LPCM when its original sound is asked for) or E-AC-3 (a secondary format), keeping a mono, 44.1 kHz or 7.1 24-bit lossless sound (it is converted to AC-3 instead, with its reason; a DTS-HD stream could not be tested at all: ffmpeg cannot write one), ASS fonts, sizes, movements, fades, karaoke, drawings and the moving apart of lines that collide (the colors, margins and points of an ASS or SSA track are kept when it asks, experimental), the cue settings of a WebVTT file (ignored), the picture subtitles of **real** DVD rips and broadcasts (only streams made by ffmpeg's encoders were tried: forced subpictures, several DVB regions, display definition segments, subtitles with no end and jumps of timestamps may differ; the forced flag of one subpicture is not carried over, a stream that says it is forced is flagged as a whole), XSUB, a font file chosen by the user (the phone draws with Liberation Sans only), an outline, a margin, a box or a font of one track's own (a track has a colour and a size of its own, nothing more), a preview of the look on the phone, knowing whether a player shows a forced track while the subtitles are off (nothing was tried, and BDStyler writes no command for it: `docs/BLURAY_MENUS.md`, 10.3),
+**Not yet**: copying a video that is not a row of the table of `bdmv/copy_rules.py` (1080p at 24, which `bdmvkit` cannot declare; 1440×1080 interlaced; field pictures), copying TrueHD (it needs an AC-3 core in the same stream, which ffmpeg does not make: it becomes LPCM when its original sound is asked for) or E-AC-3 (a secondary format), keeping a mono, 44.1 kHz or 7.1 24-bit lossless sound (it is converted to AC-3 instead, with its reason; a DTS-HD stream could not be tested at all: ffmpeg cannot write one), ASS fonts, sizes, movements, fades, karaoke, drawings and the moving apart of lines that collide (the colors, margins and points of an ASS or SSA track are kept when it asks, experimental), the cue settings of a WebVTT file (ignored), the picture subtitles of **real** DVD rips and broadcasts (only streams made by ffmpeg's encoders were tried: forced subpictures, several DVB regions, display definition segments, subtitles with no end and jumps of timestamps may differ; the forced flag of one subpicture is not carried over, a stream that says it is forced is flagged as a whole), XSUB, a font file chosen by the user (the phone draws with Liberation Sans only), an outline, a margin, a box or a font of one track's own (a track has a colour and a size of its own, nothing more), a preview of the look on the phone, knowing whether a player shows a forced track while the subtitles are off (nothing was tried, and BDStyler writes no command for it: `docs/BLURAY_MENUS.md`, 10.3),
 a music that starts again from a chosen point, a pop-up menu with several pages, a time-out or a mark on the
 track that plays, real 1080i beyond what `bdmv/field_coding.py` accepts (an interlaced source at 23.976, of another size or in 4:2:2 is deinterlaced instead, a progressive one at another rate than twice the disc's is converted as before; nothing of it is tried on a player). **Frame rates, left
 out**: a change of speed (a PAL speed-up would take the sound, the chapters and the subtitles with it), the interpolation of pictures

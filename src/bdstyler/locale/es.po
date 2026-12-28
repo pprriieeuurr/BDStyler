@@ -978,6 +978,16 @@ msgstr "{shape} a {rates} fps"
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
+msgid "{format}, images progressives (PsF)"
+msgstr "{format}, imágenes progresivas (PsF)"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, progressif ou PsF"
+msgstr "{format}, progresivo o PsF"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
 msgid "{format}, hors norme"
 msgstr "{format}, fuera de la norma"
 
@@ -1098,13 +1108,13 @@ msgstr ""
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
 msgid ""
-"Disque à {rate} i/s : le format le déclare en 1080i (les images entières "
-"sont signalées comme entrelacées) ; expérimental, essayé en partie sur une "
-"seule platine."
+"Disque à {rate} i/s : le format le déclare en 1080i (les images entières que "
+"BDStyler encode sont signalées comme entrelacées) ; expérimental, essayé en "
+"partie sur une seule platine."
 msgstr ""
 "Disco a {rate} fps: el formato lo declara como 1080i (las imágenes completas "
-"se marcan como entrelazadas); experimental, probado solo en parte en un "
-"único reproductor."
+"que codifica BDStyler se marcan como entrelazadas); experimental, probado "
+"solo en parte en un único reproductor."
 
 #: bdstyler/bdmv/field_coding.py
 msgid "la trame du haut"
@@ -1825,6 +1835,38 @@ msgstr ""
 "archivos de este título lo declaran de todos modos; los menús y los demás "
 "títulos conservan el formato y la cadencia del disco. Algunos reproductores "
 "pueden negarse a reproducirlo: experimental, nunca probado en un reproductor."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de "
+"nouveau le fichier. Si ses images progressives sont codées comme entrelacées "
+"(PsF), la vidéo se copie sur un disque à sa cadence sans rien forcer, si les "
+"autres contrôles d'une copie l'admettent."
+msgstr ""
+"«{title}»: el análisis no leyó cómo están codificadas sus imágenes, analiza "
+"de nuevo el archivo. Si sus imágenes progresivas están codificadas como "
+"entrelazadas (PsF), el vídeo se copia sin forzar nada en un disco de su "
+"cadencia, si los demás controles de una copia lo admiten."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de "
+"nouveau le fichier. Si elles sont codées comme entrelacées (PsF), la vidéo "
+"est au format du disque (1080i à {rate} i/s) et la copie ne déclare rien "
+"hors de la norme. Si elles sont progressives, la copie sort de la norme "
+"Blu-ray, qui n'a pas de 1080p à {rate} i/s : les fichiers de ce titre le "
+"déclarent quand même et des platines peuvent refuser de le lire "
+"(expérimental, jamais essayé sur une platine)."
+msgstr ""
+"«{title}»: el análisis no leyó cómo están codificadas sus imágenes, analiza "
+"de nuevo el archivo. Si están codificadas como entrelazadas (PsF), el vídeo "
+"tiene el formato del disco (1080i a {rate} fps) y la copia no declara nada "
+"fuera de la norma. Si son progresivas, la copia se sale de la norma Blu-ray, "
+"que no tiene 1080p a {rate} fps: los archivos de este título lo declaran "
+"igualmente y los reproductores pueden negarse a leerlo (experimental, nunca "
+"probado en un reproductor)."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -12641,13 +12683,15 @@ msgstr ""
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
 "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
-"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
-"Blu-ray 1080, hors de la norme."
+"sauf, hors de la norme, pour une vidéo 1920×1080 progressive à 25 ou 29.97 "
+"i/s (sur un disque 1080 de même cadence, qui la déclare en 1080p) ou à 50 ou "
+"59.94 i/s (sur un disque Blu-ray 1080)."
 msgstr ""
 "Copia el vídeo aunque no supere los controles: un reproductor puede "
 "rechazarlo. Códec, tamaño, tipo de barrido y cadencia deben seguir siendo "
-"los del disco, salvo para un vídeo 1920×1080 progresivo a 50 o 59.94 fps en "
-"un Blu-ray 1080, fuera de la norma."
+"los del disco, salvo en dos casos fuera de la norma: un vídeo 1920×1080 "
+"progresivo a 25 o 29.97 fps (en un disco 1080 de la misma cadencia, que lo "
+"declara en 1080p) o a 50 o 59.94 fps (en un Blu-ray 1080)."
 
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
@@ -13475,6 +13519,26 @@ msgstr "Plan no admitido: {problems}"
 #~ "est utilisée."
 #~ msgstr ""
 #~ "Menú «{name}»: el fondo de vídeo aún no se graba, se usa el color de fondo."
+
+#~ msgid ""
+#~ "Disque à {rate} i/s : le format le déclare en 1080i (les images entières "
+#~ "sont signalées comme entrelacées) ; expérimental, essayé en partie sur une "
+#~ "seule platine."
+#~ msgstr ""
+#~ "Disco a {rate} fps: el formato lo declara como 1080i (las imágenes completas "
+#~ "se marcan como entrelazadas); experimental, probado solo en parte en un "
+#~ "único reproductor."
+
+#~ msgid ""
+#~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+#~ "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+#~ "sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+#~ "Blu-ray 1080, hors de la norme."
+#~ msgstr ""
+#~ "Copia el vídeo aunque no supere los controles: un reproductor puede "
+#~ "rechazarlo. Códec, tamaño, tipo de barrido y cadencia deben seguir siendo "
+#~ "los del disco, salvo para un vídeo 1920×1080 progresivo a 50 o 59.94 fps en "
+#~ "un Blu-ray 1080, fuera de la norma."
 
 #~ msgid ""
 #~ "Le disque du graveur est déjà gravé : il faut un BD-R vierge ou un BD-RE."

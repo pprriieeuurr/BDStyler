@@ -871,6 +871,16 @@ msgstr ""
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
+msgid "{format}, images progressives (PsF)"
+msgstr ""
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, progressif ou PsF"
+msgstr ""
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
 msgid "{format}, hors norme"
 msgstr ""
 
@@ -976,9 +986,9 @@ msgstr ""
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
 msgid ""
-"Disque à {rate} i/s : le format le déclare en 1080i (les images entières "
-"sont signalées comme entrelacées) ; expérimental, essayé en partie sur une "
-"seule platine."
+"Disque à {rate} i/s : le format le déclare en 1080i (les images entières que "
+"BDStyler encode sont signalées comme entrelacées) ; expérimental, essayé en "
+"partie sur une seule platine."
 msgstr ""
 
 #: bdstyler/bdmv/field_coding.py
@@ -1624,6 +1634,27 @@ msgid ""
 "Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
 "titres gardent le format et la cadence du disque. Des platines peuvent "
 "refuser de le lire : expérimental, jamais essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de "
+"nouveau le fichier. Si ses images progressives sont codées comme entrelacées "
+"(PsF), la vidéo se copie sur un disque à sa cadence sans rien forcer, si les "
+"autres contrôles d'une copie l'admettent."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de "
+"nouveau le fichier. Si elles sont codées comme entrelacées (PsF), la vidéo "
+"est au format du disque (1080i à {rate} i/s) et la copie ne déclare rien "
+"hors de la norme. Si elles sont progressives, la copie sort de la norme "
+"Blu-ray, qui n'a pas de 1080p à {rate} i/s : les fichiers de ce titre le "
+"déclarent quand même et des platines peuvent refuser de le lire "
+"(expérimental, jamais essayé sur une platine)."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -11448,8 +11479,9 @@ msgstr ""
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
 "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
-"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
-"Blu-ray 1080, hors de la norme."
+"sauf, hors de la norme, pour une vidéo 1920×1080 progressive à 25 ou 29.97 "
+"i/s (sur un disque 1080 de même cadence, qui la déclare en 1080p) ou à 50 ou "
+"59.94 i/s (sur un disque Blu-ray 1080)."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

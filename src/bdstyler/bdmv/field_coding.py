@@ -88,8 +88,9 @@ def disc_note(
     if video_format is VideoFormat.HD_720 or disc_rate not in FIELD_RATES:
         return None
     return DISC_INTERLACED, tr(
-        "Disque à {rate} i/s : le format le déclare en 1080i (les images entières sont signalées "
-        "comme entrelacées) ; expérimental, essayé en partie sur une seule platine."
+        "Disque à {rate} i/s : le format le déclare en 1080i (les images entières que BDStyler "
+        "encode sont signalées comme entrelacées) ; expérimental, essayé en partie sur une seule "
+        "platine."
     ).format(rate=disc_rate.label)
 
 

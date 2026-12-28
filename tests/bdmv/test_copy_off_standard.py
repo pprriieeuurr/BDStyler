@@ -366,10 +366,13 @@ class TestTheDeclarationsOfBdmvkit:
         formats = pytest.importorskip("bdmvkit.formats")
         before = dict(formats.FORMATS)
         assert (50, 1) not in before and (60000, 1001) not in before
+        assert (50, 2) not in before and (60000, 2002) not in before
         with declared_rates():
             with declared_rates():
                 assert formats.FORMATS[(50, 1)] == (6, 6)
                 assert formats.FORMATS[(60000, 1001)] == (6, 7)
+                assert formats.FORMATS[(50, 2)] == (6, 3)  # progressive pictures at 25
+                assert formats.FORMATS[(60000, 2002)] == (6, 4)  # and at 29.97
             assert (50, 1) in formats.FORMATS  # the outer writing still uses them
         assert before == formats.FORMATS
         with pytest.raises(RuntimeError), declared_rates():
@@ -540,5 +543,167 @@ class TestTheWriter:
             problems = writer.unsupported(dataclasses.replace(plan, titles=(changed, bonus)))
             assert problems == [
                 f"« Film » : une vidéo à {changed.video_rate.label} i/s n'est écrite que par "
+                "une copie forcée, sur un disque 1080"
+            ]
+
+
+class TestTheWriterOfProgressivePicturesAt25:
+    """A forced copy of 1920×1080 progressive pictures onto a 1080 disc at 25: its title is
+    declared 1080p at the disc's rate, the rest of the disc staying 1080i.
+    """
+
+    @pytest.fixture
+    def plan(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, avc: SimpleNamespace, tmp_path: Path
+    ) -> DiscPlan:
+        """The plan of the sample project at 25, its film (4 s) a forced copy of 1080p25."""
+        found = media(Path("film.mkv"), seconds=4.0)
+        found.video = VideoStreamInfo(
+            index=0,
+            codec="h264",
+            width=1920,
+            height=1080,
+            frame_rate=FPS_25,
+            scan_type=ScanType.PROGRESSIVE,
+        )
+        fake_kit.media["film.mkv"] = found
+        sps = avc.Sps(timing=(1, 50, True)).nal()
+        clip = write_clip(avc, tmp_path / "camera.m2ts", gop(25) * 4, rate=FPS_25, sps=sps)
+        fake_kit.copied_video = clip.read_bytes()
+        film, bonus = prepared.plan.titles
+        film = dataclasses.replace(
+            film, copy_video=True, copy_unchecked=True, declared_progressive=True, chapters=(0.0,)
+        )
+        return dataclasses.replace(prepared.plan, frame_rate=FPS_25, titles=(film, bonus))
+
+    @pytest.fixture
+    def table(
+        self, fake_kit: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> dict[tuple[int, int], tuple[int, int]]:
+        """The formats of the simulated bdmvkit: that of a 25 disc."""
+        formats = sys.modules["bdmvkit.formats"]
+        table = {(25, 1): (4, 3)}
+        monkeypatch.setattr(formats, "FORMATS", table, raising=False)
+        monkeypatch.setattr(formats, "video_codes", table.get, raising=False)
+        return table
+
+    @pytest.fixture
+    def indexed(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
+        """The codes that the index of the disc is given (the simulated one has none)."""
+        codes: list[tuple[int, int]] = []
+        monkeypatch.setattr(
+            bdmvkit_writer, "declare_in_index", lambda out, given: codes.append(given)
+        )
+        return codes
+
+    def test_its_title_is_declared_1080p_and_the_note_says_what_is_skipped(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        plan: DiscPlan,
+        table: dict[tuple[int, int], tuple[int, int]],
+        indexed: list[tuple[int, int]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        declared: list[tuple[int, int] | None] = []
+        add_title: Callable[..., int] = FakeDisc.add_title
+
+        def watched(disc: FakeDisc, clip: str, **options: Any) -> int:
+            declared.append(table.get(options["fps"]))
+            return add_title(disc, clip, **options)
+
+        monkeypatch.setattr(FakeDisc, "add_title", watched)
+        result = TestTheWriter.write(plan, prepared)
+        film, bonus = FakeDisc.instances[0].titles
+        assert film["fps"] == (50, 2) and bonus["fps"] == (25, 1)
+        assert declared == [(6, 3), (4, 3)]  # 1080p for the copy, 1080i for the rest
+        assert table == {(25, 1): (4, 3)}  # left as it was once the disc is written
+        assert {menu["fps"] for menu in FakeDisc.instances[0].menus} == {(25, 1)}
+        assert indexed == [(4, 3)]
+        assert option(fake_kit.encodes[0]["command"], "-c:v") == "copy"
+        notes = " ".join(result.warnings)
+        assert "codage progressif (images entrelacées attendues)" in notes
+
+    @pytest.mark.parametrize("read", [True, None], ids=["header read", "header unread"])
+    def test_a_clip_that_says_it_is_psf_is_declared_as_the_disc_is(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        plan: DiscPlan,
+        table: dict[tuple[int, int], tuple[int, int]],
+        indexed: list[tuple[int, int]],
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        read: bool | None,
+    ) -> None:
+        """A plan made from an analysis that did not read the header: the clip that is copied
+        says how its pictures are coded, whether or not the writer's own analysis read it.
+        """
+        fake_kit.media["film.mkv"].video.interlaced_coding = read
+        sps = avc.Sps(
+            timing=(1, 50, True), frame_mbs_only=False, height_map_units=34, crop=(0, 0, 0, 2)
+        ).nal()
+        clip = write_clip(
+            avc, tmp_path / "export.m2ts", gop(25) * 4, rate=FPS_25, sps=sps, field_pic=False
+        )
+        fake_kit.copied_video = clip.read_bytes()
+        TestTheWriter.write(plan, prepared)
+        assert FakeDisc.instances[0].titles[0]["fps"] == (25, 1)
+
+    @pytest.mark.parametrize("degrees", [90, -180])
+    def test_a_video_to_be_turned_is_not_copied(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        plan: DiscPlan,
+        degrees: int,
+    ) -> None:
+        fake_kit.rotations["film.mkv"] = degrees
+        match = f"vidéo tournée de {abs(degrees)}°, qu'une copie ne redresse pas"
+        with pytest.raises(BackendError, match=match):
+            TestTheWriter.write(plan, prepared)
+        assert not fake_kit.encodes and not FakeDisc.instances
+
+    def psf(self, fake_kit: SimpleNamespace, plan: DiscPlan, *, forced: bool) -> DiscPlan:
+        """``plan`` with a PsF film to be turned, its copy ``forced`` or not."""
+        fake_kit.media["film.mkv"].video.interlaced_coding = True
+        fake_kit.rotations["film.mkv"] = 90
+        film, bonus = plan.titles
+        film = dataclasses.replace(film, copy_unchecked=forced, declared_progressive=False)
+        return dataclasses.replace(plan, titles=(film, bonus))
+
+    def test_a_psf_video_to_be_turned_is_encoded_which_turns_it(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, plan: DiscPlan
+    ) -> None:
+        result = TestTheWriter.write(self.psf(fake_kit, plan, forced=False), prepared)
+        commands = [made["command"] for made in fake_kit.encodes]
+        assert [option(command, "-c:v") for command in commands] == ["x264", "x264"]
+        assert (
+            "« Film » : copie de la vidéo refusée après examen (vidéo tournée de 90°, qu'une "
+            "copie ne redresse pas) ; elle a été ré-encodée." in result.warnings
+        )
+
+    def test_a_forced_copy_of_a_psf_video_to_be_turned_stops_the_compilation(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, plan: DiscPlan
+    ) -> None:
+        with pytest.raises(BackendError, match="la copie forcée de la vidéo est impossible"):
+            TestTheWriter.write(self.psf(fake_kit, plan, forced=True), prepared)
+        assert not fake_kit.encodes
+
+    def test_it_is_only_for_a_forced_copy_on_a_1080_disc_at_25_or_29_97(
+        self, fake_kit: SimpleNamespace, plan: DiscPlan
+    ) -> None:
+        film, bonus = plan.titles
+        writer = BdmvkitWriter()
+        assert writer.unsupported(plan) == []
+        refused = [
+            dataclasses.replace(plan, frame_rate=FPS_23_976),
+            dataclasses.replace(
+                plan, titles=(dataclasses.replace(film, copy_unchecked=False), bonus)
+            ),
+        ]
+        for changed in refused:
+            assert writer.unsupported(changed) == [
+                f"« Film » : une vidéo à {changed.frame_rate.label} i/s n'est écrite que par "
                 "une copie forcée, sur un disque 1080"
             ]

@@ -223,13 +223,17 @@ start and when the size that it kept was made on a screen of another size; it wa
 * **The copy without re-encoding is experimental, and only 1080p at 23.976 has been played by a player.** Since
   1.3.0 it takes H.264 at 1920 × 1080 progressive at 23.976, at 1440 × 1080 progressive (pixels 4:3) at 23.976,
   at 1920 × 1080 interlaced at 25 or 29.97 on a disc at that rate, and at 1280 × 720 progressive on a 720p disc at
-  its rate, in the formats and at the rates of the disc only (one exception, forced: the next point). Not copied,
-  and encoded instead: 1080p at 24 frames
-  per second (the library that writes the disc cannot declare it), 1440 × 1080 interlaced, a video coded as
-  separate fields (field pictures), a video whose pictures are whole but flagged interlaced, and a video that does
+  its rate, in the formats and at the rates of the disc only (two exceptions, forced: the next points). A video
+  whose pictures are whole but flagged interlaced (PsF) is copied as an interlaced one, onto a 1080 disc at its
+  rate. Not copied, and encoded instead: 1080p at 24 frames per second (the library that writes the disc cannot
+  declare it), 1440 × 1080 interlaced, a video coded as separate fields (field pictures), and a video that does
   not follow every rule of its row ([the rules](02-video-and-audio.md#copy-without-re-encoding-experimental)).
   The rules come from x264's Blu-ray settings and from what BDStyler's own encodes write, not from the
   specification, and no format but the first has been tried on a player.
+* **A progressive 1080p video at 25 or 29.97 is copied only when the copy is forced, outside the Blu-ray
+  standard, and was tried on no player.** It goes onto a 1080 disc at its rate (a DVD too), and only the files
+  of that title declare it 1080p; a player may refuse the title, or the disc
+  ([the rules](02-video-and-audio.md#1080p-at-25-and-2997-outside-the-standard-experimental)).
 * **A 1080p video at 50 or 59.94 is copied only when the copy is forced, outside the Blu-ray standard, and was
   tried on no player.** Only the files of that title declare the format, which Blu-ray does not have; a player
   may refuse the title, or the disc. Exactly 60 pictures a second is not possible, nor is it on a 720p disc
