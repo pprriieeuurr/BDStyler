@@ -39,8 +39,8 @@ Schließen des Fensters: Um das Fenster zu verschieben, ziehen Sie an einer leer
 Sie die Titelleiste von Windows vorziehen, haken Sie unter **Datei › Einstellungen** das Kästchen
 **Titelleiste des Systems verwenden** an und starten Sie BDStyler neu. Unter Linux und macOS liegt die
 Titelleiste des Systems über dieser. Wo das System seine Titelleiste zeichnet (unter Linux und macOS oder
-unter Windows mit angehaktem Kästchen), zeigt sie das Symbol und den Projektnamen, und die Leiste von
-BDStyler wiederholt beides nicht. Auf einem Mac stehen die Befehle auch in der Menüleiste oben am
+unter Windows mit angehaktem Kästchen), zeigt sie den Projektnamen (und das Symbol, außer auf einem Mac),
+und die Leiste von BDStyler wiederholt beides nicht. Auf einem Mac stehen die Befehle auch in der Menüleiste oben am
 Bildschirm.
 
 ## Die Werkzeugleiste

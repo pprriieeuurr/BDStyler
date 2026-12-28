@@ -26,7 +26,8 @@
   saved, the choice between editing and simulation and a search of commands (Alt+Q); on Windows
   BDStyler draws it itself (a preference, "Use the system title bar", gives back that of the system
   from the next start), elsewhere it sits under that of the system. Where the system draws its title
-  bar, that one shows the icon and the name of the project, which this bar then leaves out. Below it,
+  bar, that one shows the name of the project (and its icon, except on macOS), and this bar leaves both
+  out. Below it,
   a **toolbar** (add a text, an image, a shape or a button; add videos or a menu; align, order and
   group; how full the disc is; compile and burn) that gives up its labels as the window narrows, a
   **side panel** on the left

@@ -37,8 +37,8 @@ En Windows, BDStyler dibuja él mismo esta barra, con los botones que minimizan,
 ventana: arrastra la ventana por una parte vacía de la barra. Si prefieres la barra de título de Windows,
 marca **Usar la barra de título del sistema** en **Archivo › Preferencias** y vuelve a iniciar BDStyler. En
 Linux y macOS, la barra de título del sistema está encima de esta. Donde el sistema dibuja su barra de título
-(en Linux y macOS, o en Windows con esa casilla marcada), muestra el icono y el nombre del proyecto, y la
-barra de BDStyler no los repite. En un Mac, los comandos están además en la barra de menús, en la parte
+(en Linux y macOS, o en Windows con esa casilla marcada), muestra el nombre del proyecto (y el icono, salvo
+en un Mac), y la barra de BDStyler no los repite. En un Mac, los comandos están además en la barra de menús, en la parte
 superior de la pantalla.
 
 ## La barra de herramientas
