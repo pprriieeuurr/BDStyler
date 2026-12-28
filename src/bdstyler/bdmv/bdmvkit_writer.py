@@ -1244,6 +1244,7 @@ class BdmvkitWriter:
                     )
                     popups = _popup_files(disc, formats, plan, pages, relisted)
             except kit.BdmvError as exc:
+                context.check()  # Ctrl+C in a console stops the ffmpeg of the library too
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
             clips += write_popups(out_dir, popups)  # their arrival times are right already

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv import bdmvkit_writer, kit_consoles
 from bdstyler.bdmv.kit_consoles import hide_consoles
 from bdstyler.encoders.console import NO_WINDOW
 
@@ -28,6 +28,12 @@ def fake_library() -> tuple[SimpleNamespace, list[tuple[Any, dict[str, Any]]]]:
     return SimpleNamespace(subprocess=SimpleNamespace(run=run, PIPE=-1)), calls
 
 
+@pytest.fixture(autouse=True)
+def no_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As the installed application: the tests run in a terminal."""
+    monkeypatch.setattr(kit_consoles, "_has_console", lambda: False)
+
+
 class TestHideConsoles:
     def test_run_gets_the_flag_and_keeps_the_rest(self) -> None:
         library, calls = fake_library()
@@ -36,6 +42,16 @@ class TestHideConsoles:
         assert calls == [
             (["ffprobe"], {"capture_output": True, "text": True, "creationflags": NO_WINDOW})
         ]
+
+    def test_a_process_with_a_console_leaves_its_programs_in_it(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # bdstyler-cli: Ctrl+C must reach the menu that the library is encoding
+        monkeypatch.setattr(kit_consoles, "_has_console", lambda: True)
+        library, calls = fake_library()
+        hide_consoles(library)
+        library.subprocess.run(["ffmpeg"])
+        assert calls == [(["ffmpeg"], {"creationflags": 0})]
 
     def test_flags_that_are_given_are_kept(self) -> None:
         library, calls = fake_library()
