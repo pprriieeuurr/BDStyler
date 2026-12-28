@@ -19,6 +19,7 @@ from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import label_font, one_line_label, one_line_text
+from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -390,7 +391,7 @@ class _Painter(Canvas):
             "-vf", filters.format(w=right - left, h=bottom - top), "-frames:v", "1",
             "-f", "rawvideo", "-pix_fmt", "rgba", "-",
         ]  # fmt: skip
-        done = subprocess.run(command, capture_output=True, check=False)
+        done = subprocess.run(command, capture_output=True, check=False, creationflags=NO_WINDOW)
         if done.returncode:
             return False
         self.paste(effects.faded(done.stdout, opacity), right - left, left, top)
