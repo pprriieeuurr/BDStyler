@@ -212,6 +212,33 @@ The project file and the `.bdtemplate` file are at **schema 12**, whatever the p
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
 
+## 2.5.2 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
+
 ## 2.5.1 — 2026-12-27
 
 Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
@@ -312,6 +339,33 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.4 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
 
 ## 2.4.3 — 2026-12-27
 
@@ -536,6 +590,33 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.4 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
+
 ## 2.3.3 — 2026-12-27
 
 Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
@@ -704,6 +785,33 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.6 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
 
 ## 2.2.5 — 2026-12-27
 
@@ -1135,6 +1243,33 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.9 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
+
 ## 2.1.8 — 2026-12-27
 
 Fixes of 2.6.1 and 2.6.0 that apply to this line. The project file and the `.bdtemplate` file do not change.
@@ -1401,6 +1536,33 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.10 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
 
 ## 2.0.9 — 2026-12-27
 
@@ -2105,6 +2267,33 @@ and 1.4).
 * **A command chosen in the search of commands with the arrow keys and Enter ran twice** ("New menu"
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
+
+## 1.6.12 — 2026-12-28
+
+Two fixes: **Copy without re-encoding** with **Force the copy (at your own risk)**, for videos coded as field
+pictures, and a text that lost its no-break spaces when edited. The project file and the `.bdtemplate` file do
+not change.
+
+### Changed
+
+* **A forced copy of field pictures whose times do not step by whole frames now stops the compilation**, and
+  says around where: some Matroska files that ffmpeg made from such a recording (the discs that BDStyler wrote
+  from them had broken picture times), or a damaged recording that lost the first field of a frame. Untick
+  **Force the copy**, and the video is re-encoded.
+
+### Fixed
+
+* **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
+  right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
+  each frame back in one packet, as a disc has them. This is most likely what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+* **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
+  refused at its first picture. It is now copied.
+* **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
+  pictures in a row as it has, and half a frame too much between two key pictures (20 ms at 25 frames a
+  second, 17 ms at 29.97).
+* **A no-break space in a text element** (as French typography writes it before a colon) became an ordinary
+  space once the text was edited.
 
 ## 1.6.11 — 2026-12-27
 
