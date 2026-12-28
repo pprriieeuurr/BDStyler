@@ -2135,6 +2135,24 @@ class TestTheFolderOfTheDiscs:
             dialog.default_folder_button.click()
             assert Path(dialog.iso_edit.text()) == folder / "BDSTYLER.iso"
 
+    def test_after_a_retry_the_image_proposed_still_follows_the_folders(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        dialog = make_dialog(settings_store=store)
+        dialog.folder_edit.setText(str(tmp_path / "mien"))  # the image left as proposed
+        (tmp_path / "BDSTYLER").mkdir()
+        (tmp_path / "BDSTYLER" / "notes.txt").write_text("à moi")  # written to since
+        again = make_dialog(settings_store=store)  # which proposes BDSTYLER_2 itself
+        again.take_over(dialog)
+        discs = tmp_path / "Discs"
+        discs.mkdir()
+        again.folder_edit.setText(str(discs))
+        again.default_folder_button.click()
+        assert Path(again.iso_edit.text()) == discs / "BDSTYLER.iso"
+
     def test_an_image_chosen_elsewhere_stays_where_it_is(
         self,
         make_dialog: Callable[..., CompileDialog],
