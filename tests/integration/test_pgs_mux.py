@@ -24,6 +24,7 @@ import pytest
 from bdstyler.bdmv.pes_check import unbounded_pes
 from bdstyler.bdmv.pgs import Display, rewrite_pgs, write_pgs
 from bdstyler.encoders.ffmpeg import pgs_extraction_command
+from bdstyler.encoders.ffprobe import sounds_of_unknown_rate
 from bdstyler.subtitles import Picture
 
 FFMPEG = shutil.which("ffmpeg")
@@ -199,6 +200,75 @@ def test_the_subtitles_of_a_transport_stream_keep_their_times(tmp_path: Path) ->
     extracted = tmp_path / "source.sup"
     subprocess.run(
         pgs_extraction_command(FFMPEG, stream, {2: extracted}, (0, 1)),
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert composition_times(extracted) == pytest.approx([3.0, 5.0], abs=0.1)
+
+
+def test_a_sound_that_starts_late_has_no_rate_and_is_decoded_for_the_subtitles(
+    tmp_path: Path,
+) -> None:
+    """A sound of a transport stream that starts after what ffmpeg reads to analyze the file has
+    no sample rate that ffmpeg finds: it cannot be copied, even to nothing. It is then decoded,
+    and the subtitles keep their times."""
+    assert FFMPEG is not None
+    sup = tmp_path / "piste.sup"
+    empty = struct.pack(">HHBHBBBB", 320, 180, 0x10, 0, 0x80, 0, 0, 0)
+    sup.write_bytes(
+        b"".join(segment(0x16, at, empty) + segment(0x80, at, b"") for at in (0.0, 2.0))
+    )
+    stream = tmp_path / "film.ts"
+    subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=black:size=320x180:rate=25:duration=30",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=30",
+            "-itsoffset", "20", "-f", "lavfi", "-i", "sine=frequency=880:duration=5",
+            "-itsoffset", "3", "-i", str(sup),
+            "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s",
+            "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "ac3", "-c:s", "copy",
+            "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(stream),
+        ],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert sounds_of_unknown_rate(stream) == {2}
+    extracted = tmp_path / "source.sup"
+    subprocess.run(
+        pgs_extraction_command(FFMPEG, stream, {3: extracted}, (0, 1), (2,)),
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert composition_times(extracted) == pytest.approx([3.0, 5.0], abs=0.1)
+
+
+def test_a_late_sound_counts_from_the_start_of_the_file_as_in_the_clip(tmp_path: Path) -> None:
+    """A sound that starts late and is left out of the extraction would move the subtitles
+    when a sound that starts before the picture is not in the clip: ffmpeg counts the clip from
+    the start of the file, which is that of the late sound for it."""
+    assert FFMPEG is not None
+    sup = tmp_path / "piste.sup"
+    empty = struct.pack(">HHBHBBBB", 320, 180, 0x10, 0, 0x80, 0, 0, 0)
+    sup.write_bytes(
+        b"".join(segment(0x16, at, empty) + segment(0x80, at, b"") for at in (0.0, 2.0))
+    )
+    stream = tmp_path / "film.ts"
+    subprocess.run(
+        [
+            FFMPEG, "-hide_banner", "-v", "error", "-y",
+            "-itsoffset", "1", "-f", "lavfi", "-i", "color=black:size=320x180:rate=25:duration=29",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=30",
+            "-itsoffset", "1", "-f", "lavfi", "-i", "sine=frequency=660:duration=29",
+            "-itsoffset", "20", "-f", "lavfi", "-i", "sine=frequency=880:duration=5",
+            "-itsoffset", "3", "-i", str(sup),
+            "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:a", "-map", "4:s",
+            "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "ac3", "-c:s", "copy",
+            "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(stream),
+        ],
+        capture_output=True, text=True, timeout=120, check=True,
+    )  # fmt: skip
+    assert sounds_of_unknown_rate(stream) == {3}
+    extracted = tmp_path / "source.sup"
+    subprocess.run(
+        pgs_extraction_command(FFMPEG, stream, {4: extracted}, (0, 2), (3,)),  # not sound 1
         capture_output=True, text=True, timeout=120, check=True,
     )  # fmt: skip
     assert composition_times(extracted) == pytest.approx([3.0, 5.0], abs=0.1)

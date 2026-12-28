@@ -140,7 +140,7 @@ import importlib
 import math
 import shutil
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -207,7 +207,13 @@ from bdstyler.bdmv.video_copy import (
 )
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_rotation, probe_sound
+from bdstyler.encoders.ffprobe import (
+    ProbeError,
+    probe_media,
+    probe_rotation,
+    probe_sound,
+    sounds_of_unknown_rate,
+)
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
@@ -218,6 +224,7 @@ from bdstyler.tasks import (
     CancelCheck,
     ProgressCallback,
     TaskContext,
+    ToolError,
     UnsupportedPlanError,
 )
 
@@ -1619,12 +1626,39 @@ class BdmvkitWriter:
         }
         # the picture and the sound of the clip, so that the subtitles keep their times with them
         clip = [job.video_stream, *(t.stream for t in job.tracks if t.stream is not None)]
-        try:
+
+        def extract(copied: list[int], decoded: list[int]) -> None:
             run_ffmpeg(
-                pgs_extraction_command(ffmpeg, title.source, extracted, clip),
+                pgs_extraction_command(ffmpeg, title.source, extracted, copied, decoded),
                 duration_s=job.duration_s,
                 cancel=context.cancel,
             )
+
+        def tries() -> Iterator[tuple[list[int], list[int]]]:
+            """The streams of the clip that each try copies to nothing, and those it decodes."""
+            yield clip, []
+            # ffmpeg cannot copy, even to nothing, a sound whose sample rate it does not find,
+            # one that starts after what it reads to analyze the file. Decoded to nothing, it
+            # counts from the start of the file, as it does in the clip
+            try:
+                unknown = sounds_of_unknown_rate(title.source)
+            except ToolError:
+                unknown = frozenset()
+            late = [stream for stream in clip if stream in unknown]
+            if late:
+                rest = [stream for stream in clip if stream not in unknown]
+                yield rest, late
+                yield rest, []  # a sound with no packet at all cannot be decoded either
+            yield [], []  # the subtitles alone, which no sound can make fail
+
+        try:
+            for copied, decoded in tries():
+                try:
+                    extract(copied, decoded)
+                    break
+                except FfmpegError:
+                    if not copied and not decoded:
+                        raise
         except FfmpegError as exc:
             raise BackendError(
                 tr(
