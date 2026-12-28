@@ -659,14 +659,19 @@ class LayersPanel(QTreeWidget):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         # F2 renames the current row, as the guide says, on every platform: for Qt the key that
         # edits is F2 except on macOS, where it is Return, and F2 does nothing there.
-        if event.key() == Qt.Key.Key_F2:
+        key = event.key()
+        if key in (Qt.Key.Key_F2, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.flush()
             item = self.currentItem()
-            if item is not None:
+            # A row that the filter hides, or of a closed group, is not renamed: the line of its
+            # name would be a sliver at the top of the list, which renames what is not seen.
+            unseen = item is not None and self.visualItemRect(item).isEmpty()
+            if key == Qt.Key.Key_F2 and item is not None and not unseen:
                 self.editItem(item, NAME)  # (a group has no name to edit: nothing opens)
-            event.accept()
-        else:
-            super().keyPressEvent(event)
+            if key == Qt.Key.Key_F2 or unseen:
+                event.accept()
+                return
+        super().keyPressEvent(event)
 
     def _on_renamed(self, element_id: str, text: str) -> None:
         (made_in, menu_id), doc = self._made_from, self._doc

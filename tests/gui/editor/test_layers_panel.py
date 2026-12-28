@@ -627,6 +627,24 @@ class TestRename:
 
         assert grouped_layers.findChild(QLineEdit) is None
 
+    @pytest.mark.parametrize("key", [Qt.Key.Key_F2, Qt.Key.Key_Return], ids=["F2", "Return"])
+    @pytest.mark.parametrize("hidden", ["by the filter", "in a closed group"])
+    def test_a_row_that_is_not_seen_is_not_renamed(
+        self, grouped_layers: LayersPanel, hidden: str, key: Qt.Key
+    ) -> None:
+        """The line of its name was a sliver at the top of the list, which renamed what was not
+        seen.
+        """
+        grouped_layers.setCurrentItem(row(grouped_layers, EXTRAS))
+        if hidden == "by the filter":
+            grouped_layers.set_filter("titre")
+        else:
+            row(grouped_layers, GROUP).setExpanded(False)
+
+        QTest.keyClick(grouped_layers, key)  # Return is the key that edits on macOS
+
+        assert grouped_layers.findChild(QLineEdit) is None
+
     def test_f2_without_a_current_row_opens_nothing(self, layers: LayersPanel) -> None:
         layers.clearSelection()
         layers.setCurrentItem(None)
