@@ -82,7 +82,9 @@ def test_sounds_glued_end_to_end_are_repeated_whole(work: Path, tmp_path: Path) 
     )
     menu = dataclasses.replace(menu_with(8.0), music=glued)
     file = BdmvkitWriter()._looped_music(FFMPEG, menu, glued, work, TaskContext())
-    assert probe_sound(file).duration_ms == pytest.approx(8_000 * music_plays(8.0), abs=100)
+    # ffmpeg 6.1 drops a few tens of milliseconds of each play where the rate changes; a part of
+    # the file repeated alone would make about half that length
+    assert probe_sound(file).duration_ms == pytest.approx(8_000 * music_plays(8.0), rel=0.02)
 
 
 class TestTheFileOfTheMusic:
