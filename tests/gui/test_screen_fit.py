@@ -632,7 +632,10 @@ class TestTheWheel:
         on_screen(LARGE)
         dialog = toy()
         dialog.show()
+        dialog.activateWindow()
+        dialog.log.setFocus()
         QApplication.processEvents()
         assert dialog.area.verticalScrollBar().maximum() == 0
+        assert not dialog.combo.hasFocus()  # unlike in the tabs of the main window
         self.turn_over(dialog, dialog.combo)
         assert dialog.combo.currentIndex() == 1  # a wheel over a list changes it, as in any window
