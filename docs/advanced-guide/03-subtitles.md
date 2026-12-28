@@ -371,8 +371,8 @@ subtitles on, is the one case that does not depend on any of this. Row Q5 of the
 
 Since 1.5.0 BDStyler **converts** the picture subtitles of a DVD (VobSub: `S_VOBSUB` in a Matroska file,
 the subtitle stream of a `.vob`) and of a TV recording (DVB subtitles, in Matroska or in an MPEG
-transport stream) to PGS when it compiles the disc. The track is ticked like the others and the **On
-disc** column says *3 · converted*; there is nothing to choose, the track is converted because it is
+transport stream) to PGS when it compiles the disc. The track is ticked like the others and the
+**Disc** column says *3 · converted*; there is nothing to choose, the track is converted because it is
 ticked. XSUB (DivX), closed captions and teletext are not converted: the table says **ignored**.
 
 **EXPERIMENTAL.** No player has played what this writes: pictures scaled up from 480 or 576 lines, with
