@@ -80,6 +80,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.layer_delegate import NAME
 from bdstyler.gui.layer_rows import kind_name
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.shell import commands as commands_module
 from bdstyler.gui.shell.commands import FIELD_MARGINS, CommandSearch
@@ -2837,6 +2838,31 @@ class TestDrop:
         assert self.held(window, tmp_path / "disc.bdstyler").isAccepted()
         assert overlay.isVisible()
         assert overlay.label.text() == "Relâchez pour ouvrir le fichier"
+
+    def test_the_hint_of_an_empty_menu_gives_way_to_the_offer(
+        self, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Both stood in the middle, one over the other in a small window."""
+        painted: list[int] = []
+        monkeypatch.setattr(MenuView, "_paint_empty_hint", lambda *_: painted.append(1))
+        view = window.current_view()
+        assert view is not None
+        menu = view.menu_scene.menu()
+        assert menu is not None
+        menu.elements.clear()
+
+        def hinted() -> bool:
+            painted.clear()
+            view.viewport().grab()
+            return bool(painted)
+
+        assert hinted()
+        assert self.held(window, tmp_path / "film.mkv").isAccepted()  # off the menu
+        assert not hinted()
+        handle = window.windowHandle()
+        assert handle is not None
+        QApplication.sendEvent(handle, QDragLeaveEvent())
+        assert hinted()
 
     def test_a_drop_ends_the_offer(self, window: MainWindow, tmp_path: Path) -> None:
         added: list[list[Path]] = []

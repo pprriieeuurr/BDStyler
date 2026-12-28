@@ -36,6 +36,7 @@ from bdstyler.i18n import tr
 from ..design.tokens import current
 from ..design.widgets import FocusRing
 from ..qt_utils import IMAGE_EXTENSIONS
+from ..shell.drop_overlay import DropOverlay
 from .guides import GuideEditor
 from .rulers import Ruler, Rulers
 from .scene import MenuScene
@@ -299,8 +300,14 @@ class MenuView(QGraphicsView):
         super().drawForeground(painter, rect)  # the scene's: safe areas, guides, arrows
         if self._drop_hint:
             self._paint_drop_hint(painter)
-        elif not self.menu_scene.simulation and self._is_empty():
+        elif not (self.menu_scene.simulation or self._offered()) and self._is_empty():
             self._paint_empty_hint(painter)
+
+    def _offered(self) -> bool:
+        """The window says over itself what dropping the files held would do: in a small one, its
+        words stood on the hint of an empty menu."""
+        overlay = self.window().findChild(DropOverlay)
+        return overlay is not None and overlay.isVisible()
 
     def _is_empty(self) -> bool:
         menu = self.menu_scene.menu()
