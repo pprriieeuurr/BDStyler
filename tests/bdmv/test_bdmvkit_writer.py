@@ -696,6 +696,7 @@ class TestSubtitles:
         (extraction,) = fake_kit.extractions  # the bonus has no such track: nothing to extract
         assert extraction[6:] == [
             "-i", str(film.source),
+            "-map", "0:0", "-map", "0:2", "-c", "copy", "-f", "null", "-",  # the clip's times
             "-map", "0:5", "-c:s", "copy", "-f", "sup", str(work / "title01-pgs5-source.sup"),
         ]  # fmt: skip
         assert not (work / "title01-pgs5-source.sup").exists()
@@ -724,6 +725,8 @@ class TestSubtitles:
         BdmvkitWriter().write(plan, prepared.assets, prepared.out)
         (extraction,) = fake_kit.extractions
         assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:0",
+            "0:2",
             "0:5",
             "0:6",
         ]
