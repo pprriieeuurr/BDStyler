@@ -1520,6 +1520,7 @@ class BdmvkitWriter:
                             declare_in_index(out_dir, formats.video_codes(rate))
                         popups = _popup_files(disc, formats, plan, pages, relisted)
                 except kit.BdmvError as exc:
+                    context.check()  # Ctrl+C in a console stops the ffmpeg of the library too
                     raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
             step = avchd.POPUP_STEP if plan.disc_type.avchd else None
