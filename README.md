@@ -18,10 +18,12 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.8.0.** New since 2.7: a menu with music can last **as long as you choose**, the music **faded in
-> and out**; a **video can play behind a menu** (**experimental**, tried on no player); the **text of a video
-> button** can be set **apart from its picture**, and **several elements resized at once** (on a computer). A
-> project saved by 2.8.0 does not open in any earlier version.
+> **Version 2.8.1.** It fixes a video that its file says to turn (a phone held upright, or upside down) and
+> copied without re-encoding, which reached the disc sideways or upside down. New since 2.7: a menu with music
+> can last **as long as you choose**, the music **faded in and out**; a **video can play behind a menu**
+> (**experimental**, tried on no player); the **text of a video button** can be set **apart from its picture**,
+> and **several elements resized at once** (on a computer). A project saved by 2.8 does not open in any
+> earlier version.
 > New since 2.6: a text or a button can **show the name of a video**, which it follows when the video is
 > renamed, and the names can come from **a list**, a text file with one name per line (on the **New** page, in
 > an open project or with `bdstyler-cli new --names`); the compiled discs can be suggested in **a folder of your

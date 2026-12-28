@@ -60,6 +60,10 @@ written once ahead of each key picture (:meth:`BdmvkitWriter._repeat_parameter_s
 its examination finds nothing else changed. A copy that is not forced, and that the checks that a
 forced copy skips refuse (the HRD, the slices…), is made a second time all the same: the second
 copy tells whether forcing would keep it, and the title is encoded after it.
+A video that its file says to turn, as a phone records upright or upside down
+(:func:`~bdstyler.encoders.ffprobe.probe_rotation`), is never copied: a copy takes the pictures as
+they are stored. A forced copy of it stops the compilation before anything is made; any other is
+encoded, which turns the pictures, with the warning of a refused copy.
 A **forced** copy (``TitlePlan.copy_unchecked``) is the user's order not to encode this video:
 the clip is only held to the format that the disc declares for it, what it still fails of the
 checks of a copy is told in a warning (the checks that it skipped), and a copy that cannot go
@@ -410,6 +414,13 @@ def _button_arguments(
     return None, None, None
 
 
+def _turned_reason(degrees: int) -> str:
+    """Why a video that its file says to turn by ``degrees`` cannot be copied."""
+    return tr("vidéo tournée de {degrees}°, qu'une copie ne redresse pas").format(
+        degrees=abs(degrees)
+    )
+
+
 def _own_rate_allowed(plan: DiscPlan, title: TitlePlan) -> bool:
     """A title declares a rate of its own (``TitlePlan.video_rate``) only as a copy that the user
     forces, onto a 1080 disc, at one of the two rates beyond the standard.
@@ -491,6 +502,9 @@ class _ClipJob:
     subtitles: tuple[_ClipSubtitle, ...] = ()
     video_bps: int | None = None  # average video rate ("fit to disc"); None: constant quality
     copy: bool = False  # the video copied as it is (``TitlePlan.copy_video``), not encoded
+    #: Degrees that the file says to turn a video that is to be copied, the copy not forced
+    #: (:meth:`BdmvkitWriter._clip_jobs`); 0: none. The title is then encoded, which turns it.
+    turned: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -1586,8 +1600,15 @@ class BdmvkitWriter:
                 )
             _check_chapters(title, duration_ms / 1000)
             _check_sound(title, info, plan.disc_type.avchd)
-            if title.video_rate is not None:  # a copy beyond the standard cannot turn pictures
-                self._check_upright(title, info.video.index)
+            # a copy cannot turn pictures, and a phone often records its video turned: a forced
+            # copy of it stops here, before anything is made; any other is not made, and the
+            # title is encoded, which turns the pictures (:meth:`_copy_clip`)
+            turned = 0
+            if title.copy_video:
+                if title.copy_unchecked:
+                    self._check_upright(title, info.video.index)
+                else:
+                    turned = self._rotation(title.source, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
             jobs.append(
                 _ClipJob(
@@ -1600,6 +1621,7 @@ class BdmvkitWriter:
                         for subtitle in title.subtitles
                     ),
                     copy=title.copy_video,
+                    turned=turned,
                 )
             )
         return jobs
@@ -2112,6 +2134,8 @@ class BdmvkitWriter:
         IDR picture and gives its part (:func:`_plan_idr_start`; by default the bar is not moved).
         """
         title = job.title
+        if job.turned:  # nothing is made of it: the encoding that follows turns the pictures
+            return _Refused((_turned_reason(job.turned),))
         message = tr("Copie de la vidéo du film {number}/{count} : {name}").format(
             number=title.number, count=len(plan.titles), name=title.name
         )
@@ -2652,15 +2676,13 @@ class BdmvkitWriter:
             raise BackendError(str(exc)) from exc
 
     def _check_upright(self, title: TitlePlan, stream: int) -> None:
-        """Refuses a copy of a video that its file says to turn, as a phone records upright or
-        upside down: encoding it turns the pictures, a copy would show them as they are stored.
+        """Refuses a forced copy of a video that its file says to turn, as a phone records upright
+        or upside down: encoding it turns the pictures, a copy would show them as they are stored.
+        (A copy that is not forced is encoded instead: :meth:`_clip_jobs`.)
         """
         degrees = self._rotation(title.source, stream)
         if degrees:
-            reason = tr("vidéo tournée de {degrees}°, qu'une copie ne redresse pas")
-            raise BackendError(
-                forced_copy_impossible(title.name, [reason.format(degrees=abs(degrees))])
-            )
+            raise BackendError(forced_copy_impossible(title.name, [_turned_reason(degrees)]))
 
     def _rotation(self, source: Path, stream: int) -> int:
         try:

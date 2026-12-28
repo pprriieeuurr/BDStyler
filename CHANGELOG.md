@@ -97,6 +97,20 @@ it works. The project file and the `.bdtemplate` file do not change.
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
 
+## 2.8.1 — 2026-12-28
+
+A fix of 2.8.0 and of earlier versions: **Copy without re-encoding** wrote a video that its file says to
+turn sideways or upside down. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video that its file says to turn is no longer copied sideways or upside down.** A phone records a video
+  held upright, or upside down, with pictures stored as the sensor sees them and a note in the file for players to
+  turn them. **Copy without re-encoding** took those pictures as they are stored, onto a disc that has no such
+  note, and said nothing: it now encodes such a video, which turns it, and says why. A forced copy stops the
+  compilation with that reason before anything is written, as a forced copy at 1080p 50 or 59.94 did already.
+  Videos that are encoded were always turned. Compile again a disc with such a video.
+
 ## 2.8.0 — 2026-12-28
 
 **Menus: a chosen length with fades, a video behind the menu, the text of a video button apart from its
