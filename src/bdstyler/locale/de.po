@@ -7608,6 +7608,11 @@ msgstr "ffmpeg wurde mit einem Fehler beendet (Code {returncode}): {detail}"
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "„ffprobe“ wurde nicht gefunden: {hint}."
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr "Unlesbare Antwort von ffprobe für „{name}“."
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
@@ -7656,11 +7661,6 @@ msgstr "„{name}“ enthält kein Videobild."
 #, python-brace-format
 msgid "Durée de la vidéo « {name} » inconnue."
 msgstr "Dauer des Videos „{name}“ unbekannt."
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
-msgstr "Unlesbare Antwort von ffprobe für „{name}“."
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format

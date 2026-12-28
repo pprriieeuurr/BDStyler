@@ -7523,6 +7523,11 @@ msgstr "ffmpeg se detuvo con un error (código {returncode}): {detail}"
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "No se encuentra «ffprobe»: {hint}."
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr "Respuesta ilegible de ffprobe para «{name}»."
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
@@ -7570,11 +7575,6 @@ msgstr "«{name}» no contiene ninguna imagen de vídeo."
 #, python-brace-format
 msgid "Durée de la vidéo « {name} » inconnue."
 msgstr "Duración del vídeo «{name}» desconocida."
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
-msgstr "Respuesta ilegible de ffprobe para «{name}»."
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
