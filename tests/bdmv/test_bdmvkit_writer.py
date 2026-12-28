@@ -2065,14 +2065,24 @@ class TestMenuMusic:
         BdmvkitWriter().write(self.with_music(prepared.plan, music), prepared.assets, prepared.out)
         assert probed == [music]
 
-    def test_a_music_of_five_minutes_or_more_goes_as_it_is(
-        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path
+    def test_a_music_of_five_minutes_or_more_is_written_too_so_that_its_length_is_exact(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path, tmp_path: Path
     ) -> None:
+        # the clip lasts what the header of its sound file tells: that of the music can be
+        # wrong, which cut its end or left the menu silent
         fake_kit.media["theme.mp3"] = media(music, seconds=300.0, audio=(0,), video=None)
-        BdmvkitWriter().write(self.with_music(prepared.plan, music), prepared.assets, prepared.out)
+        work = tmp_path / "work"
+        BdmvkitWriter().write(
+            self.with_music(prepared.plan, music),
+            prepared.assets,
+            prepared.out,
+            options=WriteOptions(work_dir=work),
+        )
         main, _ = FakeDisc.instances[0].menus
-        assert main["music"] == str(music)
-        assert not [job for job in fake_kit.encodes if "-stream_loop" in job["command"]]
+        looped = work / "menu01-music.flac"
+        assert main["music"] == str(looped)
+        (written,) = [job for job in fake_kit.encodes if job["out"] == looped]
+        assert written["command"][written["command"].index("-stream_loop") + 1] == "0"
 
     def test_a_music_that_cannot_be_repeated_stops_the_writing(
         self,

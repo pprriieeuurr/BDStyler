@@ -1144,9 +1144,10 @@ the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The tar
   filter, the usual tool with two passes, was measured and left aside: with a film of a wide range it falls back
   to its dynamic mode, which lands about 2 LU off the target (-25.1 LUFS for a film measured at -22.2).
 * **The music of a menu**: `bdmvkit` encodes the clip of a menu from a sound file and has no gain of its
-  own, so the gain is written into that file. With the setting, the music is **always** written as a FLAC of
-  the working folder (`menuNN-music.flac`, played as many times as it takes to last 300 s) — also when it is
-  long enough to be played once and would otherwise be used as it is. The file of the user is never touched.
+  own, so the gain is written into that file. The music is **always** written as a FLAC of
+  the working folder (`menuNN-music.flac`, played as many times as it takes to last 300 s), with the setting or
+  without, also when it is long enough to be played once: the header of that file tells its exact length.
+  The file of the user is never touched.
 * **What is left as it is**, each case announced in the warnings of the compilation, naming the title and the
   track (or the menu): a sound that **cannot be measured** (silent or under -70 LUFS, shorter than about
   400 ms, a stream that changes its layout in the middle, a file that ffmpeg cannot read) is encoded without a
