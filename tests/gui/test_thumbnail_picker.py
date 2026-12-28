@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
 
 from bdstyler import i18n
@@ -140,6 +141,28 @@ class TestButtonState:
         assert not moment_field(panel).isEnabled()
         doc.undo_stack.undo()
         assert moment_field(panel).isEnabled()
+
+    def test_an_undo_that_takes_the_title_away_leaves_the_keyboard_in_the_field(
+        self,
+        doc: ProjectDocument,
+        panel: PropertiesPanel,
+        qapp: QApplication,
+    ) -> None:
+        """Disabled under the keyboard, the field passed it on, and what was typed in it was
+        written as it went: the undone choice could no longer be done again.
+        """
+        combo = source_combo(panel)
+        combo.activated.emit(0)  # "(none, text alone)"
+        combo.activated.emit(1)  # the film again
+        moment = moment_field(panel)
+        panel.activateWindow()
+        moment.setFocus()
+        moment.selectAll()
+        QTest.keyClicks(moment, "00:05:00.000")
+        doc.undo_stack.undo()  # no title again
+        qapp.processEvents()
+        assert moment.hasFocus() and moment.text() == "00:05:00.000"
+        assert doc.undo_stack.canRedo()
 
     def test_it_follows_the_analysis_of_the_title(
         self,
