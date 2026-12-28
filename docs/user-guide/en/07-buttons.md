@@ -250,9 +250,10 @@ otherwise it goes next to the picture, outside it.
   size it had before you placed the text, if you have not resized it, moved its text or reopened the project
   since. Otherwise it takes the area that its picture and text cover; if you moved the text far from the picture,
   the picture keeps its box.
-* **The look.** The plate has the **Background**, the **Border** and the rounded corners of each of the three
-  states, but not their picture or the shape of the button. The text is centered, on several lines if needed; the
-  letters get smaller to fit, down to a small size, and are then cut. A button with an empty label has no plate.
+* **The look.** The plate has the **Background**, the **Border** and the rounded corners of each of the three states,
+  but not their picture or the shape of the button; its corners are never rounder than 16 pixels, or the text would
+  run out of them. The text is centered, on several lines if needed; the letters get smaller to fit, down to a small
+  size, and are then cut. A button with an empty label has no plate.
 * **On the disc**, the area of the button covers **both** its picture and its text. BDStyler refuses to make the
   disc if that area overlaps another button: move them apart.
 

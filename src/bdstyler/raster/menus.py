@@ -364,13 +364,7 @@ def _label_on_plate(
     style = button.style.for_state(state)
     box = _Area(*plate.box)
     box = _Area(box.left + dx, box.top + dy, box.right + dx, box.bottom + dy)
-    painter.box(
-        box,
-        style.fill,
-        button.style.corner_radius,
-        style.border_color,
-        style.border_width,
-    )
+    painter.box(box, style.fill, plate.radius, style.border_color, style.border_width)
     if plate.text is None:
         return
     area = _Area(*plate.text)

@@ -26,7 +26,9 @@ interactive page in a clip of its own.
 * **Labels beside pictures** (``ChapterMenuOptions.labels_beside``, with thumbnails). Each cell
   of the grid holds a 16:9 picture at its left and the name of the chapter on a plate at its
   right (``Button.label_rect``): the two fill the cell. The name wraps on the lines that the
-  plate holds, and only what does not fit them is cut.
+  plate holds, and the letters of the names of all the pages of the title are made smaller, down
+  to a floor, until the names are whole; a name that even the floor would cut does not make the
+  others smaller. An update keeps the letters as they are.
 
 A page with a "Retour" button cannot be the first menu of a project (it would become its main
 menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
@@ -41,7 +43,7 @@ import copy
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from bdstyler.core.menu_scaling import ratio, scale_rect_by_edges, scaled_menu
+from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
 from bdstyler.core.thumbnail_area import (
     LINE_HEIGHT,
@@ -139,6 +141,10 @@ _PICTURE_SHARE = 0.6
 _BESIDE_GAP = 8
 _LINE_LETTERS = 10
 _LEAST_BESIDE_SIZE = 16
+#: The smallest letters that the names beside their pictures take so that they stay whole (pixels
+#: of a 1080 menu): those of the names under the pictures of a grid of 5 by 4, that a TV shows
+#: still. A name that they would cut does not make the others smaller.
+_LEAST_WHOLE_SIZE = 22
 #: What a character is wide, in ems, in the estimate that stands for a measure: more than the
 #: average letter of the usual sans-serif fonts (0.5), less than the widest capitals.
 _ESTIMATED_EM = 0.62
@@ -221,9 +227,23 @@ def fitted_label(button: Button, text: str, measure: TextMeasure) -> str:
     """
     if button.active_label() is None:
         return elide_label(text, button.font, room(button), measure)
-    area = plate_text_area(button)
-    if area is None:  # too small a plate to show a letter: nothing to cut for
+    holds = _plate_holds(button, measure)
+    if holds is None or holds(text):  # too small a plate to show a letter: nothing to cut for
         return text
+    for end in range(len(text) - 1, 0, -1):
+        cut = text[:end].rstrip() + ELLIPSIS
+        if holds(cut):
+            return cut
+    return ELLIPSIS
+
+
+def _plate_holds(button: Button, measure: TextMeasure) -> Callable[[str], bool] | None:
+    """Whether the plate of the label of ``button`` holds a text whole, in the letters of the
+    button: ``None`` for a plate too small to show a letter.
+    """
+    area = plate_text_area(button)
+    if area is None:
+        return None
     size = button.font.size
     lines = max(1, int(area.height / (LINE_HEIGHT * size)))
 
@@ -234,13 +254,7 @@ def fitted_label(button: Button, text: str, measure: TextMeasure) -> str:
             candidate, area.width - _MARGIN, lines, lambda piece: measure(piece, button.font)
         ) and fits_lines(candidate, area.width, lines, lambda piece: estimated_text(piece, size))
 
-    if holds(text):
-        return text
-    for end in range(len(text) - 1, 0, -1):
-        cut = text[:end].rstrip() + ELLIPSIS
-        if holds(cut):
-            return cut
-    return ELLIPSIS
+    return holds
 
 
 def _beside(cell: Rect) -> tuple[Rect, Rect]:
@@ -581,6 +595,37 @@ def _page(
     return built
 
 
+def _keep_names_whole(
+    built: list[_Built], pages: list[Menu], measure: TextMeasure, resolution: MenuResolution
+) -> None:
+    """With the names beside their pictures, makes the letters of the chapter buttons smaller,
+    the same on every page, until their plates hold the names whole, down to
+    :data:`_LEAST_WHOLE_SIZE`; ``pages``: those of ``built``, taken to the size ``resolution``.
+    A name that even those letters would cut does not count: it is cut in the letters that the
+    others take.
+    """
+    named: list[tuple[Button, str]] = []
+    for page, menu in zip(built, pages, strict=True):
+        for stand, item in zip(page.grid, page.items, strict=True):
+            button = menu.get_button(stand.id)
+            assert button is not None
+            named.append((button, item.label))
+    top = named[0][0].font.size
+    least = min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+
+    def whole(button: Button, name: str, size: int) -> bool:
+        button.font.size = size
+        holds = _plate_holds(button, measure)
+        return holds is None or holds(name)
+
+    wanted = [(button, name) for button, name in named if whole(button, name, least)]
+    size = top
+    while size > least and not all(whole(button, name, size) for button, name in wanted):
+        size -= 1
+    for button, _ in named:
+        button.font.size = size
+
+
 def _cut(built: _Built, page: Menu, measure: TextMeasure) -> None:
     """Cuts the heading and the chapter labels of ``page`` (``built`` taken to the size of the
     disc's menus) to the room they have *there*: the padding of a button does not scale with it,
@@ -635,9 +680,11 @@ def draft_pages(
             page.previous.actions[0].menu_id = earlier.menu.id if earlier is not None else before
         if page.following is not None:
             page.following.actions[0].menu_id = later.menu.id if later is not None else after
+    menus = [scaled_menu(page.menu, resolution) for page in built]
+    if options.thumbnails and options.labels_beside:
+        _keep_names_whole(built, menus, measure, resolution)
     drafts = []
-    for page in built:
-        menu = scaled_menu(page.menu, resolution)
+    for page, menu in zip(built, menus, strict=True):
         _cut(page, menu, measure)
         drafts.append(
             Draft(

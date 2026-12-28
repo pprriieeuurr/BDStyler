@@ -78,7 +78,9 @@ auf keinem Player ausprobiert):
   Kästchen dafür). Seit 2.8.0 gibt es ein zweites Kästchen, **Text neben dem Bild**, das sich nach dem ersten
   ankreuzen lässt: Es setzt auf jeder Schaltfläche das Bild nach links und den Namen des Kapitels rechts
   daneben, wenn nötig auf mehreren Zeilen, statt darunter
-  ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Eine Schaltfläche einer Seite ist für die
+  ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Sind Namen lang, wird die Schrift der
+  Kapitelnamen auf allen Seiten gleich kleiner, damit sie hineinpassen; ein sehr langer Name, oder ein langer bei
+  4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden. Eine spätere Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer Seite ist für die
   **Farbpalette** wie jede andere und ändert ihre Farben mit denen der anderen Menüs.
 
 ## Die Eigenschaften eines Menüs

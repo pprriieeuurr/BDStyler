@@ -70,7 +70,10 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
 * Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla
   para ellas). Desde la 2.8.0, una segunda casilla, **El texto junto a la imagen**, que se puede marcar después de
   esa, pone la imagen a la izquierda de cada botón y el nombre del capítulo a su derecha, en varias líneas si hace
-  falta, en lugar de debajo ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Un botón
+  falta, en lugar de debajo ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Cuando
+  hay nombres largos, las letras de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para
+  que quepan; un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar cortado igualmente, con «…». Si después
+  actualizas el menú, se conserva ese tamaño. Un botón
   de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores junto con los de los
   demás menús.
 

@@ -71,7 +71,9 @@ savoir d'eux (pas encore essayés sur un lecteur) :
 * Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles). Depuis la
   2.8.0, une seconde case, **Le texte à côté de l'image**, à cocher après elle, met l'image à gauche de chaque bouton
   et le nom du chapitre à sa droite, sur plusieurs lignes s'il le faut, au lieu de le mettre sous elle
-  ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Un bouton d'une page est un bouton comme un
+  ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Quand des noms sont longs, les lettres des
+  noms de chapitres rapetissent, de la même façon sur toutes les pages, pour qu'ils tiennent ; un nom très long, ou
+  un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … ». Une mise à jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un
   autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
 
 ## Les propriétés d'un menu

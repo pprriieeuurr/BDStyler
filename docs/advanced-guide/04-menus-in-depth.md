@@ -278,11 +278,11 @@ group, then **Below**, **Right**, **Left** or **Above**. With several buttons se
 buttons** does it for all of them, in one undo step (**Inside the button** brings their labels back).
 
 * **The picture** then takes the whole content of the button, inside its padding, instead of its top 62 %.
-* **The plate** is a box with the fill and the border of the button in that state, its corners rounded by the
-  button's **Corner radius** (whatever its shape), but neither its picture nor its shape, and the label in the
-  color of the text of that state, centered, on as many lines as it needs. Letters that do not fit are drawn
-  smaller, down to 12 pixels (or the size of the letters of the button, if smaller), and cut beyond that. An
-  empty label draws no plate.
+* **The plate** is a box with the fill and the border of the button in that state, its corners rounded by the button's
+  **Corner radius** (whatever its shape), at most 16 pixels so that no line of the text runs out of it, but neither
+  its picture nor its shape, and the label in the color of the text of that state, centered, on as many lines as it
+  needs. Letters that do not fit are drawn smaller, down to 12 pixels (or the size of the letters of the button, if
+  smaller), and cut beyond that. An empty label draws no plate.
 * **What the button covers** is the picture and the plate: the three pictures of the button are of that size on the
   disc, transparent between the two, and the checks of the frame and of overlaps look at all of it
   ([checks](../reference/checks.md#menus-and-buttons)). The pictures of the buttons of a menu are limited by the
@@ -444,9 +444,14 @@ and says why ([Commands](../reference/commands.md)).
   limits, none of them tried on a player. The phone makes none. With them, **The text beside the picture**
   (since 2.8.0) puts each picture at the left of its cell, 16:9 and at most 60 % of the cell wide, and the
   name of the chapter at its right, on a plate of its own ([The text apart from the
-  picture](#the-text-apart-from-the-picture)), on as many lines as it holds; only what does not fit them is cut
-  and ends with “…”, and a narrow plate gets smaller letters. An update keeps the arrangement of each button,
-  and gives the new buttons that of the first chapter button.
+  picture](#the-text-apart-from-the-picture)), on as many lines as it holds. A narrow plate gets smaller letters from
+  the start; when names are longer than the plates hold, the letters of the chapter names of all the pages of the
+  title get smaller still, the same on each, down to 22 pixels of a 1080 menu, until the names are whole (with 5
+  columns, or 4 columns of at most 3 rows, the letters start smaller than that, and long names are cut). A name that
+  even 22-pixel letters would cut does not make the others smaller: it is cut, with “…”, in the letters that they
+  take. An update keeps the size of the letters, and cuts a longer name to it (delete the pages and generate them
+  again to fit it); it keeps the arrangement of each button, and gives the new buttons that of the first chapter
+  button.
 * **With a Back button, nothing leads to the first page** until you add it: a **Go to a menu** button toward it
   is still to be placed on the menu you want, and the dialog says so, then the status bar names the page to aim at.
   The pages go after the last menu of the project, never first, so that they cannot become the main menu by their

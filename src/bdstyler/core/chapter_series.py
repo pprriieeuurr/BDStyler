@@ -583,7 +583,10 @@ def _new_link(
         source_page, source, _ = donor
         if source_page.resolution is not page.resolution:
             source = scaled_menu(source_page, page.resolution).get_button(source.id) or source
+        size = made.font.size
         made.style, made.font = copy.deepcopy(source.style), copy.deepcopy(source.font)
+        if source.active_label() is not None:  # a chapter button with its name beside
+            made.font.size = size  # not the letters made small for the names
     if same is not None:
         made.label = same[1].label
     return made

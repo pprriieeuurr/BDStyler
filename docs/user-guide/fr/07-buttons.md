@@ -263,10 +263,10 @@ quand la place suffit ; sinon, elle va à côté de l'image, en dehors du bouton
   bouton retrouve la taille qu'il avait avant que vous placiez le texte, si vous n'avez depuis ni redimensionné le
   bouton, ni déplacé son texte, ni rouvert le projet. Sinon, il prend la place que couvrent son image et son texte ;
   si vous avez déplacé le texte loin de l'image, c'est l'image qui garde sa boîte.
-* **L'allure.** La plaque a le **Fond**, la **Bordure** et les coins arrondis de chacun des trois états, mais ni
-  leur image ni la forme du bouton. Le texte est centré, sur plusieurs lignes s'il le faut ; les lettres
-  rétrécissent pour tenir, jusqu'à une petite taille, puis sont coupées. Un bouton dont le libellé est vide n'a pas
-  de plaque.
+* **L'allure.** La plaque a le **Fond**, la **Bordure** et les coins arrondis de chacun des trois états, mais ni leur
+  image ni la forme du bouton ; ses coins ne sont jamais arrondis de plus de 16 pixels, sinon le texte en sortirait.
+  Le texte est centré, sur plusieurs lignes s'il le faut ; les lettres rétrécissent pour tenir, jusqu'à une petite
+  taille, puis sont coupées. Un bouton dont le libellé est vide n'a pas de plaque.
 * **Sur le disque**, la zone du bouton couvre **à la fois** son image et son texte. BDStyler refuse de fabriquer le
   disque si cette zone chevauche un autre bouton : écartez-les.
 

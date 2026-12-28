@@ -9052,11 +9052,14 @@ msgstr "&Text neben dem Bild"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
-"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, sur "
-"plusieurs lignes s'il le faut, au lieu du nom sous l'image."
+"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
+"lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
+"en lettres plus petites ; un nom très long reste coupé."
 msgstr ""
 "Auf jeder Schaltfläche steht das Bild links und der Kapitelname rechts "
-"daneben, bei Bedarf über mehrere Zeilen, statt des Namens unter dem Bild."
+"daneben, statt des Namens unter dem Bild. Bei Bedarf läuft der Name über "
+"mehrere Zeilen, in kleinerer Schrift; ein sehr langer Name wird trotzdem "
+"gekürzt."
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"

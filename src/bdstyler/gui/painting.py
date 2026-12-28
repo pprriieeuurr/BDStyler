@@ -42,6 +42,7 @@ from PySide6.QtGui import (
 
 from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import (
+    LINE_HEIGHT,
     frame_box,
     label_font,
     label_for,
@@ -612,26 +613,64 @@ def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) ->
     if plate is None:
         return
     style = button.style.for_state(state)
-    radius = button.style.corner_radius
     half = style.border_width / 2
     box = QRectF(plate.box.left, plate.box.top, plate.box.width, plate.box.height)
     body = box.adjusted(half, half, -half, -half)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QBrush(to_qcolor(style.fill)))
-    painter.drawRoundedRect(body, radius, radius)
+    painter.drawRoundedRect(body, plate.radius, plate.radius)
     if style.border_width > 0:
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
-        painter.drawRoundedRect(body, radius, radius)
+        painter.drawRoundedRect(body, plate.radius, plate.radius)
     if plate.text is None:
         return
     area = QRectF(plate.text.left, plate.text.top, plate.text.width, plate.text.height)
     font = label_font(button)
     higher = _label_size(button.label, font, area.width()).height() > area.height()
-    down = Qt.AlignmentFlag.AlignTop if higher else Qt.AlignmentFlag.AlignVCenter
     painter.setPen(to_qcolor(style.text_color))
     painter.setFont(make_font(font))
+    pitch = LINE_HEIGHT * font.size
+    if higher and _paint_close_lines(painter, area, button.label, make_font(font), pitch, box):
+        return
+    down = Qt.AlignmentFlag.AlignTop if higher else Qt.AlignmentFlag.AlignVCenter
     painter.drawText(area, button.label, _wrapped(Qt.AlignmentFlag.AlignHCenter | down))
+
+
+def _paint_close_lines(
+    painter: QPainter, area: QRectF, label: str, font: QFont, pitch: float, plate: QRectF
+) -> bool:
+    """The text of a plate whose font takes more than ``pitch`` a line (Segoe UI, Comic Sans, the
+    font that stands in for one without a character of it), its lines ``pitch`` apart: that is
+    what the core counts to fit a text to its plate (:data:`~bdstyler.core.thumbnail_area.
+    LINE_HEIGHT`), as the other renderer lays its lines. Centred, or from the top where the lines
+    do not fit, and cut at the text area (and by as much above and below it as a line takes more
+    than ``pitch``, never past ``plate``). ``False``, and nothing drawn: no line takes more.
+    """
+    # a line break of the label is a line separator to QTextLayout, as drawText takes it
+    layout = QTextLayout(label.replace("\n", "\u2028"), font, painter.device())
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignHCenter))
+    lines = []
+    layout.beginLayout()
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(area.width())
+        lines.append(line)
+    layout.endLayout()
+    excess = max((line.height() - pitch for line in lines), default=0.0)
+    if excess <= 0:
+        return False
+    room = area.height() - pitch * len(lines)
+    top = max(room / 2, 0.0)
+    for number, line in enumerate(lines):
+        # each line in its slot, what it takes more on both sides of it
+        line.setPosition(QPointF(0, top + number * pitch - (line.height() - pitch) / 2))
+    # a clip of the painter: QTextLayout only leaves out the lines that are wholly outside its own
+    painter.save()
+    clip = area.adjusted(0, -excess / 2, 0, excess / 2).intersected(plate)
+    painter.setClipRect(clip, Qt.ClipOperation.IntersectClip)
+    layout.draw(painter, area.topLeft())
+    painter.restore()
+    return True
 
 
 def paint_button(

@@ -263,10 +263,10 @@ pulsante.
   pulsante torna com'era prima che tu collocassi il testo, se nel frattempo non l'hai ridimensionato, non hai
   spostato il suo testo e non hai riaperto il progetto. Altrimenti prende l'area che la sua immagine e il
   suo testo coprono; se avevi spostato il testo lontano dall'immagine, l'immagine mantiene il suo riquadro.
-* **L'aspetto.** La targhetta ha lo **Sfondo**, il **Bordo** e gli angoli arrotondati di ciascuno dei tre
-  stati, ma non la loro immagine né la forma del pulsante. Il testo è centrato, su più righe se necessario; le
-  lettere si rimpiccioliscono per starci, fino a una dimensione piccola, e poi vengono tagliate. Un pulsante
-  con l'etichetta vuota non ha targhetta.
+* **L'aspetto.** La targhetta ha lo **Sfondo**, il **Bordo** e gli angoli arrotondati di ciascuno dei tre stati, ma
+  non la loro immagine né la forma del pulsante; i suoi angoli non sono mai arrotondati più di 16 pixel, altrimenti il
+  testo ne uscirebbe. Il testo è centrato, su più righe se necessario; le lettere si rimpiccioliscono per starci, fino
+  a una dimensione piccola, e poi vengono tagliate. Un pulsante con l'etichetta vuota non ha targhetta.
 * **Sul disco**, l'area del pulsante copre **sia** la sua immagine **sia** il suo testo. BDStyler si rifiuta
   di creare il disco se quell'area si sovrappone a un altro pulsante: allontanali.
 

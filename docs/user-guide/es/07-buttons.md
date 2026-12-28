@@ -260,9 +260,9 @@ del botón cuando hay espacio suficiente; si no, va junto a la imagen, fuera de 
   tamaño, movido su texto ni vuelto a abrir el proyecto. Si no, ocupa la zona que cubren su imagen y su texto; si
   alejaste mucho el texto de la imagen, la imagen conserva su caja.
 * **El aspecto.** La placa tiene el **Fondo**, el **Borde** y las esquinas redondeadas de cada uno de los tres
-  estados, pero no su imagen ni la forma del botón. El texto va centrado, en varias líneas si hace falta; las
-  letras se hacen más pequeñas para caber, hasta un tamaño pequeño, y a partir de ahí se cortan. Un botón con la
-  etiqueta vacía no tiene placa.
+  estados, pero no su imagen ni la forma del botón; sus esquinas nunca se redondean más de 16 píxeles, o el texto se
+  saldría de ellas. El texto va centrado, en varias líneas si hace falta; las letras se hacen más pequeñas para caber,
+  hasta un tamaño pequeño, y a partir de ahí se cortan. Un botón con la etiqueta vacía no tiene placa.
 * **En el disco**, la zona del botón cubre **a la vez** su imagen y su texto. BDStyler se niega a crear el disco
   si esa zona se solapa con otro botón: sepáralos.
 

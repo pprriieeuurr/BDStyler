@@ -110,10 +110,11 @@ _SHARE: Final = 0.62
 _GAP: Final = 4.0
 #: Where a label may be wrapped, as the renderers wrap it (Qt, and ``_CUTS`` in ``raster.menus``):
 #: after spaces, after a sign that joins two words such as a hyphen or a slash, around a dash, and
-#: after each letter of an East Asian script.
+#: after each Chinese or Japanese character. Korean is wrapped at spaces only, as Qt wraps it (the
+#: syllables, and the letters alone of U+3130 to U+318F).
 _CUTS: Final = re.compile(
     r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?\u2026|])(?=[^\W\d])|(?<=[\u2013\u2014])(?=[^ \t])|(?=\u2014)"
-    r"|(?<=[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60])"
+    r"|(?<=[\u2e80-\u312f\u3190-\u9fff\uf900-\ufaff\uff00-\uff60])"
 )
 
 #: The shapes whose room ends on a flat edge of the outline, which runs through the letters of a
@@ -141,6 +142,10 @@ _TWO_LINES: Final = 1.6
 #: The smallest letters that a label on a plate is shrunk to, so that it fits: below that, it is
 #: cut at the edge of its text area instead. Letters that are already smaller are not shrunk.
 _SMALLEST_PLATE_LETTERS: Final = 12
+#: The roundest corners of a plate, in pixels: with rounder ones, such as the pills that some
+#: templates give their buttons, the first and last lines of a text that fills the plate would run
+#: out of its outline.
+_ROUNDEST_PLATE: Final = 16
 
 
 class Area(NamedTuple):
@@ -433,12 +438,14 @@ class LabelPlate(NamedTuple):
 
     #: The plate, in the coordinates of the button (from the corner of its picture box: a plate
     #: left of the box or above it has negative ones). It is drawn as a rectangle button: the fill
-    #: of the state, its border, round corners of the radius of the button.
+    #: of the state, its border, round corners of :attr:`radius`.
     box: Area
     #: Where the label is written in it, centred: inside the padding of the widest of the borders
     #: of the three states (so it does not move with the selection), half of it above and below.
     #: ``None`` when the plate is too small to hold a pixel of text.
     text: Area | None
+    #: The radius of its round corners: that of the button, at most :data:`_ROUNDEST_PLATE`.
+    radius: int
 
 
 def label_plate(button: Button) -> LabelPlate | None:
@@ -450,7 +457,8 @@ def label_plate(button: Button) -> LabelPlate | None:
     if label is None or button.thumbnail_title_id is None or not one_line_text(button.label):
         return None
     box = Area(label.x, label.y, label.x + label.width, label.y + label.height)
-    return LabelPlate(box, plate_text_area(button))
+    radius = min(button.style.corner_radius, _ROUNDEST_PLATE)
+    return LabelPlate(box, plate_text_area(button), radius)
 
 
 def plate_height(button: Button, lines: int) -> int:

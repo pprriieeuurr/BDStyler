@@ -460,8 +460,13 @@ class _Planner:
         page, source = donor
         if page.resolution is not menu.resolution:
             source = scaled_menu(page, menu.resolution).get_button(source.id) or source
+        size = button.font.size
         button.style = copy.deepcopy(source.style)
         button.font = copy.deepcopy(source.font)
+        if button.thumbnail_title_id is None and source.active_label() is not None:
+            # an arrow styled on a chapter button with its name beside: those letters may have
+            # been made small for the names, which an arrow does not have
+            button.font.size = size
 
     def _arrival(self, made: Button, donor: tuple[Menu, Button] | None, menu: Menu) -> Button:
         """The button ``made`` by the generator, new in the page ``menu``, with a look."""

@@ -5,21 +5,26 @@ arrangement of the buttons.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
 from bdstyler.core.chapter_menu_update import plan_update
 from bdstyler.core.chapter_menus import ChapterMenuOptions, fitted_label
+from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.label_placement import placed_label
 from bdstyler.core.thumbnail_area import label_font, plate_text_area
 from bdstyler.models import (
     Button,
     Chapter,
+    MenuResolution,
     Project,
     Rect,
     Title,
+    VideoFormat,
     pages_of,
+    reading_order,
     validate_project,
 )
 
@@ -107,9 +112,105 @@ def _narrowed(button: Button) -> Button:
     )
 
 
+#: Long names that a plate of the default grid holds only in smaller letters.
+LONG_NAMES = (
+    "Arrivée à l'aéroport de Lisbonne",
+    "Les enfants ouvrent leurs cadeaux sous le sapin",
+    "Interview de grand-père sur son enfance à la ferme",
+    "Le repas",
+)
+
+
+def named(
+    names: tuple[str, ...], *, resolution: MenuResolution = MenuResolution.HD_1080
+) -> list[Button]:
+    """The chapter buttons of the pages of a title whose chapters have these names."""
+    title = film(len(names), names=names, duration_ms=3_600_000)
+    project = project_of(title)
+    if resolution is MenuResolution.HD_720:
+        project.disc.video_format = VideoFormat.HD_720
+    options = ChapterMenuOptions(thumbnails=True, labels_beside=True, columns=2, rows=2)
+    if len(names) > 4:
+        options = ChapterMenuOptions(thumbnails=True, labels_beside=True)
+    pages_for(project, title, options)  # the estimate, which grows with the letters
+    return buttons(project, title)
+
+
+@pytest.mark.parametrize("resolution", list(MenuResolution))
+def test_the_letters_of_all_the_pages_shrink_until_the_names_are_whole(
+    resolution: MenuResolution,
+) -> None:
+    names = (*LONG_NAMES, "Retour", "Le départ", "La plage", "Le soir")  # two pages of six
+    found = named(names, resolution=resolution)
+    assert [button.label for button in found] == list(names)
+    sizes = {label_font(button).size for button in found}  # as drawn
+    short = {button.font.size for button in named(("A", "B", "C", "D", "E", "F", "G"))}
+    assert len(sizes) == 1 and sizes == {button.font.size for button in found}
+    if resolution is MenuResolution.HD_1080:
+        assert min(short) > min(sizes) >= 22
+
+
+def test_a_name_too_long_for_the_smallest_letters_does_not_shrink_the_others() -> None:
+    short = named(("Le début", "La fin", "Le repas", "Le soir", "La nuit", "Le matin", "Midi"))
+    found = named(("Le début", LONG, "Le repas", "Le soir", "La nuit", "Le matin", "Midi"))
+    assert found[1].label.endswith("…")
+    assert {button.font.size for button in found} == {button.font.size for button in short}
+
+
+#: Pages that are the disc's menu, with the names beside the pictures.
+SERIES = ChapterMenuOptions(standalone=True, thumbnails=True, labels_beside=True)
+
+
+def series(*titles: Title) -> Project:
+    """A new project whose chapter pages of ``titles`` make the menu of the disc."""
+    project = Project.new("Disque")
+    for title in titles:
+        project.add_title(title)
+    for title in titles:
+        apply_generation(project, plan_generation(project, title.id, SERIES))
+    return project
+
+
+def arrows(project: Project, title: Title) -> list[tuple[str, int]]:
+    """The buttons of navigation of the pages of ``title``: their text and size of letters."""
+    return [
+        (button.label, button.font.size)
+        for page in reading_order(pages_of(project, title.id))
+        for button in page.buttons()
+        if button.thumbnail_title_id is None
+    ]
+
+
+def test_an_arrow_that_a_series_adds_does_not_take_the_small_letters_of_the_names() -> None:
+    first = film(3, names=LONG_NAMES[1:2], name="A", duration_ms=600_000)
+    second = film(9, name="B", duration_ms=600_000)
+    project = series(first, second)
+    assert buttons(project, first)[0].font.size < 30  # made small to fit the long name
+    assert arrows(project, first) == [("Suivant", 40)]
+
+
+def test_arrows_that_an_update_adds_do_not_take_the_small_letters_of_the_names() -> None:
+    title = film(6, names=LONG_NAMES[1:2], duration_ms=600_000)
+    project = series(title)
+    assert arrows(project, title) == []
+    title.chapters.append(Chapter(time_ms=100_000))
+    updated(project, title)
+    assert arrows(project, title) == [("Suivant", 40), ("Précédent", 40)]
+
+
 def test_nothing_to_update_once_made() -> None:
     project, title = made()
     assert plan_update(project, title.id, measure=narrow).is_empty
+
+
+@pytest.mark.parametrize("columns", [3, 4])
+def test_nothing_to_update_once_made_with_the_letters_made_small(columns: int) -> None:
+    title = film(9, names=(*LONG_NAMES, "Retour", "H" * 200), duration_ms=600_000)
+    project = Project.new("Disque")
+    project.add_title(title)
+    options = replace(SERIES, columns=columns)
+    apply_generation(project, plan_generation(project, title.id, options))
+    assert plan_update(project, title.id).is_empty
 
 
 def test_a_new_chapter_gets_the_arrangement_of_the_first() -> None:

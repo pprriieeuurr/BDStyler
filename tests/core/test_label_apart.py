@@ -148,6 +148,19 @@ class TestTheLayout:
         assert not fits_lines("aaa bbb", 40, 1, measure) and fits_lines("aaa bbb", 40, 2, measure)
         assert not fits_lines("aaaaaaa", 40, 5, measure)  # a word wider than the width
         assert fits_lines("a\nb", 10, 2, measure) and not fits_lines("a\nb", 10, 1, measure)
+        # Chinese and Japanese are cut between their characters, Korean only at its spaces
+        assert fits_lines("我们的家庭旅行", 40, 2, measure)
+        assert fits_lines("おもいでアルバム", 40, 2, measure)
+        assert not fits_lines("가족여행에서", 40, 9, measure)
+        assert fits_lines("가족 여행에서", 40, 2, measure)
+        assert not fits_lines("ㅋㅋㅋㅋㅋㅋ", 40, 9, measure)
+
+    @pytest.mark.parametrize("radius, drawn", [(4, 4), (16, 16), (45, 16)])
+    def test_the_corners_of_a_plate_are_no_rounder_than_16(self, radius: int, drawn: int) -> None:
+        button = video(Rect(0, 0, 320, 180), SIDES["right"])
+        button.style = ButtonStyle(corner_radius=radius)
+        plate = label_plate(button)
+        assert plate is not None and plate.radius == drawn
 
     def test_the_height_of_a_plate_of_some_lines(self) -> None:
         button = video(Rect(0, 0, 320, 180), SIDES["below"])

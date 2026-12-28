@@ -538,12 +538,14 @@
   pictures of a menu) and what a move or a resize keeps in the menu. `core/label_placement.py` places it below, right,
   left, above or back inside (the inspector's buttons and the Android choice "Label"), and remembers, while the project is
   open, the boxes it started from, so that "inside" gives them back; `core/thumbnail_area.py` and `gui/painting.py`
-  (`raster/` on the phone) draw the plate with the fill, the border and the corner radius of the state.
+  (`raster/` on the phone) draw the plate with the fill and the border of the state, its corners rounded as the button's, at most 16 pixels (`LabelPlate.radius`).
 * **Chapter menus generated from the chapters of a title** (since 2.2.0, not tried on a player yet): a button of the Title panel,
   the right click on a title in the panel on the left and a command of the window ask (`gui/chapter_menu_dialog.py`) how many chapter
   buttons a page has (a grid of 3 columns by 2 rows to start from, 1 to 5 by 1 to 4), which menu "Retour" leads to (the main menu to
   start from), whether the buttons show the video and whether the name is then beside the picture (`ChapterMenuOptions.labels_beside`,
-  since 2.8.0), and generate **the pages** of the chapter menu in one undo step
+  since 2.8.0; the letters of the names of all the pages then shrink together at generation until the names are whole,
+  down to `_LEAST_WHOLE_SIZE`; a plate whose font takes more than `LINE_HEIGHT` a line is drawn with its lines that far
+  apart, `gui/painting.py: _paint_close_lines`), and generate **the pages** of the chapter menu in one undo step
   (`gui/chapter_menu_ops.py`; `core/chapter_menus.py: chapter_pages` makes them, with no Qt). A page is an ordinary menu, a clip of its own,
   with the look of a menu of the project (the main one to start from: the background, a video behind it included, the style and the font of its
   buttons are copied, the music never), a button for each chapter of the grid labelled with the name of the chapter ("Chapitre n" for a chapter that has none),

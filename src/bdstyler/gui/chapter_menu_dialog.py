@@ -120,8 +120,9 @@ class ChapterMenuDialog(ShellDialog):
         self.beside.setToolTip(
             literal_tooltip(
                 tr(
-                    "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, sur "
-                    "plusieurs lignes s'il le faut, au lieu du nom sous l'image."
+                    "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
+                    "lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
+                    "en lettres plus petites ; un nom très long reste coupé."
                 )
             )
         )

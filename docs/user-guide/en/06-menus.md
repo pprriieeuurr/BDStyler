@@ -64,7 +64,9 @@ others, and you can open and change them as you like. What to know about them (n
 * Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them). Since 2.8.0, a
   second box, **The text beside the picture**, ticked after it, puts the picture on the left of each button and the
   name of the chapter on its right, on several lines if needed, instead of under it
-  ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). A button of a page
+  ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). When names are long, the letters of the
+  chapter names get smaller, the same on every page, so that they fit; a very long name, or a long one with 4 or 5
+  columns, can still be cut, with “…”. Updating the menu later keeps that size. A button of a page
   is like any other for the **Color palette**, which changes its colors with those of the other menus.
 
 ## The properties of a menu

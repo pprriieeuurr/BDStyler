@@ -283,9 +283,10 @@ neben das Bild, außerhalb der Schaltfläche.
   geöffnet haben. Sonst nimmt sie den Bereich ein, den Bild und Text bedecken; haben Sie den Text weit vom
   Bild weggeschoben, behält das Bild seinen Kasten.
 * **Das Aussehen.** Das Feld hat den **Hintergrund**, den **Rahmen** und die abgerundeten Ecken jedes der drei
-  Zustände, aber weder deren Bild noch die Form der Schaltfläche. Der Text steht zentriert, wenn nötig auf
-  mehreren Zeilen; die Buchstaben werden kleiner, damit er passt, aber nur bis zu einer kleinen Größe; reicht
-  das nicht, wird er abgeschnitten. Eine Schaltfläche mit leerer Beschriftung hat kein Feld.
+  Zustände, aber weder deren Bild noch die Form der Schaltfläche; seine Ecken sind nie stärker als 16 Pixel
+  abgerundet, sonst liefe der Text darüber hinaus. Der Text steht zentriert, wenn nötig auf mehreren Zeilen; die
+  Buchstaben werden kleiner, damit er passt, aber nur bis zu einer kleinen Größe; reicht das nicht, wird er
+  abgeschnitten. Eine Schaltfläche mit leerer Beschriftung hat kein Feld.
 * **Auf der Disc** umfasst der Bereich der Schaltfläche **beides**, ihr Bild und ihren Text. Überlappt dieser
   Bereich eine andere Schaltfläche, erstellt BDStyler die Disc nicht: Rücken Sie sie auseinander.
 
