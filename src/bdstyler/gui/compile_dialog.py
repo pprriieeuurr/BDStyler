@@ -1391,15 +1391,21 @@ class CompileDialog(ShellDialog):
         """The outputs and the boxes chosen in ``earlier``, which this dialog tries again; the
         rest is in the project. A disc folder written to since (when the image fails, the disc
         is kept) gives way to a free one beside it, and an image path that cannot be used any
-        more to this dialog's own.
+        more to this dialog's own, as does what lay in the folder chosen for the discs if that
+        folder is gone since (a drive unplugged).
         """
         self._numbered.update(earlier._numbered)
         self.draft_check.setChecked(earlier.draft_check.isChecked())
         self.iso_check.setChecked(earlier.iso_check.isChecked())
         self.burn_check.setChecked(earlier.burn_check.isChecked())
         own_folder, own_image = self.folder_edit.text(), self.iso_edit.text()
-        self.folder_edit.setText(earlier.folder_edit.text())
-        self.iso_edit.setText(earlier.iso_edit.text())
+        gone = self._missing_default if earlier._missing_default is None else None
+        for edit, before in (
+            (self.folder_edit, earlier.folder_edit),
+            (self.iso_edit, earlier.iso_edit),
+        ):
+            if gone is None or not Path(before.text().strip()).is_relative_to(gone):
+                edit.setText(before.text())
         chosen = self.settings()
         if check_outputs(replace(chosen, iso_path=None)):  # the folder alone
             self._move_beside(chosen.disc_dir)

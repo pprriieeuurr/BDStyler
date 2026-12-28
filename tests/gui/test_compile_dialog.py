@@ -8,6 +8,7 @@ exercised by ``tests/integration/test_disc_pipeline.py``.
 from __future__ import annotations
 
 import dataclasses
+import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -2152,6 +2153,58 @@ class TestTheFolderOfTheDiscs:
         again.folder_edit.setText(str(discs))
         again.default_folder_button.click()
         assert Path(again.iso_edit.text()) == discs / "BDSTYLER.iso"
+
+    @pytest.mark.usefixtures("sample_media")
+    @pytest.mark.parametrize(
+        ("folder_on_it", "image_on_it"),
+        [(True, True), (True, False), (False, True)],
+        ids=["both on it", "the folder on it", "the image on it"],
+    )
+    def test_what_lay_in_the_folder_of_the_discs_gone_since_is_not_taken_up_again(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+        folder_on_it: bool,
+        image_on_it: bool,
+    ) -> None:
+        """A drive unplugged may be why the image failed: the outputs stayed on it, while the
+        checks said that the disc was proposed elsewhere.
+        """
+        drive = tmp_path / "usb"
+        discs = drive / "discs"
+        discs.mkdir(parents=True)
+        assert store.set_output_dir(discs) is None
+        dialog = make_dialog(settings_store=store, writer=SlowWriter(crash=True))
+        folder = (discs if folder_on_it else tmp_path) / "mien"
+        image = (discs if image_on_it else tmp_path) / "mien.iso"
+        dialog.folder_edit.setText(str(folder))
+        dialog.iso_edit.setText(str(image))
+        assert dialog.start() and dialog.wait()
+        shutil.rmtree(drive)  # unplugged
+        again = make_dialog(settings_store=store)
+        own_folder, own_image = again.folder_edit.text(), again.iso_edit.text()
+        again.take_over(dialog)
+        assert again.folder_edit.text() == (own_folder if folder_on_it else str(folder))
+        assert again.iso_edit.text() == (own_image if image_on_it else str(image))
+
+    @pytest.mark.usefixtures("sample_media")
+    def test_a_folder_typed_while_that_of_the_discs_was_already_gone_is_taken_up_again(
+        self,
+        make_dialog: Callable[..., CompileDialog],
+        store: SettingsStore,
+        tmp_path: Path,
+    ) -> None:
+        discs = tmp_path / "usb" / "discs"
+        assert store.set_output_dir(discs) is None  # never there
+        dialog = make_dialog(settings_store=store, writer=SlowWriter(crash=True))
+        dialog.folder_edit.setText(str(discs / "mien"))
+        dialog.iso_edit.setText(str(tmp_path / "mien.iso"))
+        assert dialog.start() and dialog.wait()
+        shutil.rmtree(tmp_path / "usb", ignore_errors=True)  # what the failed run made
+        again = make_dialog(settings_store=store)
+        again.take_over(dialog)
+        assert again.folder_edit.text() == str(discs / "mien")
 
     def test_an_image_chosen_elsewhere_stays_where_it_is(
         self,
