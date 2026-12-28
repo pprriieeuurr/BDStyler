@@ -184,7 +184,9 @@ class _SelectionButton(ActionButton):
     """
 
     def event(self, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.MouseButtonPress and not self.hasFocus():
+        # The second press of a double click comes as an event of its own.
+        presses = (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick)
+        if event.type() in presses and not self.hasFocus():
             self.focusReleased.emit()
         return super().event(event)
 

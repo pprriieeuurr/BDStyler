@@ -1150,8 +1150,11 @@ class TestPropertiesPanel:
         assert len(elements) == before + 2
         assert QApplication.focusWidget() is window.current_view()
 
+    @pytest.mark.parametrize(
+        "gesture", [QTest.mouseClick, QTest.mouseDClick], ids=["once", "twice"]
+    )
     def test_a_click_on_a_command_of_the_selection_leaves_the_keyboard_to_the_menu(
-        self, window: MainWindow, qapp: QApplication
+        self, window: MainWindow, qapp: QApplication, gesture: Callable[..., None]
     ) -> None:
         """Their buttons take no click focus, and the panel took it: the arrows then scrolled it
         instead of moving the elements. A command that is off took it as well.
@@ -1166,7 +1169,12 @@ class TestPropertiesPanel:
         handle = window.windowHandle()
         assert handle is not None
         off = window.distribute_actions["horizontal"]  # three elements needed
-        for action in (window.align_actions["left"], off, window.act_duplicate):
+        commands = [window.align_actions["left"], off]
+        if gesture is QTest.mouseClick:
+            # Duplicate builds the panel again, and a test sends the second press of a double
+            # click before the new buttons are laid out.
+            commands.append(window.act_duplicate)
+        for action in commands:
             (button,) = [
                 each
                 for each in window._props.findChildren(QToolButton)
@@ -1174,7 +1182,7 @@ class TestPropertiesPanel:
             ]
             at = button.mapTo(window, button.rect().center())
             assert window.childAt(at) is button
-            QTest.mouseClick(handle, Qt.MouseButton.LeftButton, pos=at)
+            gesture(handle, Qt.MouseButton.LeftButton, pos=at)
             qapp.processEvents()
             assert QApplication.focusWidget() is view, action.text()
         assert not off.isEnabled()
