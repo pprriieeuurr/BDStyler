@@ -1113,6 +1113,15 @@ def _may_narrow(spin: QSpinBox) -> None:
     spin.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
 
+def _hold_its_texts(combo: QComboBox) -> None:
+    """Keeps a list as wide as the longest of its texts: the names of its form would else take
+    its room in the narrowest panel.
+    """
+    combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+    combo.ensurePolished()  # the style sheet gives its padding
+    combo.setMinimumWidth(combo.sizeHint().width() + 2)
+
+
 def _several_selected(count: int) -> str:
     """What several elements selected at once show: how many, and where the commands are that the
     buttons under the message do not offer (the stacking order).
@@ -2374,7 +2383,7 @@ class PropertiesPanel(QScrollArea):
         )
         default.select_value(menu.default_button_id)
         default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
-        form.addRow(tr("Bouton par défaut"), default)
+        self._add_named_above(form, tr("Bouton par défaut"), default)
         if self._owner() is None:  # a pop-up menu has no clip of its own to last
             self._add_clip_length(form)
 
@@ -2485,6 +2494,7 @@ class PropertiesPanel(QScrollArea):
                 (BackgroundKind.VIDEO, tr("Vidéo en boucle")),
             ]
         )
+        _hold_its_texts(kind)
         form.addRow(tr("Type"), kind)
         color = ColorButton(menu.background.color)
         form.addRow(tr("Couleur"), color)
@@ -2504,6 +2514,7 @@ class PropertiesPanel(QScrollArea):
         fit.activated.connect(
             lambda i: self._push_menu("background.fit", fit.value_at(i), tr("Ajustement du fond"))
         )
+        _hold_its_texts(fit)
         form.addRow(tr("Ajustement"), fit)
         estimate = QLabel()
         estimate.setObjectName("menu-video-estimate")

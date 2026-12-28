@@ -17,7 +17,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo
 from bdstyler.i18n import tr
-from bdstyler.models import Project, Rect, Title
+from bdstyler.models import Background, BackgroundKind, Project, Rect, Title
 
 from .test_title_panel import film_media
 
@@ -137,3 +137,36 @@ def test_the_title_tab_does_not_scroll_sideways_in_the_narrowest_window(
     panel = window._title_panel
     assert panel.verticalScrollBar().isVisible()  # which takes some of its width
     assert panel.horizontalScrollBar().maximum() == 0
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+def test_the_lists_of_a_video_menu_read_whole_in_the_narrowest_window(
+    qapp: QApplication, sample_project: Project, language: None, language_name: str
+) -> None:
+    assert i18n.install(language_name) == language_name
+    sample_project.menus[0].background = Background(kind=BackgroundKind.VIDEO)
+    window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+    window.resize(window.minimumSizeHint().width(), 800)
+    window.show()
+    qapp.processEvents()
+    scene = window.current_scene()
+    assert scene is not None
+    scene.clearSelection()  # the panel shows the menu
+    qapp.processEvents()
+    panel = window._props
+    assert panel.horizontalScrollBar().maximum() == 0
+    cut = []
+    for combo in (each for each in panel.findChildren(ValueCombo) if each.isVisible()):
+        option = QStyleOptionComboBox()
+        combo.initStyleOption(option)
+        field = combo.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxEditField, combo
+        )
+        # Fusion keeps one pixel of the field on each side of the text
+        metrics, room = combo.fontMetrics(), field.width() - 2
+        cut += [
+            (combo.itemText(row), room)
+            for row in range(combo.count())
+            if metrics.horizontalAdvance(combo.itemText(row)) > room
+        ]
+    assert not cut
