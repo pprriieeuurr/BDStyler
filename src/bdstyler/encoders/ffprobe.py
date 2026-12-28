@@ -136,6 +136,24 @@ def find_ffprobe(ffprobe: str | None = None) -> str:
     return executable
 
 
+def sounds_of_unknown_rate(path: Path, *, ffprobe: str | None = None) -> frozenset[int]:
+    """The sound streams of ``path`` whose sample rate ffprobe does not find: in a transport
+    stream, those whose first packet comes after what it reads to analyze the file. ffmpeg
+    cannot copy such a stream, even to nothing.
+    """
+    try:
+        answer = json.loads(run_probe(path, ffprobe=ffprobe))
+    except (ValueError, RecursionError) as exc:  # not JSON, or numbers and nesting without end
+        raise ProbeError(
+            tr("Réponse de ffprobe illisible pour « {name} ».").format(name=path.name)
+        ) from exc
+    return frozenset(
+        int(stream["index"])
+        for stream in answer.get("streams", [])
+        if stream.get("codec_type") == "audio" and not _int(stream.get("sample_rate"))
+    )
+
+
 def run_probe(
     path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
 ) -> str:
