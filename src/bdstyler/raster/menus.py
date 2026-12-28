@@ -34,6 +34,7 @@ from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import (
     MenuFrames,
     ProjectFrames,
+    estimated_plate_width,
     frame_box,
     frames_of,
     label_font,
@@ -90,6 +91,17 @@ __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
 
 
+def _width(face: Face, text: str, size: float) -> float:
+    """How wide ``text`` is in ``face`` at ``size``; about how wide, for a text with a character
+    that the font lacks, which is refused where it is drawn (:meth:`_Painter.letters`), not where
+    it is measured: it may be on a line that is not shown.
+    """
+    try:
+        return face.place(text, size)[1]
+    except RasterError:
+        return estimated_plate_width(text, size)
+
+
 def _lines(
     face: Face,
     text: str,
@@ -105,7 +117,7 @@ def _lines(
         lines.append("")
         for piece in cut(paragraph):
             longer = lines[-1] + piece
-            if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
+            if lines[-1] and _width(face, longer.rstrip(), size) > width:
                 lines.append(piece)
             else:
                 lines[-1] = longer
@@ -114,18 +126,29 @@ def _lines(
 
 def _may_part(before: str, part: str) -> bool:
     """Whether a piece of a plate too wide for it may be cut between ``before`` and ``part``, as
-    Qt cuts it: before an em dash after a sign such as "%" or "\u20ac", and after a dash before one
-    or before an opening bracket. Elsewhere not: a range keeps its two numbers ("9h\u201317h"), and
-    a dash stays with the word that it starts.
+    Qt cuts it: before an em dash after a sign or a mark, such as "%" or "#", and after a dash
+    before one, such as "\u20ac" or "\u00bf", or before an opening bracket. Elsewhere not: a range
+    keeps its two numbers ("9h\u201317h"), and a dash stays with the word that it starts.
     """
     last, first = before[-1:], part[:1]
     if first == "\u2014":
-        return last != "" and (last in "%/|" or unicodedata.category(last)[0] == "S")
-    return last in ("\u2013", "\u2014") and (
-        first == "%" or unicodedata.category(first) == "Ps" or unicodedata.category(first)[0] == "S"
-    )
+        if last in _KEPT_BEFORE_AN_EM_DASH:
+            return False
+        kind = unicodedata.category(last)
+        return kind[0] == "S" or kind in ("Po", "Pc", "Pd")
+    if last not in ("\u2013", "\u2014") or first in _KEPT_AFTER_A_DASH:
+        return False
+    kind = unicodedata.category(first)
+    if before == "\u2013":  # a dash that starts a word stays with it, but before these
+        return kind in ("Ps", "Sc", "Nd") or first in _BEFORE_AFTER_A_WORD_DASH
+    return kind[0] == "S" or kind in ("Ps", "Po", "Pc")
 
 
+#: Marks that Qt never puts at the start of a line after a dash, marks after which it never cuts
+#: before an em dash, and marks before which it cuts after a dash that starts a word.
+_KEPT_AFTER_A_DASH = "!,./:;?\u037e\"'|\u2044\u2026\u203c\u205e"
+_KEPT_BEFORE_AN_EM_DASH = "\"'\u00a1\u00bf\u2014"
+_BEFORE_AFTER_A_WORD_DASH = "%\u2030\u00a1\u00bf+\u00b1\u2212\u00b0\u2116"
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
@@ -411,13 +434,10 @@ def _plate_letters(painter: _Painter, button: Button, area: _Area) -> FontStyle:
     def holds(size: int) -> bool:
         sized = replace(font, size=size)
         cut = painter.plate_cut(sized, area.width)
-        try:
-            return (
-                painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
-                and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
-            )
-        except RasterError:  # a character that the font lacks: refused where it is drawn
-            return True
+        return (
+            painter.text_width(button.label, sized, area.width, cut=cut) <= area.width
+            and painter.text_height(button.label, sized, area.width, cut=cut) <= area.height
+        )
 
     if holds(font.size):
         return font
@@ -711,7 +731,7 @@ class _Painter(Canvas):
         """
         face = read_face(self._fonts, font.bold, font.italic)
         lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
-        return max(face.place(line.rstrip(), font.size)[1] for line in lines)
+        return max(_width(face, line.rstrip(), font.size) for line in lines)
 
     def plate_cut(self, font: FontStyle, width: float) -> Callable[[str], list[str]]:
         """What the text of a plate of ``width`` is wrapped by in this font: the pieces of
@@ -723,11 +743,7 @@ class _Painter(Canvas):
         def cut(paragraph: str) -> list[str]:
             pieces: list[str] = []
             for piece in plate_pieces(paragraph):
-                try:
-                    wide = face.place(piece.rstrip(), font.size)[1] > width
-                except RasterError:  # a character that the font lacks: refused where it is drawn
-                    wide = False
-                if not wide:
+                if _width(face, piece.rstrip(), font.size) <= width:
                     pieces.append(piece)
                     continue
                 for number, part in enumerate(filter(None, _CUTS.split(piece))):

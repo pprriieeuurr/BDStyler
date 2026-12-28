@@ -269,9 +269,13 @@ def test_the_phone_breaks_a_word_wider_than_its_plate_where_qt_does(fonts: Path)
         # as Qt cuts: after a dash before a sign, and before an em dash after "%"
         ("Dépenses\u2013\u20ac1500", ["Dépenses\u2013", "\u20ac1500"]),
         ("100%\u2014Vacances", ["100%", "\u2014", "Vacances"]),
+        ("Aniversario\u2013\u00bfSorpresa?", ["Aniversario\u2013", "\u00bfSorpresa?"]),
+        ("C#\u2014niveau", ["C#", "\u2014", "niveau"]),
+        ("\u20132024", ["\u2013", "2024"]),
         # not in a range, not after a dash that starts a word, nor after a no-break space
         ("9h\u201317h", ["9h\u201317h"]),
         ("\u2013Vacances (1999\u2013)", ["\u2013Vacances ", "(1999\u2013)"]),
+        ("\u2013\u2192fin", ["\u2013\u2192fin"]),
         ("Été\xa0\u2014 2024", ["Été\xa0\u2014 ", "2024"]),
     ],
 )
@@ -284,10 +288,13 @@ def test_the_phone_cuts_a_piece_too_wide_only_where_qt_does(
 
 def test_the_phone_draws_a_plate_with_a_hidden_line_that_it_cannot_draw(fonts: Path) -> None:
     # Liberation has no Chinese: refused where it would be drawn, and not on a line under the plate
-    button = apart("below", "Film" + "\n" * 7 + "\u6620")
+    button = apart("below", "Film" + "\n" * 7 + "\u6620\u753b")
     button.label_rect = Rect(0, 188, 320, 56)
     columns, _ = plate_ink(button, fonts)
     assert columns
+    button.label = "Film\n\u6620\u753b"  # shown: refused
+    with pytest.raises(RasterError):
+        menus.draw_button(button, ButtonState.NORMAL, fonts)
 
 
 def test_a_chapter_name_with_a_range_of_years_stays_whole(fonts: Path) -> None:
