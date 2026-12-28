@@ -883,7 +883,8 @@ class TitlePanel(QScrollArea):
             self.audio_mode_box.show_track(None)
             return
         track = title.audio_tracks[row]
-        if not track.enabled:
+        number = disc_numbers(title.audio_tracks).get(track.stream_index, 0)
+        if not track.enabled or number > MAX_AUDIO_TRACKS:  # not burned: nothing to choose
             self.audio_mode_box.show_track(None)
             return
         streams = title.media.audio if title.media is not None else []
