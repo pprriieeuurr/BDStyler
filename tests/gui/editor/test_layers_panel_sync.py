@@ -103,6 +103,19 @@ class TestStructure:
 
         assert not row(grouped_layers, GROUP).isExpanded()
 
+    def test_a_closed_group_stays_closed_with_the_current_row_in_it(
+        self, grouped_layers: LayersPanel, doc: ProjectDocument, menu: Menu
+    ) -> None:
+        """Giving the row made again the focus opened its group."""
+        grouped_layers.setCurrentItem(row(grouped_layers, EXTRAS))
+        row(grouped_layers, GROUP).setExpanded(False)
+
+        ops.add_element(doc, menu.id, new_shape())
+
+        assert not row(grouped_layers, GROUP).isExpanded()
+        current = grouped_layers.currentItem()
+        assert current is not None and grouped_layers.identifier(current) == EXTRAS
+
     def test_the_scroll_position_is_kept_when_the_rows_are_made_again(
         self, layers: LayersPanel, doc: ProjectDocument, menu: Menu
     ) -> None:

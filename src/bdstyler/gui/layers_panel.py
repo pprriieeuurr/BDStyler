@@ -434,8 +434,6 @@ class LayersPanel(QTreeWidget):
             self._made_from = (self._doc, shown.id if shown is not None else "")
             for row in rows:
                 self._add(self.invisibleRootItem(), row)
-            for group, item in self._groups.items():
-                item.setExpanded(opened.get(group, True))
             for ref in selected:
                 found = self._groups.get(ref.id) if ref.group else self._items.get(ref.id)
                 if found is not None:
@@ -448,6 +446,9 @@ class LayersPanel(QTreeWidget):
                 )
                 if found is not None:
                     self.setCurrentItem(found, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+            # after the current row, which opens the group that holds it
+            for group, item in self._groups.items():
+                item.setExpanded(opened.get(group, True))
             self._apply_filter()
             self.doItemsLayout()
             self.verticalScrollBar().setValue(scroll)
