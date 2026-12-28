@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 import pytest
+import shiboken6
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -62,6 +63,7 @@ def shown(qapp: QApplication) -> Iterator[Callable[[QScrollArea, int], None]]:
     yield show
     for panel in made:
         panel.hide()
+        shiboken6.delete(panel)
 
 
 def turn_wheel_over(panel: QScrollArea, widget: QWidget) -> None:
