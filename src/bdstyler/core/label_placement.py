@@ -15,18 +15,20 @@ to (the button, the size of its picture, the box of its label), the boxes that t
 computed from, and the next one is computed from them: placing the label on one side after another,
 then inside, gives back the box that the button had before the first of them, moved as far as the
 button if it was moved meanwhile. A plate may have pushed the button away from an edge of the menu:
-along each axis, the push is taken back only while the button has not moved along it, and else
-the picture stays where it was put. Choosing the place that the label has already changes nothing,
+along each axis, the push is taken back only while the button has not moved along it (one brought
+back to the same row or column counts as not moved), and else the picture stays where it was put.
+Choosing the place that the label has already changes nothing,
 nor does choosing the side that the label of those first boxes is at: a button made with its
 label apart (a chapter menu, a project opened again) does not have its picture cut again.
 Undo and redo bring back states that it knows. A button that a resize, or a move of its label
 alone, has left in an unknown state starts from what it covers, as does one of a project saved and
 opened again, or a copy of a button.
 
-A state does not say all that led to it, and the memory keeps only the latest of the boxes that
-gave it: a 400 × 90 px box and a 400 × 154 px one give the same state, as do a box that a plate
-pushed back from the edge of the menu and one that needed no push. An undo back to an earlier state
-may then get the other box, or the other place.
+A state does not say all that led to it: a 400 × 90 px box and a 400 × 154 px one give the same
+state, as do a box that a plate pushed back from the edge of the menu and one that needed no push.
+The memory keeps the latest boxes that gave a state at each place of its picture, which an undo or
+a redo comes back to, and the latest of all for a button moved since. An undo may still get the
+other box, or the other place, when two of them gave the state at the same place.
 """
 
 from __future__ import annotations
@@ -54,6 +56,8 @@ _SIDE_SHARE = 0.45
 _LETTERS_HIGH = 4
 #: A picture that a placement would leave lower or narrower than this keeps its box.
 _LEAST_PICTURE = 16
+#: A state with the label apart: menu, button, size of the picture, box of the label.
+_State = tuple[str, str, int, int, Rect | None]
 
 
 def placed_label(button: Button, placement: Placement, bounds: Rect) -> tuple[Rect, Rect | None]:
@@ -92,9 +96,10 @@ class PlacementMemory:
     """Where the runs of placements of the labels of one open project began (module docstring)."""
 
     def __init__(self) -> None:
-        # By the state that a placement led to (menu, button, size of the picture, label box),
-        # the boxes that it was computed from.
-        self._starts: dict[tuple[str, str, int, int, Rect | None], _Start] = {}
+        # By the state that a placement led to, the boxes that it was computed from: the latest
+        # of all, and the latest at each corner that the picture had
+        self._latest: dict[_State, _Start] = {}
+        self._at: dict[tuple[_State, int, int], _Start] = {}
 
     def start(self, menu_id: str, button: Button) -> tuple[Rect, Rect | None]:
         """The picture box and the label box that a placement of the label of ``button``, of the
@@ -102,8 +107,8 @@ class PlacementMemory:
         state, moved with it, or else its own.
         """
         rect = button.rect
-        key = (menu_id, button.id, rect.width, rect.height, button.label_rect)
-        found = self._starts.get(key)
+        state = (menu_id, button.id, rect.width, rect.height, button.label_rect)
+        found = self._at.get((state, rect.x, rect.y)) or self._latest.get(state)
         if found is None:
             return rect, button.label_rect
         dx = found.back[0] if rect.x == found.at[0] else found.moved[0]
@@ -133,7 +138,8 @@ class PlacementMemory:
         area = _area(began)
         kept = area.clamped_into(bounds)
         unpushed, _plate = _split(began, area, placement)
-        self._starts[menu_id, button.id, picture.width, picture.height, placed] = _Start(
+        state = (menu_id, button.id, picture.width, picture.height, placed)
+        self._latest[state] = self._at[state, picture.x, picture.y] = _Start(
             at=(picture.x, picture.y),
             back=(rect.x + kept.x - area.x - picture.x, rect.y + kept.y - area.y - picture.y),
             moved=(rect.x - unpushed.x, rect.y - unpushed.y),

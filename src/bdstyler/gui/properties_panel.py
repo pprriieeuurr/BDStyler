@@ -24,6 +24,7 @@ from typing import Any
 from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal, SignalInstance
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen, QUndoCommand
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -224,6 +225,14 @@ class _ClipLengthSpin(QSpinBox):
             value = CLIP_OFFERED_S if steps > 0 else 0
         self.setValue(value)  # kept in the range
         self.selectAll()
+
+    def stepEnabled(self) -> QAbstractSpinBox.StepEnabledFlag:
+        # Qt looks at the number that was entered: at an end of the range, it would refuse the
+        # arrow before the number typed is read
+        if self.lineEdit().isModified():
+            step = QAbstractSpinBox.StepEnabledFlag
+            return step.StepUpEnabled | step.StepDownEnabled
+        return super().stepEnabled()
 
 
 def _clip_length(seconds: int) -> int | None:

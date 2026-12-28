@@ -471,6 +471,22 @@ class TestARunOfPlacements:
         put(memory, button, "inside")
         assert (button.rect, button.label_rect) == (box, None)
 
+    def test_an_undo_gets_the_box_of_its_own_place(self) -> None:
+        """A run from a place that needed no push, one from another place that did, then an undo
+        back to the first: the push of the second is not taken back from it."""
+        box = Rect(300, 926, 400, 90)
+        button, memory = video(box), PlacementMemory()
+        put(memory, button, "below")
+        assert button.rect == box  # at the edge of the menu already
+        first = (button.rect, button.label_rect)
+        put(memory, button, "inside")
+        button.rect = Rect(760, 990, 400, 90)
+        put(memory, button, "below")
+        assert button.rect.y == 926  # pushed up
+        button.rect, button.label_rect = first  # undone back to
+        put(memory, button, "inside")
+        assert (button.rect, button.label_rect) == (box, None)
+
     def test_a_box_with_its_label_inside_is_its_own_start(self) -> None:
         button, memory = video(Rect(1800, 450, 320, 180)), PlacementMemory()  # typed too far
         put(memory, button, "inside")
