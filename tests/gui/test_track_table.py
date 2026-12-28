@@ -205,8 +205,12 @@ class TestTheNameOfAFile:
                 "Fichier · Film.2021.H.264.x.265.fr.23.976.srt",
                 "Fichier · Film.|2021.|H.264.|x.265.|fr.|23.976.|srt",
             ),
+            (
+                "Fichier · Shrek.2.2004.1080p.srt",
+                "Fichier · Shrek.|2.|2004.|1080p.|srt",
+            ),
         ],
-        ids=["file", "sound", "episode", "codecs"],
+        ids=["file", "sound", "episode", "codecs", "sequel"],
     )
     def test_where_it_may_go_on(self, qapp: QApplication, name: str, painted: str) -> None:
         widget = TrackTable()

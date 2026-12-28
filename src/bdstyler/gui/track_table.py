@@ -65,7 +65,7 @@ _UNIT = re.compile(r"(?<=\d) (?=kHz|kb/s)")  # the space between a number and it
 #: "2019.720p") still starts a line.
 _SEPARATOR = re.compile(
     r"(?<=_)(?=[^\W_])|(?<=\.)(?=[^\W\d_])|(?<=[^\d\s]\.)(?<!\b[HhXx]\.)(?=\d)"
-    r"|(?<=\d\d\.)(?=(?:\d{4}|\d{3}[pi])(?!\d))"
+    r"|(?<=\d\.)(?=(?:\d{4}|\d{3}[pi])(?!\d))"
 )
 
 
