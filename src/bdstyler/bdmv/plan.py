@@ -58,6 +58,7 @@ from bdstyler.bdmv.copy_rules import (
     CopyRule,
     describe_copy,
     describe_disc,
+    forced_interlaced_rule,
     off_standard_rule,
     rule_on_some_disc,
 )
@@ -361,6 +362,10 @@ class TitlePlan:
     #: (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`). ``None``: the disc's, as for every
     #: other title; see :meth:`DiscPlan.rate_of`.
     video_rate: FrameRate | None = None
+    #: EXPERIMENTAL: the clip and the PlayList of the title declare 1080p at the disc's rate of 25
+    #: or 29.97, where the disc declares 1080i: a forced copy of progressive pictures at that rate
+    #: (:func:`~bdstyler.bdmv.copy_rules.forced_interlaced_rule`).
+    declared_progressive: bool = False
     #: The video is deinterlaced (``bwdif``) before it is fitted to the disc frame, whatever it
     #: is made of (see :func:`deinterlace_for`). Never together with ``field_coding``. A copied
     #: video goes through no filter: with ``copy_video`` this, ``field_coding`` and
@@ -670,6 +675,12 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 copy_unchecked=copy and title.copy_unchecked,
                 copy_bps=_copy_bps(title, avchd) if copy else None,
                 video_rate=_own_rate(title, copy, video_format),
+                declared_progressive=(
+                    copy
+                    and title.copy_unchecked
+                    and video is not None
+                    and forced_interlaced_rule(video, video_format) is not None
+                ),
                 deinterlace=deinterlaced,
                 field_coding=fields,
                 fields_built=built,
@@ -1068,7 +1079,7 @@ def copy_refusals(
 
     ``avchd`` (a DVD): the average rate of the video is at most the AVCHD peak of 16 Mbit/s,
     unless the copy is forced, as for every limit of the stream that forcing skips. A DVD takes
-    no video beyond the standard.
+    no video at 50 or 59.94 pictures a second.
     """
     media = title.media
     video = media.video if media is not None else None
@@ -1087,7 +1098,7 @@ def copy_refusals(
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
     elif title.deinterlace is Deinterlace.FIELDS and (
-        video is None or video.scan_type is not ScanType.INTERLACED
+        video is None or video.disc_scan is not ScanType.INTERLACED
     ):  # asked for, and only an encoding makes the fields of a video that has none
         reasons.append(tr("1080i natif demandé"))
     if reasons and video is not None:
@@ -1103,17 +1114,23 @@ def _other_disc(
     avchd: bool = False,
 ) -> list[str]:
     """What to say to a user whose video is the format of a disc that is not the project's: which
-    disc takes it, as its settings say it (nothing: no disc takes it, or this one does). A video
-    beyond the standard whose copy is ``forced`` is told of the 1080 disc that takes it, whatever
-    its rate, when the analysis finds nothing else against it: on a DVD (``avchd``), which takes
-    no video beyond the standard, that is a Blu-ray disc.
+    disc takes it, as its settings say it (nothing: no disc takes it, or this one does).
+    Progressive pictures at 25 or 29.97, which only a forced copy takes, are told of the 1080 disc
+    at their rate, whether or not the copy is forced now, when the analysis finds nothing else
+    against it. A video at 50 or 59.94 whose copy is ``forced`` is told of the 1080 disc that
+    takes it, whatever its rate: on a DVD (``avchd``), which takes none, that is a Blu-ray disc.
     """
     text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
     rule = rule_on_some_disc(video)
     if rule is None:
         other = VideoFormat.HD_1080
+        declared = forced_interlaced_rule(video, other)
+        if declared is not None and not check_copy(video, None, other, True):
+            if video_format is other and (disc_rate is None or declared.rate == disc_rate):
+                return []
+            return [text.format(disc=describe_disc(declared))]
         if forced and not check_copy(video, None, other, True):
-            if avchd:  # a DVD takes nothing beyond the standard: a Blu-ray disc does
+            if avchd:  # a DVD takes no video at 50 or 59.94: a Blu-ray disc does
                 return [text.format(disc="Blu-ray 1080p")]
             if video_format is not other:
                 return [text.format(disc="1080p")]
@@ -1145,19 +1162,26 @@ def _video_copy(
         video = title.media.video if title.media is not None else None
         if (
             not title.copy_unchecked
-            and not copy_refusals(title, disc_rate, video_format, forced=True, avchd=avchd)
+            and _forcing_would_keep(title, disc_rate, video_format, avchd)
             and not (avchd and avchd_rate_problem(title))
             and (hint := forced_copy_hint(title.name)) is not None
         ):
             refused.append(Issue(Severity.WARNING, "title.copy_forceable", hint, title_id=title.id))
+        if video is not None:
+            refused += _reanalysis_issues(title, video)
         return False, refused
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
     if title.copy_unchecked:
         issues = [_forced_copy_issue(title, video, video_format, avchd)]
-        if (beyond := off_standard_rule(video, video_format)) is not None:
+        # beyond the standard: at 50 or 59.94, or progressive pictures at 25 or 29.97 (which an
+        # analysis that did not read the header does not tell from PsF: then both are said)
+        beyond = off_standard_rule(video, video_format) or forced_interlaced_rule(
+            video, video_format
+        )
+        if beyond is not None and not video.field_coding_unread:
             issues.append(_off_standard_issue(title, beyond))
-        return True, issues
+        return True, issues + _reanalysis_issues(title, video, beyond)
     if video.scan_type is ScanType.INTERLACED:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
@@ -1264,9 +1288,10 @@ def _forced_copy_issue(
 
 
 def _off_standard_issue(title: Title, rule: CopyRule) -> Issue:
-    """That a forced copy takes the disc beyond the standard (``rule``, one of
-    :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): said on its own, for it is not a check
-    that is skipped but a format that no disc has.
+    """That a forced copy takes the disc beyond the standard (``rule``: one of
+    :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`, or the row of
+    :func:`~bdstyler.bdmv.copy_rules.forced_interlaced_rule` for progressive pictures at 25 or
+    29.97): said on its own, for it is not a check that is skipped but a format that no disc has.
     """
     text = tr(
         "« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. Les fichiers "
@@ -1275,6 +1300,55 @@ def _off_standard_issue(title: Title, rule: CopyRule) -> Issue:
         "essayé sur une platine."
     ).format(title=title.name, rate=rule.rate.label)
     return Issue(Severity.WARNING, "title.video_off_standard", text, title_id=title.id)
+
+
+def _forcing_would_keep(
+    title: Title, disc_rate: FrameRate, video_format: VideoFormat, avchd: bool
+) -> bool:
+    """Whether forcing the copy of ``title`` would keep it: on the disc of the project, or, for
+    progressive pictures at 25 or 29.97, on a 1080 disc at their rate, which the refusal names
+    (:func:`_other_disc`).
+    """
+    if not copy_refusals(title, disc_rate, video_format, forced=True, avchd=avchd):
+        return True
+    video = title.media.video if title.media is not None else None
+    hd = VideoFormat.HD_1080
+    return (
+        video is not None
+        and forced_interlaced_rule(video, hd) is not None
+        and not copy_refusals(title, None, hd, forced=True, avchd=avchd)
+    )
+
+
+def _reanalysis_issues(
+    title: Title, video: VideoStreamInfo, forced: CopyRule | None = None
+) -> list[Issue]:
+    """That the header of the stream of ``video`` was not read although it may be coded as
+    interlaced with progressive pictures (PsF): a new analysis tells. Such a stream is copied
+    without forcing; a progressive one is forced (``forced``: the row that takes it beyond the
+    standard), declared 1080p. The plan cannot tell them apart, so it says both.
+    """
+    if not video.field_coding_unread:
+        return []
+    if forced is None:
+        message = tr(
+            "« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de nouveau le "
+            "fichier. Si ses images progressives sont codées comme entrelacées (PsF), la vidéo se "
+            "copie sur un disque à sa cadence sans rien forcer, si les autres contrôles d'une "
+            "copie l'admettent."
+        )
+        text = message.format(title=title.name)
+    else:
+        message = tr(
+            "« {title} » : l'analyse n'a pas lu le codage de ses images, analysez de nouveau le "
+            "fichier. Si elles sont codées comme entrelacées (PsF), la vidéo est au format du "
+            "disque (1080i à {rate} i/s) et la copie ne déclare rien hors de la norme. Si elles "
+            "sont progressives, la copie sort de la norme Blu-ray, qui n'a pas de 1080p à {rate} "
+            "i/s : les fichiers de ce titre le déclarent quand même et des platines peuvent "
+            "refuser de le lire (expérimental, jamais essayé sur une platine)."
+        )
+        text = message.format(title=title.name, rate=forced.rate.label)
+    return [Issue(Severity.WARNING, "title.video_reanalyze", text, title_id=title.id)]
 
 
 def _own_rate(title: Title, copied: bool, video_format: VideoFormat) -> FrameRate | None:

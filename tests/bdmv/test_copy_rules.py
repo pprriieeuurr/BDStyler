@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 from types import ModuleType
@@ -20,9 +21,12 @@ from bdstyler.bdmv.copy_rules import (
     CopyRule,
     admitted_formats,
     describe,
+    describe_copy,
     describe_sizes,
+    forced_interlaced_rule,
     rule_for,
     rule_of,
+    rule_on_some_disc,
     rules_for,
 )
 from bdstyler.models import (
@@ -191,6 +195,51 @@ class TestTheRowOfAVideo:
     )
     def test_a_video_that_is_no_row_has_none_on_a_1080_disc(self, changes: dict[str, Any]) -> None:
         assert rule_of(video_of(**changes), HD_1080) is None
+
+    @pytest.mark.parametrize("rate", [FPS_25, FPS_29_97], ids=["25", "29.97"])
+    def test_progressive_pictures_coded_as_interlaced_are_of_the_interlaced_row(
+        self, rate: FrameRate
+    ) -> None:
+        """PsF, which a 1080i disc carries, as BDStyler's own 25 and 29.97 discs do."""
+        video = replace(video_of(rate=rate), interlaced_coding=True)
+        row = rule_of(video, HD_1080)
+        assert row is not None and (row.rate, row.scan) == (rate, INTERLACED)
+        assert rule_on_some_disc(video) is row
+        assert describe_copy(video, HD_1080) == f"{describe(row)}, images progressives (PsF)"
+        frames = replace(video, interlaced_coding=False)
+        assert rule_of(frames, HD_1080) is None and rule_on_some_disc(frames) is None
+
+    @pytest.mark.parametrize("rate", [FPS_25, FPS_29_97], ids=["25", "29.97"])
+    def test_a_forced_copy_takes_progressive_pictures_that_the_disc_has_interlaced(
+        self, rate: FrameRate
+    ) -> None:
+        video = replace(video_of(rate=rate), interlaced_coding=False)  # its header was read
+        row = forced_interlaced_rule(video, HD_1080)
+        assert row is not None and row is rule_for(HD_1080, rate, (1920, 1080), INTERLACED)
+        said = f"1920×1080 progressif à {rate.label} i/s, hors norme"
+        assert describe_copy(video, HD_1080) == said
+        # not read (analyzed by an earlier version): it may be a PsF, and both are said
+        unread = replace(video, interlaced_coding=None)
+        either = f"1920×1080 à {rate.label} i/s, progressif ou PsF"
+        assert describe_copy(unread, HD_1080) == either
+        assert forced_interlaced_rule(video, HD_720) is None
+        # PsF is the interlaced row already, and interlaced pictures are too
+        assert forced_interlaced_rule(replace(video, interlaced_coding=True), HD_1080) is None
+        assert forced_interlaced_rule(video_of(rate=rate, scan=INTERLACED), HD_1080) is None
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"rate": FPS_25, "codec": "hevc"},
+            {"rate": FPS_25, "size": (1440, 1080)},
+            {"rate": FPS_23_976},  # a row of its own: nothing to declare otherwise
+            {"rate": FPS_50},  # a copy beyond the standard of another kind
+            {"rate": None},
+        ],
+        ids=repr,
+    )
+    def test_other_videos_are_not_declared_interlaced(self, changes: dict[str, Any]) -> None:
+        assert forced_interlaced_rule(video_of(**changes), HD_1080) is None
 
     def test_the_same_video_is_a_row_of_one_disc_only(self) -> None:
         video = video_of(rate=FPS_50, size=(1280, 720))

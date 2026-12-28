@@ -139,32 +139,44 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
 
     Un vídeo de otro tamaño, de otra velocidad que la del disco, o de otro formato que el del disco (un
     vídeo 720p en un disco 1080, o a la inversa) se convierte; también se convierte un vídeo a 24 imágenes
-    por segundo, una velocidad que la biblioteca que escribe el disco no puede declarar. Un vídeo
-    codificado en medias imágenes separadas (field pictures, una codificación que usan algunas cámaras y
-    grabaciones de televisión), o cuyas imágenes son completas pero están marcadas como entrelazadas,
-    tampoco se reconoce como copiable. Un archivo de una cámara o de la televisión puede no cumplir todas
-    las reglas de la copia: las comprobaciones de un título dicen cuál le falta. **Todos los formatos son
-    experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido por dos reproductores de salón,
-    y **ningún otro formato copiado se ha probado todavía en ningún reproductor**: prueba un disco así
-    en el tuyo. Para un [disco en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental), tampoco sirve
-    un vídeo cuya tasa media, o cuya tasa máxima anunciada, supera los 16 Mbit/s.
+    por segundo, una velocidad que la biblioteca que escribe el disco no puede declarar. Un vídeo codificado
+    en medias imágenes separadas (field pictures, una codificación que usan algunas cámaras y grabaciones de
+    televisión) tampoco se reconoce como copiable. Las imágenes completas marcadas como entrelazadas
+    (algunas cámaras y archivos de televisión, y lo que escribe el propio BDStyler a 25 y 29,97) sí: en 1920
+    × 1080 a 25 o 29,97, BDStyler lee cómo están codificadas y copia el vídeo como uno entrelazado (un
+    título añadido con una versión anterior necesita **Volver a analizar**). Un archivo de una cámara o de
+    la televisión puede no cumplir todas las reglas de la copia: las comprobaciones de un título dicen cuál
+    le falta. **Todos los formatos son experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido
+    por dos reproductores de salón, y **ningún otro formato copiado se ha probado todavía en ningún
+    reproductor**: prueba un disco así en el tuyo. Para un [disco en
+    DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental), tampoco sirve un vídeo cuya tasa media, o
+    cuya tasa máxima anunciada, supera los 16 Mbit/s.
 
-    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
-    bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
-    recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba (con una excepción fuera de la norma, descrita más abajo). El título
-    muestra entonces **⚠ copia forzada** junto a **Análisis**, y en la lista **Títulos y vídeos**
-    tiene un punto ámbar y las mismas palabras después de su nombre. Si el disco no puede aceptar el
-    vídeo tal cual (un vídeo de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo
-    (**Desentrelazar siempre**), el título muestra **✗ copia forzada imposible** en los mismos sitios,
-    con un punto rojo, y la información emergente de la lista dice por qué; la compilación se detiene al
+    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta
+    y riesgo)**, bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar
+    sin recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la
+    velocidad de imagen de uno de los formatos de arriba (con dos excepciones fuera de la norma, descritas
+    más abajo). El título muestra entonces **⚠ copia forzada** junto a **Análisis**, y en la lista **Títulos
+    y vídeos** tiene un punto ámbar y las mismas palabras después de su nombre. Si el disco no puede aceptar
+    el vídeo tal cual (un vídeo de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo
+    (**Desentrelazar siempre**), el título muestra **✗ copia forzada imposible** en los mismos sitios, con
+    un punto rojo, y la información emergente de la lista dice por qué; la compilación se detiene al
     principio, diciendo por qué y qué hacer (cuando el vídeo tiene el formato de otro disco distinto del
     tuyo, el mensaje nombra el disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720
-    a 50 imágenes por segundo pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la
-    copia. Lo mismo ocurre cuando el examen del clip copiado descubre que no se puede usar (capítulos en la
-    misma imagen clave, una primera imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este
-    examen rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la
-    casilla habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+    a 50 imágenes por segundo pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la copia.
+    Lo mismo ocurre cuando el examen del clip copiado descubre que no se puede usar (capítulos en la misma
+    imagen clave, una primera imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este examen
+    rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la casilla
+    habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+
+    **1080p a 25 o 29,97 imágenes por segundo (experimental, fuera de la norma Blu-ray).** Muchas cámaras,
+    teléfonos y programas de edición escriben H.264 de 1920 × 1080 en imágenes progresivas a 25 o 29,97.
+    Blu-ray solo tiene esas velocidades en 1080i, así que un vídeo así normalmente se convierte. Con
+    **Forzar copia** pasa tal cual a un disco **1080** de la misma velocidad (un Blu-ray o un DVD): elige
+    esa velocidad en la ventana de compilación. Solo los archivos de ese título lo declaran en 1080p; los
+    menús y los demás títulos conservan el 1080i del disco. Se rechaza un vídeo que su archivo pida girar.
+    Las comprobaciones de la compilación lo avisan. **No se ha probado ningún reproductor con un disco así,
+    y el tuyo puede negarse a reproducirlo**: prueba uno en un disco regrabable antes de grabar varios.
 
     **1080p a 50 o 59,94 imágenes por segundo (experimental, fuera de la norma Blu-ray).** Muchas cámaras
     graban H.264 progresivo de 1920 × 1080 a 50 o 59,94 imágenes por segundo (a menudo como archivos `.MTS`).

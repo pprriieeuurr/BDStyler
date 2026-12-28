@@ -20,7 +20,10 @@ cost a disc that does not play.
   and 29.97; ``formats.FORMATS_720``: 720p at 23.976, 50 and 59.94). The disc declares one
   format for all its titles, and the rate of the disc is the rate of the stream: a title of
   another format is refused, not converted. There is **no row at 24 images a second**:
-  ``bdmvkit`` has no (24, 1) entry, ``Disc.add_title`` refuses it.
+  ``bdmvkit`` has no (24, 1) entry, ``Disc.add_title`` refuses it. The scan type is that of the
+  stream's coding (``VideoStreamInfo.disc_scan``): progressive pictures coded as interlaced
+  (PsF, x264's ``fake-interlaced``, which BDStyler's own 25 and 29.97 discs are) are of an
+  interlaced row.
 * ``sar``: the shape of the pixels. 1 to 1 for the formats of the specification; 4 to 3 for the
   anamorphic 1440×1080 (docs/BLURAY_MENUS.md §8), which is shown at 1440 × 4/3 = 1920 pixels
   across and is therefore a 16:9 picture on a disc that stays declared 1080.
@@ -48,12 +51,18 @@ copy of one onto a 720 disc is told that a 1080 disc takes it,
 own rate; the other
 titles, the menus and the index of the disc keep the disc's (:mod:`bdstyler.bdmv.off_standard`).
 Nothing was tried on a player.
+
+**Progressive pictures at 25 and 29.97** (:func:`forced_interlaced_rule`): 1920×1080 coded in
+progressive frames, which the standard has no place for either (it has 1080i only at these
+rates). Only a copy that the user forces may take them, onto a 1080 disc at their rate: the
+stream stays as it is, and its clip and its PlayList declare 1080p, as those of the copies at 50
+and 59.94 do, the rest of the disc staying 1080i. Nothing was tried on a player.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from bdstyler.i18n import tr
@@ -78,6 +87,7 @@ __all__ = [
     "describe_copy",
     "describe_disc",
     "describe_sizes",
+    "forced_interlaced_rule",
     "has_rule_at",
     "off_standard_rule",
     "off_standard_rules",
@@ -189,12 +199,14 @@ def rule_for(
 
 def rule_of(video: VideoStreamInfo, video_format: VideoFormat) -> CopyRule | None:
     """The row that ``video``, as the analysis describes it, is on a disc of ``video_format``:
-    H.264 of the size, the scan type and the rate of a row; ``None``: it is none of them.
+    H.264 of the size, the scan type and the rate of a row; ``None``: it is none of them. The
+    scan type is the one that a disc takes the stream in (``VideoStreamInfo.disc_scan``): one of
+    progressive pictures coded as interlaced (PsF) is of an interlaced row.
     """
     if video.codec != "h264" or video.frame_rate is None:
         return None
     size = (video.width, video.height)
-    return rule_for(video_format, video.frame_rate, size, video.scan_type)
+    return rule_for(video_format, video.frame_rate, size, video.disc_scan)
 
 
 def off_standard_rules(
@@ -229,6 +241,22 @@ def off_standard_rule(video: VideoStreamInfo, video_format: VideoFormat) -> Copy
     )
 
 
+def forced_interlaced_rule(video: VideoStreamInfo, video_format: VideoFormat) -> CopyRule | None:
+    """The interlaced row whose disc takes a copy of ``video`` that the user forces: H.264 of
+    1920×1080 whose pictures are progressive, and coded so, at 25 or 29.97 a second, which the
+    standard has no place for (issue of the forum: a camera or an export at 1080p25). The stream
+    stays as it is, its progressive pictures coded in frames, and its title is declared 1080p
+    (:mod:`bdstyler.bdmv.off_standard`), the rest of the disc 1080i. ``None``: it is not one (a
+    stream coded as interlaced, PsF, is a row of its own: :func:`rule_of`).
+    """
+    if video.codec != "h264" or video.frame_rate is None:
+        return None
+    if video.disc_scan is not ScanType.PROGRESSIVE:
+        return None
+    size = (video.width, video.height)
+    return rule_for(video_format, video.frame_rate, size, ScanType.INTERLACED)
+
+
 def rule_on_some_disc(video: VideoStreamInfo) -> CopyRule | None:
     """The row, on whatever disc has one, that ``video`` is: H.264 of the size, the scan type and
     the rate of a row; ``None``: no disc takes it as it is. It is the disc to choose (its format
@@ -241,7 +269,7 @@ def rule_on_some_disc(video: VideoStreamInfo) -> CopyRule | None:
         (
             rule
             for rule in COPY_RULES
-            if rule.size == size and rule.rate == video.frame_rate and rule.scan is video.scan_type
+            if rule.size == size and rule.rate == video.frame_rate and rule.scan is video.disc_scan
         ),
         None,
     )
@@ -270,13 +298,24 @@ def describe(rule: CopyRule) -> str:
 
 def describe_copy(video: VideoStreamInfo, video_format: VideoFormat) -> str:
     """The format in which ``video`` is copied onto a disc of ``video_format`` (:func:`describe`
-    of its row, said to be beyond the standard for one of :data:`OFF_STANDARD_RULES`); its size
-    alone if it has none, for a video that a check let through all the same.
+    of its row, said to be beyond the standard for one of :data:`OFF_STANDARD_RULES` or of
+    :func:`forced_interlaced_rule`, whose pictures are progressive; for a video whose header was
+    not read, progressive or PsF); its size alone if it has none, for a video that a check let
+    through all the same.
     """
     rule = rule_of(video, video_format)
     if rule is not None:
+        if video.interlaced_coding:  # say what the pictures are, the disc's format being 1080i
+            return tr("{format}, images progressives (PsF)").format(format=describe(rule))
         return describe(rule)
     beyond = off_standard_rule(video, video_format)
+    if beyond is None and (rule := forced_interlaced_rule(video, video_format)) is not None:
+        if video.field_coding_unread:  # progressive or PsF: only a new analysis tells
+            shape = tr("{shape} à {rates} i/s").format(
+                shape=f"{video.width}×{video.height}", rates=rule.rate.label
+            )
+            return tr("{format}, progressif ou PsF").format(format=shape)
+        beyond = replace(rule, scan=ScanType.PROGRESSIVE)  # what its pictures are
     if beyond is not None:
         return tr("{format}, hors norme").format(format=describe(beyond))
     return f"{video.width}×{video.height}"

@@ -137,35 +137,47 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     * sur un **disque 720p** ([plus bas](#bon-à-savoir)), **en 1280 × 720, progressives**, à la cadence du
       disque (23,976, 50 ou 59,94).
 
-    Une vidéo d'une autre taille, d'une autre cadence que celle du disque, ou d'un autre format que celui
-    du disque (une vidéo 720p sur un disque 1080, ou l'inverse) est convertie ; il en va de même d'une
-    vidéo à 24 images par seconde, une cadence que la bibliothèque qui écrit le disque ne peut pas
-    déclarer. Une vidéo codée en demi-images séparées (des images de trame, un codage que certaines
-    caméras et certains enregistrements de télévision emploient), ou dont les images sont entières mais
-    signalées entrelacées, n'est pas reconnue non plus comme copiable. Un fichier de caméra ou de
-    télévision peut ne pas suivre toutes les règles de la copie : les vérifications d'un titre disent
-    laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
-    par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
-    essayez un tel disque sur le vôtre. Pour un
-    [disque sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), une vidéo dont le débit
-    moyen, ou le débit de crête qu'elle annonce, dépasse 16 Mbit/s ne convient pas non plus.
+    Une vidéo d'une autre taille, d'une autre cadence que celle du disque, ou d'un autre format que celui du
+    disque (une vidéo 720p sur un disque 1080, ou l'inverse) est convertie ; il en va de même d'une vidéo à
+    24 images par seconde, une cadence que la bibliothèque qui écrit le disque ne peut pas déclarer. Une
+    vidéo codée en demi-images séparées (des images de trame, un codage que certaines caméras et certains
+    enregistrements de télévision emploient) n'est pas reconnue non plus comme copiable. Des images entières
+    signalées entrelacées (certaines caméras et certains fichiers de télévision, et ce que BDStyler écrit
+    lui-même à 25 et 29,97) le sont : en 1920 × 1080 à 25 ou 29,97, BDStyler lit leur codage et copie la
+    vidéo comme une vidéo entrelacée (un titre ajouté avec une version antérieure demande **Analyser à
+    nouveau**). Un fichier de caméra ou de télévision peut ne pas suivre toutes les règles de la copie : les
+    vérifications d'un titre disent laquelle lui manque. **Chaque format est expérimental** : une vidéo
+    1080p à 23,976 copiée a été lue par deux lecteurs de salon, et **aucun autre format copié n'a encore été
+    essayé sur un lecteur** : essayez un tel disque sur le vôtre. Pour un [disque sur
+    DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), une vidéo dont le débit moyen, ou le
+    débit de crête qu'elle annonce, dépasse 16 Mbit/s ne convient pas non plus.
 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus (avec une exception, hors norme, décrite plus bas). Le titre
-    affiche alors **⚠ copie forcée** à côté d'**Analyse**,
-    et, dans la liste **Titres & vidéos**, il a un point ambre et les mêmes mots après son nom. Si le disque
-    ne peut pas prendre la vidéo telle quelle (une vidéo 720p sur un disque 1080, par exemple) ou si le titre
-    demande qu'elle soit convertie (**Toujours désentrelacer**), le titre affiche **✗ copie forcée
-    impossible** aux mêmes endroits, avec un point rouge, et l'infobulle de la liste dit pourquoi ; la
-    compilation s'arrête dès le départ en disant pourquoi et que faire (quand la vidéo est au format d'un
-    autre disque que le vôtre, le message nomme le disque à choisir dans la fenêtre de compilation : une vidéo
-    1280 × 720 à 50 images par seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la
-    copie. Il en va de même quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la
-    même image clé, première image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet
-    examen refuse est ré-encodée ; le rapport de la compilation le dit, et dit aussi quand cocher la case
-    aurait gardé la copie. **Aucune copie forcée n'a été essayée sur une platine.**
+    la cadence de l'un des formats ci-dessus (avec deux exceptions, hors norme, décrites plus bas). Le titre
+    affiche alors **⚠ copie forcée** à côté d'**Analyse**, et, dans la liste **Titres & vidéos**, il a un
+    point ambre et les mêmes mots après son nom. Si le disque ne peut pas prendre la vidéo telle quelle (une
+    vidéo 720p sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie (**Toujours
+    désentrelacer**), le titre affiche **✗ copie forcée impossible** aux mêmes endroits, avec un point
+    rouge, et l'infobulle de la liste dit pourquoi ; la compilation s'arrête dès le départ en disant
+    pourquoi et que faire (quand la vidéo est au format d'un autre disque que le vôtre, le message nomme le
+    disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par seconde veut un
+    disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même quand l'examen
+    du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première image qui ne
+    peut pas devenir une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
+    rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
+    copie forcée n'a été essayée sur une platine.**
+
+    **1080p à 25 ou 29,97 images par seconde (expérimental, hors de la norme Blu-ray).** Beaucoup de
+    caméras, de téléphones et de logiciels de montage écrivent du H.264 1920 × 1080 en images progressives à
+    25 ou 29,97 images par seconde. Le Blu-ray n'a ces cadences qu'en 1080i : une telle vidéo est donc
+    normalement convertie. Avec **Forcer la copie**, elle va telle quelle sur un disque **1080** à la même
+    cadence (un Blu-ray ou un DVD) : choisissez cette cadence dans la fenêtre de compilation. Seuls les
+    fichiers de ce titre la déclarent en 1080p ; les menus et les autres titres gardent le 1080i du disque.
+    Une vidéo que son fichier demande de tourner est refusée. Les vérifications de la compilation le
+    signalent. **Aucune platine n'a été essayée avec un tel disque, et la vôtre peut refuser de le lire** :
+    essayez-en un sur un disque réinscriptible avant d'en graver plusieurs.
 
     **1080p à 50 ou 59,94 images par seconde (expérimental, hors de la norme Blu-ray).** Beaucoup de caméras
     enregistrent du H.264 1920 × 1080 progressif à 50 ou 59,94 images par seconde (souvent en fichiers

@@ -31,6 +31,7 @@ from bdstyler.bdmv.audio_chain import (
 from bdstyler.bdmv.copy_rules import (
     CopyRule,
     admitted_formats,
+    forced_interlaced_rule,
     has_rule_at,
     off_standard_rule,
     rule_of,
@@ -201,7 +202,10 @@ def describe_video(video: VideoStreamInfo) -> str:
         codec += f" {video.profile}" + (f"@{video.level}" if video.level else "")
     parts = [codec, f"{video.width}×{video.height}"]
     if video.frame_rate is not None:
-        scan = "i" if video.scan_type is ScanType.INTERLACED else "p"
+        if video.scan_type is ScanType.INTERLACED:
+            scan = "i"
+        else:  # progressive pictures, coded as interlaced or not
+            scan = "PsF" if video.interlaced_coding else "p"
         parts.append(f"{video.frame_rate.label}{scan}")
     if video.bit_rate:
         parts.append(f"{video.bit_rate / 1_000_000:.1f} Mb/s")
@@ -273,7 +277,7 @@ def check_video(video: VideoStreamInfo, avchd: bool = False) -> StreamCheck:
                 width=video.width, height=video.height
             )
         )
-    elif video.frame_rate is None or (video.frame_rate, video.scan_type) not in formats:
+    elif video.frame_rate is None or (video.frame_rate, video.disc_scan) not in formats:
         reasons.append(_unlisted_rate(video))
     if not avchd and video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
         reasons.append(
@@ -321,6 +325,8 @@ def check_copy(
         beyond = off_standard_rule(video, video_format)
         if beyond is not None:
             return _off_standard_problems(video, beyond)
+    if rule is None and unchecked:  # progressive at 25 or 29.97: the 1080i row, declared 1080p
+        rule = forced_interlaced_rule(video, video_format)
     found: list[str] = []
     rate = video.frame_rate
     if rule is None:
@@ -340,14 +346,22 @@ def skipped_by_forcing(
     video: VideoStreamInfo, video_format: VideoFormat = VideoFormat.HD_1080, avchd: bool = False
 ) -> tuple[str, ...]:
     """What the checks of a copy find against ``video`` that a copy forced by the user goes
-    without: what the analysis finds against the stream, and the shape of its picture (a display
-    ratio that is not the row's). Empty: the video would pass them all.
+    without: what the analysis finds against the stream, the shape of its picture (a display
+    ratio that is not the row's) and, for progressive pictures, a variable rate, which the copy
+    keeps as it is (the rates of an interlaced file can count its fields or its frames). Empty:
+    the video would pass them all.
     """
-    rule = rule_of(video, video_format)
+    rule = rule_of(video, video_format) or forced_interlaced_rule(video, video_format)
     if rule is None and not avchd:
         rule = off_standard_rule(video, video_format)
     shape = _shape_problems(video, rule) if rule is not None else []
-    return (*check_video(video, avchd).reasons, *shape)
+    found = [*check_video(video, avchd).reasons, *shape]
+    rate, average = video.frame_rate, video.average_frame_rate
+    if video.scan_type is ScanType.PROGRESSIVE and timing_of(video) is Timing.IRREGULAR:
+        assert rate is not None and average is not None  # IRREGULAR says so
+        message = tr("cadence variable : {average} i/s en moyenne, {rate} annoncées")
+        found.append(message.format(average=average.label, rate=rate.label))
+    return tuple(found)
 
 
 def _off_standard_problems(video: VideoStreamInfo, rule: CopyRule) -> tuple[str, ...]:

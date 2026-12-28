@@ -143,17 +143,21 @@ the only one that knows its 720 side — writes the folder from there: the menus
 progress, unlike the façade) and the files. Everything else, the hooks and the correction of the
 arrival times included, is what a 1080 disc goes through.
 
-A forced copy beyond the standard (``TitlePlan.video_rate``, **experimental**, never tried on a
-player): 1080p at 50 or 59.94 pictures a second on a 1080 disc. Its clip is examined at its own
-rate (:meth:`DiscPlan.rate_of`), its title is added to the façade at that rate
-(:mod:`bdstyler.bdmv.off_standard` lets ``bdmvkit`` take it while the disc is written) and so are
-its clip information, its PlayList and the video of its pop-up menu; the other titles and the menus
-keep the disc's, and so does ``index.bdmv``, which would take the first title's.
+A forced copy beyond the standard (**experimental**, never tried on a player): 1080p at 50 or
+59.94 pictures a second on a 1080 disc (``TitlePlan.video_rate``), or progressive pictures at 25
+or 29.97 on a disc at that rate (``TitlePlan.declared_progressive``). Its clip is examined at its
+own rate (:meth:`DiscPlan.rate_of`), and its title is added to the façade declared 1080p at that
+rate (:mod:`bdstyler.bdmv.off_standard` lets ``bdmvkit`` take it while the disc is written), so
+are its clip information, its PlayList and the video of its pop-up menu; the other titles and the
+menus keep the disc's, and so does ``index.bdmv``, which would take the first title's. A title of
+progressive pictures is declared so only if its copied clip says that they are coded so: a source
+that turns out to be PsF (its header unread by the analysis) keeps the disc's 1080i.
 
 An AVCHD disc (``DiscType.DVD5`` or ``DVD9``, **experimental**, never tried on a player): the
 movies and the menus are encoded at the rates of a DVD, the sound is AC-3 or LPCM (the plan
 converts a DTS), the pop-up clips arrive slower, and, last of all, the folder is made an AVCHD one
-(:mod:`bdstyler.bdmv.avchd`). It takes no copy beyond the standard.
+(:mod:`bdstyler.bdmv.avchd`). It takes no video at 50 or 59.94; a forced copy of progressive
+pictures at 25 or 29.97 goes onto it as onto a Blu-ray disc.
 
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
@@ -196,7 +200,13 @@ from bdstyler.bdmv.idr_start import (
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.kit_consoles import hide_consoles
 from bdstyler.bdmv.loudness import volume_filter
-from bdstyler.bdmv.off_standard import VIDEO_CODES, declare_in_index, declared_rates
+from bdstyler.bdmv.off_standard import (
+    PROGRESSIVE_CODES,
+    VIDEO_CODES,
+    declare_in_index,
+    declared_rates,
+    progressive_key,
+)
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
 from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
@@ -432,15 +442,14 @@ def _turned_reason(degrees: int) -> str:
 
 
 def _own_rate_allowed(plan: DiscPlan, title: TitlePlan) -> bool:
-    """A title declares a rate of its own (``TitlePlan.video_rate``) only as a copy that the user
-    forces, onto a 1080 disc, at one of the two rates beyond the standard.
+    """A title is declared beyond the standard only as a copy that the user forces, onto a 1080
+    disc: at a rate of its own (``TitlePlan.video_rate``), one of the two beyond the standard, or
+    as 1080p at the disc's own rate of 25 or 29.97 (``TitlePlan.declared_progressive``).
     """
-    return (
-        plan.video_format is VideoFormat.HD_1080
-        and title.video_rate in VIDEO_CODES
-        and title.copy_video
-        and title.copy_unchecked
-    )
+    forced = plan.video_format is VideoFormat.HD_1080 and title.copy_video and title.copy_unchecked
+    if title.declared_progressive:
+        return forced and title.video_rate is None and plan.frame_rate in PROGRESSIVE_CODES
+    return forced and title.video_rate in VIDEO_CODES
 
 
 def _popup_files(
@@ -537,6 +546,9 @@ class _Copy:
     repeated_for_start: bool = False
     #: The first picture of the video was not an IDR picture and was made one.
     idr: IdrStartResult | None = None
+    #: The sequence parameter set of the clip allows fields (``frame_mbs_only_flag`` 0): its
+    #: pictures are coded as interlaced (PsF), whatever the analysis could read of the source.
+    interlaced_coding: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1354,9 +1366,10 @@ class BdmvkitWriter:
             tr(
                 "« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, sur "
                 "un disque 1080"
-            ).format(name=title.name, rate=title.video_rate.label)
+            ).format(name=title.name, rate=plan.rate_of(title).label)
             for title in plan.titles
-            if title.video_rate is not None and not _own_rate_allowed(plan, title)
+            if (title.video_rate is not None or title.declared_progressive)
+            and not _own_rate_allowed(plan, title)
         )
         problems.extend(
             tr(
@@ -1462,7 +1475,9 @@ class BdmvkitWriter:
         work_left = False
         # the titles that are declared beyond the standard: bdmvkit takes their rates while the
         # disc is made, and its index is given the disc's afterwards
-        own_rates = any(title.video_rate is not None for title in plan.titles)
+        own_rates = any(
+            title.video_rate is not None or title.declared_progressive for title in plan.titles
+        )
         try:
             with declared_rates() if own_rates else nullcontext():
                 disc, notes, clips_end = self._build_disc(
@@ -1767,6 +1782,7 @@ class BdmvkitWriter:
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
         )
         made: dict[int, tuple[Path, tuple[float, ...]]] = {}  # number → clip, chapters
+        psf: set[int] = set()  # numbers of the copies whose pictures are coded as interlaced
         waiting = list(jobs)  # movies not yet on the disc, in the order of the plan
 
         def add_ready() -> None:
@@ -1775,6 +1791,11 @@ class BdmvkitWriter:
                 clip, chapters = made[job.title.number]
                 own = job.title.video_rate  # a copy declared beyond the standard: its own
                 rate = fps if own is None else (own.numerator, own.denominator)
+                # 1080p at the disc's rate, told apart from the disc's 1080i: progressive pictures
+                # that are coded so, which the clip itself tells (its source may be PsF, where the
+                # analysis could not read its header)
+                if job.title.declared_progressive and job.title.number not in psf:
+                    rate = progressive_key(plan.frame_rate)
                 self._add_title(kit, disc, job, clip, chapters, rate, slugs)
 
         # each movie takes a share of the progress proportional to its duration, a copy less
@@ -1799,6 +1820,8 @@ class BdmvkitWriter:
             if isinstance(outcome, _Copy):
                 made[job.title.number] = (clip, outcome.chapters)
                 measured[job.title.number] = outcome.video_bps
+                if outcome.interlaced_coding:
+                    psf.add(job.title.number)
                 if outcome.idr is not None:  # the first thing that was done to the clip
                     notes.append(_idr_note(name, outcome.idr))
                 if outcome.largest_shift >= _SHIFT_NOTED:
@@ -2353,6 +2376,7 @@ class BdmvkitWriter:
             merged and repeated,
             for_start and repeated,
             head.idr,
+            scan.sps is not None and not scan.sps.frame_mbs_only,
         )
 
     @staticmethod

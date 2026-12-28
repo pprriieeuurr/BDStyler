@@ -12,7 +12,10 @@ Four stages, testable separately:
 * :func:`probe_media` puts the two together. For a video above 40 pictures a second it runs
   ffprobe again on the times of the packets read at three places of the file
   (:func:`timing_command`, :func:`parse_timing`), to see whether the pictures really come at
-  that rate.
+  that rate. For an H.264 video of 1920×1080 that is read progressive at 25 or 29.97 pictures a
+  second it runs ffprobe again on the header of the stream (:func:`header_command`,
+  :func:`parse_field_coding`): a stream of progressive pictures coded as interlaced, which ffprobe
+  calls progressive too, is what a Blu-ray disc carries at those rates (1080i).
 
 What is collected: container, duration, size; the first video stream that is not a cover
 image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
@@ -55,6 +58,8 @@ __all__ = [
     "MenuVideo",
     "ProbeError",
     "find_ffprobe",
+    "header_command",
+    "parse_field_coding",
     "parse_probe",
     "parse_rotation",
     "parse_timing",
@@ -113,6 +118,9 @@ _QUANTITY_LIMIT = 2**53 // 1000
 #: Seconds that counting the packets of a video may take, when it says no length: the whole file
 #: is read (:func:`probe_menu_video`).
 _COUNT_SECONDS = 600.0
+#: A line of the hex dump of ffprobe's ``-show_data``: an offset, then up to 16 bytes in groups of
+#: two in the columns 10 to 49, then their characters.
+_DUMP_LINE = re.compile(r"^[0-9a-f]{8}: [0-9a-f]")
 
 
 class ProbeError(ToolError):
@@ -273,6 +281,8 @@ def probe_media(
     answer = run_probe(path, ffprobe=executable, timeout=timeout, sound=sound)
     info = parse_probe(answer, path)
     video = info.video
+    if not sound and video is not None and video.may_be_psf:
+        video.interlaced_coding = _read_field_coding(executable, path, video.index, timeout)
     if not sound and video is not None and _is_timed(video):
         length = info.duration_ms or video.duration_ms  # 0: the format says nothing
         measured = _measure_timing(
@@ -442,6 +452,87 @@ def _measure_timing(
         return FrameRate(round(sum(rates) / len(rates) * 1000), 1000).snapped()
     except ValueError:  # fewer than 0.0005 pictures a second
         return None
+
+
+def header_command(path: Path, stream: int, ffprobe: str = "ffprobe") -> list[str]:
+    """The command that prints, as a hex dump in JSON, the header of the codec of stream
+    ``stream`` (its index in the file): for H.264, its parameter sets, as a transport stream
+    carries them (annex B) or as MP4 and Matroska keep them (the ``avcC`` record).
+    """
+    return [
+        ffprobe, "-v", "error", "-select_streams", str(stream),
+        "-show_entries", "stream=extradata", "-show_data",
+        "-print_format", "json", str(path),
+    ]  # fmt: skip
+
+
+def parse_field_coding(data: str | Mapping[str, Any], path: Path) -> bool | None:
+    """From ffprobe's answer to :func:`header_command`: whether the H.264 stream is coded with
+    fields (``frame_mbs_only_flag`` 0 in its first sequence parameter set); ``None``: the answer
+    holds no parameter set that can be read. :class:`ProbeError` for an answer that is not one.
+    """
+    # the reader of H.264 streams of the disc writer; imported late, as its package imports the
+    # plan and the writer, which import this module
+    from bdstyler.bdmv.h264 import H264Error, parse_sps
+
+    for stream in _answer(data, path).get("streams") or []:
+        dump = stream.get("extradata") if isinstance(stream, Mapping) else None
+        if isinstance(dump, str):
+            try:
+                nal = _sps_of(_dumped_bytes(dump))
+                return None if nal is None else not parse_sps(nal).frame_mbs_only
+            except (H264Error, ValueError):  # ValueError: a dump that is not one
+                return None
+    return None
+
+
+def _read_field_coding(executable: str, path: Path, stream: int, timeout: float) -> bool | None:
+    """:func:`parse_field_coding` of stream ``stream`` of ``path``; ``None`` if ffprobe cannot
+    give it (the analysis does not fail for that: the video is then taken as its pictures are).
+    """
+    try:
+        done = subprocess.run(
+            header_command(path, stream, executable),
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+            creationflags=NO_WINDOW,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if done.returncode != 0:
+        return None
+    try:
+        return parse_field_coding(done.stdout, path)
+    except ProbeError:
+        return None
+
+
+def _dumped_bytes(dump: str) -> bytes:
+    """The bytes that the hex dump ``dump`` of ffprobe writes (``_DUMP_LINE``)."""
+    lines = (line for line in dump.splitlines() if _DUMP_LINE.match(line))
+    return b"".join(bytes.fromhex(line[10:50]) for line in lines)
+
+
+def _sps_of(header: bytes) -> bytes | None:
+    """The first sequence parameter set of the header of an H.264 stream (its header byte
+    included): annex B (ISO/IEC 14496-10) or the ``avcC`` record (ISO/IEC 14496-15), whose first
+    byte is its version, 1; ``None``: it has none.
+    """
+    from bdstyler.bdmv.h264 import NalType, nal_units  # late, as in parse_field_coding
+
+    if header[:1] == b"\x01":
+        # version, profile, compatibility, level, length size, then the number of the SPS (in
+        # its five low bits) and each one after its length on two bytes
+        if len(header) < 8 or not header[5] & 0x1F:
+            return None
+        length = int.from_bytes(header[6:8], "big")
+        nal = header[8 : 8 + length]
+        return nal if len(nal) == length else None
+    units = (header[start:end] for start, end in nal_units(header))
+    return next((unit for unit in units if unit[0] & 0x1F == NalType.SPS), None)
 
 
 def _answer(data: str | Mapping[str, Any], path: Path) -> Mapping[str, Any]:

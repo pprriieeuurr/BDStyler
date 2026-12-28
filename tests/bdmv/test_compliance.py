@@ -126,6 +126,13 @@ class TestVideo:
         described = describe_video(video(frame_rate=FPS_29_97, scan_type=INTER, bit_rate=None))
         assert described == "H.264 High@4.1 · 1920×1080 · 29.97i"
 
+    @pytest.mark.parametrize("rate", [FPS_25, FPS_29_97], ids=["25", "29.97"])
+    def test_progressive_pictures_coded_as_interlaced_are_compliant(self, rate: FrameRate) -> None:
+        """PsF: what a Blu-ray disc carries at 25 and 29.97 pictures a second."""
+        check = check_video(video(frame_rate=rate, interlaced_coding=True, bit_rate=None))
+        assert check.verdict is Verdict.KEEP and check.reasons == ()
+        assert check.description == f"H.264 High@4.1 · 1920×1080 · {rate.label}PsF"
+
 
 ALL_1080 = (
     "1920×1080 progressif à 23.976 i/s, 1440×1080 progressif (pixels 4:3) à 23.976 i/s, "
