@@ -75,9 +75,12 @@ _SEPARATOR = re.compile(
 
 
 def _painted(name: str) -> str:
-    """``name`` as it is wrapped and painted: a number stays on the line of its unit, and a file
-    name can go on after its separators (a space of no width, which shows nothing)."""
-    return _SEPARATOR.sub("\u200b", _UNIT.sub("\u00a0", name))
+    """``name`` as it is wrapped and painted: a number stays on the line of its unit, which is
+    not cut after its "/" (a joiner of no width: U+2060, drawn in another font, made the line
+    taller), and a file name can go on after its separators (a space of no width, which shows
+    nothing)."""
+    name = _UNIT.sub("\u00a0", name).replace("kb/s", "kb/\ufeffs")
+    return _SEPARATOR.sub("\u200b", name)
 
 
 def _painted_disc(text: str) -> str:

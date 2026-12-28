@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QTextDocument
+from PySide6.QtGui import QTextDocument, QTextLayout, QTextOption
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -138,7 +138,23 @@ class TestALongName:
 
     def test_a_number_stays_on_the_line_of_its_unit(self, shown: TrackTable) -> None:
         drawn = painted_name(shown, 0)
-        assert "640\u00a0kb/s" in drawn and "48\u00a0kHz" in drawn
+        assert "640\u00a0kb/\ufeffs" in drawn and "48\u00a0kHz" in drawn
+
+    def test_a_unit_is_never_cut_in_two(self, shown: TrackTable) -> None:
+        """Qt breaks a line after a "/": "448 kb/" went on to "s · 48 kHz"."""
+        text = painted_name(shown, 0)
+        for width in range(40, 300):
+            layout = QTextLayout(text, shown.table.font())
+            option = layout.textOption()
+            option.setWrapMode(QTextOption.WrapMode.WordWrap)  # as a cell is painted
+            layout.setTextOption(option)
+            layout.beginLayout()
+            lines = []
+            while (line := layout.createLine()).isValid():
+                line.setLineWidth(width)
+                lines.append(text[line.textStart() : line.textStart() + line.textLength()])
+            layout.endLayout()
+            assert not any(line.rstrip().endswith("/") for line in lines[:-1]), (width, lines)
 
     def test_the_row_comes_back_to_one_line_with_the_room(
         self, shown: TrackTable, qapp: QApplication
@@ -236,7 +252,7 @@ class TestTheRoomOfTheNames:
     def shown(self, qapp: QApplication) -> Iterator[TrackTable]:
         widget = TrackTable()
         widget.set_rows(self.ROWS)
-        widget.resize(272, 500)  # the table of the panel on the right, in a window of 1440 px
+        widget.resize(276, 500)  # the table of the panel at its narrowest, beside its scroll bar
         widget.show()
         qapp.processEvents()
         yield widget
