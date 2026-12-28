@@ -122,6 +122,31 @@ def test_a_video_that_cannot_be_read_is_told_of_and_not_taken(
     assert window.document.undo_stack.count() == 0
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_pointer_waits_while_the_video_is_read(
+    window: MainWindow, choose: Path, monkeypatch: pytest.MonkeyPatch, fails: bool
+) -> None:
+    pointers: list[Qt.CursorShape | None] = []
+
+    def waiting() -> Qt.CursorShape | None:
+        cursor = QApplication.overrideCursor()
+        return None if cursor is None else cursor.shape()
+
+    def probe(path: Path) -> MenuVideo:
+        pointers.append(waiting())
+        if fails:
+            raise ProbeError("illisible")
+        return MenuVideo(0, 12.0)
+
+    monkeypatch.setattr(media_import, "probe_menu_video", probe)
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *args: pointers.append(waiting()))
+    )
+    browse(window).click()
+    assert pointers == [Qt.CursorShape.WaitCursor] + ([None] if fails else [])
+    assert waiting() is None
+
+
 def test_the_first_picture_of_the_video_is_on_the_canvas(
     qapp: QApplication,
     window: MainWindow,

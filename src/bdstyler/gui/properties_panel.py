@@ -2542,10 +2542,18 @@ class PropertiesPanel(QScrollArea):
             if menu is None:
                 return None
             path = _file_of(entry)
+            length: int | None = None
+            failure = ""
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)  # ffprobe reads the file
             try:
-                length = None if path is None else media_import.menu_video(path)
+                if path is not None:
+                    length = media_import.menu_video(path)
             except ToolError as exc:
-                QMessageBox.warning(self, tr("Vidéo de fond"), str(exc))
+                failure = str(exc)
+            finally:
+                QApplication.restoreOverrideCursor()
+            if failure:
+                QMessageBox.warning(self, tr("Vidéo de fond"), failure)
                 return None
             background = dataclasses.replace(
                 menu.background, video_path=path, video_duration_ms=length

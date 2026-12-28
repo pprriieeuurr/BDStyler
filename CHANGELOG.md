@@ -66,6 +66,7 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The entries of the list of projects to recover no longer overlap.**
 * **Generate the chapter menu** scrolls on a small screen when a video plays behind the main menu, where it
   squeezed the boxes of the columns and rows.
+* **The pointer shows a wait** while the video chosen to play behind a menu is read.
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
 * **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
   menu, which shows it.
