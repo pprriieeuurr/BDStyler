@@ -200,8 +200,9 @@ def select(window: MainWindow, element_id: str) -> MenuElement:
 
 
 def row_names(form: QFormLayout) -> list[str]:
-    """The name of each row of a form, from the top: the label of its field, and the text of the
-    check boxes that it holds (the box of a row has no label: its text is what "Undo" says).
+    """The name of each row of a form, from the top: the label of its field, beside it or above
+    it, and the text of the check boxes that it holds (the box of a row has no label: its text is
+    what "Undo" says).
     """
     names: list[str] = []
     for row in range(form.rowCount()):
@@ -217,6 +218,7 @@ def row_names(form: QFormLayout) -> list[str]:
             if isinstance(held, QCheckBox):
                 names.append(held.text())
             else:
+                names += [name.text() for name in held.findChildren(QLabel) if name.buddy()]
                 names += [box.text() for box in held.findChildren(QCheckBox)]
     return names
 
@@ -234,7 +236,7 @@ def sections(panel: PropertiesPanel, tab: str | None = None) -> list[tuple[str, 
 
 def field(panel: PropertiesPanel, label: str) -> QWidget:
     """The field of the row called ``label`` in the form that ``panel`` shows: the one that has
-    that label or, for a check box, that text.
+    that label, beside it or above it, or, for a check box, that text.
     """
     for form in panel.findChildren(QFormLayout):
         for row in range(form.rowCount()):
@@ -244,6 +246,9 @@ def field(panel: PropertiesPanel, label: str) -> QWidget:
                 continue
             if isinstance(text := name.widget(), QLabel) and text.text() == label:
                 return held.widget()
+    named = [each for each in panel.findChildren(QLabel) if each.text() == label and each.buddy()]
+    if len(named) == 1:
+        return named[0].buddy()
     boxes = [box for box in panel.findChildren(QCheckBox) if box.text() == label]
     if len(boxes) == 1:
         return boxes[0]

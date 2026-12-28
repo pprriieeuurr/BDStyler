@@ -10,7 +10,15 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QClipboard, QTextCursor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPlainTextEdit
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QLineEdit,
+    QPlainTextEdit,
+    QStyle,
+    QStyleOptionComboBox,
+)
 
 from bdstyler.core.title_names import linked_elements
 from bdstyler.gui.commands import SetFieldCommand
@@ -79,12 +87,38 @@ def choose(combo: ValueCombo, title_id: str | None) -> None:
     QApplication.processEvents()
 
 
+def cut_short(combo: QComboBox) -> bool:
+    """Whether the list shows its value with "…" (see :meth:`ValueCombo.paintEvent`)."""
+    option = QStyleOptionComboBox()
+    combo.initStyleOption(option)
+    room = combo.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox,
+        option,
+        QStyle.SubControl.SC_ComboBoxEditField,
+        combo,
+    )
+    shown = combo.fontMetrics().elidedText(
+        combo.currentText(), Qt.TextElideMode.ElideRight, room.width() - 2
+    )
+    return shown != combo.currentText()
+
+
 def film_and_bonus(window: MainWindow) -> tuple[str, str]:
     film, bonus = window.document.project.titles
     return film.id, bonus.id
 
 
 class TestPanel:
+    def test_the_row_of_the_name_narrows_no_list(self, window: MainWindow) -> None:
+        """Beside its label, the longest of the panel, the list and those of the rows below it
+        showed "(none…)" cut short.
+        """
+        for element_id in ("btn-extras", heading(window).id):
+            select(window, element_id)
+            lists = [each for each in window._props.findChildren(QComboBox) if each.isVisible()]
+            assert combo_of(window) in lists
+            assert [each.currentText() for each in lists if cut_short(each)] == []
+
     def test_a_text_shows_the_name_of_the_video_chosen(self, window: MainWindow) -> None:
         film, _bonus = film_and_bonus(window)
         text = select(window, heading(window).id)
