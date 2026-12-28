@@ -19,7 +19,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QStyle, QStyleOptionComboBox
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QStyle, QStyleOptionComboBox
 
 from bdstyler import i18n
 from bdstyler.core.chapters import MAX_TIMECODE_MS
@@ -156,6 +156,38 @@ class TestMoving:
         assert editor.preview.slider.selected_chapter == SECOND_CHAPTER
         click_row(editor, 0)
         assert editor.preview.time_ms == 0
+
+    @pytest.mark.parametrize("how", ["click", "shift+tab"])
+    def test_a_time_typed_that_moves_rows_shows_the_chapter_of_the_row_gone_to(
+        self, how: str, make_panel: MakePanel, film: Title
+    ) -> None:
+        """A time typed in a cell is taken in as the cell is left, before the table shows the new
+        order: the picture goes to the chapter of the row gone to, not to the one that took it.
+        """
+        film.chapters.append(Chapter(time_ms=40_000, name="Fin"))
+        editor = make_panel().chapters
+        typed_row, new_time, gone_to = (1, "00:00:50.000", 2)
+        if how == "shift+tab":  # from the time of "Fin" back to the name of "Milieu"
+            typed_row, new_time, gone_to = (2, "00:00:10.000", 1)
+        click_row(editor, gone_to)
+        shown = editor.preview.time_ms
+        click_row(editor, typed_row)
+        table = editor.table
+        table.setFocus()
+        table.editItem(table.item(typed_row, 0))
+        line = table.indexWidget(table.model().index(typed_row, 0))
+        assert isinstance(line, QLineEdit)
+        line.selectAll()
+        QTest.keyClicks(line, new_time)
+
+        if how == "click":
+            click_row(editor, gone_to)
+        else:
+            QTest.keyClick(line, Qt.Key.Key_Backtab)
+
+        assert editor.preview.time_ms == shown
+        QApplication.processEvents()  # the table shows the new order
+        assert editor.preview.time_ms == shown
 
     def test_a_click_that_leaves_two_rows_selected_leaves_the_instant(
         self, make_panel: MakePanel

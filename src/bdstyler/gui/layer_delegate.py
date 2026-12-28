@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
     QWidget,
 )
+from shiboken6 import isValid
 
 from bdstyler.i18n import tr
 from bdstyler.models import ElementKind
@@ -56,6 +57,11 @@ __all__ = [
     "paint_row",
     "row_text",
 ]
+
+#: The property of a line for a name: the text that it was last given, or wrote. It holds another
+#: one while it is typed in, and False once its row has changed under what is typed: what the line
+#: holds is then written, whatever it is.
+_KNOWN = "knownName"
 
 #: The columns: name (with the kind), eye, lock.
 NAME, EYE, LOCK = 0, 1, 2
@@ -236,10 +242,15 @@ class LayerDelegate(QStyledItemDelegate):
 
     def setEditorData(self, editor: QWidget, index: QModelIndex | QPersistentModelIndex) -> None:
         # The row can change while its name is typed (choosing a DVD remakes a standard pop-up
-        # menu, whose buttons can be renamed with it): what was typed is kept.
-        if isinstance(editor, QLineEdit) and editor.isModified():
+        # menu, whose buttons can be renamed with it): what was typed is kept. A name that was
+        # written follows the row again, so that an Undo of it shows.
+        line = editor if isinstance(editor, QLineEdit) else None
+        if line is not None and line.property(_KNOWN) not in (None, line.text()):
+            line.setProperty(_KNOWN, False)
             return
         super().setEditorData(editor, index)
+        if line is not None:
+            line.setProperty(_KNOWN, line.text())
 
     def updateEditorGeometry(
         self,
@@ -255,5 +266,13 @@ class LayerDelegate(QStyledItemDelegate):
         model: object,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        text = editor.text() if isinstance(editor, QLineEdit) else ""
+        line = editor if isinstance(editor, QLineEdit) else None
+        text = line.text() if line is not None else ""
+        known = editor.property(_KNOWN)
+        if known == text:
+            return  # neither typed in nor changed since it was given or written
+        if known is False and line is not None and not line.isModified():
+            return  # what was typed as the row changed under it was taken back in the line
         self.renamed.emit(str(index.data(ID)), text)
+        if isValid(editor):  # the rows may have been built again for the new name
+            editor.setProperty(_KNOWN, text)

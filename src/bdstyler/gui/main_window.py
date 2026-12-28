@@ -113,6 +113,7 @@ from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene, popup_key
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
+from .pending_entry import enter_typed_field
 from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
 from .properties_panel import PropertiesPanel
@@ -1517,6 +1518,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
                 current.activateWindow()
                 return current
             current.deleteLater()  # dialog of a previous compilation, already closed
+        enter_typed_field(self)  # the dialog takes no cell editor with it
         self.recovery.save_now()  # hours of encoding ahead: the unsaved changes are put aside
         dialog = CompileDialog(
             self.document.project,
@@ -1766,6 +1768,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         """Adds an element at the center of the visible area (or at ``at``) and selects it;
         ``shape``: that of a shape.
         """
+        enter_typed_field(self)  # first: the form of the element is replaced by the new one's
         scene, view = self.current_scene(), self.current_view()
         menu = scene.menu() if scene is not None else None
         if scene is None or view is None or menu is None:
@@ -1807,10 +1810,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def duplicate_selection(self) -> None:
         scene = self.current_scene()
-        if scene is not None and scene.selected_ids():
-            scene.select_ids(
-                ops.duplicate_elements(self.document, scene.menu_id, scene.selected_ids())
-            )
+        # read first: a track's language typed makes the pop-up menu again, which deselects the
+        # buttons that it changes
+        ids = scene.selected_ids() if scene is not None else []
+        enter_typed_field(self)  # first, as its own step: the copy takes it too
+        scene = self.current_scene()
+        if scene is not None and ids:
+            scene.select_ids(ops.duplicate_elements(self.document, scene.menu_id, ids))
 
     def _copy_selected(self) -> int:
         scene = self.current_scene()
@@ -2057,6 +2063,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     # ================================================================ menus and titles
     def new_menu(self) -> None:
+        enter_typed_field(self)  # first: the name of a layer goes with the menu shown
         ops.add_menu(self.document)  # the menuAdded signal opens the tab
 
     def _menu_id_or_current(self, menu_id: str | None) -> str | None:
@@ -2081,6 +2088,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             )
 
     def duplicate_menu(self, menu_id: str | None = None) -> None:
+        enter_typed_field(self)  # first, as its own step: the copy takes it too
         target = self._menu_id_or_current(menu_id)
         if target is not None and self.document.project.get_menu(target) is not None:
             ops.duplicate_menu(self.document, target)  # the menuAdded signal opens the copy
@@ -2144,6 +2152,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
     def edit_title_popup(self, title_id: str) -> None:
         """Opens the pop-up menu of the title in the editor, after making the standard one if the
         title has none."""
+        enter_typed_field(self)  # first: the name of a layer goes with the menu shown
         title = self.document.project.get_title(title_id)
         if title is None:
             return
@@ -2155,6 +2164,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def make_title_popup(self, title_id: str) -> None:
         """Gives the title the standard pop-up menu, in place of the one it has, and opens it."""
+        enter_typed_field(self)  # first: the name of a layer goes with the menu shown
         title = self.document.project.get_title(title_id)
         if title is None:
             return

@@ -70,6 +70,7 @@ from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore, read_settings
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
+from bdstyler.gui import layer_ops
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
@@ -1349,6 +1350,179 @@ class TestPanels:
         item.setText(NAME, "English 5.1")  # what a refresh of the row does
         assert editor.text() == typed and "Mon nom" in typed
         QTest.keyClick(editor, Qt.Key.Key_Escape)  # closed before the window goes
+
+    def test_an_undo_after_saving_a_layer_name_is_not_written_over(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        label = editor.text()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+        assert window.save_to(tmp_path / "film.bdstyler")  # Ctrl+S: the name stays being typed
+        stack = window.document.undo_stack
+        assert stack.count() == 1
+        stack.undo()  # the button of the title bar takes no focus
+        QApplication.processEvents()
+        assert editor.text() == label
+        window.current_view().setFocus()  # leaves the line
+        QApplication.processEvents()
+        assert stack.canRedo() and stack.count() == 1
+
+    def test_a_letter_typed_and_erased_in_a_name_saved_leaves_it_to_an_undo(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        panel = window._navigation.layers_panel
+        item = panel.topLevelItem(0)
+        assert item is not None
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        label = editor.text()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+        assert window.save_to(tmp_path / "film.bdstyler")
+        QTest.keyClick(editor, Qt.Key.Key_X)
+        QTest.keyClick(editor, Qt.Key.Key_Backspace)  # the line holds the name written again
+        stack = window.document.undo_stack
+        stack.undo()
+        QApplication.processEvents()
+        assert editor.text() == label
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert stack.canRedo() and stack.count() == 1
+
+    def test_an_erased_name_is_not_written_again_over_an_undo(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, titre.text)  # named as its text
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClick(editor, Qt.Key.Key_Delete)  # no name: the row still shows the text
+        assert window.save_to(tmp_path / "film.bdstyler")
+        stack = doc.undo_stack
+        stack.undo()
+        QApplication.processEvents()
+        assert titre.name == titre.text
+        assert window.save_to(tmp_path / "film.bdstyler")
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert titre.name == titre.text and stack.canRedo() and stack.count() == 2
+
+    @pytest.mark.parametrize("change", ["element added", "element brought to front"])
+    def test_an_undo_that_rebuilds_the_layers_drops_the_name_typed(
+        self, change: str, window: MainWindow
+    ) -> None:
+        """Written once the rows are made again, the name would drop the step to redo."""
+        doc = window.document
+        menu = doc.project.menus[0]
+        if change == "element added":
+            window.add_element(ElementKind.SHAPE)
+        else:
+            ops.reorder_elements(doc, menu.id, [menu.elements[0].id], "front")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        play = next(e for e in menu.elements if getattr(e, "label", "") == "Lire le film")
+        item = panel.element_item(play.id)
+        panel.setCurrentItem(item, NAME)  # as a double-click does: clearing the rows writes it
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+
+        QTest.mouseClick(window._header.undo_button, Qt.MouseButton.LeftButton)
+        QApplication.processEvents()
+        window.current_view().setFocus()
+        QApplication.processEvents()
+        assert menu.get_element(play.id).name == ""
+        assert doc.undo_stack.canRedo() and doc.undo_stack.index() == 0
+
+    def test_the_former_name_typed_again_after_an_undo_is_written(self, window: MainWindow) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, "Intro")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Other")
+        doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+        QApplication.processEvents()
+        assert titre.name == "titre" and editor.text() == "Other"
+        editor.selectAll()
+        QTest.keyClicks(editor, "Intro")
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert titre.name == "Intro"
+
+    def test_typing_taken_back_in_the_line_after_an_undo_writes_nothing(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        titre = next(e for e in menu.elements if e.name == "titre")
+        layer_ops.rename_element(doc, menu.id, titre.id, "Intro")
+        QApplication.processEvents()
+        panel = window._navigation.layers_panel
+        item = panel.element_item(titre.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Other")
+        doc.undo_stack.undo()  # the Undo button takes no focus: the line stays open
+        QApplication.processEvents()
+        QTest.keyClick(editor, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        assert editor.text() == "Intro"  # the line's own undo
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        QApplication.processEvents()
+        assert titre.name == "titre" and doc.undo_stack.canRedo()
+
+    def test_a_name_typed_is_written_when_the_last_redo_brings_another_menu(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        menu = doc.project.menus[0]
+        window.new_menu()
+        QApplication.processEvents()
+        doc.undo_stack.undo()
+        QApplication.processEvents()
+        play = next(e for e in menu.elements if getattr(e, "label", "") == "Lire le film")
+        panel = window._navigation.layers_panel
+        item = panel.element_item(play.id)
+        panel.setCurrentItem(item, NAME)
+        panel.editItem(item, NAME)
+        editor = panel.viewport().findChild(QLineEdit)
+        assert editor is not None and editor.hasFocus()
+        editor.selectAll()
+        QTest.keyClicks(editor, "Mon nom")
+
+        doc.undo_stack.redo()  # the Redo button takes no focus either
+        QApplication.processEvents()
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id != menu.id
+        assert play.name == "Mon nom" and len(doc.project.menus) > 1
+        assert not doc.undo_stack.canRedo()
 
     def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
         self, window: MainWindow
