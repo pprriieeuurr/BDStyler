@@ -666,6 +666,8 @@ class LayersPanel(QTreeWidget):
             # A row that the filter hides, or of a closed group, is not renamed: the line of its
             # name would be a sliver at the top of the list, which renames what is not seen.
             unseen = item is not None and self.visualItemRect(item).isEmpty()
+            if item is not None and not unseen:
+                self.scrollToItem(item)  # else the line would open out of sight, above or below
             if key == Qt.Key.Key_F2 and item is not None and not unseen:
                 self.editItem(item, NAME)  # (a group has no name to edit: nothing opens)
             if key == Qt.Key.Key_F2 or unseen:

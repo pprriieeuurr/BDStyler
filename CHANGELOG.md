@@ -75,8 +75,9 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **Why the original sound of a track cannot be kept is read whole** in the Title tab, where it could be cut in
   German or in French.
 * **Escape closes the box of missing files**, which opens the project without them.
-* **A layer that the filter hides, or of a closed group, is no longer renamed unseen** by F2 (Return on
-  macOS), and a closed group stays closed when the list of layers is made again.
+* **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
+  closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
+  also stays closed when the list of layers is made again.
 
 ## 2.7.0 — 2026-12-28
 

@@ -645,6 +645,25 @@ class TestRename:
 
         assert grouped_layers.findChild(QLineEdit) is None
 
+    def test_a_row_scrolled_out_of_view_comes_into_view_to_be_renamed(
+        self, layers: LayersPanel
+    ) -> None:
+        """The line of its name opened above the list, out of sight, which renamed it unseen."""
+        layers.resize(layers.width(), 3 * layers.sizeHintForRow(0))
+        click(layers, "titre")
+        bar = layers.verticalScrollBar()
+        bar.setValue(bar.maximum() if bar.value() < bar.maximum() else bar.minimum())
+        current = layers.currentItem()
+        assert current is not None
+        assert not layers.viewport().rect().intersects(layers.visualItemRect(current))
+
+        QTest.keyClick(layers, Qt.Key.Key_F2)
+        QApplication.processEvents()
+
+        editor = layers.findChild(QLineEdit)
+        assert editor is not None
+        assert layers.viewport().rect().contains(editor.geometry())
+
     def test_f2_without_a_current_row_opens_nothing(self, layers: LayersPanel) -> None:
         layers.clearSelection()
         layers.setCurrentItem(None)
