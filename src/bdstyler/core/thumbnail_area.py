@@ -87,8 +87,10 @@ __all__ = [
     "layout_of",
     "one_line_label",
     "plate_height",
+    "plate_pieces",
     "plate_text_area",
     "sign_is_cut",
+    "smallest_plate_letters",
     "thumbnail_layout",
     "widest_border",
 ]
@@ -115,6 +117,37 @@ _GAP: Final = 4.0
 _CUTS: Final = re.compile(
     r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?\u2026|])(?=[^\W\d])|(?<=[\u2013\u2014])(?=[^ \t])|(?=\u2014)"
     r"|(?<=[\u2e80-\u312f\u3190-\u9fff\uf900-\ufaff\uff00-\uff60])"
+)
+#: On a plate, where Qt would not cut at one of :data:`_CUTS`, the text is not cut either, so that
+#: no name takes a line more than counted. Qt wraps after any space, even before the "!" or "»"
+#: of French. Between characters stuck together, it breaks as Unicode does: never before a closing
+#: bracket or quote nor before one of these marks, and never after an opening bracket or quote.
+_NEVER_FIRST: Final = (
+    "!,./:;?\u037e\u0589\u05c6\u060c\u060d\u061b\u061d\u061e\u061f\u06d4\u07f8\u07f9"
+    "\u0f0d\u0f0e\u0f0f\u0f10\u0f11\u0f14\u1802\u1803\u1808\u1809\u1944\u1945\u200b\u2044\u2060"
+    "\u2762\u2763\u2cf9\u2cfe\u2e2e\u2e53\u2e54\u3001\u3002\ua60e\ua876\ua877\ufe10\ufe11\ufe12"
+    "\ufe15\ufe16\ufe50\ufe52\ufe56\ufe57\ufeff\uff01\uff0c\uff0e\uff1f\uff61\uff64"
+)
+#: The spaces after which Qt wraps a line, and which it never puts at the start of one.
+_SPACES: Final = (
+    " \t\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u200b\u205f\u3000"
+)
+#: Nor after these: the inverted marks of Spanish, the full-width dollar, which goes with what
+#: follows it, and a sign of Malayalam written before its letter.
+_NEVER_LAST: Final = "\xa1\xbf\u0d4e\u2e18\uff04"
+#: Characters of the ranges of :data:`_CUTS` for Chinese and Japanese that Qt wraps as letters of
+#: an alphabet: the hexagrams of the Yijing, and numbers on black squares.
+_AS_A_LETTER: Final = frozenset(
+    "\u3035" + "".join(map(chr, (*range(0x3248, 0x3250), *range(0x4DC0, 0x4E00))))
+)
+#: What Qt never puts at the start of a line stuck to the text before: the small kana and a few
+#: letters of rare scripts, and those of :data:`_AS_A_LETTER` that are numbers.
+_STUCK_BEFORE: Final = frozenset(
+    "\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308e\u3095\u3096"
+    "\u30a1\u30a3\u30a5\u30a7\u30a9\u30c3\u30e3\u30e5\u30e7\u30ee\u30f5\u30f6\u303c"
+    "\u09f9\u19da"
+    + "".join(map(chr, (*range(0x31F0, 0x3200), *range(0xFF67, 0xFF70), *range(0xAA40, 0xAA4C))))
+    + "".join(map(chr, range(0x3248, 0x3250)))
 )
 
 #: The shapes whose room ends on a flat edge of the outline, which runs through the letters of a
@@ -312,15 +345,81 @@ def estimated_width(text: str, size: float) -> float:
     return sum(map(_letter_width, text)) * size
 
 
-def _lines_of(text: str, size: float, width: float) -> int:
+def _may_start_a_line(before: str, piece: str) -> bool:
+    """Whether Qt may wrap a line between ``before``, what comes before in a paragraph, and
+    ``piece``, a part of it that :data:`_CUTS` cuts off. Where in doubt, ``False``.
+    """
+    first = piece[:1]
+    if not first or first in _SPACES:
+        return False  # a space ends a line, it never starts one
+    category = unicodedata.category
+    if category(first)[0] == "M" or first in "\u200d\uff9e\uff9f":
+        return False  # a mark is part of what comes before it
+    last = before[-1:]
+    if last and last in _SPACES:
+        return True  # Qt wraps after any space
+    # stuck together, as after a Chinese character
+    follower = piece[1:2]
+    # a closing quote ends a quotation, unless a letter follows it
+    closing = category(first) == "Pf" and (
+        follower in ("", " ", "\t") or category(follower)[0] == "P"
+    )
+    if closing or category(first) == "Pe" or first in _NEVER_FIRST:
+        return False
+    base = before  # the marks over a letter are part of it
+    while base and category(base[-1])[0] == "M":
+        base = base[:-1]
+    last = base[-1:]
+    if not last or last in _SPACES:  # nothing but marks, which stick to a space
+        return False
+    if last in _AS_A_LETTER or last in _NEVER_LAST or category(last) == "Ps":
+        return False
+    opens = len(base) < 2 or base[-2] in _SPACES or category(base[-2]) in ("Ps", "Pi")
+    # an opening quote, unless it closes one, as "\u201c" does in German
+    if category(last) == "Pi" and opens:
+        return False
+    # a hyphen that starts a word, or a range of numbers ("2019\u20132024")
+    if last in "\u2010\u2013" and (opens or first.isdigit()):
+        return False
+    if last == "/" and ("\u0590" <= first <= "\u05ff" or "\ufb1d" <= first <= "\ufb4f"):
+        return False  # before Hebrew
+    if last == "\uff05" and first < "\u2e80":
+        return False  # a full-width percent sign goes with a word after it
+    if first == "\u2014":
+        ending = category(last)
+        return (
+            base == before  # not after a mark, which may glue it
+            and last not in "\u2014\u2e3a\u2e3b"
+            and ((ending[0] in "LN" and ending != "Lm") or ending == "Pe" or last in "!?.,;:\u2026")
+        )
+    kind = category(first)
+    if kind == "Ps":
+        return True
+    return kind[0] in "LN" and kind != "Lm" and first not in _STUCK_BEFORE
+
+
+def plate_pieces(paragraph: str) -> list[str]:
+    """``paragraph`` cut where a line of a plate may end: at :data:`_CUTS`, where Qt cuts too."""
+    pieces: list[str] = []
+    for piece in _CUTS.split(paragraph):
+        if pieces and not _may_start_a_line(pieces[-1], piece):
+            pieces[-1] += piece
+        else:
+            pieces.append(piece)
+    return pieces
+
+
+def _lines_of(
+    text: str, size: float, width: float, cut: Callable[[str], list[str]] = _CUTS.split
+) -> int:
     """How many lines ``text`` takes once wrapped to ``width``, as the renderers wrap it, by the
-    widths of :func:`_letter_width`.
+    widths of :func:`_letter_width`, each paragraph cut into pieces by ``cut``.
     """
     count = 0
     for paragraph in text.split("\n"):
         count += 1
         line = ""  # what the current line holds
-        for piece in _CUTS.split(paragraph):
+        for piece in cut(paragraph):
             longer = line + piece
             if line and sum(map(_letter_width, longer.rstrip())) * size > width:
                 count += 1
@@ -487,15 +586,15 @@ def plate_text_area(button: Button) -> Area | None:
 
 
 def fits_lines(text: str, width: float, lines: int, measure: Callable[[str], float]) -> bool:
-    """Whether ``text``, wrapped to ``width`` as the renderers wrap it, by the widths that
-    ``measure`` gives, takes at most ``lines`` lines, none of its pieces that cannot be cut being
-    wider than ``width``.
+    """Whether ``text``, wrapped to ``width`` as a plate wraps it (:func:`plate_pieces`), by the
+    widths that ``measure`` gives, takes at most ``lines`` lines, none of its pieces being wider
+    than ``width``.
     """
     count = 0
     for paragraph in text.split("\n"):
         count += 1
         line = ""  # what the current line holds
-        for piece in _CUTS.split(paragraph):
+        for piece in plate_pieces(paragraph):
             if measure(piece.rstrip()) > width:
                 return False
             longer = line + piece
@@ -504,6 +603,12 @@ def fits_lines(text: str, width: float, lines: int, measure: Callable[[str], flo
                 longer = piece
             line = longer
     return count <= lines
+
+
+def smallest_plate_letters(button: Button) -> int:
+    """The size below which the letters of the label of ``button`` on its plate are not made
+    smaller."""
+    return min(button.font.size, _SMALLEST_PLATE_LETTERS)
 
 
 def _plate_font(button: Button) -> FontStyle:
@@ -515,7 +620,7 @@ def _plate_font(button: Button) -> FontStyle:
     plate = label_plate(button)
     if plate is None or plate.text is None:
         return button.font
-    low = min(button.font.size, _SMALLEST_PLATE_LETTERS)
+    low = smallest_plate_letters(button)
     high = button.font.size
     while low < high:  # what fits at a size fits at any smaller one
         middle = (low + high + 1) // 2
@@ -527,15 +632,15 @@ def _plate_font(button: Button) -> FontStyle:
 
 
 def _fits(text: str, size: float, width: float, height: float) -> bool:
-    """Whether the lines of ``text``, wrapped to ``width``, fit ``height`` at ``size``, and none
-    of its pieces is wider alone than ``width``.
+    """Whether the lines of ``text``, wrapped to ``width`` as a plate wraps it, fit ``height`` at
+    ``size``, and none of its pieces is wider alone than ``width``.
     """
-    if _lines_of(text, size, width) * LINE_HEIGHT * size > height:
+    if _lines_of(text, size, width, plate_pieces) * LINE_HEIGHT * size > height:
         return False
     return all(
         estimated_width(piece.rstrip(), size) <= width
         for paragraph in text.split("\n")
-        for piece in _CUTS.split(paragraph)
+        for piece in plate_pieces(paragraph)
     )
 
 

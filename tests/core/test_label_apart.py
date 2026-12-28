@@ -21,6 +21,7 @@ from bdstyler.core.thumbnail_area import (
     label_plate,
     layout_of,
     plate_height,
+    plate_pieces,
     plate_text_area,
     thumbnail_layout,
 )
@@ -154,6 +155,27 @@ class TestTheLayout:
         assert not fits_lines("가족여행에서", 40, 9, measure)
         assert fits_lines("가족 여행에서", 40, 2, measure)
         assert not fits_lines("ㅋㅋㅋㅋㅋㅋ", 40, 9, measure)
+
+    @pytest.mark.parametrize(
+        "text, pieces",
+        [
+            # Qt wraps after any space, even before the marks that French writes after one
+            ("La mer ! Le phare ?", ["La ", "mer ", "! ", "Le ", "phare ", "?"]),
+            ("x « Der » y", ["x ", "« ", "Der ", "» ", "y"]),
+            # German closes a quotation with "“"
+            ("„Der Tag“ am Meer", ["„Der ", "Tag“ ", "am ", "Meer"]),
+            ("rock ’n roll", ["rock ", "’n ", "roll"]),
+            # Chinese: not before a closing mark, nor after an opening bracket
+            ("好（旅行），完！", ["好", "（旅", "行），", "完！"]),
+            ("中——中", ["中", "——", "中"]),
+            # Japanese: not before a small kana or the long vowel mark
+            ("ちょっとコーヒー", ["ちょっ", "と", "コー", "ヒー"]),
+        ],
+    )
+    def test_the_pieces_of_a_plate_are_those_that_qt_wraps(
+        self, text: str, pieces: list[str]
+    ) -> None:
+        assert plate_pieces(text) == pieces
 
     @pytest.mark.parametrize("radius, drawn", [(4, 4), (16, 16), (45, 16)])
     def test_the_corners_of_a_plate_are_no_rounder_than_16(self, radius: int, drawn: int) -> None:

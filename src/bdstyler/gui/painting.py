@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 from collections import OrderedDict
 from collections.abc import Callable, Hashable, Sequence
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from PySide6.QtGui import (
     QPixmap,
     QPolygonF,
     QTextLayout,
+    QTextLine,
     QTextOption,
 )
 
@@ -51,6 +53,7 @@ from bdstyler.core.thumbnail_area import (
     one_line_label,
     one_line_text,
     sign_is_cut,
+    smallest_plate_letters,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -603,6 +606,66 @@ def _paint_button_picture(
     painter.restore()
 
 
+def _plate_lines(
+    label: str, font: QFont, width: float, device: QPaintDevice
+) -> tuple[QTextLayout, list[QTextLine]]:
+    """The lines of ``label`` once wrapped to ``width``, as ``drawText`` wraps them, and the
+    layout that holds them.
+    """
+    # a line break of the label is a line separator to QTextLayout, as drawText takes it
+    layout = QTextLayout(label.replace("\n", "\u2028"), font, device)
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignHCenter))
+    lines: list[QTextLine] = []
+    layout.beginLayout()
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(width)
+        lines.append(line)
+    layout.endLayout()
+    return layout, lines
+
+
+def _spread(lines: Sequence[QTextLine], font: QFont, pitch: float, device: QPaintDevice) -> bool:
+    """Whether ``drawText`` sets ``lines`` further than ``pitch`` apart: a font whose lines are
+    higher (Segoe UI, Comic Sans), or one that adds room between them (Nirmala Text, Gabriola).
+    """
+    leading = max(QFontMetricsF(font, device).leading(), 0.0)
+    return any(line.height() + leading > pitch for line in lines)
+
+
+def _plate_holds(button: Button, font: FontStyle, area: QRectF, device: QPaintDevice) -> bool:
+    """Whether ``area``, the text area of the plate, holds the label of ``button`` whole in
+    ``font``, its lines as :func:`_paint_label_plate` sets them.
+    """
+    made = make_font(font)
+    _, lines = _plate_lines(button.label, made, area.width(), device)
+    if any(line.naturalTextWidth() > area.width() for line in lines):
+        return False
+    pitch = LINE_HEIGHT * font.size
+    if _spread(lines, made, pitch, device):
+        return pitch * len(lines) <= area.height()
+    leading = max(QFontMetricsF(made, device).leading(), 0.0)
+    height = sum(line.height() for line in lines) + leading * (len(lines) - 1)
+    return height <= area.height()
+
+
+def _plate_letters(button: Button, area: QRectF, device: QPaintDevice) -> FontStyle:
+    """The letters of the label of ``button`` on its plate: those of ``label_font``, made smaller
+    still while Qt needs more room than the core counted (a font wider than its estimate, such as
+    Verdana), down to the same smallest size.
+    """
+    font = label_font(button)
+    if _plate_holds(button, font, area, device):
+        return font
+    low, high = smallest_plate_letters(button), font.size - 1
+    while low < high:  # what fits at a size fits at any smaller one
+        middle = (low + high + 1) // 2
+        if _plate_holds(button, replace(font, size=middle), area, device):
+            low = middle
+        else:
+            high = middle - 1
+    return replace(font, size=low)
+
+
 def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) -> None:
     """The plate of a label placed apart from the picture (``thumbnail_area.label_plate``), from
     the corner of the picture box: the fill of the state and its border, as those of a rectangle
@@ -626,7 +689,7 @@ def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) ->
     if plate.text is None:
         return
     area = QRectF(plate.text.left, plate.text.top, plate.text.width, plate.text.height)
-    font = label_font(button)
+    font = _plate_letters(button, area, painter.device())
     higher = _label_size(button.label, font, area.width()).height() > area.height()
     painter.setPen(to_qcolor(style.text_color))
     painter.setFont(make_font(font))
@@ -640,25 +703,18 @@ def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) ->
 def _paint_close_lines(
     painter: QPainter, area: QRectF, label: str, font: QFont, pitch: float, plate: QRectF
 ) -> bool:
-    """The text of a plate whose font takes more than ``pitch`` a line (Segoe UI, Comic Sans, the
-    font that stands in for one without a character of it), its lines ``pitch`` apart: that is
-    what the core counts to fit a text to its plate (:data:`~bdstyler.core.thumbnail_area.
-    LINE_HEIGHT`), as the other renderer lays its lines. Centred, or from the top where the lines
-    do not fit, and cut at the text area (and by as much above and below it as a line takes more
-    than ``pitch``, never past ``plate``). ``False``, and nothing drawn: no line takes more.
+    """The text of a plate whose font takes more than ``pitch`` a line (:func:`_spread`: Segoe UI,
+    Comic Sans, the font that stands in for one without a character of it), its lines ``pitch``
+    apart: that is what the core counts to fit a text to its plate
+    (:data:`~bdstyler.core.thumbnail_area.LINE_HEIGHT`), as the other renderer lays its lines.
+    Centred, or from the top where the lines do not fit, and cut at the text area (and by as much
+    above and below it as a line is higher than ``pitch``, never past ``plate``). ``False``, and
+    nothing drawn: ``drawText`` sets them no further apart.
     """
-    # a line break of the label is a line separator to QTextLayout, as drawText takes it
-    layout = QTextLayout(label.replace("\n", "\u2028"), font, painter.device())
-    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignHCenter))
-    lines = []
-    layout.beginLayout()
-    while (line := layout.createLine()).isValid():
-        line.setLineWidth(area.width())
-        lines.append(line)
-    layout.endLayout()
-    excess = max((line.height() - pitch for line in lines), default=0.0)
-    if excess <= 0:
+    layout, lines = _plate_lines(label, font, area.width(), painter.device())
+    if not _spread(lines, font, pitch, painter.device()):
         return False
+    excess = max(max(line.height() for line in lines) - pitch, 0.0)
     room = area.height() - pitch * len(lines)
     top = max(room / 2, 0.0)
     for number, line in enumerate(lines):

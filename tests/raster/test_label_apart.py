@@ -5,16 +5,28 @@ the plate of the label, which holds the text; the video is in the box of the pic
 
 from __future__ import annotations
 
+import itertools
 import math
+import sys
+import unicodedata
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from PySide6.QtGui import QColor, QFontMetricsF, QImage
+from PySide6.QtCore import QRectF, QTextBoundaryFinder
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QTextLayout, QTextOption
 
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import thumbnail_area
-from bdstyler.core.thumbnail_area import label_plate, layout_of
+from bdstyler.core.thumbnail_area import (
+    label_font,
+    label_plate,
+    layout_of,
+    plate_pieces,
+    plate_text_area,
+)
 from bdstyler.gui import menu_raster, painting
 from bdstyler.models import (
     RGBA,
@@ -153,13 +165,108 @@ def test_outside_is_not_empty_for_a_label_at_an_angle() -> None:
     assert outside(apart("corner"))  # so that the test above tests what is between them
 
 
+@pytest.mark.skipif(
+    sys.platform == "darwin",
+    reason="Qt lays text out through Core Text on macOS: other line heights than on Windows "
+    "and Linux, which the phone follows",
+)
+@pytest.mark.parametrize(
+    "label",
+    [
+        "Un nom de chapitre assez long pour tenir sur deux lignes",
+        # French writes a space before these marks, after which Qt wraps as after any other
+        "Mamie : bravo ! Papi ? Parfait ; merveilleux ! Superbe ?",
+        # where Qt does not cut, between the two years of a range, the phone does not either
+        "Souvenirs de vacances 2019–2024, puis les années 2010–2018",
+    ],
+)
 @pytest.mark.parametrize("side", SIDES)
-def test_both_draw_the_same(fonts: Path, side: str) -> None:
-    button = apart(side, "Un nom de chapitre assez long pour tenir sur deux lignes")
+def test_both_draw_the_same(fonts: Path, side: str, label: str) -> None:
+    button = apart(side, label)
     for state in ButtonState:
         pair = (qt_picture(button, state), our_picture(button, state, fonts))
         assert difference(pair, 1) < 0.03, state
         assert difference(pair, 96) == 0, state
+
+
+#: A character of the Basic Multilingual Plane where the braces are, stuck to others or apart
+#: from them, before and after them.
+CONTEXTS = [
+    *("中{}", "中 {}", "{}中", "{} 中", "中{}中", "中{}{}中", "中 {}{} 中", "。{}", "{}。"),
+    *("（{}", "「{}", "“{}", "{}1中", "a{}", "a {}", "{} a", "a {} b", "1{}", "x {}a"),
+    *("a-{}", "a/{}", "a!{}", "a…{}", "—{}", "–{}", "x —{}", "x–{}", "{}—", "x{}—", "x{} —"),
+    "„a{} b",
+]
+
+
+#: The spaces after which Qt wraps a line.
+SPACES = " \t\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u200b\u205f\u3000"
+
+
+def boundaries(text: str) -> Iterator[int]:
+    """The line boundaries of Unicode, as Qt finds them."""
+    finder = QTextBoundaryFinder(QTextBoundaryFinder.BoundaryType.Line, text)
+    finder.toStart()
+    while (end := finder.toNextBoundary()) != -1:
+        yield end
+
+
+def qt_ends(text: str) -> set[int]:
+    """Where a layout of Qt may end a line of ``text``: at the boundaries of Unicode, and after
+    any space. A real layout is not asked: what it does with the letters of a script depends on
+    the fonts that are there.
+    """
+    return {*boundaries(text), *(at + 1 for at, char in enumerate(text) if char in SPACES)}
+
+
+@pytest.mark.parametrize("context", CONTEXTS)
+def test_a_plate_is_cut_only_where_qt_cuts(context: str) -> None:
+    # A plate counts its lines by these pieces: were Qt to refuse one of their cuts, a name would
+    # take a line more than counted, and lose it
+    wrong = []
+    for code in range(0x20, 0x10000):
+        char = chr(code)
+        # what no name holds: controls, private and unused codes, the byte order mark
+        if unicodedata.category(char) in ("Cc", "Cn", "Co", "Cs", "Zl", "Zp") or char == "\ufeff":
+            continue
+        text = context.replace("{}", char)
+        cuts = set(itertools.accumulate(map(len, plate_pieces(text)[:-1]))) - {0}
+        if not cuts <= qt_ends(text):
+            wrong.append(text)
+    assert not wrong, wrong[:20]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "La plage et la mer : quel bonheur ! « Enfin » ; oui ?",
+        "Er sagte „Nein“ am Abend – 2019–2024, so/so…",
+        "第三章：北京到上海的高铁旅行（五月），全程记录！",
+        "おもいでアルバム、ちょっとコーヒー。",
+    ],
+)
+def test_the_pieces_of_a_plate_are_where_a_layout_wraps(qapp: object, text: str) -> None:
+    option = QTextOption()
+    option.setWrapMode(QTextOption.WrapMode.WordWrap)
+    layout = QTextLayout(text, painting.make_font(FontStyle()))
+    layout.setTextOption(option)
+    layout.beginLayout()
+    starts = []
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(1)  # a line for each piece that cannot be cut
+        starts.append(line.textStart())
+    layout.endLayout()
+    assert starts == [0, *itertools.accumulate(map(len, plate_pieces(text)[:-1]))]
+
+
+def ink(button: Button, image: QImage) -> int:
+    """How many pixels of the plate are lighter than its fill: the letters."""
+    plate = plate_on_menu(button)
+    return sum(
+        at(button, image, x, y)[0] > 128  # white letters on a dark fill
+        for x in range(plate.x, plate.right)
+        for y in range(plate.y, plate.bottom)
+    )
 
 
 def test_a_font_with_taller_lines_than_counted_is_not_cut(
@@ -177,19 +284,49 @@ def test_a_font_with_taller_lines_than_counted_is_not_cut(
     just = Rect(0, 188, 240, math.ceil(3 * counted * font.size) + padding)
     button = apart("below", words)
     button.font = font
-    ink = []
+    found = []
     for label_rect in (just, replace(just, height=4 * just.height)):
         button.label_rect = label_rect
-        image = qt_picture(button, ButtonState.NORMAL)
-        plate = plate_on_menu(button)
-        ink.append(
-            sum(
-                at(button, image, x, y)[0] > 128  # white letters on a dark fill
-                for x in range(plate.x, plate.right)
-                for y in range(plate.y, plate.bottom)
-            )
-        )
-    assert ink[1] > 0 and ink[0] >= 0.95 * ink[1]
+        found.append(ink(button, qt_picture(button, ButtonState.NORMAL)))
+    assert found[1] > 0 and found[0] >= 0.95 * found[1]
+
+
+@pytest.mark.parametrize("leading, spread", [(-1.0, False), (0.0, False), (6.0, True)])
+def test_the_room_that_a_font_adds_between_its_lines_counts(
+    qapp: object, monkeypatch: pytest.MonkeyPatch, leading: float, spread: bool
+) -> None:
+    # Nirmala Text and Gabriola add some, which drawText keeps: lines of 40 are then 46 apart
+    class Metrics:
+        def __init__(self, *args: object) -> None:
+            pass
+
+        def leading(self) -> float:
+            return leading
+
+    monkeypatch.setattr(painting, "QFontMetricsF", Metrics)
+    line = SimpleNamespace(height=lambda: 40.0)
+    assert painting._spread([line], QFont(), 43.2, QImage()) is spread  # type: ignore[list-item]
+
+
+def test_a_font_wider_than_estimated_is_drawn_smaller_not_cut(
+    fonts: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Verdana is wider than the estimate by which the letters of a plate are chosen: here the
+    # estimate is made much narrower than any font instead
+    monkeypatch.setattr(thumbnail_area, "_letter_width", lambda letter: 0.2)
+    button = apart("below", " ".join(["HHHHHHH"] * 6))
+    button.label_rect = Rect(0, 188, 240, 140)  # 3 lines of 36
+    assert label_font(button).size == 36  # the estimate finds that it fits
+    image = qt_picture(button, ButtonState.NORMAL)
+    text = plate_text_area(button)
+    assert text is not None
+    area = QRectF(text.left, text.top, text.width, text.height)
+    drawn = painting._plate_letters(button, area, image).size
+    assert drawn < 36
+    small = ink(button, image)
+    button.font = replace(button.font, size=drawn)
+    button.label_rect = Rect(0, 188, 240, 600)  # room for all of it at that size
+    assert ink(button, qt_picture(button, ButtonState.NORMAL)) <= small / 0.95
 
 
 def drawn_outside(image: QImage, reference: QImage) -> int:

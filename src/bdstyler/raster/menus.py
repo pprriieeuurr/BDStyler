@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -40,6 +40,7 @@ from bdstyler.core.thumbnail_area import (
     layout_of,
     one_line_label,
     one_line_text,
+    plate_pieces,
     sign_is_cut,
     widest_border,
 )
@@ -86,14 +87,20 @@ __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
 
 
-def _lines(face: Face, text: str, size: float, width: float) -> list[str]:
+def _lines(
+    face: Face,
+    text: str,
+    size: float,
+    width: float,
+    cut: Callable[[str], list[str]] = _CUTS.split,
+) -> list[str]:
     """The lines of ``text``, cut where Qt cuts them, no wider than ``width`` but for a word that
-    is wider alone.
+    is wider alone, each paragraph cut into pieces by ``cut``.
     """
     lines: list[str] = []
     for paragraph in text.split("\n"):
         lines.append("")
-        for piece in _CUTS.split(paragraph):
+        for piece in cut(paragraph):
             longer = lines[-1] + piece
             if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
                 lines.append(piece)
@@ -370,8 +377,10 @@ def _label_on_plate(
     area = _Area(*plate.text)
     area = _Area(area.left + dx, area.top + dy, area.right + dx, area.bottom + dy)
     font = label_font(button)
-    down = 0.0 if painter.text_height(button.label, font, area.width) > area.height else 0.5
-    painter.text(area, button.label, font, style.text_color, 0.5, down)
+    # wrapped as the core counts the lines of a plate, which is as the computer wraps it
+    label = painter.wrapped(button.label, font, area.width, plate_pieces)
+    down = 0.0 if painter.text_height(label, font, area.width) > area.height else 0.5
+    painter.text(area, label, font, style.text_color, 0.5, down)
 
 
 def _box_of_button(
@@ -623,6 +632,15 @@ class _Painter(Canvas):
         """
         letters, box = self.letters(area, text, font, across, down, one_line)
         self.fill(letters, RGBA.from_hex(color), box)
+
+    def wrapped(
+        self, text: str, font: FontStyle, width: float, cut: Callable[[str], list[str]]
+    ) -> str:
+        """``text`` with a line break where its lines wrap to ``width``, its paragraphs cut into
+        pieces by ``cut``.
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+        return "\n".join(_lines(face, text, font.size, width, cut))
 
     def text_height(
         self, text: str, font: FontStyle, width: float, one_line: bool = False
