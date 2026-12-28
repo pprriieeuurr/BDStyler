@@ -1960,10 +1960,12 @@ class TestMenuMusic:
         looped = work / "menu01-music.flac"
         assert main["music"] == str(looped)
         assert "music" not in chapters  # a silent menu: added as it always was
+        (play,) = [job for job in fake_kit.encodes if job["out"].suffix == ".wav"]
+        assert str(music) in play["command"] and "-stream_loop" not in play["command"]
         (repeat,) = [job for job in fake_kit.encodes if job["out"] == looped]
         assert repeat["command"][1:] == [
             "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "3", *SOUND_INPUT, "-i", str(music),  # 4 times 95 s: 380 s
+            "-stream_loop", "3", *SOUND_INPUT, "-i", str(play["out"]),  # 4 times 95 s: 380 s
             "-map", "0:a:0", "-c:a", "flac", str(looped),
         ]  # fmt: skip
         assert repeat["duration_s"] == pytest.approx(380.0)
@@ -2116,6 +2118,6 @@ class TestMenuMusic:
         )  # 5 s said, 95 s measured
         expected = BdmvkitWriter().video_rates(self.with_music(fitted, music, 95.0))
         assert expected is not None
-        movies = [job for job in fake_kit.encodes if "-stream_loop" not in job["command"]]
+        movies = [job for job in fake_kit.encodes if job["out"].suffix not in (".wav", ".flac")]
         used = tuple(int(option(job["command"], "-b:v")) for job in movies)
         assert used == expected
