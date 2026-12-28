@@ -217,7 +217,7 @@ picture = ["Image", "Une vidéo 4K y est ramenée. BDStyler fait la conversion."
 picture_marks = ["Full HD"]
 sound = ["Son", "Plusieurs pistes", "Plusieurs langues par film : le spectateur choisit."]
 subtitles = ["Sous-titres", "Plusieurs pistes par film, au choix du spectateur."]
-menus = ["Menus", "Trois états par bouton", "Fonds, textes, images, quinze formes, musique, et une palette pour tout le disque."]
+menus = ["Menus", "Trois états par bouton", "Fonds, textes, images, quinze formes, musique, et une palette pour tout le disque. Expérimental, jamais essayé sur un lecteur : les fonds en vidéo et les fondus de la musique."]
 chapters = ["Chapitres", "À la main ou détectés", "Aux images noires, aux silences et aux changements de scène."]
 discs = ["Disques", "Relus en entier après la gravure, et comparés à l'image."]
 interface = ["Interface", "Cinq langues, en sombre ou en clair."]
@@ -234,7 +234,7 @@ text = "MP4, MKV, MOV, AVI… BDStyler les analyse, puis les convertit au format
 
 [[home.steps.list]]
 title = "Dessinez les menus"
-text = "Un fond, des textes, des images, quinze formes et des boutons, posés à la souris comme sur une diapositive."
+text = "Un fond, des textes, des images, quinze formes et des boutons, posés à la souris comme sur une diapositive. À partir de la 2.8.0, vous pouvez redimensionner plusieurs éléments à la fois. Le texte d'un bouton vidéo peut aussi être séparé de son image (expérimental, jamais essayé sur un lecteur)."
 
 [[home.steps.list]]
 title = "Reliez les boutons"
@@ -690,7 +690,8 @@ title = "Menus"
 id = "video-background"
 open = true
 question = "Un menu peut-il montrer une vidéo en fond ?"
-answer = "Pas encore : un menu a un fond fixe (une couleur ou une image) et peut jouer une musique."
+answer = "Oui, à partir de la version 2.8.0 : dans les propriétés du menu, sous **Fond**, réglez **Type** sur **Vidéo en boucle**. La vidéo défile derrière les textes et les boutons. Son propre son n'est pas utilisé : sans musique, le menu est muet. Vous pouvez choisir au bout de combien de temps le menu recommence, et donner à sa musique un fondu d'entrée et de sortie. C'est expérimental, jamais essayé sur un lecteur, et un tel menu prend plus de place sur le disque."
+more = "guide:06-menus#the-background"
 
 [[faq.groups.list]]
 id = "without-menu"

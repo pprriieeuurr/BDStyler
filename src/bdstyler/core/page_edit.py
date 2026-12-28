@@ -20,7 +20,15 @@ from bdstyler.models import Button, Menu
 __all__ = ["FieldChange", "PageEdit", "apply_edit", "edit_of", "settle_arrows"]
 
 #: The fields of a button that a plan may change.
-_FIELDS = ("label", "actions", "rect", "navigation", "thumbnail_title_id", "thumbnail_time_ms")
+_FIELDS = (
+    "label",
+    "actions",
+    "rect",
+    "label_rect",
+    "navigation",
+    "thumbnail_title_id",
+    "thumbnail_time_ms",
+)
 
 
 @dataclass(frozen=True, slots=True)

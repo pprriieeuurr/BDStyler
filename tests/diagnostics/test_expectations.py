@@ -13,6 +13,8 @@ from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.models import (
     Action,
     ActionKind,
+    Background,
+    BackgroundKind,
     Button,
     Menu,
     MenuMusic,
@@ -140,6 +142,12 @@ def test_a_menu_with_music_is_expected_to_play_it(
     sample_project.menus[1].music = MenuMusic(path=music)
     main, chapters = expectations_from_plan(compile_project(sample_project)).menus
     assert (main.music, chapters.music) == (False, True)
+    assert (main.video, chapters.moves) == (False, True)
+    video = tmp_path / "loop.mp4"
+    video.write_bytes(b"mp4")
+    sample_project.menus[0].background = Background(kind=BackgroundKind.VIDEO, video_path=video)
+    main, chapters = expectations_from_plan(compile_project(sample_project)).menus
+    assert (main.video, main.moves, main.music, chapters.video) == (True, True, False, False)
 
 
 def test_the_popup_of_a_movie_is_expected_with_what_its_buttons_do(

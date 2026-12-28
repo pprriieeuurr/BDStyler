@@ -1,5 +1,6 @@
 package fr.pprriieeuurr.bdstyler
 
+import androidx.compose.ui.unit.IntRect
 import org.json.JSONObject
 
 /** The project open in the editor, as `Editor.state()` of `bdstyler_android.editor` gives it
@@ -75,6 +76,13 @@ data class MenuState(
     val burnable: Boolean,
     val background: BackgroundState,
     val music: String?,
+    /** Whether its clip plays again and again (a music): a length can be chosen for it. */
+    val moves: Boolean,
+    /** The length chosen for that clip, in seconds; 0: automatic. */
+    val clipDuration: Int,
+    /** The fades of its music at the start and at the end of the clip, in seconds. */
+    val fadeIn: Int,
+    val fadeOut: Int,
     val defaultButtonId: String?,
     val shownDefaultId: String?,
     val elements: List<ElementState>,
@@ -149,6 +157,10 @@ sealed interface ElementContent {
         val actions: List<ActionState>,
         val thumbnailTitleId: String?,
         val thumbnailTime: String,
+        /** The box of a label apart from the video picture, on the menu; null for one in the button. */
+        val labelBox: IntRect?,
+        /** Where the label is: "inside", a side of the picture, or empty for one placed over it. */
+        val labelPlace: String,
     ) : ElementContent
 }
 
@@ -388,6 +400,10 @@ private fun parseMenu(menu: JSONObject): MenuState {
             fit = background.getString("fit"),
         ),
         music = menu.stringOrNull("music"),
+        moves = menu.getBoolean("moves"),
+        clipDuration = menu.getInt("clip_duration"),
+        fadeIn = menu.getInt("fade_in"),
+        fadeOut = menu.getInt("fade_out"),
         defaultButtonId = menu.stringOrNull("default_button_id"),
         shownDefaultId = menu.stringOrNull("shown_default_id"),
         elements = menu.list("elements", ::parseElement),
@@ -463,6 +479,10 @@ private fun parseElement(element: JSONObject): ElementState {
                 actions = element.list("actions", ::parseAction),
                 thumbnailTitleId = element.stringOrNull("thumbnail_title_id"),
                 thumbnailTime = element.getString("thumbnail_time"),
+                labelBox = element.optJSONArray("label_box")?.let {
+                    IntRect(it.getInt(0), it.getInt(1), it.getInt(0) + it.getInt(2), it.getInt(1) + it.getInt(3))
+                },
+                labelPlace = element.getString("label_place"),
             )
         }
     }

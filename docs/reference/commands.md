@@ -76,7 +76,11 @@ which come with their group when the rectangle touches an item of it that is not
 selection, the handles resize it; a double-click
 on an item puts the cursor in its main field of the **Properties** tab (the text of a text or a button) and,
 on an item of a group, picks it out of the group until the selection changes. **Ctrl**+the wheel zooms around
-the mouse; the middle button moves the view.
+the mouse; the middle button moves the view. With two or more items selected that are not locked, a frame with
+handles surrounds them all and a drag of one handle resizes them together (since 2.8.0), in one step of
+**Undo**: a corner keeps the proportions (**Shift** does the contrary), a side stretches one way, and the
+**Selection area** of the **Properties** tab has the **Keep proportions** and **Resize the text too** boxes
+([resizing several elements](../advanced-guide/04-menus-in-depth.md#resizing-several-elements-together)).
 
 ## Layers
 
@@ -113,8 +117,9 @@ panel. Each of its changes to the items is one step of **Undo**.
 | **Automatic button navigation**: the neighbors up, down, left and right of each button, from their places | **Compute the menu navigation** in the **Navigation** tab | |
 | **Convert to the disc format**: takes a menu whose size is not the one of the disc (1920 × 1080 or 1280 × 720) to that size, with its items (one undo step) | the button in the **Properties** tab of the menu, which shows the size | |
 
-The music of a menu, its background, the actions of its buttons and everything else about the selected item
-are set in the pane on the right.
+The music of a menu and its fades, its background (a color, a picture or a looping video), the length of a menu
+that moves, the actions of its buttons and everything else about the selected item are set in the pane on the
+right.
 
 The pop-up menu of a title is not in the list of the menus: it opens from its title (below). It is edited
 with the same commands, but it has no name, no background and no music of its own, is not duplicated,
@@ -132,7 +137,7 @@ reordered or renamed, and cannot be the main menu.
 | **Analysis report…**: what ffprobe found in the file | **Report…** in the **Title** tab; right-click on the title | |
 | **Rename the title…** | the **Name** field of the **Title** tab; right-click (**Rename…**) | F2 on the title |
 | **Delete title** | right-click (**Delete**) | Delete or Backspace on the title |
-| **Generate the chapter menu…** (since 2.2.0, not tried on a player yet): the pages of a menu with one button per chapter of the title, in a grid of 3 columns by 2 rows by default (up to 5 by 4), with **Previous**, **Next** and **Back** buttons between the pages; the dialog also sets the menu that **Back** leads to (or **None: the pages are the disc's menu**, [chapter pages as the disc's menu](../advanced-guide/04-menus-in-depth.md#chapter-pages-as-the-discs-menu)) and, as an experiment, a picture of the video on each button. All the pages are added in one undo step; with a **Back** button, nothing leads to them yet: a button with the action **Go to a menu** toward the first page is still to be placed. Once the pages exist, the same command reads **Update the chapter menu**: it adds, removes and renames the chapter buttons, and adds or removes pages, as the chapters changed, in one undo step, without asking anything. The command cannot be used on an empty slot or on a title with fewer than two chapters; the button and the entry say why | the button under the chapters in the **Title** tab; right-click on the title; the command search; on a Mac, the **Titles** menu of the menu bar | |
+| **Generate the chapter menu…** (since 2.2.0, not tried on a player yet): the pages of a menu with one button per chapter of the title, in a grid of 3 columns by 2 rows by default (up to 5 by 4), with **Previous**, **Next** and **Back** buttons between the pages; the dialog also sets the menu that **Back** leads to (or **None: the pages are the disc's menu**, [chapter pages as the disc's menu](../advanced-guide/04-menus-in-depth.md#chapter-pages-as-the-discs-menu)) and, as an experiment, a picture of the video on each button, with its text beside it if you tick **The text beside the picture** (since 2.8.0). All the pages are added in one undo step; with a **Back** button, nothing leads to them yet: a button with the action **Go to a menu** toward the first page is still to be placed. Once the pages exist, the same command reads **Update the chapter menu**: it adds, removes and renames the chapter buttons, and adds or removes pages, as the chapters changed, in one undo step, without asking anything. The command cannot be used on an empty slot or on a title with fewer than two chapters; the button and the entry say why | the button under the chapters in the **Title** tab; right-click on the title; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Play when the disc starts**: a box; the disc begins with this title, before any menu (one title at a time; unticked, the disc starts on the main menu) | the **Playback** section of the **Title** tab; right-click on the title | |
 | **Create the pop-up menu**, called **Edit the pop-up menu** once the title has one: the menu that the **Pop-up** key of the remote shows over the title (experimental, since 2.4.0; see [Pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)) | the **Pop-up menu** section of the **Title** tab; right-click on the title; the search | |
 | **Make the pop-up menu again**: the ready-made menu, from the tracks and the chapters that the title has now | the **Pop-up menu** section of the **Title** tab, when the title has one | |

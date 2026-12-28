@@ -17,10 +17,13 @@ pictures cannot make a loop of asking, arriving, repainting and losing it again.
 
 The pictures are those of the compile (:func:`bdstyler.core.thumbnails.wanted_thumbnails`: the
 size of the box of the button, covered, at the instant of a picture of the video), so what is
-shown is what the disc will carry. The pictures are extracted **one at a time** in a thread of
-their own, through the jobs of :mod:`bdstyler.gui.frame_loader` (the same registry, the same stop
-and join when the application quits, and the same ``extract_for_preview`` that the tests replace),
-the keys waiting in a queue; where the loader of the chapter editor keeps only the latest key.
+shown is what the disc will carry. The first picture of the video behind a menu (since 2.8.0,
+:func:`bdstyler.core.frames.background_key`) is got the same way, for the canvas and the
+thumbnails of the menus (:meth:`ThumbnailLoader.background_frame`). The pictures are extracted
+**one at a time** in a thread of their own, through the jobs of :mod:`bdstyler.gui.frame_loader`
+(the same registry, the same stop and join when the application quits, and the same
+``extract_for_preview`` that the tests replace), the keys waiting in a queue; where the loader of
+the chapter editor keeps only the latest key.
 
 What is remembered, and until when:
 
@@ -55,7 +58,7 @@ from typing import Any, Final
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from shiboken6 import isValid
 
-from bdstyler.core.frames import Frame, FrameCache, FrameKey
+from bdstyler.core.frames import Frame, FrameCache, FrameKey, background_key
 from bdstyler.core.thumbnail_area import frame_fits, layout_of
 from bdstyler.core.thumbnails import wanted_thumbnails
 from bdstyler.encoders.runner import ProcessTimeout
@@ -113,6 +116,8 @@ class ThumbnailLoader(QObject):
         self._job: _Job | None = None
         #: By (menu id, button id): what each button shows, as it was last asked.
         self._shown: dict[tuple[str, str], _Shown] = {}
+        #: By menu id: the key of the picture of the video behind it, as it was last asked.
+        self._backgrounds: dict[str, FrameKey] = {}
         #: The menus that the window showed, in the order of the asking, then those that it asks
         #: for on its own, which count against ``_background_left``.
         self._open: list[str] = []
@@ -166,6 +171,15 @@ class ThumbnailLoader(QObject):
                 found[button.id] = frame
         return found
 
+    def background_frame(self, menu: Menu) -> Frame | None:
+        """The first picture of the video behind ``menu``, or ``None`` (none yet, or no video): a
+        lookup in memory, as :meth:`frame_for`.
+        """
+        key = self._backgrounds.get(menu.id)
+        if key is None or self._disposed or key.path != menu.background.video:
+            return None
+        return self._cache.get(key)
+
     # ------------------------------------------------------------------ what asks
     def set_document(self, doc: ProjectDocument | None) -> None:
         """Follows another project: what was asked for the previous one is dropped, what failed
@@ -175,6 +189,7 @@ class ThumbnailLoader(QObject):
         self._detach()
         self.cancel()
         self._shown.clear()
+        self._backgrounds.clear()
         self._open.clear()
         self._forget()
         self._doc = doc
@@ -264,9 +279,9 @@ class ThumbnailLoader(QObject):
         )
 
     def _ask(self, menu: Menu, room: int | None = None) -> int:
-        """Notes what the buttons of ``menu`` show and queues the keys that are to be asked for,
-        at most ``room`` of them if it is given; returns how many were queued. Takes one ``stat``
-        of the video of each button that shows one.
+        """Notes what the buttons of ``menu`` show, and the video behind it, and queues the keys
+        that are to be asked for, at most ``room`` of them if it is given; returns how many were
+        queued. Takes one ``stat`` of the video behind the menu and of that of each button.
         """
         doc = self._doc
         assert doc is not None
@@ -277,6 +292,17 @@ class ThumbnailLoader(QObject):
             del self._shown[slot]
             moved = True
         queued = 0
+        video = menu.background.video
+        behind = None if video is None else background_key(video)
+        if self._backgrounds.get(menu.id) != behind:
+            if behind is None:
+                del self._backgrounds[menu.id]
+            else:
+                self._backgrounds[menu.id] = behind
+            moved = True
+        if behind is not None and self._wanted(behind) and (room is None or room > 0):
+            self._queue.append(behind)
+            queued += 1
         for request in requests:
             button = menu.get_element(request.button_id)
             layout = layout_of(button) if isinstance(button, Button) else None
@@ -323,7 +349,9 @@ class ThumbnailLoader(QObject):
             return
 
     def _menus_showing(self, key: FrameKey) -> tuple[str, ...]:
-        return tuple(sorted({menu for (menu, _), shown in self._shown.items() if shown.key == key}))
+        menus = {menu for (menu, _), shown in self._shown.items() if shown.key == key}
+        menus.update(menu for menu, behind in self._backgrounds.items() if behind == key)
+        return tuple(sorted(menus))
 
     def _drop(self, title_id: str) -> None:
         """Forgets what the buttons that show ``title_id`` were asked when its file is another one
@@ -366,6 +394,7 @@ class ThumbnailLoader(QObject):
             self._open.remove(menu_id)
         for slot in [slot for slot in self._shown if slot[0] == menu_id]:
             del self._shown[slot]
+        self._backgrounds.pop(menu_id, None)
 
     @Slot()
     def _settle(self) -> None:
@@ -394,7 +423,7 @@ class ThumbnailLoader(QObject):
             return
         arrived = False
         if isinstance(outcome, Frame):
-            if (outcome.width, outcome.height) == (key.width, key.height):
+            if outcome.width == key.width and key.height in (None, outcome.height):
                 self._cache.put(key, outcome)
                 arrived = True
             else:  # never drawn (``frame_fits``): not a picture for this key

@@ -65,6 +65,7 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
             style.fill, style.border_color, style.border_width, style.text_color,
             element.style.corner_radius, element.thumbnail_title_id is not None,
             *_video_room(element), *drawing_name(element, state), *_shape_name(element),
+            *_label_apart(element),
         )  # fmt: skip
     else:
         return None
@@ -80,6 +81,17 @@ def _video_room(button: Button) -> tuple[Any, ...]:
     """
     layout = layout_of(button)
     return () if layout is None else (layout.sign, layout.label)
+
+
+def _label_apart(button: Button) -> tuple[Any, ...]:
+    """Where the label placed apart from the picture of a button is, relative to its box, which
+    is part of how it is drawn; a button whose label is inside its box keeps the name that it
+    always had.
+    """
+    label = button.label_rect
+    if button.thumbnail_title_id is None or label is None:
+        return ()
+    return ("label", label.x, label.y, label.width, label.height)
 
 
 def _shape_name(button: Button) -> tuple[str, ...]:

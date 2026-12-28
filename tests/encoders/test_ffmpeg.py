@@ -19,7 +19,7 @@ from bdstyler.encoders.ffmpeg import (
     run_ffmpeg,
 )
 from bdstyler.encoders.runner import ProcessResult
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
 #: A progress block as ffmpeg writes it (real fields, ffmpeg 7–9).
@@ -194,6 +194,44 @@ class TestFindFfmpeg:
         with pytest.raises(BackendUnavailableError, match="ffmpeg") as error:
             find_ffmpeg()
         assert TOOL_HINT in str(error.value)
+
+
+# --------------------------------------------------------------------------- #
+# The length of a sound as it decodes
+# --------------------------------------------------------------------------- #
+class TestSoundLength:
+    @pytest.mark.parametrize(
+        ("lines", "seconds"),
+        [
+            (["[Parsed_astats_1 @ 0x55] Number of samples: 96000"], 2.0),
+            (["[astats @ 0x55] Number of samples: 24000"], 0.5),
+            # a sound whose format changes in the middle: one count for each part
+            (["[Parsed_astats_1 @ 0x55] Number of samples: 48000"] * 3, 3.0),
+            (["    title           : Number of samples: 96000"], 0.0),  # the file's words
+            (  # AV_LOG_FORCE_COLOR
+                ["\x1b[48;5;0m[Parsed_astats_1 @ 0x55] \x1b[0mNumber of samples: 96000"],
+                2.0,
+            ),
+            ([], 0.0),
+        ],
+    )
+    def test_it_counts_the_samples_that_astats_reports(
+        self, monkeypatch: pytest.MonkeyPatch, lines: list[str], seconds: float
+    ) -> None:
+        ran: list[list[str]] = []
+
+        def fake(command: list[str], **kwargs: Any) -> None:
+            ran.append(command)
+            for line in lines:
+                kwargs["stderr_sink"](line)
+
+        monkeypatch.setattr(ffmpeg, "run_ffmpeg", fake)
+        length = ffmpeg.sound_length(Path("theme.mp3"), duration_s=2.0, ffmpeg="ffmpeg")
+        assert length == seconds
+        (command,) = ran
+        at = command.index("-i")
+        assert command[at - len(SOUND_INPUT) : at + 2] == [*SOUND_INPUT, "-i", "theme.mp3"]
+        assert command[command.index("-map") + 1] == "0:a:0"
 
 
 # --------------------------------------------------------------------------- #

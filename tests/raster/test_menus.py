@@ -124,6 +124,29 @@ def test_shapes_borders_and_colors(tmp_path: Path, fonts: Path) -> None:
         assert difference(pair, 1) < 0.02, number
 
 
+def test_the_menu_over_a_video_is_drawn_on_a_transparent_picture(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """Since 2.8.0: the video and the color are under it, in the clip of the menu."""
+    video = tmp_path / "loop.mp4"
+    video.write_bytes(b"x")
+    background = Background(kind=BackgroundKind.VIDEO, video_path=video, color="#FF0000FF")
+    project = project_with(
+        ShapeElement(rect=Rect(100, 100, 400, 200), fill="#00FF0080"),
+        ShapeElement(rect=Rect(600, 100, 300, 300), fill="#0000FF", visible=False),
+        Button(label="", rect=Rect(160, 800, 320, 240)),
+        background=background,
+    )
+    project.menus[0].buttons()[0].thumbnail_title_id = project.titles[0].id
+    under, *states = draw(project, tmp_path, fonts)
+    assert difference(under, 2) < 0.001 and len(states) == 3
+    for image in under:
+        assert image.hasAlphaChannel()
+        assert image.pixelColor(20, 20).alpha() == 0  # no color, no video: transparent
+        assert image.pixelColor(700, 200).alpha() == 0  # hidden
+        assert image.pixelColor(300, 200).getRgb() == (0, 255, 0, 128)
+
+
 @pytest.mark.parametrize(
     ("width", "height", "border"),
     [(15, 7, 0), (47, 23, 20), (30, 20, 40), (28, 33, 47), (100, 50, 50), (107, 53, 50)],

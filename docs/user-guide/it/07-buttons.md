@@ -54,7 +54,9 @@ suoi tre stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagin
 * **Raggio degli angoli** arrotonda solo gli angoli di un **rettangolo** e di un **fumetto**; è disattivato
   per le altre forme.
 * Per il disco, un pulsante resta tutto il suo **riquadro**, il rettangolo che lo contiene: tieni separati i
-  riquadri di due pulsanti, anche quando le loro forme non si toccano.
+  riquadri di due pulsanti, anche quando le loro forme non si toccano. Quando il suo
+  [testo è separato dall'immagine](#il-testo-separato-dallimmagine), quel riquadro contiene sia l'immagine
+  sia il testo.
 * L'applicazione **Android** mostra una forma scelta al computer e la conserva, ma non permette di
   sceglierne una.
 
@@ -199,9 +201,10 @@ background; nel frattempo compare il simbolo), nel menu che stai modificando e n
 riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come prima.
 
 * **Dove va.** L'immagine occupa il 62 % superiore di ciò che sta dentro il pulsante, e l'etichetta resta
-  sotto. **Riempie** la sua zona e ciò che sborda viene tagliato, quindi un pulsante largo e basso mostra una
-  fascia del video: rendi il pulsante più alto per vederne di più. Segue il contorno del
-  pulsante (i suoi angoli arrotondati, per un rettangolo).
+  sotto (a meno che il [testo non sia separato dall'immagine](#il-testo-separato-dallimmagine)). **Riempie**
+  la sua zona e ciò che sborda viene tagliato, quindi un pulsante largo e basso mostra una fascia del video:
+  rendi il pulsante più alto per vederne di più. Segue il contorno del pulsante (i suoi angoli arrotondati,
+  per un rettangolo).
 * **L'etichetta** ha ciò che resta sotto l'immagine. Quando una riga delle sue lettere è più alta di così, le
   lettere sono disegnate più piccole, grandi quanto quello spazio permette, perché un'etichetta di una riga non
   venga tagliata: le lettere da 40 pixel di un pulsante nuovo, alto 90 pixel, sono disegnate a 22. La
@@ -233,11 +236,42 @@ riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come 
   vuoto è senza immagine.
 * **Sul disco** l'immagine fa parte dello **sfondo** del menu, e la zona del pulsante viene ritagliata dalle
   tre immagini del pulsante, in modo che lo sfondo traspaia: l'immagine viene **compressa** con il menu e i
-  suoi **colori sono leggermente alterati**, di più con un video che non porta indicazioni di colore.
-  L'applicazione **Android** mostra il simbolo nel suo editor e prende le immagini quando compila.
+  suoi **colori sono leggermente alterati**, di più con un video che non porta indicazioni di colore. Con un
+  [video dietro il menu](06-menus.md#un-video-dietro-un-menu), resta un'immagine fissa sopra il video in
+  movimento. L'applicazione **Android** mostra il simbolo nel suo editor e prende le immagini quando compila.
   [I limiti](../../advanced-guide/10-compatibility-and-limits.md) sono elencati nella guida avanzata.
 
 Una tua immagine fissa resta possibile: aggiungila come **Immagine** sotto il pulsante.
+
+### Il testo separato dall'immagine
+
+Dalla 2.8.0, il nome di un pulsante che mostra un video può stare **separato dall'immagine**, su una targhetta
+tutta sua, e l'immagine occupa allora tutto il pulsante. Nella sezione **Miniatura video** della scheda
+**Proprietà**, spunta **Testo separato dall'immagine** (compare solo per un pulsante che mostra un video), poi
+scegli dove va la targhetta: **Sotto**, **A destra**, **A sinistra** o **Sopra**. La targhetta prende il suo
+spazio dentro il pulsante quando ce n'è abbastanza; altrimenti viene messa accanto all'immagine, fuori dal
+pulsante.
+
+* **Spostare o ridimensionare solo il testo.** Fai clic sul pulsante, poi sulla sua targhetta: la cornice e le
+  maniglie sono ora intorno al testo. Trascinalo, trascina una maniglia o usa i tasti freccia. **Esc** torna
+  al pulsante, e **Canc** non elimina il testo da solo. Sotto **Area del testo**, **X**, **Y**, **↔** e **↕**
+  ne danno la posizione e le dimensioni. Finché il testo non è selezionato, trascinando la targhetta si sposta
+  tutto il pulsante.
+* **Più pulsanti.** Selezionali: sotto **Testo dei pulsanti video**, le quattro posizioni e **Nel pulsante**
+  valgono per tutti.
+* **Rimettere il testo dentro.** Deseleziona la casella (con più pulsanti, premi **Nel pulsante**): il
+  pulsante torna com'era prima che tu collocassi il testo, se nel frattempo non l'hai ridimensionato, non hai
+  spostato il suo testo e non hai riaperto il progetto. Altrimenti prende l'area che la sua immagine e il
+  suo testo coprono; se avevi spostato il testo lontano dall'immagine, l'immagine mantiene il suo riquadro.
+* **L'aspetto.** La targhetta ha lo **Sfondo**, il **Bordo** e gli angoli arrotondati di ciascuno dei tre stati, ma
+  non la loro immagine né la forma del pulsante; i suoi angoli non sono mai arrotondati più di 16 pixel, altrimenti il
+  testo ne uscirebbe. Il testo è centrato, su più righe se necessario; le lettere si rimpiccioliscono per starci, fino
+  a una dimensione piccola, e poi vengono tagliate. Un pulsante con l'etichetta vuota non ha targhetta.
+* **Sul disco**, l'area del pulsante copre **sia** la sua immagine **sia** il suo testo. BDStyler si rifiuta
+  di creare il disco se quell'area si sovrappone a un altro pulsante: allontanali.
+
+**Genera il menu dei capitoli…** può creare i suoi pulsanti in questo modo: spunta **Il testo accanto
+all'immagine** ([capitoli](05-videos-and-titles.md#capitoli)).
 
 ## I pulsanti nascosti
 

@@ -88,7 +88,8 @@ image of the menu.
 The pane on the right shows what you are working on, in four tabs:
 
 * **Properties**: the selected item (its text or label, its position and size, what a button does); with
-  nothing selected, the menu itself: its name, background and music, and a short **Info** section.
+  several items selected, the [position and size of the selection](06-menus.md#resizing-several-items-at-once);
+  with nothing selected, the menu itself: its name, background and music, and a short **Info** section.
 * **Title**: the title selected in the left pane ([Videos and titles](05-videos-and-titles.md#the-title-tab)).
 * **Navigation**: where the arrows of the remote lead from the selected button
   ([Buttons](07-buttons.md#moving-between-buttons-navigation)).
@@ -127,14 +128,16 @@ The **size gauge**, in the toolbar, tells you as you work how full the disc may 
 **Compile disc** dialog. It reads, for example, **Disc: BD-25 (1080p)** and, on the right, **≤ 18.4 GB /
 25.0 GB**, above a bar: on a BD-25, with video in 1080p (or another format of the disc), the disc may take
 *up to* 18.4 GB of its 25 GB. It follows what you do a moment after your last change: adding or deleting a
-title, analyzing a video, choosing music for a menu, changing the disc or the video.
+title, analyzing a video, choosing music or a video for a menu, changing its [length](06-menus.md#the-length-of-a-menu),
+the disc or the video.
 
 * **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
   how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
   highest rate that Blu-ray allows (40 Mbit/s; 16 Mbit/s for a
   [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental)); the real disc is usually much
   smaller. The price of that caution: about 75 minutes of video already read as more than a BD-25 *may* hold
-  (about 35 minutes as more than a DVD-5 may). That is why the text says **≤** and the bar is **hatched**.
+  (about 35 minutes as more than a DVD-5 may). That is why the text says **≤** and the bar is **hatched**. A menu
+  with a [video behind it](06-menus.md#a-video-behind-a-menu) is counted at the most its clip may take.
   With **Fitted to the disc**, the videos are converted at the average rate that is computed to fill the disc:
   the size shown is that of the disc so computed, and the bar is solid.
 * **The color** of the bar says how much of the disc that is. The **main color** of BDStyler (blue unless

@@ -63,8 +63,12 @@ REFUSED = [
     (["--thumbnails"], "--thumbnails"),
 ]
 #: ``--popup`` came after it: ``qualification_popup.py`` refuses the two together itself, with its
-#: own sentence (``test_qualification_popup_sheet.py``).
-NEUTRAL = {"--help", "--out", "--quick", "--draft", "--no-iso", "--chapter-menus", "--popup"}
+#: own sentence (``test_qualification_popup_sheet.py``); ``--video-menu`` too, after both
+#: (``test_qualification_video_menu.py``).
+NEUTRAL = {
+    "--help", "--out", "--quick", "--draft", "--no-iso", "--chapter-menus", "--popup",
+    "--video-menu",
+}  # fmt: skip
 #: What a test asks of ``checks`` that the plan does not hold: the verdicts, in the order played.
 PLAYED = 11
 
@@ -201,8 +205,12 @@ class TestTheMainScriptRefusesEveryOther:
         )
         assert isinstance(why, ast.BoolOp) and isinstance(why.op, ast.Or)
         chain = [ast.unparse(value) for value in why.values]
-        assert chain[-2:] == ["thumbnails_tool.refusal(args)", "chapters_tool.refusal(args)"]
-        assert len(chain) == 12  # the eleven variants before it, and this one
+        assert chain[-3:] == [
+            "thumbnails_tool.refusal(args)",
+            "chapters_tool.refusal(args)",
+            "video_menu_tool.refusal(args)",  # the newer variant, which refuses this one itself
+        ]
+        assert len(chain) == 13  # the eleven variants before it, this one and the newer one
 
 
 class TestTheOtherVariantsAreNotTouched:

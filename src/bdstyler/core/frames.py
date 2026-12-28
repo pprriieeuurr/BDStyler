@@ -35,11 +35,13 @@ from typing import Final
 
 from bdstyler.bdmv.plan import deinterlace_for
 from bdstyler.encoders.ffmpeg import Frame, FrameFit, NoFrameError, extract_frame
+from bdstyler.encoders.tools import VIDEO_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import MediaInfo, Title, VideoStreamInfo
 from bdstyler.tasks import CancelCheck
 
 __all__ = [
+    "BACKGROUND_WIDTH",
     "DEFAULT_BUDGET",
     "Frame",
     "FrameCache",
@@ -50,6 +52,7 @@ __all__ = [
     "Stamp",
     "Unavailable",
     "availability",
+    "background_key",
     "extract_for_preview",
     "frame_index",
     "frame_key",
@@ -63,6 +66,8 @@ __all__ = [
     "unavailable_text",
 ]
 
+#: Width of the picture of the video behind a menu that the editor shows.
+BACKGROUND_WIDTH: Final = 1280
 #: Bytes of pictures that a cache keeps: 54 pictures of 640x360 (921,600 bytes each).
 DEFAULT_BUDGET: Final = 48 * 1024 * 1024
 #: Rate of the pictures when the analysis gives none that can be used: only the size of a step.
@@ -127,6 +132,9 @@ class FrameKey:
     deinterlace: bool
     height: int | None = None
     fit: FrameFit = FrameFit.WIDTH
+    #: The first picture of the video behind a menu (since 2.8.0, :func:`background_key`), read
+    #: as the disc reads it: ``stream`` is then the first video that is not a cover picture.
+    background: bool = False
 
 
 def _analysed(title: Title) -> tuple[Path, MediaInfo, VideoStreamInfo] | Unavailable:
@@ -295,6 +303,27 @@ def frame_key(
     )
 
 
+def background_key(path: Path) -> FrameKey | None:
+    """The key of the first picture of the video behind a menu (since 2.8.0), as the editor shows
+    it; ``None`` if the file is not there. One ``stat``.
+    """
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(status.st_mode):
+        return None
+    return FrameKey(
+        path=path,
+        stamp=(status.st_mtime_ns, status.st_size),
+        stream=0,
+        time_ms=0,
+        width=BACKGROUND_WIDTH,
+        deinterlace=True,
+        background=True,
+    )
+
+
 def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
     """The picture that ``key`` stands for: one ffmpeg run, which lasts as long as the file takes
     to read and stops, killed, as soon as ``cancel`` says so (``OperationCancelled``).
@@ -303,6 +332,17 @@ def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
     :func:`~bdstyler.encoders.ffmpeg.extract_frame`: ``ToolError`` for ffmpeg missing or failing
     or the time limit (``NoFrameError`` when it writes no picture).
     """
+    if key.background:  # as the disc reads it: its formats, its first video, its fields
+        return extract_frame(
+            key.path,
+            0.0,
+            stream="V:0",
+            width=key.width,
+            deinterlace=key.deinterlace,
+            flagged_only=True,
+            input_options=VIDEO_INPUT,
+            cancel=cancel,
+        )
     return extract_frame(
         key.path,
         key.time_ms / 1000,

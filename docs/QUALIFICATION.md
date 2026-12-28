@@ -110,6 +110,15 @@ that the function is experimental. The disc sets the audio track chosen again wh
 (`--out out\qualification-musique`): one player has played the music of a menu, checklist H included,
 on a disc whose clip held the music once (§5).
 
+`--video-menu` makes a disc whose **main menu plays a video** behind its texts and buttons, again and again
+(since 2.8.0, experimental, **not tried on a player yet**): 10 s of a white bar crossing the screen, color
+patches and the time of the video (2 s with `--quick`), in a clip of 5 minutes that holds it 30 times in a row.
+Five software checks read the clip of the main menu back: how long it lasts, that the picture moves, that it
+goes on without a stop where the video loops, that it shows the same picture a loop later, and that what the menu
+draws over the video is there. The sheet adds checklist X (§3). The compilation warns that the function is
+experimental. It goes with `--music` (the menu then has its sound too) and with no other option. Make it a disc
+of its own (`--out out\qualification-video-menu`).
+
 `--interlaced` makes a disc with **a third title, an interlaced source** that BDStyler deinterlaces
 (experimental: **played in part on one player** — a Panasonic DP-UB150, 2026-12-11: the disc started and the movie
 played with its subtitles, with no delay; the checklist I has not been run). The tool makes a 1080 movie coded with fields, at the rate
@@ -529,7 +538,8 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W): **L** is the one of a 720p
+after the grid, G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W), and since 2.8.0 X too
+(a disc with a music and a video behind the menu holds two, H and X): **L** is the one of a 720p
 disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one of a disc whose movie keeps a
 DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
@@ -538,8 +548,9 @@ whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
 player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
 yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet), **U** the one
-of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), and **W** the
-one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5). **R**, the one of a disc whose start is a
+of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), **W** the
+one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5), and **X** the one of a disc whose main menu
+plays a video (`--video-menu`, not tried on a player yet). **R**, the one of a disc whose start is a
 title, and **V**, the one of shaped buttons, are in no sheet: no option of the tool builds those discs, which come out of
 BDStyler from a project, and **no player has tried them yet**.
 
@@ -601,7 +612,8 @@ its chapter (red, green, blue, yellow), and five buttons show a frame of a video
 the "Chapitres" menu is two pages of two chapter buttons side by side, "Retour" on both, "Suivant" on the first and "Précédent" on
 the second, and the "Chapitres" button of the main menu leads to the first page (section U). On a disc made
 with `--popup`, everything above stands and the movie also has a pop-up menu, which the Pop-up key of the remote shows over
-the picture (section W). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
+the picture (section W). On a disc made with `--video-menu`, everything above stands but a video plays behind the main
+menu, again and again (section X). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
 menu during the movie: where sections C to E say "Top Menu" during the movie, press it, then ↑ and OK ("Menu
 principal").
 
@@ -1145,6 +1157,29 @@ that line and that button.
 | W20 | **Another video from the bar**: during the movie, "Bonus" (↑ ↑ OK), then the Pop-up key during the bonus, then let it end | The bonus plays from its start (660 Hz), with no bar there (W16); at its end the "Chapitres" menu shows (D4) | a jump to another video from the pop-up menu. Not tried on any player yet | | |
 <!-- /popup -->
 
+<!-- video-menu -->
+### X. Video behind the main menu (discs made with `--video-menu` only)
+
+On these discs a video plays behind the main menu, again and again (since 2.8.0, experimental, **not tried on
+a player yet**): a video of 10 s, a white bar crossing the screen once, six color patches with their names and
+"Boucle : 00:00:00.000", the time of the video, which returns to zero at each loop. The clip of the menu lasts
+about 5 minutes and holds the video 30 times in a row, then the player starts it again. The texts, the banner and
+the buttons of the menu stay over the picture. Without `--music` the menu has no sound at all (the video brings
+none); with it, the menu has the music of checklist H as well, and the two other menus stay silent. **Note what
+you see**, even where it is not what the table expects.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| X1 | Insert the disc and wait in the main menu for a minute, without touching anything | The picture moves as soon as the menu shows: the white bar crosses smoothly from left to right, the time runs. The title, the buttons and the drawings stay sharp over it, all along. Without `--music`, no sound | a menu clip made of a video, with the menu drawn over every picture; the buttons (IG) over it | | |
+| X2 | Watch the bar and the time for three loops (30 s) | At 10 s the time returns to 0:00 and the bar to the left **without a stop, a black or a jerk**: the video plays on | the video looped within the clip | | |
+| X3 | ↓ to "Chapitres", then wait in the menu for 6 minutes without touching anything | At about 5:00 the clip starts again: a black of a few seconds may show (note how long), the video starts from 0:00, **"Chapitres" stays selected** and the buttons stay drawn | a moving menu clip played again from its start, the button chosen kept by the player | | |
+| X4 | While the picture moves: ↑, ↓, → | The selection moves at once; the picture keeps moving without a break | buttons (IG) over a moving picture | | |
+| X5 | Look at the patches (compare with the menu on the computer) | "Rouge", "Vert", "Bleu" are pure colors, "Blanc" is white, "Gris" a neutral grey, "Noir" black; no color cast, and the same after the menu starts again | the colors of the video and of what is drawn over it (BT.709, limited range) | | |
+| X6 | "Chapitres", wait 10 s, then "Retour au menu" | The "Chapitres" menu is a still picture; back in the main menu, the video plays from its start | a still menu after a moving one, and back | | |
+| X7 | "Lire le film", then Top Menu after 10 s | The movie, nothing of the menu's video; back in the menu, the video from its start | the video stays in its menu | | |
+| X8 | Say which player, which firmware and which television you used, and anything odd: a stutter, a freeze, blocks, a black that lasts, buttons that blink or vanish | free text | what a player does with a video behind a menu | | |
+<!-- /video-menu -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -1383,6 +1418,17 @@ that line and that button.
   filter). The source of this disc announces its field order; for a file that does not,
   see [Interlaced videos](advanced-guide/02-video-and-audio.md#interlaced-videos). **I3**: the end action of
   the title.
+* **X1 to X8** (`--video-menu` disc): the clip of the main menu was read back before burning (how long it lasts,
+  that it moves without a stop where the video loops, that the menu is drawn over it), so a failure says first
+  what the player does with it. **X1** (a black or a still picture, or nothing drawn over it): the clip of the
+  menu (`bdmv/video_menu.py`); `bdstyler-cli inspect` says if a file of the disc is damaged. **X2** (a stop
+  where the video loops): the clip is one stream, not one for each loop, and the software check looked at the
+  first join, so note whether every loop or only one stops. **X3** (the selection lost when the clip starts
+  again): the same means as for a menu with a music (`bdmv/kept_selection.py`, H2). **X4** (a selection that
+  does not move at once, or a picture that stops when a key is pressed): the buttons (IG) over a moving
+  picture. **X5** (wrong colors): the BT.709 conversion of the video and of the menu drawn over it
+  (`bdmv/video_menu.py`). Until X1 to X8 pass on a player, the video behind a menu stays experimental in every
+  text that describes it.
 
 ## 5. Results
 

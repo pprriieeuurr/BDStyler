@@ -88,6 +88,7 @@ from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..qt_utils import literal_tooltip, plain_tooltip, to_qcolor
 from ..thumbnail_loader import ThumbnailLoader
+from ..thumbnail_painting import frame_image
 from .project_menu import fill_context_menu
 from .title_bar import ActionButton
 
@@ -1174,16 +1175,21 @@ class Sidebar(QWidget):
         """
         pixels = round(self._thumbnail * self.devicePixelRatioF())
         frames = self._thumbnails.frames_for(menu) if self._thumbnails is not None else None
+        behind = None  # a picture of the video behind the menu, if it has one
+        if self._thumbnails is not None and menu.background.video is not None:
+            behind = self._thumbnails.background_frame(menu)
         signature = (
             self._thumbnail,
             pixels,
             repr(menu),
             tuple(sorted((button, id(frame)) for button, frame in (frames or {}).items())),
+            id(behind),
         )
         cached = self._pictures.get(menu.id)
         if cached is not None and cached[0] == signature and not fresh:
             return cached[1]
-        pixmap = QPixmap.fromImage(render_menu_preview(menu, pixels, frames=frames))
+        poster = None if behind is None else frame_image(behind)
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, pixels, frames=frames, poster=poster))
         pixmap.setDevicePixelRatio(pixmap.width() / self._thumbnail)
         self._pictures[menu.id] = (signature, pixmap)
         return pixmap

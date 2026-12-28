@@ -53,7 +53,8 @@ un paso para **Ctrl+Z**.
 * **Radio de las esquinas** solo redondea las esquinas de un **rectángulo** y de un **bocadillo**; está
   atenuado para las demás formas.
 * Para el disco, un botón sigue siendo su **caja** entera, el rectángulo que lo contiene: mantén separadas
-  las cajas de dos botones, aunque sus formas no se toquen.
+  las cajas de dos botones, aunque sus formas no se toquen. Cuando su
+  [texto está separado de la imagen](#el-texto-separado-de-la-imagen), esa caja abarca los dos.
 * La aplicación **Android** muestra una forma elegida en el ordenador y la conserva, pero no permite elegir
   ninguna.
 
@@ -199,10 +200,10 @@ donde estaba el símbolo de reproducción, en cuanto BDStyler la ha tomado del v
 plano; mientras tanto se muestra el símbolo), en el menú que editas y en las imágenes de los menús del
 panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
 
-* **Dónde va.** La imagen ocupa el 62 % superior del interior del botón, y la etiqueta queda debajo. **Llena**
-  su zona y lo que sobra se recorta, así que un botón ancho y bajo muestra una franja del vídeo: haz el
-  botón más alto para ver más. Sigue el contorno del botón (sus esquinas
-  redondeadas, si es un rectángulo).
+* **Dónde va.** La imagen ocupa el 62 % superior del interior del botón, y la etiqueta queda debajo (salvo que el
+  [texto esté separado de la imagen](#el-texto-separado-de-la-imagen)). **Llena** su zona y lo que sobra se
+  recorta, así que un botón ancho y bajo muestra una franja del vídeo: haz el botón más alto para ver más. Sigue
+  el contorno del botón (sus esquinas redondeadas, si es un rectángulo).
 * **La etiqueta** tiene lo que queda debajo de la imagen. Cuando una línea de sus letras es más alta que eso, se
   dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se corte:
   las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El **Tamaño** del
@@ -233,11 +234,40 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
   tiene imagen.
 * **En el disco**, la imagen forma parte del **fondo** del menú, y la zona del botón se recorta de las tres
   imágenes del botón para que el fondo se vea a través: la imagen se **comprime** con el menú y sus
-  **colores son ligeramente distintos**, más con un vídeo que no lleva etiquetas de color. La aplicación
-  **Android** muestra el símbolo en su editor y toma las imágenes al compilar.
+  **colores son ligeramente distintos**, más con un vídeo que no lleva etiquetas de color. Sobre un
+  [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) del menú, es una imagen fija encima del vídeo en movimiento.
+  La aplicación **Android** muestra el símbolo en su editor y toma las imágenes al compilar.
   [Los límites](../../advanced-guide/10-compatibility-and-limits.md) se enumeran en la guía avanzada (en inglés).
 
 Sigue siendo posible usar una imagen propia: añádela como **Imagen** bajo el botón.
+
+### El texto separado de la imagen
+
+Desde la 2.8.0, el nombre de un botón que muestra un vídeo puede estar **separado de la imagen**, en una placa
+propia, y la imagen ocupa entonces todo el botón. En la sección **Miniatura de vídeo** de la pestaña
+**Propiedades**, marca **Texto separado de la imagen** (solo aparece en un botón que muestra un vídeo) y elige
+dónde va la placa: **Debajo**, **A la derecha**, **A la izquierda** o **Encima**. La placa ocupa su sitio dentro
+del botón cuando hay espacio suficiente; si no, va junto a la imagen, fuera de él.
+
+* **Mover o redimensionar solo el texto.** Haz clic en el botón y luego en su placa: el marco y los tiradores
+  rodean ahora el texto. Arrástralo, arrastra un tirador o usa las flechas del teclado. **Esc** vuelve al botón, y
+  **Supr** no elimina el texto por sí solo. En **Zona del texto**, **X**, **Y**, **↔** y **↕** dan su posición y
+  su tamaño. Mientras el texto no esté seleccionado, arrastrar la placa mueve el botón entero.
+* **Varios botones.** Selecciónalos: en **Texto de los botones de vídeo**, las cuatro posiciones y **Dentro del
+  botón** se aplican a todos ellos.
+* **Volver a ponerlo dentro.** Desmarca la casilla (con varios botones, pulsa **Dentro del botón**): el botón
+  recupera la caja que tenía antes de que colocaras el texto, siempre que desde entonces no hayas cambiado su
+  tamaño, movido su texto ni vuelto a abrir el proyecto. Si no, ocupa la zona que cubren su imagen y su texto; si
+  alejaste mucho el texto de la imagen, la imagen conserva su caja.
+* **El aspecto.** La placa tiene el **Fondo**, el **Borde** y las esquinas redondeadas de cada uno de los tres
+  estados, pero no su imagen ni la forma del botón; sus esquinas nunca se redondean más de 16 píxeles, o el texto se
+  saldría de ellas. El texto va centrado, en varias líneas si hace falta; las letras se hacen más pequeñas para caber,
+  hasta un tamaño pequeño, y a partir de ahí se cortan. Un botón con la etiqueta vacía no tiene placa.
+* **En el disco**, la zona del botón cubre **a la vez** su imagen y su texto. BDStyler se niega a crear el disco
+  si esa zona se solapa con otro botón: sepáralos.
+
+**Generar el menú de capítulos…** puede crear sus botones así: marca **El texto junto a la imagen**
+([capítulos](05-videos-and-titles.md#capítulos)).
 
 ## Los botones ocultos
 

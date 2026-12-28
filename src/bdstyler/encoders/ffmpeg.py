@@ -9,7 +9,8 @@ error output to explain a failure).
 
 *Building* the disc-specific commands stays with their users (e.g. the Blu-ray clip of
 ``bdmv/bdmvkit_writer.py``); this module only builds generic commands, such as
-:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass) and
+:func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass),
+:func:`sound_length` (the length of a sound file as it decodes) and
 :func:`extract_frame` (one picture of a video at an instant, as raw RGBA bytes: the preview of
 the chapter editor and, since 2.2.0, the video thumbnails of the buttons, which cover the area of
 their button, :attr:`FrameFit.COVER`; see :func:`frame_command` for the exact seek). The pass that
@@ -36,7 +37,7 @@ from bdstyler.encoders.runner import (
     run_process,
     timed_out,
 )
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
 
@@ -57,6 +58,8 @@ __all__ = [
     "frame_command",
     "pgs_extraction_command",
     "run_ffmpeg",
+    "sound_length",
+    "sound_length_command",
 ]
 
 #: Global options added to each command: report on the standard output, without the usual
@@ -70,6 +73,8 @@ PROGRESS_ARGUMENTS: Final = ("-progress", "pipe:1", "-nostats")
 #: ``interlaced``, leaves alone the pictures that are not flagged as interlaced, which is
 #: what a file that is wrongly flagged gives).
 DEINTERLACE_FILTER: Final = "bwdif=mode=send_frame:parity=auto:deint=all"
+#: The same, for the pictures that say they are interlaced only.
+_FLAGGED_DEINTERLACE: Final = "bwdif=mode=send_frame:parity=auto:deint=interlaced"
 #: Lines of the error output quoted in the message of a failure.
 _ERROR_LINES = 6
 #: Seconds decoded before the wanted instant of a frame (see :func:`frame_command`).
@@ -91,6 +96,14 @@ _REPORT_LINES = 200
 _TIME_BASE = re.compile(r"config in time_base: (\d+)/(\d+)")
 _FIRST_PICTURE = re.compile(r"\bn:\s*0 pts:\s*(-?\d+) pts_time:(\S+)")
 _OUT_TIME = re.compile(r"^(-)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
+#: The rate at which :func:`sound_length` counts the samples of a sound.
+_COUNTED_RATE: Final = 48_000
+#: The line of ``astats`` that gives the samples counted, one channel's worth, after the name of
+#: the filter in brackets (which changes with the version of ffmpeg). A line of the metadata of
+#: the file, indented, is not one.
+_SAMPLE_COUNT = re.compile(r"^\[[^\]]*\] Number of samples: (\d+)\s*$")
+#: The colors that ``AV_LOG_FORCE_COLOR`` puts in the lines of ffmpeg.
+_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class FfmpegError(ToolError):
@@ -218,6 +231,54 @@ def find_ffmpeg(ffmpeg: str | None = None) -> str:
     return executable
 
 
+def sound_length_command(ffmpeg: str, source: Path) -> list[str]:
+    """The command that decodes the first audio track of ``source``, a sound file
+    (:data:`~bdstyler.encoders.tools.SOUND_INPUT`), to nowhere, and reports its samples
+    (``astats``, hence the ``info`` log level).
+    """
+    return [
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "info", *SOUND_INPUT, "-i", str(source),
+        "-map", "0:a:0", "-af", f"aresample={_COUNTED_RATE},astats=measure_perchannel=none",
+        "-f", "null", "-",
+    ]  # fmt: skip
+
+
+def sound_length(
+    source: Path,
+    *,
+    duration_s: float,
+    ffmpeg: str | None = None,
+    on_fraction: Callable[[float], None] | None = None,
+    cancel: CancelCheck | None = None,
+) -> float:
+    """The length (s) of the first audio track of the sound file ``source`` as it decodes: what
+    something made of it plays. Its header can say something else by far: it is an estimate for
+    a raw AAC file or an MP3 of variable rate without a Xing header, and a video file gives its
+    own length for the sound in it. ``0``: it decodes to nothing. ``duration_s``: what the header
+    says, for the progress.
+
+    The samples are counted: the timestamps of some formats start late, leave gaps, or are wrong
+    where the file is cut. Raises as :func:`run_ffmpeg`.
+    """
+    counts: list[int] = []  # one for each part of a sound whose format changes in the middle
+
+    def count(line: str) -> bool:
+        found = _SAMPLE_COUNT.match(_COLOR.sub("", line))
+        if found is None:
+            return False
+        counts.append(int(found[1]))
+        return True
+
+    run_ffmpeg(
+        sound_length_command(find_ffmpeg(ffmpeg), source),
+        duration_s=duration_s,
+        on_fraction=on_fraction,
+        cancel=cancel,
+        stderr_sink=count,
+    )
+    return sum(counts) / _COUNTED_RATE
+
+
 def extraction_command(
     ffmpeg: str,
     source: Path,
@@ -279,11 +340,13 @@ def frame_command(
     source: Path,
     time_s: float,
     *,
-    stream: int | None = None,
+    stream: int | str | None = None,
     width: int,
     height: int | None = None,
     fit: FrameFit = FrameFit.WIDTH,
     deinterlace: bool = False,
+    flagged_only: bool = False,
+    input_options: Sequence[str] = (),
     seek_margin_s: float = SEEK_MARGIN_S,
 ) -> list[str]:
     """Command that writes to the standard output the picture of ``source`` at ``time_s``, as
@@ -291,8 +354,10 @@ def frame_command(
 
     The picture is *the first one whose time is at least* ``time_s``: where a forced key frame
     lands at a chapter time, so a chapter starts on the picture shown. ``stream`` is the index
-    of the video stream in the file (``None``: the first one). ``deinterlace`` runs ``bwdif``
-    (one picture per frame) on interlaced sources.
+    of the video stream in the file (``None``: the first one), or a specifier of it (``"V:0"``:
+    the first that is not a cover picture). ``deinterlace`` runs ``bwdif`` (one picture per frame)
+    on interlaced sources; ``flagged_only``: on the pictures that say they are interlaced only.
+    ``input_options`` go before the input (its formats, say).
 
     The exact choice is made by a ``select`` filter on the real timestamps (``-copyts
     -start_at_zero``), not by ``-ss``: measured on ffmpeg 6.1, ``-ss`` alone is exact on mkv and
@@ -330,7 +395,7 @@ def frame_command(
 
     filters = [f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"]
     if deinterlace:
-        filters.append(DEINTERLACE_FILTER)
+        filters.append(_FLAGGED_DEINTERLACE if flagged_only else DEINTERLACE_FILTER)
     # the width of the display aspect (a no-op on square pixels), then the size asked
     filters += ["scale=trunc(iw*sar/2)*2:ih,setsar=1", size]
     # one branch gives the picture, the other only reports the first picture that came
@@ -344,7 +409,7 @@ def frame_command(
     command += ["-copyts", "-start_at_zero"]
     if time_s - seek_margin_s > 0:
         command += ["-ss", _time_argument(time_s - seek_margin_s)]
-    command += ["-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
+    command += [*input_options, "-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
     return [*command, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"]
 
 
@@ -352,11 +417,13 @@ def extract_frame(
     source: Path,
     time_s: float,
     *,
-    stream: int | None = None,
+    stream: int | str | None = None,
     width: int,
     height: int | None = None,
     fit: FrameFit = FrameFit.WIDTH,
     deinterlace: bool = False,
+    flagged_only: bool = False,
+    input_options: Sequence[str] = (),
     ffmpeg: str | None = None,
     timeout: float = FRAME_TIMEOUT_S,
     cancel: CancelCheck | None = None,
@@ -393,6 +460,8 @@ def extract_frame(
             height=height,
             fit=fit,
             deinterlace=deinterlace,
+            flagged_only=flagged_only,
+            input_options=input_options,
             seek_margin_s=margin,
         )
         # never more than the whole: on a clock that has not moved, the rounding of the sum

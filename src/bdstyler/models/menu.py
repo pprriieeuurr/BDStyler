@@ -16,6 +16,15 @@ from .enums import BackgroundKind, FitMode, MenuResolution
 from .geometry import Rect
 from .guides import Guide
 
+#: The length of the clip of a menu that moves, in ms (:attr:`Menu.clip_duration_ms`).
+CLIP_MS_MIN = 1_000
+CLIP_MS_MAX = 3_600_000
+#: The shortest length that the properties of the desktop and of the phone offer (s; 0 being
+#: automatic).
+CLIP_OFFERED_S = 5
+#: The longest fade of the music of a menu, in ms.
+FADE_MS_MAX = 60_000
+
 #: Everything that can be placed on a menu. The JSON ``kind`` field discriminates the type.
 MenuElement = TextElement | ImageElement | ShapeElement | Button
 
@@ -29,9 +38,17 @@ class Background:
     image_path: Path | None = None
     video_path: Path | None = None
     fit: FitMode = FitMode.COVER
+    #: Length of the video of ``video_path`` (ms), from its analysis; ``None``: not analyzed.
+    #: Since 2.8.0: the size of the disc is estimated from it before the video is read again.
+    video_duration_ms: int | None = None
 
     def __post_init__(self) -> None:
         self.color = normalize_color(self.color)
+
+    @property
+    def video(self) -> Path | None:
+        """The video that plays behind the menu; ``None``: another kind, or no file chosen."""
+        return self.video_path if self.kind is BackgroundKind.VIDEO else None
 
 
 @dataclass(kw_only=True)
@@ -41,6 +58,10 @@ class MenuMusic:
     path: Path
     #: Length of the file (ms), from its analysis; ``None``: not analyzed (ffprobe was missing).
     duration_ms: int | None = None
+    #: Fade of the sound at the start and at the end of the clip of the menu (ms), 0 for none;
+    #: once for the clip, not at each repetition of the file. Since 2.8.0.
+    fade_in_ms: int = 0
+    fade_out_ms: int = 0
 
 
 @dataclass(kw_only=True)
@@ -57,6 +78,10 @@ class Menu:
     background: Background = field(default_factory=Background)
     #: Music of the menu; ``None``: a silent menu, its picture held.
     music: MenuMusic | None = None
+    #: Length of the clip of a menu that moves (music or video background), in ms: the player
+    #: shows the menu again from its start when the clip ends. ``None``: automatic, long enough
+    #: that this is rare (at least 5 minutes). Since 2.8.0.
+    clip_duration_ms: int | None = None
     #: Stacking order: the last element is in the foreground.
     elements: list[MenuElement] = field(default_factory=list)
     #: Button selected when the menu is shown (``None`` → first button).
@@ -77,6 +102,14 @@ class Menu:
     def bounds(self) -> Rect:
         width, height = self.size
         return Rect(0, 0, width, height)
+
+    @property
+    def moves(self) -> bool:
+        """Whether the disc shows it as a clip that plays again and again, which its length
+        (:attr:`clip_duration_ms`) is about: a menu with a music or a video background. A still
+        menu holds one picture.
+        """
+        return self.music is not None or self.background.video is not None
 
     # -- access ---------------------------------------------------------------
     def buttons(self) -> list[Button]:

@@ -157,7 +157,9 @@ le disque peut aussi être en 720p. Les différences :
 * **Débits** : la vidéo à 16 Mbit/s au plus, et le flux entier (vidéo, son et sous-titres) à 18 Mbit/s au
   plus. Une vidéo que vous avez demandé de copier sans ré-encoder n'est pas copiée mais convertie quand son
   débit moyen, ou le débit de crête qu'elle annonce, dépasse 16 Mbit/s, sauf si vous
-  [forcez la copie](05-videos-and-titles.md#lecture).
+  [forcez la copie](05-videos-and-titles.md#lecture). Une
+  [vidéo derrière un menu](06-menus.md#une-vidéo-derrière-un-menu) est convertie à 8 Mbit/s au plus (10 sur un
+  Blu-ray).
 * **Son** : de l'AC-3 ou du LPCM, à 48 kHz. Une piste DTS que vous avez demandé de garder est convertie en
   AC-3, et une piste LPCM à 96 ou 192 kHz est écrite à 48 kHz ; les vérifications le disent.
 * **Place** : 4,7 Go sur un DVD-5, 8,5 Go sur un DVD-9. Au débit le plus élevé, un DVD-5 contient environ
@@ -176,8 +178,9 @@ par ligne :
   corrigée. La ligne dit quoi et où.
 * **⚠** : un **avertissement**. Le disque peut être fabriqué, mais quelque chose ne sera pas comme vous
   pourriez l'attendre : une vidéo dont la cadence est convertie, une bande-son qui perd en qualité, un
-  bouton caché, un menu avec musique ou un menu pop-up (tous deux expérimentaux), une taille de plus de 90 %
-  du disque choisi (aucun disque rempli près de sa capacité n'a encore été gravé)…
+  bouton caché, un menu avec une musique ou une vidéo derrière lui, ou un menu pop-up (tous expérimentaux),
+  une taille de plus de 90 % du disque choisi (aucun disque rempli près de sa capacité n'a encore été
+  gravé)…
 * **✓** : une bonne nouvelle, comme la taille qui tient sur le disque choisi avec de la marge.
 
 La liste dit aussi comment les vidéos seront converties, et combien de place le disque peut prendre, par
@@ -192,7 +195,8 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 | Un élément dépasse du cadre du menu | ramenez-le dans le cadre du menu (la taille du disque) |
 | Un menu n'est pas à la taille du disque | cliquez sur une partie vide du menu, puis sur **Convertir au format du disque** dans l'onglet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
 | Deux boutons d'un menu pop-up se chevauchent | écartez-les : le format des disques ne le permet pas |
-| Un fichier manque (vidéo, sous-titres, musique) | remettez-le en place, ou choisissez-le à nouveau |
+| La zone d'un bouton, avec son [texte séparé](07-buttons.md#le-texte-séparé-de-limage), chevauche un autre bouton | écartez-les |
+| Un fichier manque (vidéo, sous-titres, musique, vidéo derrière un menu) | remettez-le en place, ou choisissez-le à nouveau |
 | ffmpeg est introuvable | voir [Installer ffmpeg](02-installing.md#installer-ffmpeg) |
 
 La [référence des vérifications](../../reference/checks.md) (en anglais) liste chaque message.
@@ -207,7 +211,9 @@ tenir les réglages avec la progression, les réglages sont masqués dès que la
 la progression, le journal et les boutons restent visibles.
 
 * La conversion des vidéos est la partie longue : comptez à peu près la durée des vidéos, plus sur un
-  ordinateur modeste ou en haute qualité.
+  ordinateur modeste ou en haute qualité. Chaque menu qui a une
+  [vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) est aussi converti, en quelques minutes : le
+  journal dit *Encodage du menu à fond vidéo « … » (quelques minutes)…*.
 * Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile.
 * **Annuler la compilation** arrête tout de suite et supprime ce qui a été écrit. Fermer la boîte demande
   d'abord confirmation.

@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
-from bdstyler.core import locations
+from bdstyler.core import locations, media_import
 from bdstyler.core import recovery as recovery_copies
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
 from bdstyler.core.recovery import Recovery
@@ -198,6 +198,7 @@ class ProjectFiles(WindowActions):
         """Offers to look for the project's missing files; returns the corrected project."""
         missing = locations.missing_files(project)
         found_total, note = 0, ""
+        relinked: list[Path] = []
         while missing:
             folder = self.ask_missing_folder(missing, note)
             if folder is None:
@@ -207,6 +208,7 @@ class ProjectFiles(WindowActions):
                 note = tr("Recherche dans « {folder} » annulée.").format(folder=folder)
                 continue
             project = locations.relink(project, found)
+            relinked += found.values()
             found_total += len(found)
             missing = locations.missing_files(project)
             note = (
@@ -218,6 +220,8 @@ class ProjectFiles(WindowActions):
                 if found
                 else tr("Aucun n'a été retrouvé dans « {folder} ».").format(folder=folder)
             )
+        # the length of a video behind a menu is that of the file found
+        project = media_import.remeasured_videos(project, relinked)
         return project, found_total, missing
 
     def _search_folder(self, missing: list[Path], folder: Path) -> dict[Path, Path] | None:

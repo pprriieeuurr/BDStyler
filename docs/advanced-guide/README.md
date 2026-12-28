@@ -22,7 +22,7 @@ too.
 3. [Subtitles](03-subtitles.md): the sources, how text is drawn, the PGS stream, the tracks shown at
    start and those chosen in a menu.
 4. [Menus in depth](04-menus-in-depth.md): what a menu becomes on the disc, the palette of the buttons,
-   navigation, actions, music, the pop-up menu of a title, and what is not burned yet.
+   navigation, actions, music, a video behind a menu, and the pop-up menu of a title.
 5. [Templates](05-templates.md): the built-in templates, slots, `.bdtemplate` files.
 6. [Files and settings](06-files-and-settings.md): the project file, the preferences, the configuration
    folder, the recovery copies, the journal, and the settings that the interface does not show yet.

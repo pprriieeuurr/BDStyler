@@ -155,7 +155,8 @@ y el disco también puede ser 720p. Las diferencias:
 * **Tasas de bits**: el vídeo a 16 Mbit/s como máximo, y el flujo completo (vídeo, sonido y subtítulos) a
   18 Mbit/s como máximo. Un vídeo que pediste copiar sin recodificar se convierte de todos modos cuando su
   tasa media, o la tasa máxima que anuncia, supera los 16 Mbit/s, a menos que
-  [fuerces la copia](05-videos-and-titles.md#reproducción).
+  [fuerces la copia](05-videos-and-titles.md#reproducción). Un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) de
+  un menú se convierte a 8 Mbit/s como máximo (10 en un disco Blu-ray).
 * **Sonido**: AC-3 o LPCM, a 48 kHz. Una pista DTS que pediste conservar se convierte a AC-3, y una pista
   LPCM de 96 o 192 kHz se escribe a 48 kHz; las comprobaciones lo dicen.
 * **Espacio**: 4,7 GB en un DVD-5, 8,5 GB en un DVD-9. A la tasa más alta, en un DVD-5 caben unos 35 minutos
@@ -174,8 +175,8 @@ línea por línea:
   dónde.
 * **⚠**: una **advertencia**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
   fotogramas por segundo se convierten, una pista de sonido que pierde calidad, un botón oculto, un menú
-  con música o un menú emergente (ambos experimentales), un tamaño por encima del 90 % del disco elegido
-  (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
+  con música o con un vídeo de fondo, o un menú emergente (todos experimentales), un tamaño por encima del 90 %
+  del disco elegido (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
 * **✓**: una buena noticia, como que el tamaño cabe en el disco elegido con espacio de sobra.
 
 La lista también dice cómo se convertirán los vídeos y cuánto espacio puede ocupar el disco, comparado
@@ -190,7 +191,8 @@ Los errores que más probablemente encontrarás, y qué hacer:
 | Un elemento se sale del marco del menú | vuelve a meterlo en el marco del menú (el tamaño del disco) |
 | Un menú no tiene el tamaño del disco | haz clic en una parte vacía del menú y luego en **Convertir al formato del disco** en la pestaña **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
 | Dos botones de un menú emergente se solapan | sepáralos: el formato de los discos no lo permite |
-| Falta un archivo (vídeo, subtítulos, música) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
+| La zona de un botón, con su [texto separado](07-buttons.md#el-texto-separado-de-la-imagen), se solapa con otro botón | sepáralos |
+| Falta un archivo (vídeo, subtítulos, música, vídeo de fondo de un menú) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
 | No se encuentra ffmpeg | consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg) |
 
 La [referencia de las comprobaciones](../../reference/checks.md) (en inglés) enumera cada mensaje.
@@ -205,7 +207,9 @@ mostrar los ajustes junto con el progreso, los ajustes se ocultan en cuanto empi
 que el progreso, el registro y los botones sigan a la vista.
 
 * La conversión de los vídeos es la parte larga: cuenta más o menos con lo que duran los vídeos, más en
-  un ordenador modesto o en alta calidad.
+  un ordenador modesto o en alta calidad. Cada menú con un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo)
+  también se convierte, en unos minutos: el registro dice *Codificando el menú con vídeo de fondo «…»
+  (unos minutos)…*.
 * Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila.
 * **Cancelar la compilación** se detiene enseguida y borra lo que se ha escrito. Cerrar la ventana pide
   confirmación antes.

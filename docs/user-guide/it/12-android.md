@@ -50,7 +50,18 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
   * **Menu**: tocca un elemento per selezionarlo, trascinalo per spostarlo, trascina il suo angolo per
     ridimensionarlo. Aggiungi testi, immagini, forme e pulsanti; regola i loro colori, le azioni dei
     pulsanti e la loro navigazione; lo sfondo e la musica del menu; aggiungi, duplica o elimina menu, e
-    scegli il menu principale. Un pulsante può mostrare un'immagine
+    scegli il menu principale. Dalla 2.8.0, dietro un menu si può riprodurre un video (sperimentale, mai
+    provato su un lettore): **Video in loop** in **Sfondo**, poi **Video** per scegliere un file del
+    telefono, e **Adattamento**. Il telefono misura il video e rifiuta un file che non riesce a leggere
+    ([Un video dietro un menu](06-menus.md#un-video-dietro-un-menu)). Un menu con musica o con un video ha
+    **Durata del menu (s, 0 = automatica)**, e la sua musica ha **Dissolvenza in entrata (s)** e
+    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)).
+    Un pulsante che mostra un video ha una scelta **Etichetta**: **Nel pulsante**, **Sotto l'immagine**,
+    **A destra dell'immagine**, **A sinistra dell'immagine** o **Sopra l'immagine**
+    ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). Trascinando la
+    targhetta del testo si sposta tutto il pulsante; sul telefono il solo testo non si può spostare, e
+    **Posizionato a mano** dice che su un computer è stato messo sopra l'immagine.
+    Un pulsante può mostrare un'immagine
     ([I pulsanti](07-buttons.md#le-immagini-su-un-pulsante)): nel suo **Aspetto**, **Immagine dei tre stati**
     con il suo **Adattamento**, e **Immagine di questo stato** per lo stato scelto sopra di essa;
     **Scegli…** prende un'immagine dal telefono e **Rimuovi** la toglie. Un'immagine che manca viene detta
@@ -160,7 +171,7 @@ telecomando apre sopra il film mentre viene riprodotto
 > [!WARNING]
 > Niente di tutto questo è ancora stato provato su un telefono o su un tablet, e un solo lettore ha mostrato
 > un menu a comparsa, fatto su un computer. E un progetto salvato da questa versione di BDStyler, con o senza
-> menu a comparsa, non può più essere aperto dalla versione 2.6 né dalle precedenti, né su un telefono né su
+> menu a comparsa, non può più essere aperto dalla versione 2.7 né dalle precedenti, né su un telefono né su
 > un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet

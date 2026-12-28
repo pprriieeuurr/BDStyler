@@ -18,6 +18,9 @@ What is collected: container, duration, size; the first video stream that is not
 image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
 language); each subtitle stream; the file's chapters. The rotation that a phone writes in a video
 is not collected: :func:`probe_rotation` asks for it, for the one copy that cannot turn pictures.
+
+The video that plays behind a menu has a probe of its own, :func:`probe_menu_video`: its stream
+and its length.
 """
 
 from __future__ import annotations
@@ -28,10 +31,11 @@ import re
 import shutil
 import subprocess
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT, VIDEO_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import (
     AudioStreamInfo,
@@ -46,6 +50,7 @@ from bdstyler.models import (
 from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
+    "MenuVideo",
     "ProbeError",
     "find_ffprobe",
     "parse_probe",
@@ -53,6 +58,7 @@ __all__ = [
     "parse_timing",
     "probe_command",
     "probe_media",
+    "probe_menu_video",
     "probe_rotation",
     "probe_sound",
     "run_probe",
@@ -102,21 +108,38 @@ _MAX_CHAPTER_MS = 100 * 3_600_000 - 1
 #: more than the largest integer that a project file holds (2**53, ``models.serialization``), and
 #: the project saved with it could not be opened again. About 285,000 years, or 8 TiB.
 _QUANTITY_LIMIT = 2**53 // 1000
+#: Seconds that counting the packets of a video may take, when it says no length: the whole file
+#: is read (:func:`probe_menu_video`).
+_COUNT_SECONDS = 600.0
 
 
 class ProbeError(ToolError):
     """ffprobe could not analyze the file (missing, unreadable, unexpected answer)."""
 
 
-def probe_command(path: Path, ffprobe: str = "ffprobe", *, sound: bool = False) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class MenuVideo:
+    """The video that plays behind a menu (:func:`probe_menu_video`)."""
+
+    #: Index in the file of its video stream: the first that is not a cover picture.
+    stream: int
+    #: Length of that stream in seconds, more than 0: not that of the file, a sound track of
+    #: which may be longer.
+    duration_s: float
+
+
+def probe_command(
+    path: Path, ffprobe: str = "ffprobe", *, sound: bool = False, video: bool = False
+) -> list[str]:
     """Analysis command line: everything as JSON, without decoding anything. ``sound``: the file
     is the music of a menu, read in the formats of :data:`~bdstyler.encoders.tools.SOUND_FORMATS`
-    only.
+    only; ``video``: it is the video behind a menu, read in those of
+    :data:`~bdstyler.encoders.tools.VIDEO_FORMATS` only.
     """
     return [
         ffprobe, "-v", "error", "-print_format", "json",
         "-show_format", "-show_streams", "-show_chapters",
-        *(SOUND_INPUT if sound else ()), str(path),
+        *(SOUND_INPUT if sound else ()), *(VIDEO_INPUT if video else ()), str(path),
     ]  # fmt: skip
 
 
@@ -135,7 +158,12 @@ def find_ffprobe(ffprobe: str | None = None) -> str:
 
 
 def run_probe(
-    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
+    path: Path,
+    *,
+    ffprobe: str | None = None,
+    timeout: float = 60.0,
+    sound: bool = False,
+    video: bool = False,
 ) -> str:
     """Runs ffprobe on ``path`` and returns its JSON answer (:func:`probe_command`), unread;
     ``ffprobe``: executable to use (by default, the one on the ``PATH``).
@@ -148,7 +176,7 @@ def run_probe(
         raise ProbeError(tr("Fichier introuvable : {path}").format(path=path))
     try:
         done = subprocess.run(
-            probe_command(path, executable, sound=sound),
+            probe_command(path, executable, sound=sound, video=video),
             capture_output=True,
             encoding="utf-8",  # the JSON answer is UTF-8, whatever the system language
             errors="replace",
@@ -171,6 +199,13 @@ def run_probe(
                 tr(
                     "« {name} » n'est pas un son que BDStyler puisse lire pour un menu : "
                     "convertissez-le en FLAC ou en MP3."
+                ).format(name=path.name)
+            )
+        if video and "Format not on whitelist" in done.stderr:
+            raise ProbeError(
+                tr(
+                    "« {name} » n'est pas une vidéo que BDStyler puisse lire pour un menu : "
+                    "convertissez-la en MP4 ou en MKV."
                 ).format(name=path.name)
             )
         lines = done.stderr.strip().splitlines()
@@ -230,6 +265,72 @@ def probe_media(
                 measured if known is None else min(known, measured, key=lambda rate: rate.value)
             )
     return info
+
+
+def probe_menu_video(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MenuVideo:
+    """The video of ``path``, chosen to play behind a menu (since 2.8.0), read in the formats of
+    videos only (:data:`~bdstyler.encoders.tools.VIDEO_FORMATS`).
+
+    Its length is that of the video stream (its ``duration``, or the ``DURATION`` tag of
+    Matroska); else its packets counted, at its frame rate, which reads the whole file; else that
+    of the file.
+
+    Raises as :func:`run_probe`, and :class:`ProbeError` for a file without a video, or whose
+    length cannot be told.
+    """
+    executable = find_ffprobe(ffprobe)
+    answer = _answer(run_probe(path, ffprobe=executable, timeout=timeout, video=True), path)
+    video = next(
+        (
+            entry
+            for entry in answer.get("streams") or []
+            if isinstance(entry, Mapping)
+            and entry.get("codec_type") == "video"
+            and not _flag(entry, "attached_pic")
+        ),
+        None,
+    )
+    if video is None:
+        raise ProbeError(tr("« {name} » ne contient aucune image vidéo.").format(name=path.name))
+    stream = _int(video.get("index")) or 0
+    milliseconds = _stream_duration_ms(video)
+    seconds = None if milliseconds is None else milliseconds / 1000
+    if seconds is None:
+        seconds = _counted_seconds(executable, path, stream)
+    if seconds is None:
+        seconds = _float(_mapping(answer.get("format")).get("duration"))
+    if seconds is None or seconds <= 0:
+        raise ProbeError(tr("Durée de la vidéo « {name} » inconnue.").format(name=path.name))
+    return MenuVideo(stream, seconds)
+
+
+def _counted_seconds(executable: str, path: Path, stream: int) -> float | None:
+    """The length of the video stream ``stream`` of ``path`` from its packets, counted one by one,
+    at its frame rate; ``None``: it cannot be told so.
+    """
+    command = [
+        executable, "-v", "error", "-print_format", "json", "-select_streams", str(stream),
+        "-count_packets", "-show_entries", "stream=nb_read_packets,avg_frame_rate,r_frame_rate",
+        *VIDEO_INPUT, str(path),
+    ]  # fmt: skip
+    try:
+        done = subprocess.run(
+            command,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=_COUNT_SECONDS,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if done.returncode != 0:
+        return None
+    entries = _answer(done.stdout, path).get("streams") or []
+    entry = _mapping(entries[0]) if entries else {}
+    packets = _int(entry.get("nb_read_packets"))
+    rate = _rate(_text(entry.get("avg_frame_rate"))) or _rate(_text(entry.get("r_frame_rate")))
+    return packets / rate.value if packets and rate is not None else None
 
 
 def timing_command(

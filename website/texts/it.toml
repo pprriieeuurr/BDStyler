@@ -217,7 +217,7 @@ picture = ["Immagine", "Un video 4K viene ridotto a questo formato. La conversio
 picture_marks = ["Full HD"]
 sound = ["Audio", "Più tracce", "Più lingue per ogni film: sceglie lo spettatore."]
 subtitles = ["Sottotitoli", "Più tracce per ogni film, a scelta dello spettatore."]
-menus = ["Menu", "Tre stati per pulsante", "Sfondi, testi, immagini, quindici forme, musica e un'unica tavolozza per tutto il disco."]
+menus = ["Menu", "Tre stati per pulsante", "Sfondi, testi, immagini, quindici forme, musica e un'unica tavolozza per tutto il disco. Sperimentale, mai provato su un lettore: un video di sfondo e le dissolvenze della musica."]
 chapters = ["Capitoli", "A mano o rilevati", "In base a fotogrammi neri, silenzi e cambi di scena."]
 discs = ["Dischi", "Riletti per intero dopo la masterizzazione e confrontati con l'immagine ISO."]
 interface = ["Interfaccia", "Cinque lingue, scura o chiara."]
@@ -234,7 +234,7 @@ text = "MP4, MKV, MOV, AVI… BDStyler li analizza, poi li converte nel formato 
 
 [[home.steps.list]]
 title = "Disegna i menu"
-text = "Uno sfondo, testi, immagini, pulsanti e quindici forme, da sistemare con il mouse come in una diapositiva."
+text = "Uno sfondo, testi, immagini, pulsanti e quindici forme, da sistemare con il mouse come in una diapositiva. Dalla 2.8.0, puoi ridimensionare più elementi insieme. Il testo di un pulsante video può anche stare separato dall'immagine (sperimentale, mai provato su un lettore)."
 
 [[home.steps.list]]
 title = "Collega i pulsanti"
@@ -690,7 +690,8 @@ title = "Menu"
 id = "video-background"
 open = true
 question = "Un menu può mostrare un video di sfondo?"
-answer = "Non ancora: un menu ha uno sfondo fisso (un colore o un'immagine) e può riprodurre musica."
+answer = "Sì, dalla versione 2.8.0: nelle proprietà del menu, sotto **Sfondo**, imposta **Tipo** su **Video in loop**. Il video scorre dietro i testi e i pulsanti. Il suo audio non viene usato: senza musica, il menu è muto. Puoi scegliere dopo quanto tempo il menu ricomincia e far entrare e uscire la sua musica in dissolvenza. È sperimentale, mai provato su un lettore, e un menu così occupa più spazio sul disco."
+more = "guide:06-menus#the-background"
 
 [[faq.groups.list]]
 id = "without-menu"

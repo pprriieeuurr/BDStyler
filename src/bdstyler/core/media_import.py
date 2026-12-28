@@ -19,8 +19,8 @@ Default choices on import (can be changed afterwards):
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -54,7 +54,13 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
 from bdstyler.core.video_format import cadence, disc_rate
-from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_sound
+from bdstyler.encoders.ffprobe import (
+    MenuVideo,
+    ProbeError,
+    probe_media,
+    probe_menu_video,
+    probe_sound,
+)
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     FPS_23_976,
@@ -66,6 +72,7 @@ from bdstyler.models import (
     FrameRate,
     MediaInfo,
     MenuMusic,
+    Project,
     ScanType,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -84,9 +91,12 @@ __all__ = [
     "chapters_for",
     "describe_title",
     "disc_frame_rate",
+    "keeping_fades",
     "menu_music",
+    "menu_video",
     "new_title",
     "refreshed_fields",
+    "remeasured_videos",
     "subtitle_tracks_for",
     "suggest_disc_frame_rate",
     "summarize",
@@ -116,6 +126,15 @@ def analyze(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> Ana
         return Analysis(path, error=str(exc))
 
 
+def keeping_fades(music: MenuMusic, previous: MenuMusic | None) -> MenuMusic:
+    """``music`` in the place of ``previous``: the fades are those of the menu, not of the file,
+    and stay (since 2.8.0).
+    """
+    if previous is None:
+        return music
+    return replace(music, fade_in_ms=previous.fade_in_ms, fade_out_ms=previous.fade_out_ms)
+
+
 def menu_music(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> MenuMusic:
     """The music of a menu from the sound file ``path``, with its length; raises
     :class:`~bdstyler.tasks.ToolError` when the file cannot be read or holds no sound.
@@ -131,6 +150,46 @@ def menu_music(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> 
     if not info.audio:
         raise ProbeError(tr("« {name} » ne contient aucune piste audio.").format(name=path.name))
     return MenuMusic(path=path, duration_ms=info.duration_ms if info.duration_ms > 0 else None)
+
+
+def menu_video(path: Path, probe: Callable[[Path], MenuVideo] | None = None) -> int | None:
+    """The length (ms) of the video ``path`` chosen to play behind a menu (since 2.8.0), kept
+    with it as :attr:`~bdstyler.models.menu.Background.video_duration_ms`; raises
+    :class:`~bdstyler.tasks.ToolError` when the file cannot be read or holds no video.
+
+    Without ffprobe the file is taken as it is: its length stays unknown (``None``), the
+    compilation measures it.
+    """
+    run = probe or probe_menu_video  # resolved at call time: the tests can replace it
+    try:
+        found = run(path)
+    except BackendUnavailableError:
+        return None
+    return max(1, round(found.duration_s * 1000))
+
+
+def remeasured_videos(project: Project, paths: Collection[Path]) -> Project:
+    """``project`` with the length of each video behind a menu that is one of ``paths`` measured
+    again: a file found again elsewhere may be another one of the same name. A file that cannot
+    be read loses its length (the compilation says why). ``project`` is not modified.
+    """
+    menus = list(project.menus)
+    lengths: dict[Path, int | None] = {}
+    for index, menu in enumerate(menus):
+        video = menu.background.video_path
+        if video is None or video not in paths:
+            continue
+        if video not in lengths:
+            try:
+                lengths[video] = menu_video(video)
+            except ToolError:
+                lengths[video] = None
+        if lengths[video] != menu.background.video_duration_ms:
+            background = replace(menu.background, video_duration_ms=lengths[video])
+            menus[index] = replace(menu, background=background)
+    if all(new is old for new, old in zip(menus, project.menus, strict=True)):
+        return project
+    return replace(project, menus=menus)
 
 
 def analyze_all(paths: Sequence[Path], context: TaskContext | None = None) -> list[Analysis]:

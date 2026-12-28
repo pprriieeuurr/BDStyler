@@ -392,6 +392,21 @@ class TestAssess:
         )
         assert not result.ready(iso=False)
 
+    def test_a_missing_video_behind_a_menu_blocks_too(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        video = sample_media / "loop.mp4"
+        video.write_bytes(b"x")
+        menu = sample_project.menus[0]
+        menu.background = Background(kind=BackgroundKind.VIDEO, video_path=video)
+        plan = assess(sample_project, writer=FakeWriter()).plan
+        assert plan is not None and plan.menus[0].video == video
+        video.unlink()
+        result = assess(sample_project, writer=FakeWriter())
+        assert result.plan is None  # the compilation says it, before any encoding
+        assert any(f"vidéo de fond « {video} » est introuvable" in e for e in result.errors)
+        assert not result.ready(iso=False)
+
     def test_missing_menu_pictures_are_announced(
         self, sample_project: Project, sample_media: Path
     ) -> None:

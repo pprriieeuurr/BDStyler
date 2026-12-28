@@ -406,7 +406,10 @@ jobs:
           done
           # The normalization of the volume: the meter that measures a sound (ebur128, with the
           # aformat that lays it out as the disc will) and the gain that is applied to it (volume).
-          for filter in aformat ebur128 volume; do
+          # The music of a menu fades in and out (afade), and is cut at the length chosen for it
+          # with its samples counted from zero (asetpts): a file that loops leaves gaps between
+          # their times. Its length is that of its samples once decoded (aresample, astats).
+          for filter in aformat afade aresample asetpts astats ebur128 volume; do
             ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +A->"
           done
           # The picture subtitles of a DVD or a DVB recording are converted to PGS: the decoders of
@@ -421,6 +424,12 @@ jobs:
           done
           ffmpeg -hide_banner -encoders | grep -E '^ V\S* png '
           ffmpeg -hide_banner -muxers | grep -E '^ +E +image2 '
+          # A video behind a menu (bdmv/video_menu.py): the filters that fit it to the frame over
+          # the color of the menu, hold or loop it for the length of the clip and draw the menu
+          # over it, and the padding of the silence after its music.
+          for filter in color bwdif scale crop setsar setpts fps format tpad overlay null apad; do
+            ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +"
+          done
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
             python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"

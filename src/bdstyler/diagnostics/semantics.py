@@ -93,7 +93,9 @@ class ExpectedButton:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExpectedMenu:
-    """A menu; ``music``: it plays a sound track again and again instead of holding a picture."""
+    """A menu. It holds a picture, unless it moves (:attr:`moves`): ``music``, it plays a sound
+    track; ``video`` (since 2.8.0), a video behind it. Its clip then plays again and again.
+    """
 
     id: str
     name: str
@@ -102,6 +104,11 @@ class ExpectedMenu:
     width: int = 1920
     height: int = 1080
     music: bool = False
+    video: bool = False
+
+    @property
+    def moves(self) -> bool:
+        return self.music or self.video
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1108,8 +1115,8 @@ class _Judge(_Files):
         item = playlist["items"][0]
         stream = self.disc["streams"].get(item["clip"], {})
         name = menu.name
-        if menu.music:
-            self.check_music(menu, number, item)
+        if menu.moves:
+            self.check_motion(menu, number, item)
         else:
             self.check(item["still_mode"] == 2, f"menu {name}: picture held forever (still_mode=2)")
         has_ig = stream.get("ig_pid") == IG_PID and "ig" in stream
@@ -1141,7 +1148,7 @@ class _Judge(_Files):
             if menu.default in wanted_ids and wanted_ids.index(menu.default) < len(disc_ids)
             else None
         )
-        if menu.music:
+        if menu.moves:
             self.check_kept_selection(menu, number, page["default_selected"], default)
         else:
             self.check(
@@ -1152,16 +1159,19 @@ class _Judge(_Files):
         for wanted, found in zip(menu.buttons, buttons, strict=False):
             self.check_button(name, wanted, found, objects, disc_ids, wanted_ids)
 
-    def check_music(self, menu: ExpectedMenu, number: int, item: Mapping[str, Any]) -> None:
-        """A menu with music: its clip is played to its end, with one sound track, and the
-        object of the menu plays it again without end."""
+    def check_motion(self, menu: ExpectedMenu, number: int, item: Mapping[str, Any]) -> None:
+        """A menu that moves: its clip is played to its end, with one sound track with a music
+        and none without (a video behind it gives no sound), and the object of the menu plays it
+        again without end."""
         name = menu.name
+        of = "music" if menu.music else "video"
         self.check(
             item["still_mode"] == 0,
-            f"menu {name}: played to the end of its music (still_mode={item['still_mode']})",
+            f"menu {name}: played to the end of its {of} (still_mode={item['still_mode']})",
         )
         sound = [stream["kind"] for stream in item["streams"]].count("audio")
-        self.check(sound == 1, f"menu {name}: {sound} audio track(s) in the MPLS (its music: 1)")
+        wanted, expected = (1, "its music: 1") if menu.music else (0, "no music: 0")
+        self.check(sound == wanted, f"menu {name}: {sound} audio track(s) in the MPLS ({expected})")
         played = self.playlist_of_title.get(number)
         commands = self.title_commands(number)
         plays = [
@@ -1182,7 +1192,7 @@ class _Judge(_Files):
     def check_kept_selection(
         self, menu: ExpectedMenu, number: int, page_default: int, default: int | None
     ) -> None:
-        """A menu with music plays its PlayList again and again, and the button chosen must stay
+        """A menu that moves plays its PlayList again and again, and the button chosen must stay
         chosen when it starts again (docs/QUALIFICATION.md §5, test H2): its page names no
         default button, which leaves the player the one of its register, and the object of the
         menu selects the default button once, before it plays, never after.

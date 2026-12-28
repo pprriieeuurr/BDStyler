@@ -60,7 +60,8 @@ Jede Wahl ist ein Schritt für **Strg+Z**.
 * Der **Eckenradius** rundet nur die Ecken eines **Rechtecks** und einer **Sprechblase** ab; bei den anderen
   Formen ist er ausgegraut.
 * Für die Disc bleibt eine Schaltfläche ihr ganzer **Kasten**, das Rechteck, das sie umschließt: Halten Sie
-  die Kästen zweier Schaltflächen auseinander, auch wenn sich ihre Formen nicht berühren.
+  die Kästen zweier Schaltflächen auseinander, auch wenn sich ihre Formen nicht berühren. Steht ihr
+  [Text getrennt vom Bild](#text-getrennt-vom-bild), umschließt dieser Kasten beides.
 * Die **Android**-Anwendung zeigt eine am Computer gewählte Form und behält sie, kann aber keine wählen.
 
 Formen auf Schaltflächen sind **noch auf keinem Player erprobt**.
@@ -216,10 +217,10 @@ und in den Bildern der Menüs im Seitenbereich. Eine Schaltfläche, die kein Vid
 gezeichnet.
 
 * **Wo es sitzt.** Das Bild nimmt die oberen 62 % dessen, was innerhalb der Schaltfläche liegt, und die
-  Beschriftung bleibt darunter. Es **füllt** seinen Bereich, und was überragt, wird abgeschnitten: Eine
-  breite, niedrige Schaltfläche zeigt also einen Streifen des Videos; machen Sie die Schaltfläche höher,
-  um mehr davon zu sehen. Es folgt dem Umriss der Schaltfläche (ihren runden
-  Ecken, bei einem Rechteck).
+  Beschriftung bleibt darunter (außer wenn der [Text getrennt vom Bild](#text-getrennt-vom-bild) steht). Es
+  **füllt** seinen Bereich, und was überragt, wird abgeschnitten: Eine breite, niedrige Schaltfläche zeigt
+  also einen Streifen des Videos; machen Sie die Schaltfläche höher, um mehr davon zu sehen. Es folgt dem
+  Umriss der Schaltfläche (ihren runden Ecken, bei einem Rechteck).
 * **Die Beschriftung** hat, was unter dem Bild übrig bleibt. Ist eine Zeile ihrer Buchstaben höher als das,
   werden sie kleiner gezeichnet, so groß, wie dieser Platz es zulässt, damit eine einzeilige Beschriftung nicht
   abgeschnitten wird: Die 40-Pixel-Buchstaben einer neuen Schaltfläche, die 90 Pixel hoch ist, werden mit 22
@@ -252,12 +253,45 @@ gezeichnet.
 * **Auf der Disc** ist das Bild Teil des **Hintergrunds** des Menüs, und der Bereich der Schaltfläche wird
   aus den drei Bildern der Schaltfläche herausgeschnitten, damit der Hintergrund durchscheint: Das Bild
   wird mit dem Menü **komprimiert**, und seine **Farben weichen leicht ab**, stärker bei einem Video ohne
-  Farbangaben. Die **Android**-Anwendung zeigt das Symbol in ihrem Editor und entnimmt die Bilder beim
-  Kompilieren dem Video.
+  Farbangaben. Über einem [Video hinter dem Menü](06-menus.md#ein-video-hinter-einem-menü) ist es ein
+  Standbild über dem bewegten Video. Die **Android**-Anwendung zeigt das Symbol in ihrem Editor und entnimmt
+  die Bilder beim Kompilieren dem Video.
   [Die Grenzen](../../advanced-guide/10-compatibility-and-limits.md) stehen im Handbuch für Fortgeschrittene
   (auf Englisch).
 
 Ein eigenes Standbild ist weiterhin möglich: Fügen Sie es als **Bild** unter der Schaltfläche ein.
+
+### Text getrennt vom Bild
+
+Seit 2.8.0 kann der Name einer Schaltfläche, die ein Video zeigt, **getrennt vom Bild** auf einem eigenen Feld
+stehen, und das Bild nimmt die ganze Schaltfläche ein. Haken Sie im Abschnitt **Video-Miniatur** der
+Registerkarte **Eigenschaften** das Kästchen **Text getrennt vom Bild** an (es erscheint nur bei einer
+Schaltfläche, die ein Video zeigt), und wählen Sie dann, wohin das Feld kommt: **Darunter**, **Rechts**,
+**Links** oder **Darüber**. Ist in der Schaltfläche genug Platz, findet das Feld ihn dort; sonst kommt es
+neben das Bild, außerhalb der Schaltfläche.
+
+* **Den Text allein verschieben oder in der Größe ändern.** Klicken Sie auf die Schaltfläche, dann auf das
+  Feld mit dem Text: Rahmen und Griffe liegen jetzt um den Text. Ziehen Sie ihn, ziehen Sie an einem Griff
+  oder verwenden Sie die Pfeiltasten. **Esc** führt zurück zur Schaltfläche, und **Entf** entfernt den Text
+  nicht für sich allein. Unter **Textbereich** geben **X**, **Y**, **↔** und **↕** seine Position und Größe an.
+  Solange der Text nicht ausgewählt ist, bewegt ein Ziehen am Feld die ganze Schaltfläche.
+* **Mehrere Schaltflächen.** Wählen Sie sie aus: Unter **Text der Video-Schaltflächen** gelten die vier Plätze
+  und **In der Schaltfläche** für alle.
+* **Zurück in die Schaltfläche.** Entfernen Sie das Häkchen (bei mehreren Schaltflächen klicken Sie auf **In der
+  Schaltfläche**): Die Schaltfläche bekommt den Kasten zurück, den sie hatte, bevor Sie den Text platziert
+  haben, sofern Sie seitdem weder ihre Größe geändert noch ihren Text verschoben oder das Projekt neu
+  geöffnet haben. Sonst nimmt sie den Bereich ein, den Bild und Text bedecken; haben Sie den Text weit vom
+  Bild weggeschoben, behält das Bild seinen Kasten.
+* **Das Aussehen.** Das Feld hat den **Hintergrund**, den **Rahmen** und die abgerundeten Ecken jedes der drei
+  Zustände, aber weder deren Bild noch die Form der Schaltfläche; seine Ecken sind nie stärker als 16 Pixel
+  abgerundet, sonst liefe der Text darüber hinaus. Der Text steht zentriert, wenn nötig auf mehreren Zeilen; die
+  Buchstaben werden kleiner, damit er passt, aber nur bis zu einer kleinen Größe; reicht das nicht, wird er
+  abgeschnitten. Eine Schaltfläche mit leerer Beschriftung hat kein Feld.
+* **Auf der Disc** umfasst der Bereich der Schaltfläche **beides**, ihr Bild und ihren Text. Überlappt dieser
+  Bereich eine andere Schaltfläche, erstellt BDStyler die Disc nicht: Rücken Sie sie auseinander.
+
+**Kapitelmenü erzeugen…** kann seine Schaltflächen auf diese Weise anlegen: Haken Sie **Text neben dem Bild**
+an ([Kapitel](05-videos-and-titles.md#kapitel)).
 
 ## Ausgeblendete Schaltflächen
 

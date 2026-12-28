@@ -162,7 +162,9 @@ kann auch 720p sein. Die Unterschiede:
 * **Raten**: das Video mit höchstens 16 Mbit/s und der ganze Stream (Video, Ton und Untertitel) mit
   höchstens 18 Mbit/s. Ein Video, das ohne Neukodierung kopiert werden sollte, wird stattdessen
   umgewandelt, wenn seine durchschnittliche Rate oder die angegebene Spitzenrate über 16 Mbit/s liegt,
-  außer wenn Sie [die Kopie erzwingen](05-videos-and-titles.md#wiedergabe).
+  außer wenn Sie [die Kopie erzwingen](05-videos-and-titles.md#wiedergabe). Ein
+  [Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü) wird mit höchstens 8 Mbit/s umgewandelt
+  (10 auf einer Blu-ray-Disc).
 * **Ton**: AC-3 oder LPCM, mit 48 kHz. Eine DTS-Spur, die behalten werden sollte, wird in AC-3
   umgewandelt, und eine LPCM-Spur mit 96 oder 192 kHz wird mit 48 kHz geschrieben; die Prüfungen sagen das.
 * **Platz**: 4,7 GB auf einer DVD-5, 8,5 GB auf einer DVD-9. Bei der höchsten Rate fasst eine DVD-5 etwa
@@ -181,9 +183,9 @@ gefunden hat:
   was und wo.
 * **⚠**: eine **Warnung**. Die Disc kann erstellt werden, aber etwas wird nicht so sein, wie Sie es
   vielleicht erwarten: ein Video, dessen Bildrate umgewandelt wird, eine Tonspur, die an Qualität
-  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik oder ein Pop-up-Menü (beides
-  experimentell), eine Größe über 90 % der gewählten Disc (bisher wurde noch keine bis zur
-  Kapazitätsgrenze gefüllte Disc gebrannt) …
+  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik oder mit einem Video dahinter oder ein
+  Pop-up-Menü (alle experimentell), eine Größe über 90 % der gewählten Disc (bisher wurde noch keine bis
+  zur Kapazitätsgrenze gefüllte Disc gebrannt) …
 * **✓**: eine gute Nachricht, etwa dass die Größe mit Spielraum auf die gewählte Disc passt.
 
 Die Liste sagt auch, wie die Videos umgewandelt werden und wie viel Platz die Disc im Vergleich zum
@@ -198,7 +200,8 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 | Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen des Menüs zurückschieben (die Größe der Disc) |
 | Ein Menü hat nicht die Größe der Disc | auf einen leeren Teil des Menüs klicken, dann auf der Registerkarte **Eigenschaften** auf **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
 | Zwei Schaltflächen eines Pop-up-Menüs überlappen sich | sie auseinanderrücken: Das Format der Discs erlaubt es nicht |
-| Eine Datei fehlt (Video, Untertitel, Musik) | sie zurücklegen oder erneut auswählen |
+| Der Bereich einer Schaltfläche mit [getrenntem Text](07-buttons.md#text-getrennt-vom-bild) überlappt eine andere Schaltfläche | sie auseinanderrücken |
+| Eine Datei fehlt (Video, Untertitel, Musik, Video hinter einem Menü) | sie zurücklegen oder erneut auswählen |
 | ffmpeg wird nicht gefunden | siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren) |
 
 Die [Referenz der Prüfungen](../../reference/checks.md) (auf Englisch) listet jede Meldung.
@@ -214,7 +217,9 @@ fassen kann, werden die Einstellungen ausgeblendet, sobald das Kompilieren begin
 das Protokoll und die Schaltflächen sichtbar bleiben.
 
 * Das Umwandeln der Videos ist der lange Teil: Rechnen Sie ungefähr mit der Länge der Videos, mehr auf
-  einem bescheidenen Computer oder in hoher Qualität.
+  einem bescheidenen Computer oder in hoher Qualität. Auch jedes Menü mit einem
+  [Video dahinter](06-menus.md#ein-video-hinter-einem-menü) wird umgewandelt, in ein paar Minuten: Das
+  Protokoll sagt *Kodierung des Menüs „…“ mit Hintergrundvideo (einige Minuten)…*.
 * Sie können an anderen Dingen weiterarbeiten. BDStyler lässt sich während des Kompilierens nicht
   beenden.
 * **Kompilierung abbrechen** hält sofort an und löscht, was geschrieben wurde. Das Schließen des

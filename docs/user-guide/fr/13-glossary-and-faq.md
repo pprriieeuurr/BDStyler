@@ -57,6 +57,8 @@
   ([Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal), expérimental).
   Le **DTS-HD High Resolution** et le **DTS-HD Master Audio** en sont des formes plus riches, la seconde
   sans perte.
+* **Durée du menu** : combien de temps dure le clip d'un menu qui a une musique ou une vidéo avant que le
+  lecteur le relance (depuis la 2.8.0). Voir [La durée d'un menu](06-menus.md#la-durée-dun-menu).
 * **DVD-5**, **DVD-9** : les deux tailles de DVD pour lesquelles BDStyler fait des disques AVCHD, 4,7 Go (une
   couche) et 8,5 Go (deux couches). Les DVD enregistrables s'écrivent une fois (**DVD+R**, **DVD-R**,
   **DVD+R DL**) ou peuvent être effacés et réécrits (**DVD+RW**, **DVD-RW**).
@@ -165,7 +167,8 @@ Cela dépend des vidéos. En **Qualité standard**, BDStyler estime la taille av
 à la fin ; la **jauge de taille** montre l'estimation pendant que vous travaillez. Avec **Ajustée au
 disque**, la qualité s'adapte pour que tout tienne, et les vérifications vous préviennent quand l'image
 en souffrirait. Un DVD en contient bien moins : au débit le plus élevé d'un disque AVCHD, environ 35
-minutes de vidéo tiennent sur un DVD-5.
+minutes de vidéo tiennent sur un DVD-5. Un menu qui a une
+[vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) prend aussi de la place.
 
 ### Pourquoi la jauge de taille est-elle hachurée, ambre, ou sans taille ?
 
@@ -228,7 +231,10 @@ pas encore de réglage pour cela. L'éditeur Android en a un (**Nom du volume**)
 
 ### Un menu peut-il montrer une vidéo en fond ?
 
-Pas encore : un menu a un fond fixe (une couleur ou une image), et peut jouer une musique.
+Oui, depuis la 2.8.0 : choisissez **Vidéo en boucle** comme fond du menu. C'est **expérimental, et cela n'a jamais
+été essayé sur un lecteur**. Le son de la vidéo n'est pas utilisé : le menu ne joue que sa musique. Un tel menu
+prend de la place sur le disque, et sa fabrication demande quelques minutes. Voir
+[Une vidéo derrière un menu](06-menus.md#une-vidéo-derrière-un-menu).
 
 ### La touche Pop-up ne fait rien sur mon lecteur
 

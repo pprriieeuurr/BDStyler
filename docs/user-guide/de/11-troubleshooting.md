@@ -99,6 +99,9 @@ fasst.
 * Oder wählen Sie **Video: An die Disc angepasst**: Die Qualität passt sich an, um die Disc zu füllen,
   nicht mehr.
 * Oder entfernen Sie einen Titel, oder verteilen Sie die Titel auf zwei Discs (zwei Projekte).
+* Auch Menüs mit Musik oder mit einem [Video dahinter](06-menus.md#ein-video-hinter-einem-menü) belegen
+  Platz: Wählen Sie eine kürzere [**Menüdauer**](06-menus.md#die-dauer-eines-menüs) oder einen festen
+  Hintergrund statt eines Videos.
 
 ### Es ist nicht genug Platz frei
 
@@ -202,7 +205,9 @@ Pop-up-Menüs sind experimentell. Was zu prüfen ist, steht in den
 ### Der Bildschirm wird schwarz, wenn die Musik eines Menüs neu beginnt
 
 Menümusik ist experimentell (siehe [Menüs](06-menus.md#musik)). Entfernen Sie die Musik aus dem Menü,
-wenn Ihr Player das tut, und melden Sie es.
+wenn Ihr Player das tut, und melden Sie es. Ein Menü mit Musik oder mit einem Video dahinter beginnt neu,
+wenn sein Clip zu Ende ist: Mit einer längeren [**Menüdauer**](06-menus.md#die-dauer-eines-menüs), etwa
+**Automatisch (≥ 5 min)**, geschieht das seltener.
 
 ## Wenn BDStyler stoppt
 

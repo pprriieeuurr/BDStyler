@@ -305,8 +305,10 @@ Bajo la lista, **Generar el menú de capítulos…** (desde la 2.2.0) crea las p
 cada capítulo, con botones **Anterior**, **Siguiente** y **Volver** entre las páginas, para que no tengas que
 colocar los botones uno a uno cuando un título tiene muchos capítulos. Pregunta cuántas columnas y filas tiene una
 página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** (o ninguno: véase justo debajo)
-y, como experimento, si cada botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú,
-en un solo paso de deshacer, con el aspecto de tu menú principal. **Con Volver, todavía nada lleva a ellas**:
+y, como experimento, si cada botón muestra una imagen del vídeo (desde la 2.8.0, con el nombre del capítulo
+[junto a la imagen](07-buttons.md#el-texto-separado-de-la-imagen) si quieres); las páginas se añaden después de
+tu último menú, en un solo paso de deshacer, con el aspecto de tu menú principal (incluido un
+[vídeo de fondo](06-menus.md#un-vídeo-de-fondo)). **Con Volver, todavía nada lleva a ellas**:
 añade un botón **Ir a un menú** hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)).
 El botón necesita un vídeo con al menos dos capítulos; las páginas con **Volver** necesitan además un proyecto que
 tenga un menú. Cuando cambias los capítulos después, el mismo botón dice **Actualizar el menú de capítulos**:

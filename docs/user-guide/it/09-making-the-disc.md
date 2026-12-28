@@ -158,7 +158,9 @@ essere anche 720p. Le differenze:
 * **Bitrate**: il video al massimo a 16 Mbit/s, e l'intero flusso (video, audio e sottotitoli) al massimo a
   18 Mbit/s. Un video che hai chiesto di copiare senza ricodificare viene invece convertito quando il suo
   bitrate medio, o il bitrate di picco che annuncia, supera i 16 Mbit/s, a meno che tu non
-  [forzi la copia](05-videos-and-titles.md#riproduzione).
+  [forzi la copia](05-videos-and-titles.md#riproduzione). Un
+  [video dietro un menu](06-menus.md#un-video-dietro-un-menu) viene convertito al massimo a 8 Mbit/s (10 su un
+  disco Blu-ray).
 * **Audio**: AC-3 o LPCM, a 48 kHz. Una traccia DTS che hai chiesto di mantenere viene convertita in AC-3, e
   una traccia LPCM a 96 o 192 kHz viene scritta a 48 kHz; le verifiche lo dicono.
 * **Spazio**: 4,7 GB su un DVD-5, 8,5 GB su un DVD-9. Al bitrate massimo, un DVD-5 contiene circa 35 minuti
@@ -177,8 +179,9 @@ per riga:
   e dove.
 * **⚠**: un **avviso**. Il disco si può creare, ma qualcosa non sarà come forse ti aspetti: un video i cui
   fotogrammi al secondo vengono convertiti, una traccia audio che perde qualità, un pulsante nascosto, un
-  menu con musica o un menu a comparsa (entrambi sperimentali), una dimensione superiore al 90 % del disco
-  scelto (non è ancora stato masterizzato nessun disco riempito quasi al limite della capacità)…
+  menu con musica o con un video dietro, o un menu a comparsa (tutti sperimentali), una dimensione superiore
+  al 90 % del disco scelto (non è ancora stato masterizzato nessun disco riempito quasi al limite della
+  capacità)…
 * **✓**: una buona notizia, come il fatto che la dimensione stia nel disco scelto con spazio da vendere.
 
 L'elenco dice anche come verranno convertiti i video e quanto spazio può occupare il disco, confrontato
@@ -193,7 +196,8 @@ Gli errori che più probabilmente incontrerai, e che cosa fare:
 | Un elemento esce dalla cornice del menu | rimettilo dentro la cornice del menu (la dimensione del disco) |
 | Un menu non ha la dimensione del disco | fai clic su una parte vuota del menu, poi **Converti al formato del disco** nella scheda **Proprietà** (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |
 | Due pulsanti di un menu a comparsa si sovrappongono | allontanali: il formato dei dischi non lo permette |
-| Manca un file (video, sottotitoli, musica) | rimettilo al suo posto, oppure sceglilo di nuovo |
+| L'area di un pulsante, con il suo [testo separato](07-buttons.md#il-testo-separato-dallimmagine), si sovrappone a un altro pulsante | allontanali |
+| Manca un file (video, sottotitoli, musica, video dietro un menu) | rimettilo al suo posto, oppure sceglilo di nuovo |
 | ffmpeg non viene trovato | vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg) |
 
 Il [riferimento delle verifiche](../../reference/checks.md) (in inglese) elenca ogni messaggio.
@@ -208,7 +212,9 @@ schermo non può contenere le impostazioni insieme all'avanzamento, le impostazi
 inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in vista.
 
 * La conversione dei video è la parte lunga: conta all'incirca la durata dei video, di più su un computer
-  modesto o in alta qualità.
+  modesto o in alta qualità. Anche ogni menu con un [video dietro](06-menus.md#un-video-dietro-un-menu) viene
+  convertito, in alcuni minuti: il registro dice *Codifica del menu con sfondo video «…» (qualche
+  minuto)…*.
 * Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila.
 * **Annulla la compilazione** si ferma subito e cancella ciò che è stato scritto. Chiudere la finestra
   chiede prima una conferma.

@@ -42,15 +42,18 @@ one is a menu of its own, named “Page 1 — *Title*”, “Page 2 — *Title*�
 others, and you can open and change them as you like. What to know about them (not tried on a player yet):
 
 * They are added after your last menu, with the look of the main menu: its background, its buttons and its font,
-  copied. **The music of a menu is not copied**, because each page is a clip of its own.
+  copied. **The music of a menu is not copied**, because each page is a clip of its own. A
+  [video behind the main menu](#a-video-behind-a-menu) is copied, and each page then has a clip of its own with that
+  video, which takes room on the disc (the **Generate** window says how much).
 * **With a Back button, nothing leads to the first page**: put a button with the action **Go to a menu** toward it
   in the menu where you want it ([Buttons](07-buttons.md)). Pages that are the disc's menu have nothing to place: the
   first one is the main menu ([Videos and titles](05-videos-and-titles.md#chapters)).
 * When the chapters change, **Update the chapter menu** brings the buttons that BDStyler made up to date, adds or takes
   away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu that
   **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as made by BDStyler even if
-  you made it yourself, and one whose label you changed gets the name of its chapter again. The number of columns and
-  rows cannot change when you update: delete the pages and generate them again.
+  you made it yourself, and one whose label you changed gets the name of its chapter again. Each button keeps where
+  its name is (under the picture or beside it), and a new button takes that of the first chapter button. The number of
+  columns and rows cannot change when you update: delete the pages and generate them again.
 * If you delete a page by hand, **Update the chapter menu** makes it again, and the buttons that led to it are aimed
   at the pages that stay. A button of yours that led to a page that an update takes away points at nothing afterwards:
   aim it at another page.
@@ -58,7 +61,12 @@ others, and you can open and change them as you like. What to know about them (n
   the disc's menu go with their title instead, and the pages around them are joined (a page to which you added a
   button that leads elsewhere stays). A template that you make from a project keeps its pages: once a video is in each
   slot, bring them up to date with **Update the chapter menu**.
-* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them); a button of a page
+* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them). Since 2.8.0, a
+  second box, **The text beside the picture**, ticked after it, puts the picture on the left of each button and the
+  name of the chapter on its right, on several lines if needed, instead of under it
+  ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). When names are long, the letters of the
+  chapter names get smaller, the same on every page, so that they fit; a very long name, or a long one with 4 or 5
+  columns, can still be cut, with “…”. Updating the menu later keeps that size. A button of a page
   is like any other for the **Color palette**, which changes its colors with those of the other menus.
 
 ## The properties of a menu
@@ -78,6 +86,8 @@ itself, in sections: **Menu**, **Background**, **Music** and **Info**.
   the exact way back. Changing the video format of the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
+* **Menu length** (since 2.8.0), only for a menu with music or a video behind it: how long its clip lasts on
+  the disc ([The length of a menu](#the-length-of-a-menu)).
 * **Background** and **Music**: see below.
 * **Info**: how many items and buttons the menu holds, the template of the project, and the
   [Blu-ray check](04-the-window.md#the-properties-pane).
@@ -93,10 +103,36 @@ at the bottom of the [layers list](#layers)), where **Type** offers:
   * **Fit inside**: the whole picture is shown, with the background color around it if its shape is
     not 16:9.
   * **Stretch**: the picture is stretched to the menu, deformed if needed.
-* **Looping video**: offered, but **not burned yet**: the disc uses the background color instead, and
-  the checks say so.
+* **Looping video** (since 2.8.0): a video plays behind the menu, again and again. It has a **Scaling**
+  too. See [A video behind a menu](#a-video-behind-a-menu).
 
 Best results: a picture of 1920 × 1080 pixels, or larger in the 16:9 shape.
+
+### A video behind a menu
+
+Choose **Looping video** as **Type**, then pick the file with the **…** button of the **Video** row (MKV, MP4,
+MOV, AVI, M2TS, MTS, TS, M4V, WMV; other files through "All files"). The buttons, texts and pictures of the menu stay
+on top of the video. **Scaling** fits the video to the menu as it does a picture: **Fill (crop)**, **Fit inside**
+(the background color shows around it) or **Stretch**. A file that BDStyler cannot read, or that holds no video,
+is refused, and the menu does not change.
+
+> [!WARNING]
+> **A video behind a menu is experimental: it has never been tried on a player.** Try it on a rewritable disc
+> first.
+
+* **The sound of the video is not heard.** A menu plays only its [music](#music); without music, it is silent.
+* The video plays **in a loop** for as long as the menu is shown. It is repeated to fill the
+  [length of the menu](#the-length-of-a-menu), and cut if it is longer.
+* The editor, the pictures of the menus in the left pane and the [simulation](08-trying-the-disc.md) show only
+  the **first picture** of the video.
+* When the disc is made, each menu with a video gets a clip of its own, made from the video. This takes a few
+  minutes for each menu, and the clip takes **room on the disc**: at most about 450 MB for a five-minute clip on a
+  Blu-ray disc. Under the fields, BDStyler says how long the clip of this menu lasts and how much it takes at
+  most. A shorter **Menu length** makes a much smaller clip.
+* If the file is moved, renamed or deleted, BDStyler refuses to make the disc until you choose it again. While
+  no video is chosen, the background color is used.
+* A project made with an older version that already had a looping video now puts it on the disc.
+* A pop-up menu has no background: it has no video.
 
 ## Music
 
@@ -105,13 +141,33 @@ picks a sound file (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Remo
 menu without music is silent.
 
 The music plays in a loop for as long as the menu is shown. A short piece of music is repeated end to end so
-that it lasts at least five minutes.
+that it lasts at least five minutes, unless you choose a [length for the menu](#the-length-of-a-menu).
+
+Since 2.8.0, **Fade-in** and **Fade-out**, shown once a music is chosen, make the music rise at the start of the
+menu and fall at its end, over 0 to 60 seconds (0: no fade). Each is applied **once for the whole clip**, not at
+each repeat of the music: the fade-out comes just before the player starts the menu again. A fade longer than the
+clip is shortened. Changing the music keeps the fades.
 
 > [!WARNING]
 > **Menu music is experimental.** Two players have played it. On the first, each time the music started
 > again the screen went black for a few seconds and the highlight went back to the first button. Version
 > 1.0 changed how the disc handles this: the second player, with a disc of version 1.0, showed neither;
 > the first has not been tried again. Try it on a rewritable disc first.
+
+## The length of a menu
+
+A menu with music, or with a video behind it, is a short film that the player starts again when it ends. This
+can show a short moment of black. Since 2.8.0, **Menu length**, in the **Menu** section, says how long the film
+is:
+
+* **Automatic (≥ 5 min)**, the starting value: at least five minutes, so that the menu seldom starts over. The
+  music is played whole, as many times as it takes; with a video too, the menu lasts at least as long as the video
+  (up to 10 minutes). With a video and no music, the video is played whole, as many times as it takes; one longer
+  than 10 minutes is cut there.
+* A time of your own, from 5 seconds to 1 hour: the music and the video are repeated, or cut, to fill it exactly.
+
+A short length makes the disc smaller and quicker to make, but the menu starts over more often. A still menu
+(with neither music nor video) and a pop-up menu are not films of this kind: they have no such field.
 
 ## Adding items
 
@@ -138,7 +194,8 @@ the right. You can also drag a picture from your file manager and drop it on the
   [group](#grouping) that also has items that are not locked: it comes with its group when the rectangle
   touches one of those, and no rectangle starts on it.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
-* **Drag a handle** (the small squares around the selection) to resize it.
+* **Drag a handle** (the small squares around the selection) to resize it. With several items selected, see
+  [Resizing several items at once](#resizing-several-items-at-once).
 * **Delete** removes the selection.
 * **Double-click** an item to jump to its main field in the **Properties** tab (the text of a text, the
   label of a button). On an item of a [group](#grouping), it also picks that item out of its group.
@@ -150,6 +207,31 @@ pixels, from the top left corner of the menu) and the size (**↔** width, **↕
 numbers for an exact layout. The menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the size of
 the menu is the size of the disc). The section above, named after the kind of item (**Text**, **Image**,
 **Shape** or **Button**), holds its **Name**, which is only for you.
+
+### Resizing several items at once
+
+Since 2.8.0, when two items or more that are not locked are selected (or a group), a dashed frame with eight
+handles surrounds them. Drag a handle to resize them all together: they keep their places among themselves.
+
+* A **corner** keeps the proportions while **Keep proportions** (below) is ticked, as it is at the start; holding
+  **Shift** does the opposite. A **side** stretches one direction only.
+* The opposite corner or side stays where it is, and the edges [snap](#grid-snapping-and-safe-areas). An item that
+  was inside the menu stays inside it, and no side longer than 16 pixels becomes shorter than that.
+* A shape turned by an angle other than a quarter turn makes the whole selection keep its proportions. A locked
+  item is left as it is; a hidden item of a group resized as a whole follows its group.
+* A video button whose text is [apart from its picture](07-buttons.md#text-apart-from-the-picture) is resized with
+  its text.
+* One **Ctrl+Z** undoes the whole resize.
+
+In the **Properties** tab, with several items selected, **Selection area** gives the box around them all: **X**,
+**Y**, **↔** (width) and **↕** (height). Type **X** or **Y** to move the items together, **↔** or **↕** to resize
+them from the top left corner. Two boxes decide how, for the fields and for the handles:
+
+* **Keep proportions**, ticked at the start: the width and the height change together.
+* **Resize the text too**, not ticked at the start: the letters, borders, rounded corners, outlines and shadows
+  are resized as well, by the smaller of the two factors. Without it, they keep their size.
+
+BDStyler does not keep the two boxes once you close the window.
 
 ### Visible and locked
 
@@ -492,6 +574,7 @@ The whole change is one step of **Ctrl+Z**.
 of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. In the
 window that asks for its name, a box of **Pictures and music** keeps a file **linked** instead of copied
 only: each new project then reads that file as it is (a thumbnail made anew for each disc, for instance).
+A [video behind a menu](#a-video-behind-a-menu) is not kept: the menu gets its plain background color instead.
 The pop-up menus of the titles are left out: their buttons are the tracks and the chapters of your videos. See
 [Templates](../../advanced-guide/05-templates.md) to share a template with someone else.
 

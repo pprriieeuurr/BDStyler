@@ -276,6 +276,16 @@ class Canvas:
                 start = (y + row) * source.width + x
                 own[row * self.width : (row + 1) * self.width] = other[start : start + self.width]
 
+    def put(self, source: Canvas, x: int, y: int) -> None:
+        """Writes the pixels of another picture, in place of its own, with its corner at (x, y):
+        all of it must be inside this one.
+        """
+        for own, other in zip(self._planes, source._planes, strict=True):
+            for row in range(source.height):
+                start = (y + row) * self.width + x
+                line = other[row * source.width : (row + 1) * source.width]
+                own[start : start + source.width] = line
+
     def paste(self, picture: bytes, width: int, x: int, y: int) -> None:
         """Draws a picture at (x, y): four bytes a pixel, the colors multiplied by the opacity."""
         left, right = max(0, x), min(self.width, x + width)

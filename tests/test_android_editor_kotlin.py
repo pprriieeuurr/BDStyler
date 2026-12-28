@@ -3033,8 +3033,9 @@ def test_nothing_leads_to_a_pop_up_menu() -> None:
 
 def test_a_pop_up_menu_is_shown_over_its_title() -> None:
     """The canvas has a frame of the title behind it, and a plain dark ground when there is none:
-    not the background of the menu, which the disc does not use. The status of the tablet names
-    the title, a pop-up menu having no number among the menus.
+    not the background of the menu, which the disc does not use. A menu with a video behind it shows
+    its background color around the video, as the disc does. The status of the tablet names the
+    title, a pop-up menu having no number among the menus.
     """
     text = dict(sources())
     canvas = function(text["MenuCanvas.kt"], "MenuCanvas")
@@ -3044,7 +3045,10 @@ def test_a_pop_up_menu_is_shown_over_its_title() -> None:
     )
     assert "atMs = frameAt" in canvas and "film.durationMs / 10" in canvas
     _, rest = drawing()
-    assert '(background.kind == "color" || (film != null && backgroundImage == null))' in rest
+    assert (
+        'if (background.kind == "color" || (film == null && background.kind == "video") || '
+        "(film != null && backgroundImage == null) ) { drawRect(projectColor(background.color)) }"
+    ) in " ".join(rest.split())
     assert "film = owner" in function(text["MenuCanvas.kt"], "MenuWorkspace")
     assert "film = editor.project.popupOwner(menu.id)" in function(
         text["TabletCanvas.kt"], "CanvasViewport"

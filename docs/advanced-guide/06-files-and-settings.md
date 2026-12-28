@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 13,
+  "schema_version": 14,
   "app_version": "2.7.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 13 is the current one, from 2.7.0 (2.6 writes 12, 2.4 and 2.5 write 11, 2.3
-  writes 10, 2.2 writes 9). An older project is brought up to date
+* **Versions**: `schema_version` 14 is the current one, from 2.8.0 (2.7 writes 13, 2.6 writes 12, 2.4 and
+  2.5 write 11, 2.3 writes 10, 2.2 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -44,21 +44,23 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   the buttons (none: a project that had none has none, and its buttons stay boxes; schema 8 is the number of
   the release candidate 2.2.0rc1, below), schema 9 to 10 adds the shape of the buttons (all of them
   rectangles), schema 10 to 11 adds the pop-up menu of each title (a project that had none has none),
-  schema 11 to 12 changes nothing (schema 12 adds the DVD discs, which an older project does not have), and
-  schema 12 to 13 adds the links of the texts to the names of the videos (a project that had none has none);
+  schema 11 to 12 changes nothing (schema 12 adds the DVD discs, which an older project does not have),
+  schema 12 to 13 adds the links of the texts to the names of the videos (a project that had none has none),
+  and schema 13 to 14 adds the length of the menu clips, the fades of their music, the length of the videos
+  behind them and the boxes of the labels placed apart (a project that had none has none);
   the menus of an older project are drawn as they were, to the pixel. A project from a later
   version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
-  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 13
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 13 one, BDStyler 2.2, which
-  writes schema 9, a schema 10 to 13 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 13 one,
-  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 or 13 one, and BDStyler 2.6, which writes
-  schema 12, a schema 13 one, rather than open it and drop its guides and groups, the
-  deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
-  shapes of its buttons, the pop-up menus of its titles or the links of its texts to the names of the videos
-  when it saves it again, or draw its turned shapes
-  another way.
+  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 14
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 14 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 to 14 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 14 one,
+  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 to 14 one, BDStyler 2.6, which writes schema 12,
+  a schema 13 or 14 one, and BDStyler 2.7, which writes schema 13, a schema 14 one, rather than open it and
+  drop its guides and groups, the deinterlacing of its titles, the look of its subtitles, the effects of its
+  elements, the pictures or the shapes of its buttons, the pop-up menus of its titles, the links of its texts
+  to the names of the videos, or the lengths, fades and label boxes of its menus when it saves it again, or
+  draw its turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
@@ -130,6 +132,12 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     ([Templates](05-templates.md#names-of-the-videos)), absent or empty for a text that
     follows no name. Every file saved by 2.7.0 says schema 13, whatever the project uses, so that every
     earlier version refuses it rather than open it and drop the links.
+  * **Schema 14** (release 2.8.0) holds the length of the clip of a menu (`menus[].clip_duration_ms`), the
+    fades of its music (`fade_in_ms`, `fade_out_ms`), the length of the video behind it
+    (`background.video_duration_ms`) and the box of a label apart from the picture of its button
+    (`label_rect`), optional fields that a project without them does not need
+    ([the reference](../reference/project-file.md#menu)). Every file saved by 2.8.0 says schema 14, whatever
+    the project uses, so that every earlier version refuses it rather than open it and drop them.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 
@@ -146,7 +154,7 @@ When a project opens:
   project as when it was saved: a project moved with its videos is found again, even on another drive or
   another system (`C:/…` becoming `/home/…`);
 * a file still not found is listed in **Missing files**, where **Search a folder…** finds the files by
-  their names in a folder you choose.
+  their names in a folder you choose; a video found there for the background of a menu is measured again.
 
 So keep the videos, pictures, subtitles and music of a project in its folder, or in folders inside it:
 the whole folder can then be moved, copied to another computer or to a phone, and opened there.

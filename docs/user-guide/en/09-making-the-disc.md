@@ -145,7 +145,8 @@ The differences:
 * **Rates**: the video at 16 Mbit/s at most, and the whole stream (video, sound and subtitles) at
   18 Mbit/s at most. A video that you asked to copy without re-encoding is converted instead when its average
   rate, or the peak rate that it announces, is above 16 Mbit/s, unless you
-  [force the copy](05-videos-and-titles.md#playback).
+  [force the copy](05-videos-and-titles.md#playback). A [video behind a menu](06-menus.md#a-video-behind-a-menu)
+  is converted at 8 Mbit/s at most (10 on a Blu-ray disc).
 * **Sound**: AC-3 or LPCM, at 48 kHz. A DTS track that you asked to keep is converted to AC-3, and an LPCM
   track of 96 or 192 kHz is written at 48 kHz; the checks say so.
 * **Room**: 4.7 GB on a DVD-5, 8.5 GB on a DVD-9. At the highest rate, a DVD-5 holds about 35 minutes of
@@ -162,8 +163,8 @@ Before you click **Compile**, the **Checks** list says what BDStyler found, line
 * **✗**, in red: an **error**. The disc cannot be made until you fix it. The line says what and where.
 * **⚠**: a **warning**. The disc can be made, but something will not be as you might expect: a video
   whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music or a
-  pop-up menu (both experimental), a size above 90 % of the disc chosen (no disc filled close to its
-  capacity has been burned yet)…
+  video behind it, or a pop-up menu (all experimental), a size above 90 % of the disc chosen (no disc filled
+  close to its capacity has been burned yet)…
 * **✓**: good news, such as the size fitting on the disc chosen with room to spare.
 
 The list also says how the videos will be converted, and how much room the disc may take compared with
@@ -178,7 +179,8 @@ The errors you are most likely to meet, and what to do:
 | An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
 | A menu is not the size of the disc | click an empty part of the menu, then **Convert to the disc format** on the **Properties** tab (or change the video format in the Compile window, which converts every menu) |
 | Two buttons of a pop-up menu overlap | move them apart: the format of the discs does not allow it |
-| A file is missing (video, subtitles, music) | put it back, or choose it again |
+| The area of a button, with its [separate text](07-buttons.md#text-apart-from-the-picture), overlaps another button | move them apart |
+| A file is missing (video, subtitles, music, video behind a menu) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 
 The [reference of checks](../../reference/checks.md) lists every message.
@@ -192,7 +194,8 @@ than the screen, and if the screen cannot hold the settings together with the pr
 hidden once the compilation starts, so that the progress, the log and the buttons stay in view.
 
 * Converting the videos is the long part: allow roughly as long as the videos last, more on a modest
-  computer or in high quality.
+  computer or in high quality. Each menu with a [video behind it](06-menus.md#a-video-behind-a-menu) is also
+  converted, in a few minutes: the log says *Encoding menu “…” with its video background (a few minutes)…*.
 * You can keep working on other things. BDStyler refuses to quit while it compiles.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
 * When a button shows a **video thumbnail** (experimental, since 2.2.0), the first thing done is taking the

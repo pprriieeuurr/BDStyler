@@ -47,7 +47,9 @@ menu du disque). Ce sont des menus comme les autres, que vous pouvez ouvrir et c
 savoir d'eux (pas encore essayés sur un lecteur) :
 
 * Ils sont ajoutés après votre dernier menu, avec l'aspect du menu principal : son fond, ses boutons et sa police,
-  copiés. **La musique d'un menu n'est pas copiée**, car chaque page est un clip à part.
+  copiés. **La musique d'un menu n'est pas copiée**, car chaque page est un clip à part. Une
+  [vidéo derrière le menu principal](#une-vidéo-derrière-un-menu) est copiée, et chaque page a alors son propre clip
+  avec cette vidéo, ce qui prend de la place sur le disque (la boîte **Générer** dit combien).
 * **Avec un Retour, rien ne mène à la première page** : placez un bouton d'action **Aller à un menu** vers elle dans le
   menu où vous la voulez ([Les boutons](07-buttons.md)). Des pages qui sont le menu du disque n'ont rien à placer : la
   première est le menu principal ([Vidéos et titres](05-videos-and-titles.md#chapitres)).
@@ -55,8 +57,9 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   ajoute ou retire des pages à la fin, et laisse vos changements : décorations, textes, fonds, boutons que vous avez
   faits et menu vers lequel **Retour** ramène. Un bouton qui lit un chapitre du titre, ou va à la page d'avant ou d'après,
   compte comme fait par BDStyler même si vous l'avez fait vous-même, et celui dont vous avez changé le texte reprend le
-  nom de son chapitre. Le nombre de colonnes et de lignes ne peut pas changer à la mise à jour : supprimez les pages
-  et générez-les de nouveau.
+  nom de son chapitre. Chaque bouton garde la place de son nom (sous l'image ou à côté), et un nouveau bouton prend
+  celle du premier bouton de chapitre. Le nombre de colonnes et de lignes ne peut pas changer à la mise à jour :
+  supprimez les pages et générez-les de nouveau.
 * Si vous supprimez une page à la main, **Mettre à jour le menu de chapitres** la refait, et les boutons qui menaient
   à elle sont dirigés vers les pages qui restent. Un bouton à vous qui menait à une page qu'une mise à jour retire ne
   mène ensuite à rien : dirigez-le vers une autre page.
@@ -65,9 +68,13 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   sont raccordées (une page où vous avez ajouté un bouton qui mène ailleurs reste). Un modèle que vous faites à partir
   d'un projet garde ses pages : une fois une vidéo dans chaque emplacement, remettez-les à jour avec **Mettre à jour
   le menu de chapitres**.
-* Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles) ; un bouton
-  d'une page est un bouton comme un autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des
-  autres menus.
+* Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles). Depuis la
+  2.8.0, une seconde case, **Le texte à côté de l'image**, à cocher après elle, met l'image à gauche de chaque bouton
+  et le nom du chapitre à sa droite, sur plusieurs lignes s'il le faut, au lieu de le mettre sous elle
+  ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Quand des noms sont longs, les lettres des
+  noms de chapitres rapetissent, de la même façon sur toutes les pages, pour qu'ils tiennent ; un nom très long, ou
+  un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … ». Une mise à jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un
+  autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
 
 ## Les propriétés d'un menu
 
@@ -87,6 +94,8 @@ montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Inf
   Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
+* **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui :
+  combien de temps dure son clip sur le disque ([La durée d'un menu](#la-durée-dun-menu)).
 * **Fond** et **Musique** : voir ci-dessous.
 * **Informations** : le nombre d'éléments et de boutons du menu, le modèle du projet, et la
   [vérification Blu-ray](04-the-window.md#le-volet-propriétés).
@@ -101,10 +110,38 @@ la [liste des calques](#les-calques)), où **Type** propose :
   * **Remplir (rogner)** : l'image remplit le menu ; ce qui dépasse de la forme 16:9 est coupé.
   * **Contenir** : toute l'image est montrée, avec la couleur de fond autour si sa forme n'est pas 16:9.
   * **Étirer** : l'image est étirée aux dimensions du menu, déformée s'il le faut.
-* **Vidéo en boucle** : proposée, mais **pas encore gravée** : le disque utilise la couleur de fond à la
-  place, et les vérifications le disent.
+* **Vidéo en boucle** (depuis la 2.8.0) : une vidéo joue derrière le menu, encore et encore. Elle a aussi un
+  **Ajustement**. Voir [Une vidéo derrière un menu](#une-vidéo-derrière-un-menu).
 
 Meilleur résultat : une image de 1920 × 1080 pixels, ou plus grande, dans la forme 16:9.
+
+### Une vidéo derrière un menu
+
+Choisissez **Vidéo en boucle** comme **Type**, puis prenez le fichier avec le bouton **…** de la ligne **Vidéo**
+(MKV, MP4, MOV, AVI, M2TS, MTS, TS, M4V, WMV ; les autres fichiers avec « Tous les fichiers »). Les boutons, les textes
+et les images du menu restent par-dessus la vidéo. **Ajustement** met la vidéo aux dimensions du menu, comme pour
+une image : **Remplir (rogner)**, **Contenir** (la couleur de fond se voit autour d'elle) ou **Étirer**. Un fichier
+que BDStyler ne peut pas lire, ou qui ne contient aucune vidéo, est refusé, et le menu ne change pas.
+
+> [!WARNING]
+> **Une vidéo derrière un menu est expérimentale : elle n'a jamais été essayée sur un lecteur.** Essayez-la d'abord
+> sur un disque réinscriptible.
+
+* **Le son de la vidéo ne s'entend pas.** Un menu ne joue que sa [musique](#la-musique) ; sans musique, il est
+  silencieux.
+* La vidéo joue **en boucle** tant que le menu est affiché. Elle est répétée pour remplir la
+  [durée du menu](#la-durée-dun-menu), et coupée si elle est plus longue.
+* L'éditeur, les images des menus dans le volet de gauche et la [simulation](08-trying-the-disc.md) ne montrent que
+  la **première image** de la vidéo.
+* Quand le disque est fabriqué, chaque menu qui a une vidéo reçoit un clip à lui, fait à partir de la vidéo. Cela
+  prend quelques minutes pour chaque menu, et le clip prend **de la place sur le disque** : au plus environ 450 Mo
+  pour un clip de cinq minutes sur un Blu-ray. Sous les champs, BDStyler dit combien de temps dure le clip de ce
+  menu et combien de place il prend au plus. Une **Durée du menu** plus courte donne un clip bien plus petit.
+* Si le fichier est déplacé, renommé ou supprimé, BDStyler refuse de fabriquer le disque tant que vous ne l'avez
+  pas choisi à nouveau. Tant qu'aucune vidéo n'est choisie, la couleur de fond est utilisée.
+* Un projet fait avec une version plus ancienne, qui avait déjà une vidéo en boucle, la met maintenant sur le
+  disque.
+* Un menu pop-up n'a pas de fond : il n'a pas de vidéo.
 
 ## La musique
 
@@ -113,7 +150,13 @@ Un menu peut jouer une musique tant qu'il est affiché. Dans la section **Musiqu
 l'enlève ; un menu sans musique est silencieux.
 
 La musique joue en boucle tant que le menu est affiché. Une musique courte est répétée bout à bout pour
-durer au moins cinq minutes.
+durer au moins cinq minutes, sauf si vous choisissez une [durée pour le menu](#la-durée-dun-menu).
+
+Depuis la 2.8.0, **Fondu d'entrée** et **Fondu de sortie**, affichés dès qu'une musique est choisie, font monter la
+musique au début du menu et la font baisser à sa fin, sur une durée de 0 à 60 secondes (0 : pas de fondu). Chacun ne
+s'applique **qu'une fois pour tout le clip**, et non à chaque répétition de la musique : le fondu de sortie vient
+juste avant que le lecteur relance le menu. Un fondu plus long que le clip est raccourci. Changer la musique garde
+les fondus.
 
 > [!WARNING]
 > **La musique des menus est expérimentale.** Deux lecteurs l'ont jouée. Sur le premier, chaque fois que
@@ -121,6 +164,22 @@ durer au moins cinq minutes.
 > bouton. La version 1.0 a changé la façon dont le disque s'en occupe : le second lecteur, avec un disque
 > de la version 1.0, n'a montré ni l'un ni l'autre ; le premier n'a pas été réessayé. Essayez-la d'abord
 > sur un disque réinscriptible.
+
+## La durée d'un menu
+
+Un menu qui a une musique, ou une vidéo derrière lui, est un petit film que le lecteur relance quand il se
+termine. Il peut alors y avoir un court moment de noir. Depuis la 2.8.0, **Durée du menu**, dans la section
+**Menu**, dit combien de temps dure ce film :
+
+* **Automatique (≥ 5 min)**, la valeur de départ : au moins cinq minutes, pour que le menu recommence rarement. La
+  musique est jouée en entier, autant de fois qu'il le faut ; s'il y a aussi une vidéo, le menu dure au moins aussi
+  longtemps qu'elle (jusqu'à 10 minutes). Avec une vidéo et sans musique, la vidéo est jouée en entier, autant de
+  fois qu'il le faut ; une vidéo de plus de 10 minutes est coupée à 10 minutes.
+* Une durée de votre choix, de 5 secondes à 1 heure : la musique et la vidéo sont répétées, ou coupées, pour la
+  remplir exactement.
+
+Une durée courte donne un disque plus petit et plus vite fait, mais le menu recommence plus souvent. Un menu fixe
+(sans musique ni vidéo) et un menu pop-up ne sont pas de tels films : ils n'ont pas ce champ.
 
 ## Ajouter des éléments
 
@@ -150,7 +209,9 @@ sur le menu : elle devient une image.
   vient avec son groupe quand le rectangle touche l'un de ceux-là, et aucun rectangle ne part de lui.
 * **Faites glisser** un élément sélectionné pour le déplacer. Les **flèches du clavier** le déplacent d'un
   pixel, **Maj**+flèches de dix.
-* **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
+* **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner. Avec plusieurs
+  éléments sélectionnés, voir [Redimensionner plusieurs éléments à la
+  fois](#redimensionner-plusieurs-éléments-à-la-fois).
 * **Suppr** supprime la sélection.
 * **Double-cliquez** sur un élément pour aller à son champ principal dans l'onglet **Propriétés** (le
   texte d'un texte, le libellé d'un bouton). Sur un élément d'un [groupe](#grouper), cela le sort aussi de son groupe.
@@ -162,6 +223,35 @@ gauche, en pixels, depuis le coin supérieur gauche du menu) et la taille (**↔
 l'élément. Tapez les nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels (1280 × 720 sur
 un disque 720p : la taille du menu est celle du disque). La section au-dessus, qui porte le nom de la sorte
 d'élément (**Texte**, **Image**, **Forme** ou **Bouton**), contient son **Nom**, qui n'est que pour vous.
+
+### Redimensionner plusieurs éléments à la fois
+
+Depuis la 2.8.0, quand au moins deux éléments non verrouillés sont sélectionnés (ou un groupe), un cadre en
+pointillés avec huit poignées les entoure. Faites glisser une poignée pour les redimensionner tous ensemble : ils
+gardent leurs places les uns par rapport aux autres.
+
+* Un **coin** garde les proportions tant que **Conserver les proportions** (ci-dessous) est cochée, comme au
+  départ ; **Maj** enfoncée fait le contraire. Un **côté** n'étire que dans une direction.
+* Le coin ou le côté opposé ne bouge pas, et les bords
+  [s'accrochent](#grille-magnétisme-et-zones-de-sécurité). Un élément qui était dans le menu y reste, et aucun côté
+  de plus de 16 pixels ne devient plus court que cela.
+* Une forme tournée d'un autre angle qu'un quart de tour oblige toute la sélection à garder ses proportions. Un
+  élément verrouillé reste tel quel ; un élément caché d'un groupe redimensionné en entier suit son groupe.
+* Un bouton vidéo dont le texte est [séparé de l'image](07-buttons.md#le-texte-séparé-de-limage) est redimensionné
+  avec son texte.
+* Un seul **Ctrl+Z** annule tout le redimensionnement.
+
+Dans l'onglet **Propriétés**, avec plusieurs éléments sélectionnés, **Zone de la sélection** donne la boîte qui
+les contient tous : **X**, **Y**, **↔** (largeur) et **↕** (hauteur). Tapez **X** ou **Y** pour déplacer les
+éléments ensemble, **↔** ou **↕** pour les redimensionner à partir du coin supérieur gauche. Deux cases décident
+comment, pour les champs comme pour les poignées :
+
+* **Conserver les proportions**, cochée au départ : la largeur et la hauteur changent ensemble.
+* **Redimensionner aussi les textes**, décochée au départ : les lettres, les bordures, les coins arrondis, les
+  contours et les ombres sont eux aussi redimensionnés, du plus petit des deux facteurs. Sans elle, ils gardent
+  leur taille.
+
+BDStyler ne retient pas les deux cases une fois la fenêtre fermée.
 
 ### Visible et verrouillé
 
@@ -537,8 +627,9 @@ Tout le changement s'annule d'un seul **Ctrl+Z**.
 comme un modèle à vous. Il est ensuite proposé dans les pages **Accueil** et **Nouveau**, à côté des
 modèles de BDStyler. Dans la fenêtre qui demande son nom, une case de la partie **Images et musique** garde
 un fichier **lié** au lieu de le copier seulement : chaque nouveau projet lit alors ce fichier tel qu'il est
-(une vignette refaite pour chaque disque, par exemple). Les menus pop-up des titres ne font pas partie du
-modèle : leurs boutons sont les pistes et les chapitres de vos vidéos. Voir
+(une vignette refaite pour chaque disque, par exemple). Une [vidéo derrière un
+menu](#une-vidéo-derrière-un-menu) n'est pas gardée : le menu prend à la place sa couleur de fond unie. Les menus
+pop-up des titres ne font pas partie du modèle : leurs boutons sont les pistes et les chapitres de vos vidéos. Voir
 [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

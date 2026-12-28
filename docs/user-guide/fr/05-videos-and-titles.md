@@ -306,9 +306,11 @@ Sous la liste, **Générer le menu de chapitres…** (depuis la 2.2.0) fabrique 
 pour chaque chapitre, et des boutons **Précédent**, **Suivant** et **Retour** entre les pages, pour que vous
 n'ayez pas à placer les boutons un par un quand un titre a beaucoup de chapitres. Il demande combien de colonnes
 et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène (ou aucun :
-voir juste après), et, à titre d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées
-après votre dernier menu, en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Avec un
-Retour, rien ne mène encore à elles** : ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où
+voir juste après), et, à titre d'expérience, si chaque bouton montre une image de la vidéo (depuis la 2.8.0, avec le
+nom du chapitre [à côté de l'image](07-buttons.md#le-texte-séparé-de-limage) si vous le voulez) ; les pages sont
+ajoutées après votre dernier menu, en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal (une
+[vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) comprise). **Avec un Retour, rien ne mène encore à
+elles** : ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où
 vous la voulez ([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres ; des pages
 avec **Retour** demandent aussi un projet qui a un menu. Quand vous changez ensuite les chapitres, le même bouton
 devient **Mettre à jour le menu de chapitres** : il ajoute ou retire les boutons et les pages dont les chapitres ont

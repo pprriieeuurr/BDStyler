@@ -217,7 +217,7 @@ picture = ["Bild", "4K-Videos werden darauf verkleinert. Die Umwandlung übernim
 picture_marks = ["Full HD"]
 sound = ["Ton", "Mehrere Spuren", "Mehrere Sprachen pro Film: Der Zuschauer hat die Wahl."]
 subtitles = ["Untertitel", "Mehrere Spuren pro Film, aus denen der Zuschauer wählt."]
-menus = ["Menüs", "Drei Zustände", "Für jede Schaltfläche. Dazu Hintergründe, Texte, Bilder, fünfzehn Formen, Musik und eine Palette für die ganze Disc."]
+menus = ["Menüs", "Drei Zustände", "Für jede Schaltfläche. Dazu Hintergründe, Texte, Bilder, fünfzehn Formen, Musik und eine Palette für die ganze Disc. Experimentell, nie auf einem Player ausprobiert: ein Video im Hintergrund und das Ein- und Ausblenden der Musik."]
 chapters = ["Kapitel", "Gesetzt oder erkannt", "Von Ihnen gesetzt oder an Schwarzbildern, Stille und Szenenwechseln erkannt."]
 discs = ["Discs", "Nach dem Brennen vollständig zurückgelesen und mit dem Abbild verglichen."]
 interface = ["Oberfläche", "Fünf Sprachen, dunkel oder hell."]
@@ -234,7 +234,7 @@ text = "MP4, MKV, MOV, AVI … BDStyler untersucht sie und wandelt sie ins Blu-r
 
 [[home.steps.list]]
 title = "Menüs gestalten"
-text = "Hintergrund, Texte, Bilder, Schaltflächen und fünfzehn Formen, mit der Maus platziert wie auf einer Folie."
+text = "Hintergrund, Texte, Bilder, Schaltflächen und fünfzehn Formen, mit der Maus platziert wie auf einer Folie. Ab 2.8.0 können Sie mehrere Elemente zusammen skalieren. Der Text einer Video-Schaltfläche kann auch getrennt vom Bild stehen (experimentell, nie auf einem Player ausprobiert)."
 
 [[home.steps.list]]
 title = "Schaltflächen verknüpfen"
@@ -690,7 +690,8 @@ title = "Menüs"
 id = "video-background"
 open = true
 question = "Kann im Hintergrund eines Menüs ein Video laufen?"
-answer = "Noch nicht: Ein Menü hat einen festen Hintergrund (eine Farbe oder ein Bild) und kann Musik spielen."
+answer = "Ja, ab Version 2.8.0: Stellen Sie in den Eigenschaften des Menüs unter **Hintergrund** den **Typ** auf **Video in Schleife**. Das Video läuft hinter Texten und Schaltflächen. Sein eigener Ton wird nicht verwendet: Ohne Musik bleibt das Menü stumm. Sie können festlegen, wie lange das Menü läuft, bevor es von vorn beginnt, und seine Musik ein- und ausblenden. Das ist experimentell und wurde nie auf einem Player ausprobiert, und ein solches Menü braucht mehr Platz auf der Disc."
+more = "guide:06-menus#the-background"
 
 [[faq.groups.list]]
 id = "without-menu"

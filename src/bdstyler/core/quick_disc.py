@@ -1,7 +1,7 @@
 """A disc made from a template and videos without the editor, as the Android application makes it
 and as ``bdstyler-cli new`` does: the slots of the template are filled with the videos, those left
-empty removed, and the pictures, musics, texts and subtitles that are asked for put in place of
-those of the template. No Qt.
+empty removed, and the pictures, videos behind the menus, musics, texts and subtitles that are
+asked for put in place of those of the template. No Qt.
 """
 
 from __future__ import annotations
@@ -14,7 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
-from bdstyler.core.media_import import Analysis, disc_frame_rate, menu_music
+from bdstyler.core.media_import import (
+    Analysis,
+    disc_frame_rate,
+    keeping_fades,
+    menu_music,
+    menu_video,
+)
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
@@ -221,13 +227,18 @@ def find_menus(project: Project, reference: str) -> list[Menu]:
 @dataclass(frozen=True, slots=True)
 class Changes:
     """What takes the place of parts of a template. A menu is named as :func:`find_menus` reads it
-    ("": every menu), a picture or a text as :func:`find_items` does.
+    ("": every menu; for a length or a fade, every menu that it can be given to), a picture or a
+    text as :func:`find_items` does.
     """
 
     texts: Sequence[tuple[str, str]] = ()  # (reference, text or label)
     pictures: Sequence[tuple[str, Path]] = ()  # (reference, file)
     backgrounds: Sequence[tuple[str, Path]] = ()  # (menu, picture)
     musics: Sequence[tuple[str, Path]] = ()  # (menu, sound)
+    lengths: Sequence[tuple[str, int]] = ()  # (menu, ms of its clip; 0: automatic)
+    fades_in: Sequence[tuple[str, int]] = ()  # (menu, ms of the fade of its music)
+    fades_out: Sequence[tuple[str, int]] = ()  # (menu, ms of the fade of its music)
+    videos: Sequence[tuple[str, Path]] = ()  # (menu, video that plays behind it)
 
 
 def apply_changes(
@@ -243,8 +254,8 @@ def apply_changes(
     whether a picture can be read). ``linked``: the file that each copy of a linked picture
     stands for (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name
     it is named. Returns, for each text and then each picture changed, its reference and the
-    identifiers of the elements that it named; then, for each menu named for a background or a
-    music, its reference and its identifier.
+    identifiers of the elements that it named; then, for each menu named for a background, a
+    video, a music, a length or a fade, its reference and its identifier.
     """
     linked = linked or {}
     pictures, texts = picture_items(project), text_items(project)
@@ -259,11 +270,18 @@ def apply_changes(
         changes.texts, texts, lambda item: originals[item.element.id]
     )
     new_pictures, named_pictures = _resolved(changes.pictures, pictures, file_name)
-    backgrounds = _by_menu(project, changes.backgrounds)
+    backgrounds, videos = _backgrounds(project, changes)
     musics = _by_menu(project, changes.musics)
     named_menus = dict.fromkeys(
         (reference, tuple(menu.id for menu in find_menus(project, reference)))
-        for reference, _path in (*changes.backgrounds, *changes.musics)
+        for reference, _value in (
+            *changes.backgrounds,
+            *changes.videos,
+            *changes.musics,
+            *changes.lengths,
+            *changes.fades_in,
+            *changes.fades_out,
+        )
         if reference
     )
     # every file given is checked, even one that every menu named replaces with another
@@ -271,6 +289,7 @@ def apply_changes(
     for path in dict.fromkeys(files):
         _check(path, "image", readable)
     sounds = {path: _music(path) for path in dict.fromkeys(p for _menu, p in changes.musics)}
+    lengths = {path: _video(path) for path in dict.fromkeys(p for _menu, p in changes.videos)}
     set_texts(project, new_texts)
     for menu in project.menus:
         for element in menu.elements:
@@ -279,10 +298,105 @@ def apply_changes(
         if menu.id in backgrounds:
             menu.background.kind = BackgroundKind.IMAGE
             menu.background.image_path = backgrounds[menu.id]
+        if menu.id in videos:
+            menu.background.kind = BackgroundKind.VIDEO
+            menu.background.video_path = videos[menu.id]
+            menu.background.video_duration_ms = lengths[videos[menu.id]]
         if menu.id in musics:
             sound = sounds[musics[menu.id]]
-            menu.music = MenuMusic(path=sound.path, duration_ms=sound.duration_ms)
+            menu.music = keeping_fades(
+                MenuMusic(path=sound.path, duration_ms=sound.duration_ms), menu.music
+            )
+    _set_motion(project, changes)  # once the musics and videos that make menus move are there
     return [*named_texts, *named_pictures, *named_menus]
+
+
+def _set_motion(project: Project, changes: Changes) -> None:
+    """The lengths of the menus that move and the fades of their music."""
+    lengths = _menu_settings(
+        project,
+        changes.lengths,
+        "--menu-length",
+        applies=lambda menu: menu.moves,
+        refused=tr(
+            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas de "
+            "durée à choisir"
+        ),
+        nothing=tr(
+            "aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut rien "
+            "changer"
+        ),
+    )
+    fades: dict[str, dict[str, int]] = {}
+    for field, option, values in (
+        ("fade_in_ms", "--fade-in", changes.fades_in),
+        ("fade_out_ms", "--fade-out", changes.fades_out),
+    ):
+        fades[field] = _menu_settings(
+            project,
+            values,
+            option,
+            applies=lambda menu: menu.music is not None,
+            refused=tr(
+                "le menu « {name} » n'a pas de musique : {option} ne peut pas s'y appliquer"
+            ),
+            nothing=tr("aucun menu n'a de musique : {option} ne peut rien changer").format(
+                option=option
+            ),
+        )
+    for menu in project.menus:
+        if menu.id in lengths:
+            menu.clip_duration_ms = lengths[menu.id] or None
+        for field, by_menu in fades.items():
+            if menu.id in by_menu:
+                assert menu.music is not None
+                setattr(menu.music, field, by_menu[menu.id])
+
+
+def _menu_settings(
+    project: Project,
+    changes: Sequence[tuple[str, int]],
+    option: str,
+    *,
+    applies: Callable[[Menu], bool],
+    refused: str,
+    nothing: str,
+) -> dict[str, int]:
+    """The value of ``option`` for each menu it is given to, by its identifier: a menu named takes
+    precedence over every menu (""), which are those that it ``applies`` to — ``nothing`` says
+    that there is none —, and a menu named that it does not apply to is an error: ``refused``,
+    with its ``{name}`` and the ``{option}``.
+    """
+    every = [value for reference, value in changes if not reference]
+    if len(every) > 1:
+        raise QuickDiscError(
+            tr("{option} est donné deux fois pour tous les menus").format(option=option)
+        )
+    found: dict[str, int] = {}
+    if every:
+        found = {menu.id: every[0] for menu in project.menus if applies(menu)}
+        if not found:
+            raise QuickDiscError(nothing)
+    named: dict[str, int] = {}
+    for reference, value in changes:
+        if not reference:
+            continue
+        menus = find_menus(project, reference)
+        if not menus:
+            raise QuickDiscError(
+                tr("aucun menu « {name} » : la commande templates les nomme").format(name=reference)
+            )
+        for menu in menus:
+            if not applies(menu):
+                raise QuickDiscError(refused.format(name=menu.name, option=option))
+            if menu.id in named:
+                raise QuickDiscError(
+                    tr("{option} est donné deux fois pour le menu « {name} »").format(
+                        option=option, name=menu.name
+                    )
+                )
+            named[menu.id] = value
+    return {**found, **named}
 
 
 def _resolved(
@@ -310,6 +424,31 @@ def _resolved(
             found[item.element.id] = value
         targets.append((reference, tuple(item.element.id for item in named)))
     return found, targets
+
+
+def _backgrounds(project: Project, changes: Changes) -> tuple[dict[str, Path], dict[str, Path]]:
+    """The picture and the video put behind each menu (:func:`_by_menu`): a menu named takes
+    precedence over every menu, and none is given both.
+    """
+    pictures, videos = _by_menu(project, changes.backgrounds), _by_menu(project, changes.videos)
+    named_pictures = _by_menu(project, [change for change in changes.backgrounds if change[0]])
+    named_videos = _by_menu(project, [change for change in changes.videos if change[0]])
+    if all(any(not menu for menu, _ in given) for given in (changes.backgrounds, changes.videos)):
+        raise QuickDiscError(
+            tr("une image et une vidéo sont données pour le fond de tous les menus")
+        )
+    for menu in project.menus:
+        if menu.id in named_pictures:
+            if menu.id in named_videos:
+                raise QuickDiscError(
+                    tr(
+                        "une image et une vidéo sont données pour le fond du menu « {name} »"
+                    ).format(name=menu.name)
+                )
+            videos.pop(menu.id, None)
+        elif menu.id in named_videos:
+            pictures.pop(menu.id, None)
+    return pictures, videos
 
 
 def _by_menu(project: Project, changes: Sequence[tuple[str, Path]]) -> dict[str, Path]:
@@ -355,6 +494,16 @@ def _check(path: Path, kind: str, readable: Callable[[Path], bool] | None) -> No
         raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
     if readable is not None and not readable(path):
         raise QuickDiscError(tr("Image illisible : {path}").format(path=path))
+
+
+def _video(path: Path) -> int | None:
+    """:func:`~bdstyler.core.media_import.menu_video` of a video given for a menu."""
+    if not path.is_file():
+        raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+    try:
+        return menu_video(path)
+    except ToolError as exc:
+        raise QuickDiscError(str(exc)) from exc
 
 
 def _music(path: Path) -> MenuMusic:

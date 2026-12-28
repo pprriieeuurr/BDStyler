@@ -112,6 +112,10 @@
     <string name="menu_background">Hintergrund</string>
     <string name="menu_video">Video</string>
     <string name="menu_music">Musik</string>
+    <string name="menu_fade_in">Einblenden (s)</string>
+    <string name="menu_fade_out">Ausblenden (s)</string>
+    <string name="menu_clip_duration">Menüdauer (s, 0 = automatisch)</string>
+    <string name="menu_clip_hint">Am Ende startet der Player das Menü neu, nach einem kurzen schwarzen Moment: Je kürzer die Dauer, desto öfter. Automatisch: mindestens 5 Minuten und mindestens so lang wie das Video (bis 10 Minuten), die Musik ganz gespielt; ohne Musik das Video ganz, höchstens 10 Minuten.</string>
     <string name="menu_default_button">Standardschaltfläche</string>
     <string name="menu_first_button">(erste Schaltfläche)</string>
     <string name="menu_elements">Elemente</string>
@@ -179,6 +183,13 @@
     <string name="button_thumbnail_title">Quelltitel</string>
     <string name="button_no_thumbnail">(keine — nur Text)</string>
     <string name="button_thumbnail_time">Zeitpunkt des Bildes</string>
+    <string name="button_label_place">Beschriftung</string>
+    <string name="label_place_inside">In der Schaltfläche</string>
+    <string name="label_place_below">Unter dem Bild</string>
+    <string name="label_place_right">Rechts vom Bild</string>
+    <string name="label_place_left">Links vom Bild</string>
+    <string name="label_place_above">Über dem Bild</string>
+    <string name="label_place_custom">Von Hand platziert</string>
     <string name="titles_add_videos">Videos hinzufügen</string>
     <string name="titles_none">Noch kein Titel: Fügen Sie Videos hinzu.</string>
     <string name="title_choose_video">Video auswählen…</string>

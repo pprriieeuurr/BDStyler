@@ -25,6 +25,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoCommand, QUndoStack
 from shiboken6 import isValid
 
+from bdstyler.core.label_placement import PlacementMemory
 from bdstyler.i18n import tr
 from bdstyler.models import Guide, Menu, MenuElement, Project, Title
 
@@ -194,6 +195,9 @@ class ProjectDocument(QObject):
         self._path = path
         self.undo_stack = _UndoStack(self)
         self.undo_stack.setUndoLimit(500)
+        #: Where the placements of the labels of this project began (see
+        #: :mod:`~bdstyler.core.label_placement`); another project comes with another document.
+        self.placement_memory = PlacementMemory()
         #: A macro makes the pop-up menus again once for all its commands
         #: (:func:`~bdstyler.gui.commands.following_popups`).
         self.popups_deferred = False

@@ -6,6 +6,10 @@ with Ctrl or Shift, then drag) moved the elements on the screen and wrote nothin
 back where they had been at the next change of the project. The second press also asked for the
 properties, whose pane, when hidden, opened and changed the size of the canvas under the drag; and
 it went past a guide to the element that the guide lies over.
+
+On the plate of a label apart from its picture, the second press gave up the label that the click
+had selected: the drag moved the whole button, and a handle of the label moved it instead of
+resizing the label.
 """
 
 from __future__ import annotations
@@ -20,10 +24,11 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.models import GuideOrientation, Rect
+from bdstyler.models import Button, GuideOrientation, Rect
 
 from .conftest import BUTTONS, NO_KEYS, Mouse, Place
 from .editor_support import lock, rect_of
+from .test_label_apart import PICTURE, apart, plate_center
 from .test_lost_release import at_rest
 
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -144,6 +149,103 @@ class TestADragThatFollowsAClick:
         mouse.release()
         assert rect_of(doc, PLAY) == play.moved(40, 0)
         assert doc.undo_stack.count() == steps + 1
+        at_rest(scene)
+
+
+def on_the_label(button: Button, part: str) -> tuple[float, float]:
+    """A point of the plate of the label: its middle, or near its bottom right corner, where the
+    handle that resizes it comes once the label is selected."""
+    plate = button.active_label()
+    assert plate is not None
+    return plate.center if part == "plate" else (plate.right - 2.0, plate.bottom - 2.0)
+
+
+@pytest.mark.usefixtures("named_project")
+class TestADragThatFollowsAClickOnALabel:
+    """A button whose label is apart from its picture, selected alone: a click on the plate selects
+    the label, and what follows at once acts on the label, as it does after a pause."""
+
+    @pytest.fixture
+    def button(self, doc: ProjectDocument, scene: MenuScene) -> Button:
+        button = apart(doc, "below")
+        scene.select_ids([PLAY])
+        return button
+
+    @pytest.mark.parametrize("selected", [False, True], ids=["by the click", "before it"])
+    def test_it_moves_the_label_alone(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        asked: list[str],
+        button: Button,
+        selected: bool,
+    ) -> None:
+        if selected:
+            scene.select_label(PLAY)
+        label = button.label_rect
+        assert label is not None
+        drag_after_click(mouse, plate_center(scene), 40, 20)  # 80 × 40 menu pixels
+        assert button.rect == PICTURE
+        assert button.label_rect == label.moved(80, 40)
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == "Déplacer le texte"
+        assert scene.label_selected() == PLAY
+        assert asked == []
+        at_rest(scene)
+
+    @pytest.mark.parametrize("selected", [False, True], ids=["by the click", "before it"])
+    def test_a_handle_resizes_the_label_alone(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        asked: list[str],
+        button: Button,
+        selected: bool,
+    ) -> None:
+        if selected:
+            scene.select_label(PLAY)
+        label = button.label_rect
+        assert label is not None
+        drag_after_click(mouse, on_the_label(button, "corner"), 40, 20)
+        assert button.rect == PICTURE
+        assert button.label_rect == Rect(label.x, label.y, label.width + 80, label.height + 40)
+        assert doc.undo_stack.count() == 1
+        assert doc.undo_stack.undoText() == "Redimensionner le texte"
+        assert scene.label_selected() == PLAY
+        assert asked == []
+        at_rest(scene)
+
+    @pytest.mark.parametrize("jitter", [0, 4], ids=["still", "jittering"])
+    @pytest.mark.parametrize("part", ["plate", "corner"])
+    def test_without_a_drag_it_is_a_double_click_on_the_button(
+        self,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        mouse: Mouse,
+        asked: list[str],
+        button: Button,
+        part: str,
+        jitter: int,
+    ) -> None:
+        label = button.label_rect
+        # less than the distance that begins a drag: the label, which has none of its own, stays
+        drag_after_click(mouse, on_the_label(button, part), jitter, jitter // 2)
+        assert button.rect == PICTURE and button.label_rect == label
+        assert doc.undo_stack.count() == 0
+        assert asked == [PLAY]
+        assert scene.label_selected() is None and scene.selected_ids() == [PLAY]
+        at_rest(scene)
+
+    def test_after_the_click_that_selects_the_button_it_moves_the_whole_button(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse, button: Button
+    ) -> None:
+        scene.clearSelection()
+        label = button.label_rect
+        drag_after_click(mouse, plate_center(scene), 40, 20)
+        assert button.rect == PICTURE.moved(80, 40) and button.label_rect == label
+        assert doc.undo_stack.count() == 1
+        assert scene.label_selected() is None
         at_rest(scene)
 
 

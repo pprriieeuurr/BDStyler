@@ -159,8 +159,8 @@ start and when the size that it kept was made on a screen of another size; it wa
   lines: a 720p disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
   `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
   **Compile disc** dialog on a computer (and the **Disc** tab of the Android editor), and
-  such a disc has no video background and no native 1080i, and it copies a video without
-  re-encoding only if the video is already 1280 × 720 progressive at the rate of the disc
+  such a disc has no native 1080i, and it copies a video without re-encoding only if the video is already
+  1280 × 720 progressive at the rate of the disc
   ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No Ultra HD (4K), no 3D.
 * On a DVD, since 2.6.0, an **AVCHD disc** (**experimental, tried on no player**): high definition on a DVD-5
   (4.7 GB, about 35 minutes at the highest rate) or a DVD-9 (8.5 GB), video at most 16 Mbit/s, the whole stream
@@ -281,8 +281,8 @@ start and when the size that it kept was made on a screen of another size; it wa
     announced as not normalized. A track set to keep its sound that BDStyler cannot keep (an AAC track, for
     instance) is encoded, and brought to the level, like any other.
   * **The music of a menu** is brought to the level like a title, as the stereo it is encoded as; a music
-    that lasts less than 5 minutes is still played over again to last that long, the gain applied to each
-    play.
+    shorter than the clip of its menu (5 minutes at least, unless a length is chosen) is still played over
+    again to fill it, the gain applied to each play.
   * **`dialnorm` stays at -31**, the default of ffmpeg's AC-3 encoder: the level is in the samples, and the
     field that the AC-3 stream declares to a decoder is not set to match. A player that applies it does so
     equally to every track.
@@ -343,7 +343,18 @@ start and when the size that it kept was made on a screen of another size; it wa
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
   second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu (the
   pages of a generated chapter menu are menus of their own, see below); no time-out.
-* No video background yet: the background color is used.
+* **A video behind a menu** (since 2.8.0), **experimental and never tried on a player**
+  ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)): on 1080 and 720p discs, AVCHD ones
+  included, with its own sound left out. Software checks read such clips back; each such menu takes a few
+  minutes to encode and a lot of room (at most about 445 MB for five minutes), and the qualification disc
+  `--video-menu` ([QUALIFICATION.md](../QUALIFICATION.md), checklist X) waits for a player. A pop-up menu has
+  none.
+* **The length of a menu clip and the fades of its music** (since 2.8.0), **experimental and never tried on a
+  player** ([Menus in depth](04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music)).
+* **The text of a video button apart from its picture** (since 2.8.0), **experimental and never tried on a
+  player** ([Menus in depth](04-menus-in-depth.md#the-text-apart-from-the-picture)): the pictures of such a
+  button are larger, and the pictures of the buttons of a menu are limited by the memory of a player, which
+  only buttons laid over one another can reach.
 * **A video thumbnail on a button** (since 2.2.0), **experimental and not tried on a player yet**: a button
   shows a picture taken from a video, burned in the **background** of the menu while the area of the button is
   made transparent in its three pictures ([Menus in depth](04-menus-in-depth.md#the-video-thumbnail-of-a-button)).
@@ -435,7 +446,8 @@ start and when the size that it kept was made on a screen of another size; it wa
     button makes hundreds of menus: no such disc was made, and none was tried on a player. The library under it
     (`bdmvkit`) refuses a menu of more than 9999 buttons, which a page of 23 buttons at the most never comes near.
     A page is the clip of a menu without music: about 80 KB for a page of two chapter buttons on the
-    qualification disc.
+    qualification disc (with a video behind the menu that the pages copy, each page has a clip of its own as
+    long as such a menu's).
   * **The music of a menu is not copied** to its pages, and **the first page is not linked** when the pages have a
     **Back** button: nothing leads to it until you place a button that goes to that menu (pages that are the disc's
     menu start the disc).
@@ -536,6 +548,18 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.8.0
+
+* **Nothing of the video behind a menu, of the length and fades of the menu clips, or of the text apart from a
+  video button was tried on a player** ([above](#on-a-set-top-player)). The video behind a menu has a checklist
+  on the [qualification disc](../QUALIFICATION.md) (`--video-menu`, section X).
+* **The resize of several elements, and the text apart from a button, were exercised by automated tests only**,
+  not by hand on a screen; the Android screens of these features were not run on a phone or a tablet.
+* **A project saved by 2.8.0 no longer opens in any earlier version**: the project file is at schema 14
+  ([Files and settings](06-files-and-settings.md#the-project-file)), whether or not it uses any of these. Keep a
+  copy of the projects that you still want to open in another version. The same goes for the
+  [templates](05-templates.md#the-bdtemplate-file) that it saves.
 
 ## Known limits of 2.7.0
 

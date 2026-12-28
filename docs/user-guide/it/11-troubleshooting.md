@@ -97,6 +97,9 @@ scelto.
   DVD+R DL).
 * Oppure scegli **Video: Adattato al disco**: la qualità si adatta per riempire il disco, senza superarlo.
 * Oppure togli un titolo, o dividi i titoli su due dischi (due progetti).
+* Anche i menu con musica o con un [video dietro](06-menus.md#un-video-dietro-un-menu) occupano spazio:
+  scegli una [**Durata del menu**](06-menus.md#la-durata-di-un-menu) più breve, oppure uno sfondo fisso invece
+  di un video.
 
 ### Non c'è abbastanza spazio libero
 
@@ -197,7 +200,9 @@ I menu a comparsa sono sperimentali. Che cosa controllare è nelle
 ### Lo schermo diventa nero quando la musica di un menu ricomincia
 
 La musica dei menu è sperimentale (vedi [I menu](06-menus.md#la-musica)). Togli la musica dal menu se il
-tuo lettore fa questo, e segnalalo.
+tuo lettore fa questo, e segnalalo. Un menu con musica, o con un video dietro, ricomincia quando finisce il
+suo clip: una [**Durata del menu**](06-menus.md#la-durata-di-un-menu) più lunga, come **Automatica (≥ 5 min)**,
+fa sì che succeda meno spesso.
 
 ## Quando BDStyler si ferma
 
