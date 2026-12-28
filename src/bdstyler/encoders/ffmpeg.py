@@ -241,7 +241,11 @@ def extraction_command(
 
 
 def pgs_extraction_command(
-    ffmpeg: str, source: Path, outputs: Mapping[int, Path], clip_streams: Iterable[int] = ()
+    ffmpeg: str,
+    source: Path,
+    outputs: Mapping[int, Path],
+    clip_streams: Iterable[int] = (),
+    decoded_streams: Iterable[int] = (),
 ) -> list[str]:
     """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
     file, its segments as they are: a single read of the file for all the tracks.
@@ -251,13 +255,18 @@ def pgs_extraction_command(
     ``.m2ts``) from the first packet of the streams that a command takes: a command that took the
     subtitles alone would count them from the first subtitle, and show every one of them earlier
     by the time it comes.
+
+    ``decoded_streams``: the sounds of the clip that ffmpeg cannot copy, those whose sample rate
+    it does not find (a sound of a transport stream that starts after what it reads to analyze
+    the file). They are decoded to nothing instead, and count as in the clip.
     """
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
-    taken = list(dict.fromkeys(clip_streams))
-    if taken:
-        for index in taken:
-            command += ["-map", f"0:{index}"]
-        command += ["-c", "copy", "-f", "null", "-"]
+    for streams, codec in ((clip_streams, ["-c", "copy"]), (decoded_streams, [])):
+        taken = list(dict.fromkeys(streams))
+        if taken:
+            for index in taken:
+                command += ["-map", f"0:{index}"]
+            command += [*codec, "-f", "null", "-"]
     for index, out in outputs.items():
         command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "sup", str(out)]
     return command

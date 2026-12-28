@@ -5300,6 +5300,11 @@ msgstr ""
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr ""
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr ""
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "Fichier introuvable : {path}"
@@ -5330,11 +5335,6 @@ msgstr ""
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas pu lire « {name} » : {detail}"
-msgstr ""
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
 msgstr ""
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
