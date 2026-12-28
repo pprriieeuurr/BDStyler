@@ -1826,6 +1826,24 @@ def sounds(session: Any) -> list[tuple[int, str, str, str]]:
     return [(t["stream_index"], t["mode"], t["becomes"], t["why"]) for t in film["audio"]]
 
 
+def test_the_sounds_past_the_thirty_second_are_said_to_be_left_out(
+    editor: ModuleType, sample_project: Project, language: None
+) -> None:
+    i18n.install("fr")
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[AudioStreamInfo(index=n, codec="ac3", channels=2) for n in range(1, 35)],
+    )
+    film.audio_tracks = media_import.audio_tracks_for(film.media)
+    [state, *_] = editor.Editor(sample_project).state()["titles"]
+    tracks = [(track["number"], track["becomes"] == "ignorée") for track in state["audio"]]
+    assert tracks == [*((n, False) for n in range(1, 33)), (None, True), (None, True)]
+    assert state["audio"][32]["why"] == "Un titre du disque a au plus 32 pistes audio."
+
+
 def test_the_sound_of_an_audio_track_is_one_step_and_says_what_it_becomes(
     editor: ModuleType, sample_project: Project, language: None
 ) -> None:

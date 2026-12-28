@@ -411,6 +411,14 @@ class TestPresentation:
         line = next(line for line in describe_title(title, FPS_23_976) if line.startswith("Vidéo"))
         assert "— à convertir : codec HEVC non admis" in line and "copi" not in line
 
+    def test_report_says_that_the_sounds_past_the_thirty_second_are_left_out(self) -> None:
+        sounds = [AudioStreamInfo(index=n, codec="ac3", channels=2) for n in range(1, 35)]
+        title = new_title(FILM, Analysis(FILM, info=media(audio=sounds, subtitles=[])))
+        assert all(track.enabled for track in title.audio_tracks)
+        lines = [line for line in describe_title(title) if line.startswith("Audio #")]
+        ignored = [line.split(" : ")[0] for line in lines if line.endswith("— ignorée")]
+        assert ignored == ["Audio #33", "Audio #34"] and len(lines) == 34
+
     def test_report_lists_file_notes(self) -> None:
         title = new_title(FILM, Analysis(FILM, info=media(audio=[])))
         assert "Remarque : aucune piste audio : un silence sera ajouté" in describe_title(title)
