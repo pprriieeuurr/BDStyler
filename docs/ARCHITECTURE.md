@@ -875,6 +875,7 @@ BDStyler/
 │  │  ├─ loudness.py                 ✅ the loudness of an audio stream (EBU R128: integrated, true peak, range): the command of the pass through
 │  │  │                                 ffmpeg's `ebur128`, its summary read as it is written, the layout that will be written; no target in it
 │  │  ├─ tools.py                    ✅ where ffmpeg and ffprobe are: folder at the head of PATH, version, libx264
+│  │  ├─ console.py                  ✅ NO_WINDOW: the flag that starts a program without a console window (Windows), 0 elsewhere
 │  │  └─ tsmuxer.py                  🔜 .meta file + execution (titles without menus)
 │  │
 │  ├─ burn/                          burning a disc image on a BD-R, a BD-RE or a DVD (experimental) — NO Qt import
@@ -923,6 +924,7 @@ BDStyler/
 │  │  ├─ stream_memory.py            ✅ the audio and subtitle choices of the menus kept by the disc: bdmvkit completed
 │  │  ├─ program_map.py              ✅ the program map table of a movie with many tracks, which runs over several transport packets, read
 │  │  │                                 and retyped whole: bdmvkit completed, its first packet only otherwise — no Qt
+│  │  ├─ kit_consoles.py             ✅ the programs of bdmvkit without a window when BDStyler has no console: bdmvkit completed
 │  │  ├─ popup.py                    ✅ the pop-up menu of a movie (since 2.4.0, experimental): its pictures read before anything is
 │  │  │                                 encoded, its buttons declared to the program of bdmvkit, their commands for each PlayList of the
 │  │  │                                 movie, its files added once the disc is written, the room that it takes
