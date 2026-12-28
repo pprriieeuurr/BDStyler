@@ -6698,6 +6698,11 @@ msgstr "ffmpeg si è arrestato con un errore (codice {returncode}): {detail}"
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "«ffprobe» non trovato: {hint}."
 
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "Réponse de ffprobe illisible pour « {name} »."
+msgstr "Risposta illeggibile di ffprobe per «{name}»."
+
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
@@ -6726,11 +6731,6 @@ msgstr "codice di uscita {returncode}"
 #, python-brace-format
 msgid "ffprobe n'a pas pu lire « {name} » : {detail}"
 msgstr "ffprobe non è riuscito a leggere «{name}»: {detail}"
-
-#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
-#, python-brace-format
-msgid "Réponse de ffprobe illisible pour « {name} »."
-msgstr "Risposta illeggibile di ffprobe per «{name}»."
 
 #: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
