@@ -201,13 +201,10 @@ def _first_pmt(data: bytes) -> list[bytes] | None:
     return None
 
 
-def _with_video(section: bytes, attributes: bytes, *, languages: bool = True) -> bytes | None:
+def _with_video(section: bytes, attributes: bytes) -> bytes | None:
     """``section`` (a PMT, its CRC included) with the registration descriptor that says
     ``attributes`` (:func:`_video_attributes`) on the entry of its video; ``None`` if nothing can
     be added: no video of that coding, or one declared already.
-
-    ``languages``: whether to keep the language descriptors (tag 10) of the other streams; a disc
-    says their languages in its CLIPINF and its PlayLists.
     """
     coding, rate, aspect = attributes
     registration = b"\x05\x08HDMV\xff" + bytes((coding, rate, aspect & 0xF0 | 0x0F))
@@ -220,8 +217,6 @@ def _with_video(section: bytes, attributes: bytes, *, languages: bool = True) ->
             if registration[:6] in described:
                 return None
             described, found = described + registration, True
-        elif not languages:
-            described = _without_languages(described)
         rebuilt += head + (0xF000 | len(described)).to_bytes(2, "big") + described
         at += 5 + length
     rebuilt += section[at:-4]
@@ -232,25 +227,14 @@ def _with_video(section: bytes, attributes: bytes, *, languages: bool = True) ->
     return with_crc(bytes(rebuilt))
 
 
-def _without_languages(descriptors: bytes) -> bytes:
-    """``descriptors`` without the language descriptors (ISO 639, tag 10)."""
-    kept, at = bytearray(), 0
-    while at + 2 <= len(descriptors):
-        end = at + 2 + descriptors[at + 1]
-        if descriptors[at] != 10:
-            kept += descriptors[at:end]
-        at = end
-    return bytes(kept)
-
-
 def video_declaration(clip: Path, clpi: bytes) -> Callable[[bytearray], None] | None:
     """A change of the packets of ``clip`` (a patch of :func:`bdstyler.bdmv.ats.rewrite_ats`,
     which reads them all) that makes each PMT say the format, the rate and the aspect of the video
     as ``clpi``, its CLIPINF, does.
 
-    ``None`` if there is nothing to change: no video in the CLIPINF, a PMT that says it already, no
-    PMT where the clip begins; or no room in its packets, even without the languages: a player reads
-    all this in the CLIPINF and in the video, and the clip is then left as it is.
+    ``None`` if there is nothing to change: no video in the CLIPINF, a PMT that says it already, or
+    no PMT where the clip begins. Also if its packets have no room for it: nothing is taken out of
+    the table to make some (a player reads all this in the CLIPINF and in the video).
     """
     if (attributes := _video_attributes(clpi)) is None:
         return None
@@ -265,13 +249,8 @@ def video_declaration(clip: Path, clpi: bytes) -> Callable[[bytearray], None] | 
     if section[0] != 2 or len(section) < 16 or joined[end:].strip(b"\xff"):
         return None
     room = len(joined) - start
-    for languages in (True, False):
-        changed = _with_video(section, attributes, languages=languages)
-        if changed is None:
-            return None
-        if len(changed) <= min(room, _LONGEST):
-            break
-    else:
+    changed = _with_video(section, attributes)
+    if changed is None or len(changed) > min(room, _LONGEST):
         return None
     rewritten = joined[:start] + changed.ljust(room, b"\xff")
     new, at = [], 0

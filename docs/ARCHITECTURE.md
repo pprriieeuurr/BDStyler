@@ -483,9 +483,9 @@
   Its qualification disc is `--video-menu` (`tools/qualification_video_menu.py`, checklist X).
 * **The program table of a clip** (`bdmv/psi.py`): the entry of the video that FFmpeg writes is bare; the HDMV
   video registration descriptor of a disc (coding type, format, rate and aspect, as the CLIPINF says them, which
-  tsMuxeR writes too) is added to each PMT in the pass of the ATS, in the packets it has (without the language
-  descriptors if they would not fit otherwise). An Xbox One was reported to play a copied 1080i video at twice
-  its speed where tsMuxeR's disc of it was right (issue 41); not tried on any player.
+  tsMuxeR writes too) is added to each PMT in the pass of the ATS, in the packets it has: a table without room
+  for it (a movie with very many tracks) is left as it is. An Xbox One was reported to play a copied 1080i video
+  at twice its speed where tsMuxeR's disc of it was right (issue 41); not tried on any player.
 * **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with Kodi
   21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip (`bdmv/psi.py`):
   FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound that starts just before
@@ -2588,7 +2588,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    in 2.5.1, 2.4.3, 2.3.3, 2.2.5, 2.1.8, 2.0.9 and 1.6.11.
    Release 2.6.2 (2026-12-28), after a viewer's report (issue 41), puts the two fields of each frame of a
    forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
-   twice their rate, most likely what the report saw. Not tried on a player. A text that is edited also keeps
+   twice their rate. The report, it then turned out, was of a copy that was not forced, so of something else.
+   Not tried on a player. A text that is edited also keeps
    its no-break spaces. The lines still maintained got these fixes the same day, in 2.5.2, 2.4.4, 2.3.4, 2.2.6,
    2.1.9, 2.0.10 and 1.6.12.
 26. ✅ **Names of the videos in texts, and a folder for the discs** (release 2.7.0, 2026-12-28; issues 42 and

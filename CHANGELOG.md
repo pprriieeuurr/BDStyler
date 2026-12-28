@@ -15,9 +15,9 @@ warning of the [README](README.md)).
 
 ### Changed
 
-* **The program table of each clip declares its video as a disc does.** The PMT of a clip now carries the
-  HDMV video registration descriptor (coding type, format, rate and aspect, as the CLIPINF says them), which
-  tsMuxeR writes and BDStyler did not. It may be what made an Xbox One play an interlaced video copied without
+* **The program table of each clip declares its video as a disc does.** The PMT of each clip that has a video
+  now carries, where its packets have room for it, the HDMV video registration descriptor (coding type, format,
+  rate and aspect, as the CLIPINF says them), which tsMuxeR writes and BDStyler did not. It may be what made an Xbox One play an interlaced video copied without
   re-encoding at twice its speed ([issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41)): the fix of
   2.6.2 did not concern that copy. Nothing shows yet that this is why, and no player was tried. Compile the
   disc again to have it.
@@ -133,9 +133,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them, on a Blu-ray disc and on an AVCHD disc. This is most
-  likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried
-  on a player.
+  each frame back in one packet, as a disc has them, on a Blu-ray disc and on an AVCHD disc. It was thought to
+  be what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the
+  reporter then said that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -240,8 +240,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -368,8 +369,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -618,8 +620,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -814,8 +817,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -1271,8 +1275,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -1565,8 +1570,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B
@@ -2296,8 +2302,9 @@ not change.
 
 * **A forced copy of a video coded as field pictures (PAFF) could play at twice its speed**, its sound at the
   right one: most such sources give ffmpeg one packet for each field, and BDStyler now puts the two fields of
-  each frame back in one packet, as a disc has them. This is most likely what [issue
-  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One; not tried on a player.
+  each frame back in one packet, as a disc has them. It was thought to be what [issue
+  41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports on an Xbox One, but the reporter then said
+  that the copy had not been forced: what they saw is something else. Not tried on a player.
 * **A Matroska file that holds both fields of each frame in one block could not be force-copied**: it was
   refused at its first picture. It is now copied.
 * **The warning of such a copy, and the reasons of a refusal, measured it field by field**: twice as many B

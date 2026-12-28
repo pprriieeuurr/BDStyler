@@ -290,20 +290,19 @@ class TestTheVideo:
             (AC3 + language("fra")).hex()
         ] * 12
 
-    def test_the_languages_leave_room_when_the_packets_have_none(self, tmp_path: Path) -> None:
-        sounds = [entry(0x81, AUDIO + number, AC3 + language("fra")) for number in range(8)]
+    @pytest.mark.parametrize(
+        "sounds",
+        [
+            [entry(0x81, AUDIO + number, AC3) for number in range(12)],
+            [entry(0x81, AUDIO + number, AC3 + language("fra")) for number in range(8)],
+        ],
+        ids=["no language", "languages"],
+    )
+    def test_a_clip_whose_table_has_no_room_is_left_as_it_is(
+        self, tmp_path: Path, sounds: list[bytes]
+    ) -> None:
         full = pmt_section(entry(0x1B, VIDEO), *sounds, entry(0x90, 0x1200, language("eng")))
         assert 183 - 9 <= len(full) <= 183  # in one packet, without room for ten bytes more
-        path = clip(tmp_path / "00001.m2ts", packet(PMT_PID, full), OTHER)
-        data = declared(path)
-        assert data is not None and videos(data) == [DECLARATION]
-        streams_of = sections(data)[0]["streams"]
-        assert [item["descriptors"] for item in streams_of[1:]] == [AC3.hex()] * 8 + [""]  # type: ignore[index]
-
-    def test_a_clip_whose_table_has_no_room_is_left_as_it_is(self, tmp_path: Path) -> None:
-        sounds = [entry(0x81, AUDIO + number, AC3) for number in range(13)]
-        full = pmt_section(entry(0x1B, VIDEO), *sounds, entry(0x90, 0x1200))
-        assert 183 - 9 <= len(full) <= 183
         assert declared(clip(tmp_path / "00001.m2ts", packet(PMT_PID, full), OTHER)) is None
 
     def test_a_table_that_says_it_already_is_left_as_it_is(self, tmp_path: Path) -> None:
