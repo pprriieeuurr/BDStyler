@@ -57,6 +57,7 @@ from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import ElementKind, Menu
 
 from . import layer_ops
+from .design.widgets import paint_focus_frame
 from .document import ProjectDocument
 from .layer_delegate import (
     CELL,
@@ -754,6 +755,8 @@ class LayersPanel(QTreeWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
+        if self.hasFocus() and self.currentItem() is None:
+            paint_focus_frame(self.viewport())
         text = self.empty_text()
         if not text:
             return

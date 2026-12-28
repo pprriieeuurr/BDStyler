@@ -80,7 +80,7 @@ from bdstyler.models import Background, BackgroundKind, ElementKind, Menu, Title
 from ..descriptions import start_mark
 from ..design import icons
 from ..design.tokens import Metrics, current
-from ..design.widgets import icon_button, label
+from ..design.widgets import icon_button, label, paint_focus_frame
 from ..document import ProjectDocument
 from ..layer_delegate import CELL, KIND_ROOM, LOCK, LayerColors
 from ..layer_glyphs import paint_kind, paint_lock
@@ -181,6 +181,11 @@ class _ProjectList(QListWidget):
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setMouseTracking(True)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if self.hasFocus() and self.currentItem() is None:
+            paint_focus_frame(self.viewport())
 
     def current_id(self) -> str:
         identifier = _item_id(self.currentItem())
@@ -469,21 +474,13 @@ class _MenuList(_ProjectList):
         bar = self._bar
         if bar is not None and bar[0] >= self.count() - 1:  # its card gone since
             bar = None
-        framed = self.hasFocus() and self.currentItem() is None
-        if bar is None and not framed:
+        if bar is None:
             return
+        row, after = bar  # a bar where the menu dragged would go, beside a card
+        card = self.visualItemRect(self.item(row))
+        left = card.right() if after else card.left() - 2
         painter = QPainter(self.viewport())
-        if framed:  # where the keyboard is, no menu being current
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(QColor(current().accent), 1))
-            frame = QRectF(self.viewport().rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-            painter.drawRoundedRect(frame, 6, 6)
-        if bar is not None:  # a bar where the menu dragged would go, beside a card
-            row, after = bar
-            card = self.visualItemRect(self.item(row))
-            left = card.right() if after else card.left() - 2
-            painter.fillRect(QRect(left, card.top(), 3, card.height()), QColor(current().accent))
-        painter.end()
+        painter.fillRect(QRect(left, card.top(), 3, card.height()), QColor(current().accent))
 
 
 def _ring_of_focus(

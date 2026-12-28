@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -31,6 +31,7 @@ from PySide6.QtGui import (
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractItemView,
     QApplication,
     QCheckBox,
     QDialog,
@@ -557,6 +558,43 @@ class TestFocus:
             for y in range(after.height())
         )
         assert listed.hasFocus() and ring >= 40
+        host.close()
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize("name", ["menu_list", "video_list", "layers_panel"])
+    def test_the_keyboard_is_seen_on_a_list_of_the_panel_with_no_current_row(
+        self, qapp: QApplication, sample_project: Project, name: str, scheme: str
+    ) -> None:
+        """An empty menu had no row for the layers to mark, and the videos none after Del."""
+        colors = tokens.theme("blue", scheme)
+        design_theme.apply(qapp, colors)
+        host = QWidget()
+        row = QHBoxLayout(host)
+        elsewhere = QLineEdit()
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(ProjectDocument(sample_project))
+        row.addWidget(elsewhere)
+        row.addWidget(panel)
+        host.resize(600, 900)
+        host.show()
+        host.activateWindow()
+        listed: QAbstractItemView = getattr(panel, name)
+        elsewhere.setFocus()
+        listed.setCurrentIndex(QModelIndex())
+        QApplication.processEvents()
+        before = listed.viewport().grab().toImage()
+
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        QApplication.processEvents()
+
+        after = listed.viewport().grab().toImage()
+        ring = sum(
+            after.pixelColor(x, y).name() == colors.accent
+            and after.pixel(x, y) != before.pixel(x, y)
+            for x in range(after.width())
+            for y in range(after.height())
+        )
+        assert listed.hasFocus() and ring >= 100
         host.close()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)

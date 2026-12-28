@@ -169,6 +169,16 @@ class FocusRing(QWidget):
         painter.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
 
 
+def paint_focus_frame(viewport: QWidget) -> None:
+    """The frame of a list that has the keyboard and no current row to mark, painted on its
+    ``viewport`` by the paint event of the list.
+    """
+    painter = QPainter(viewport)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor(current().accent), 1))
+    painter.drawRoundedRect(QRectF(viewport.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6, 6)
+
+
 class IconButton(QToolButton):
     """A button that shows an icon of the interface alone, in the colors of the theme: drawn
     again when they change (:func:`~bdstyler.gui.design.theme.restyle_all`).
