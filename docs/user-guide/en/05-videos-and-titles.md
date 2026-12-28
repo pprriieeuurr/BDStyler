@@ -290,6 +290,8 @@ To make the chapters in one go, unfold **Create automatically**, under that fiel
 
 * **Create chapters** replaces all the chapters with one every N minutes (choose N in **Every**).
 * **Use the file's chapters** puts back the chapters that the video file holds, if it has any.
+* **Import a chapter file…** replaces all the chapters with those of a file made elsewhere
+  ([below](#chapter-files)).
 * **Detect** looks in the video itself for black pictures, silences or scene changes and replaces all the
   chapters with the ones it finds
   ([below](#detecting-chapters-from-the-picture-and-the-sound)).
@@ -324,6 +326,23 @@ to it any more. A title that already has chapter pages offers **Update the chapt
 their **Back**: delete those pages, generate them again as above, and only then delete your old main menu, whose
 look the new pages copy. If a title's **At the end**, or a button of a menu you kept, led to one of the menus you
 deleted, choose its target again: the checks of **Compile disc** name it.
+
+#### Chapter files
+
+A video that has no chapter of its own (most `.ts` files, for one) can take the chapters of a file that some
+other program wrote, without being remuxed. BDStyler reads these forms, whatever the name of the file:
+
+* the plain text of OGM, mkvmerge and mkvextract (`CHAPTER01=00:05:30.000`, then `CHAPTER01NAME=…`);
+* the XML chapters of Matroska (MKVToolNix);
+* the metadata text of ffmpeg (`;FFMETADATA1`, then `[CHAPTER]`);
+* one time a line, `HH:MM:SS.mmm` or `M:SS`, with a name after it or not;
+* one **frame number** a line, counted from 0, with a name after it or not: it is turned into a time at the
+  frame rate of the video, so the video needs a constant one.
+
+The chapters of the file replace those of the title, in one step for **Ctrl+Z**. A time after the end of the
+video is left out, and so is a second chapter at the same instant; the message says how many. A file that
+mixes times and frame numbers, or has a line that BDStyler does not understand, changes nothing, and the
+message gives the line. On the command line, `bdstyler-cli new` takes `--chapters VIDEO=FILE`.
 
 #### Placing chapters on the picture
 

@@ -87,7 +87,7 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos automáticos,
-    o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
+    los del vídeo o los de un [archivo de capítulos](05-videos-and-titles.md#archivos-de-capítulos)), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
     **Actualizar el menú de capítulos** cuando los capítulos cambian: páginas de 3 columnas por 2 filas,
     **Volver** al menú principal, el aspecto del menú principal, sin imagen del vídeo; consulta [Los
     menús](06-menus.md#gestionar-los-menús), las páginas todavía no se han probado en un reproductor, y nada

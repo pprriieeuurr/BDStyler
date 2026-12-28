@@ -14,6 +14,7 @@ from typing import Any
 from PySide6.QtGui import QUndoCommand
 
 from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
+from bdstyler.core.chapter_files import ImportedChapters, import_chapters
 from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
     ChapterError,
@@ -1099,6 +1100,20 @@ def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     chapters = chapters_for(title.media)
     _push_title(doc, title_id, "chapters", chapters, tr("Reprendre les chapitres du fichier"))
     return len(chapters)
+
+
+def import_chapter_file(doc: ProjectDocument, title_id: str, path: Path) -> ImportedChapters:
+    """Replaces the chapters with those of a file (frame numbers, OGM text, Matroska XML,
+    ffmetadata or a list of instants, see :mod:`bdstyler.core.chapter_files`), in one undo step;
+    nothing is pushed when they are the title's already. ``ChapterError`` (and nothing changed)
+    when the file gives no chapter to this video.
+    """
+    title = doc.require_title(title_id)
+    imported = import_chapters(path, title.media, title.name)
+    chapters = validate_chapters(imported.chapters, _duration(title))
+    if chapters != title.sorted_chapters():
+        _push_title(doc, title_id, "chapters", chapters, tr("Importer des chapitres"))
+    return imported
 
 
 def detect_chapter_title(doc: ProjectDocument, title_id: str, chapters: Sequence[Chapter]) -> int:

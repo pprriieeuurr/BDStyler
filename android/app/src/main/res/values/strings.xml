@@ -216,6 +216,7 @@
     <string name="chapter_edit">Edit chapter</string>
     <string name="chapter_time">Time</string>
     <string name="chapter_import">Use the file’s chapters (%1$d)</string>
+    <string name="chapter_file">Import a chapter file</string>
     <string name="chapter_minutes">Interval (minutes)</string>
     <string name="chapter_auto">Automatic chapters</string>
     <string name="chapter_menu_generate">Generate the chapter menu</string>

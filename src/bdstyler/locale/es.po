@@ -3789,6 +3789,14 @@ msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
 msgstr "añade un archivo de subtítulos (SRT, ASS, SSA o WebVTT) a un vídeo"
 
 #: bdstyler/cli.py
+msgid ""
+"remplace les chapitres d'une vidéo par ceux d'un fichier (OGM, XML Matroska, "
+"ffmetadata, instants ou numéros d'images)"
+msgstr ""
+"sustituye los capítulos de un vídeo por los de un archivo (OGM, XML de "
+"Matroska, ffmetadata, tiempos o números de fotograma)"
+
+#: bdstyler/cli.py
 msgid "FICHIER"
 msgstr "ARCHIVO"
 
@@ -4117,11 +4125,16 @@ msgstr "{option} espera de 0 a 60 segundos, no «{value}»"
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid "--chapters : un seul fichier par vidéo, pas plusieurs pour « {video} »"
+msgstr "--chapters: un solo archivo por vídeo, no varios para «{video}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid ""
-"--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
-"« {value} »"
+"{option} attend « vidéo=fichier », la vidéo étant une de celles données : « "
+"{value} »"
 msgstr ""
-"--subtitles espera «vídeo=archivo», siendo el vídeo uno de los indicados: "
+"{option} espera «vídeo=archivo», siendo el vídeo uno de los indicados: "
 "«{value}»"
 
 #: bdstyler/cli.py
@@ -4634,6 +4647,116 @@ msgstr ""
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Buscando capítulos en «{name}»…"
 
+#: bdstyler/core/chapter_files.py bdstyler/subtitles.py
+#, python-brace-format
+msgid "Lecture impossible de « {name} » : {error}"
+msgstr "No se puede leer «{name}»: {error}"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Fichier de chapitres trop gros (plus de 1 Mio) : {name}"
+msgstr "Archivo de capítulos demasiado grande (más de 1 MiB): {name}"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » n'est pas un fichier texte."
+msgstr "«{name}» no es un archivo de texto."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Aucun chapitre dans « {name} »."
+msgstr "Ningún capítulo en «{name}»."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} », ligne {line} : « {text} » n'est pas compris."
+msgstr "«{name}», línea {line}: no se entiende «{text}»."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"« {name} », ligne {line} : les instants HH:MM:SS:images ne sont pas lus. "
+"Donnez HH:MM:SS.mmm ou des numéros d'images."
+msgstr ""
+"«{name}», línea {line}: no se leen los tiempos HH:MM:SS:fotogramas. Indique "
+"HH:MM:SS.mmm o números de fotograma."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"« {name} » mêle des numéros d'images et des instants (ligne {line}) : un "
+"seul genre à la fois."
+msgstr ""
+"«{name}» mezcla números de fotograma y tiempos (línea {line}): solo un tipo "
+"cada vez."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » n'est pas un fichier de chapitres Matroska lisible."
+msgstr "«{name}» no es un archivo de capítulos Matroska legible."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"La cadence de la vidéo de « {name} » est inconnue : analysez-la avant "
+"d'importer des numéros d'images."
+msgstr ""
+"Se desconoce la velocidad de imagen del vídeo de «{name}»: analícelo antes "
+"de importar números de fotograma."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"La vidéo de « {name} » n'a pas une cadence constante : des numéros d'images "
+"n'y désignent pas un instant sûr. Donnez des instants HH:MM:SS.mmm."
+msgstr ""
+"El vídeo de «{name}» no tiene una velocidad de imagen constante: un número "
+"de fotograma no designa en él un instante seguro. Indique tiempos "
+"HH:MM:SS.mmm."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Aucun chapitre de « {name} » ne commence avant la fin de la vidéo."
+msgstr "Ningún capítulo de «{name}» empieza antes del final del vídeo."
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » a {count} chapitres : un titre en prend {maximum} au plus."
+msgstr "«{name}» tiene {count} capítulos: un título admite {maximum} como máximo."
+
+#: bdstyler/core/chapter_files.py bdstyler/core/chapters.py
+#: bdstyler/core/media_import.py bdstyler/core/slots.py
+#: bdstyler/core/templates.py bdstyler/models/chapter_pages.py
+#, python-brace-format
+msgid "Chapitre {number}"
+msgstr "Capítulo {number}"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} chapitre importé du fichier"
+msgid_plural "{count} chapitres importés du fichier"
+msgstr[0] "{count} capítulo importado del archivo"
+msgstr[1] "{count} capítulos importados del archivo"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "numéros d'images lus à {rate} i/s"
+msgstr "números de fotograma leídos a {rate} fps"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} laissé de côté : après la fin de la vidéo"
+msgid_plural "{count} laissés de côté : après la fin de la vidéo"
+msgstr[0] "{count} omitido: después del final del vídeo"
+msgstr[1] "{count} omitidos: después del final del vídeo"
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} laissé de côté : au même instant qu'un autre"
+msgid_plural "{count} laissés de côté : au même instant qu'un autre"
+msgstr[0] "{count} omitido: en el mismo instante que otro"
+msgstr[1] "{count} omitidos: en el mismo instante que otro"
+
 #: bdstyler/core/chapter_menus.py
 msgid "Ce titre n'existe pas dans le projet."
 msgstr "Este título no existe en el proyecto."
@@ -4739,13 +4862,6 @@ msgstr "Un código de tiempo no puede ser negativo"
 msgid "L'intervalle de chapitrage automatique doit être d'au moins 1 seconde"
 msgstr ""
 "El intervalo de los capítulos automáticos debe ser de al menos 1 segundo"
-
-#: bdstyler/core/chapters.py bdstyler/core/media_import.py
-#: bdstyler/core/slots.py bdstyler/core/templates.py
-#: bdstyler/models/chapter_pages.py
-#, python-brace-format
-msgid "Chapitre {number}"
-msgstr "Capítulo {number}"
 
 #: bdstyler/core/chapters.py
 msgid "Un chapitre ne peut pas commencer avant le début de la vidéo."
@@ -8879,6 +8995,20 @@ msgid "Remplace les chapitres par ceux que contient la vidéo."
 msgstr "Sustituye los capítulos por los que contiene el vídeo."
 
 #: bdstyler/gui/chapter_editor.py
+msgid "Importer un fichier de chapitres…"
+msgstr "Importar un archivo de capítulos…"
+
+#: bdstyler/gui/chapter_editor.py
+msgid ""
+"Remplace les chapitres par ceux d'un fichier : texte OGM (CHAPTER01=…), XML "
+"Matroska, ffmetadata, ou un instant HH:MM:SS.mmm ou un numéro d'image par "
+"ligne."
+msgstr ""
+"Sustituye los capítulos por los de un archivo: texto OGM (CHAPTER01=…), XML "
+"de Matroska, ffmetadata, o un tiempo HH:MM:SS.mmm o un número de fotograma "
+"por línea."
+
+#: bdstyler/gui/chapter_editor.py
 msgid ""
 "Images noires ou silences : les coupures entre séquences, par exemple les "
 "pauses publicitaires d'un enregistrement. Noir et silence : les deux à la "
@@ -8975,6 +9105,15 @@ msgid "{count} chapitre repris du fichier."
 msgid_plural "{count} chapitres repris du fichier."
 msgstr[0] "{count} capítulo tomado del archivo."
 msgstr[1] "{count} capítulos tomados del archivo."
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Importer un fichier de chapitres"
+msgstr "Importar un archivo de capítulos"
+
+#: bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "Chapitres ({patterns});;Tous les fichiers (*)"
+msgstr "Capítulos ({patterns});;Todos los archivos (*)"
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Détection annulée : les chapitres n'ont pas changé."
@@ -10731,6 +10870,10 @@ msgstr "El archivo de vídeo no contiene ningún capítulo."
 #: bdstyler/gui/operations.py
 msgid "Reprendre les chapitres du fichier"
 msgstr "Usar los capítulos del archivo"
+
+#: bdstyler/gui/operations.py
+msgid "Importer des chapitres"
+msgstr "Importar capítulos"
 
 #: bdstyler/gui/operations.py
 msgid "Durée inconnue : analysez la vidéo avant la détection des chapitres."
@@ -13632,11 +13775,6 @@ msgstr "«{name}» no contiene ningún subtítulo WebVTT legible."
 
 #: bdstyler/subtitles.py
 #, python-brace-format
-msgid "Lecture impossible de « {name} » : {error}"
-msgstr "No se puede leer «{name}»: {error}"
-
-#: bdstyler/subtitles.py
-#, python-brace-format
 msgid "« {name} » ne contient aucun sous-titre SRT lisible."
 msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 
@@ -13644,6 +13782,22 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#~ msgid "Aucun chapitre du fichier ne commence avant la fin de la vidéo."
+#~ msgstr "Ningún capítulo del archivo empieza antes del final del vídeo."
+
+#, python-brace-format
+#~ msgid "Le fichier a {count} chapitres : un titre en prend {maximum} au plus."
+#~ msgstr ""
+#~ "El archivo tiene {count} capítulos: un título admite {maximum} como máximo."
+
+#, python-brace-format
+#~ msgid ""
+#~ "--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
+#~ "« {value} »"
+#~ msgstr ""
+#~ "--subtitles espera «vídeo=archivo», siendo el vídeo uno de los indicados: "
+#~ "«{value}»"
 
 #, python-brace-format
 #~ msgid ""

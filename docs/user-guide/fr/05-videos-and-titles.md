@@ -312,6 +312,8 @@ Pour faire les chapitres d'un seul coup, dépliez **Créer automatiquement**, so
 * **Chapitrer** remplace tous les chapitres par un toutes les N minutes (choisissez N dans **Toutes
   les**).
 * **Reprendre ceux du fichier** remet les chapitres que contient le fichier vidéo, s'il en a.
+* **Importer un fichier de chapitres…** remplace tous les chapitres par ceux d'un fichier fait ailleurs
+  ([plus bas](#fichiers-de-chapitres)).
 * **Détecter** cherche dans la vidéo elle-même des images noires, des silences ou des changements de scène
   et remplace tous les chapitres par ceux qu'il trouve
   ([plus bas](#détecter-les-chapitres-daprès-limage-et-le-son)).
@@ -350,6 +352,24 @@ supprimez ces pages, refaites-les comme ci-dessus, et seulement ensuite supprime
 les nouvelles pages copient l'allure. Si le réglage **À la fin** d'un titre, ou un bouton d'un menu gardé, menait à
 l'un des menus supprimés, choisissez à nouveau sa destination : les vérifications de **Compiler le disque** le
 signalent.
+
+#### Fichiers de chapitres
+
+Une vidéo qui n'a pas ses propres chapitres (la plupart des fichiers `.ts`, par exemple) peut recevoir ceux d'un
+fichier écrit par un autre programme, sans être réencapsulée. BDStyler lit ces formes, quel que soit le nom du
+fichier :
+
+* le texte simple d'OGM, de mkvmerge et de mkvextract (`CHAPTER01=00:05:30.000`, puis `CHAPTER01NAME=…`) ;
+* les chapitres XML de Matroska (MKVToolNix) ;
+* le texte de métadonnées de ffmpeg (`;FFMETADATA1`, puis `[CHAPTER]`) ;
+* un instant par ligne, `HH:MM:SS.mmm` ou `M:SS`, suivi ou non d'un nom ;
+* un **numéro d'image** par ligne, compté à partir de 0, suivi ou non d'un nom : il devient un instant selon la
+  cadence de la vidéo, qui doit donc être constante.
+
+Les chapitres du fichier remplacent ceux du titre, en une étape pour **Ctrl+Z**. Un instant après la fin de la
+vidéo est laissé de côté, comme un deuxième chapitre au même instant ; le message dit combien. Un fichier qui
+mêle instants et numéros d'images, ou qui contient une ligne que BDStyler ne comprend pas, ne change rien, et le
+message donne la ligne. En ligne de commande, `bdstyler-cli new` a l'option `--chapters VIDÉO=FICHIER`.
 
 #### Placer les chapitres sur l'image
 

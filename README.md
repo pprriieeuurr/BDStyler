@@ -209,7 +209,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   back and VLC played it; the [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a
   player, `--popup`.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
-  ↻ to convert), chapters (typed in, automatic every N minutes, taken from the file, or **detected** at
+  ↻ to convert), chapters (typed in, automatic every N minutes, taken from the video or from a
+  **chapter file** (frame numbers, OGM, Matroska XML, ffmetadata), or **detected** at
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;
   placed on the picture of the video, with a slider and steps of one picture), **deinterlacing** of an
   interlaced video (automatic from the analysis, or chosen for each title; an experimental choice

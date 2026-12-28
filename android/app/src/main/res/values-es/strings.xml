@@ -207,6 +207,7 @@
     <string name="chapter_edit">Editar el capítulo</string>
     <string name="chapter_time">Momento</string>
     <string name="chapter_import">Usar los capítulos del archivo (%1$d)</string>
+    <string name="chapter_file">Importar un archivo de capítulos</string>
     <string name="chapter_minutes">Intervalo (minutos)</string>
     <string name="chapter_auto">Capítulos automáticos</string>
     <string name="chapter_menu_generate">Generar el menú de capítulos</string>

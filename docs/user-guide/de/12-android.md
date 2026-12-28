@@ -92,7 +92,7 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest (auch
-    automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
+    automatische Kapitel, die des Videos oder die einer [Kapiteldatei](05-videos-and-titles.md#kapiteldateien)), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
     **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
     zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe
     [Menüs](06-menus.md#menüs-verwalten), die Seiten wurden noch auf keinem Player ausprobiert, und nichts führt

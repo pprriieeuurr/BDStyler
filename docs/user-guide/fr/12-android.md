@@ -89,7 +89,7 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
     reprises à partir de l'endroit où se trouve alors l'élément.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des chapitres
-    automatiques, ou ceux du fichier), les pages de son menu de chapitres (**Générer le menu de chapitres**,
+    automatiques, ceux de la vidéo, ou ceux d'un [fichier de chapitres](05-videos-and-titles.md#fichiers-de-chapitres)), les pages de son menu de chapitres (**Générer le menu de chapitres**,
     puis **Mettre à jour le menu de chapitres** quand les chapitres changent : des pages de 3 colonnes sur 2
     lignes, **Retour** au menu principal, l'aspect du menu principal, pas d'image de la vidéo ; voir [Les
     menus](06-menus.md#gérer-les-menus), les pages n'ont pas encore été essayées sur un lecteur, et rien ne mène

@@ -11,6 +11,16 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Added
+
+* **Chapters from a file**: in the chapters of a title, **Import a chapter file…** reads the text of OGM and
+  mkvmerge (`CHAPTER01=…`), the chapter XML of Matroska, the metadata text of ffmpeg, a list of times or a
+  list of frame numbers, counted from 0; on the command line, `bdstyler-cli new --chapters VIDEO=FILE`; on
+  Android too. Until now only the chapters that the video itself holds could be taken, so a `.ts` had to be
+  remuxed first.
+
 ## 2.9.1 — 2026-12-29
 
 A fix: a video whose sound starts before its picture lost its last moment, and its chapters came early. The

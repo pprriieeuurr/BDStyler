@@ -205,6 +205,7 @@
     <string name="chapter_edit">Kapitel bearbeiten</string>
     <string name="chapter_time">Zeitpunkt</string>
     <string name="chapter_import">Kapitel der Datei übernehmen (%1$d)</string>
+    <string name="chapter_file">Kapiteldatei importieren</string>
     <string name="chapter_minutes">Abstand (Minuten)</string>
     <string name="chapter_auto">Automatische Kapitel</string>
     <string name="chapter_menu_generate">Kapitelmenü erzeugen</string>

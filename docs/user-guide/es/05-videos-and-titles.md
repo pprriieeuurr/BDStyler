@@ -311,6 +311,8 @@ Para crear los capítulos de una vez, despliega **Crear automáticamente**, bajo
 
 * **Crear capítulos** sustituye todos los capítulos por uno cada N minutos (elige N en **Cada**).
 * **Usar los del archivo** recupera los capítulos que contiene el archivo de vídeo, si los tiene.
+* **Importar un archivo de capítulos…** sustituye todos los capítulos por los de un archivo hecho aparte
+  ([más abajo](#archivos-de-capítulos)).
 * **Detectar** busca en el propio vídeo fotogramas negros, silencios o cambios de escena y sustituye todos
   los capítulos por los que encuentra
   ([más abajo](#detectar-los-capítulos-por-la-imagen-y-el-sonido)).
@@ -348,6 +350,24 @@ páginas de capítulos ofrece en su lugar **Actualizar el menú de capítulos**,
 esas páginas, genéralas de nuevo como arriba y solo después elimina tu antiguo menú principal, cuyo aspecto copian
 las páginas nuevas. Si el ajuste **Al final** de un título, o un botón de un menú conservado, llevaba a uno de los
 menús eliminados, elige de nuevo su destino: las comprobaciones de **Compilar el disco** lo señalan.
+
+#### Archivos de capítulos
+
+Un vídeo sin capítulos propios (la mayoría de los archivos `.ts`, por ejemplo) puede tomar los de un archivo que
+haya escrito otro programa, sin volver a empaquetarlo. BDStyler lee estas formas, se llame como se llame el
+archivo:
+
+* el texto sencillo de OGM, mkvmerge y mkvextract (`CHAPTER01=00:05:30.000`, después `CHAPTER01NAME=…`);
+* los capítulos XML de Matroska (MKVToolNix);
+* el texto de metadatos de ffmpeg (`;FFMETADATA1`, después `[CHAPTER]`);
+* un instante por línea, `HH:MM:SS.mmm` o `M:SS`, con un nombre detrás o sin él;
+* un **número de fotograma** por línea, contado desde 0, con un nombre detrás o sin él: se convierte en un
+  instante según la velocidad de imagen del vídeo, que por tanto debe ser constante.
+
+Los capítulos del archivo sustituyen a los del título, en un solo paso para **Ctrl+Z**. Un instante posterior al
+final del vídeo se omite, igual que un segundo capítulo en el mismo instante; el mensaje dice cuántos. Un archivo
+que mezcla instantes y números de fotograma, o que contiene una línea que BDStyler no entiende, no cambia nada, y
+el mensaje indica la línea. En la línea de órdenes, `bdstyler-cli new` tiene la opción `--chapters VÍDEO=ARCHIVO`.
 
 #### Colocar los capítulos en la imagen
 

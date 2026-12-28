@@ -145,6 +145,31 @@ class EditorFiles(private val context: Context) {
         throw IOException(name)
     }
 
+    /**
+     * The path where the application reads a file that it only reads once (a file of chapters):
+     * its own, if the application can open it there; else a copy in the cache, under the same
+     * name, cut after `limit` + 1 bytes (enough for the reader to say that it is too big).
+     */
+    fun cacheCopy(uri: Uri, limit: Int = 1 shl 20): File {
+        pathOf(uri)?.takeIf(::opens)?.let { return it }
+        val folder = File(context.cacheDir, "chosen").apply { mkdirs() }
+        val target = File(folder, safeName(describe(uri).first))
+        val source = context.contentResolver.openInputStream(uri) ?: throw IOException(uri.toString())
+        source.use { input ->
+            target.outputStream().use { output ->
+                val buffer = ByteArray(1 shl 16)
+                var left = limit + 1
+                while (left > 0) {
+                    val count = input.read(buffer, 0, minOf(buffer.size, left))
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                    left -= count
+                }
+            }
+        }
+        return target
+    }
+
     private fun opens(file: File): Boolean =
         runCatching { file.inputStream().use { it.read() } }.isSuccess
 

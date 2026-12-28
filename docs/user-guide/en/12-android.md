@@ -81,8 +81,8 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     or is longer than the menu, and after the item was changed by something other than that field, such as
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
-  * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
-    those of the file), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
+  * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, those of
+    the video, or those of a [chapter file](05-videos-and-titles.md#chapter-files)), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
     when the chapters change: pages of 3 columns by 2 rows, **Back** to the main menu, the look of the main menu, no
     picture of the video; see [Menus](06-menus.md#managing-the-menus), the pages are not tried on a player yet, and
     nothing leads to the first one until you add a **Go to a menu** button toward it), its audio tracks and subtitles,

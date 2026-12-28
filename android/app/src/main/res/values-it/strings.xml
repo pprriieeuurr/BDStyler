@@ -207,6 +207,7 @@
     <string name="chapter_edit">Modifica il capitolo</string>
     <string name="chapter_time">Istante</string>
     <string name="chapter_import">Usa i capitoli del file (%1$d)</string>
+    <string name="chapter_file">Importa un file di capitoli</string>
     <string name="chapter_minutes">Intervallo (minuti)</string>
     <string name="chapter_auto">Capitoli automatici</string>
     <string name="chapter_menu_generate">Genera il menu dei capitoli</string>

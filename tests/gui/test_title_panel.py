@@ -386,6 +386,78 @@ class TestWhatHasNothingToDo:
         assert not box.isVisibleTo(panel)
 
 
+class TestChapterFiles:
+    def test_the_chapters_of_a_file_replace_those_of_the_title_in_one_step(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text(
+            "CHAPTER01=00:00:00.000\nCHAPTER01NAME=Intro\nCHAPTER02=00:20:00.000\n"
+            "CHAPTER02NAME=Suite\nCHAPTER03=02:00:00.000\n",
+            encoding="utf-8",
+        )
+        editor = panel.chapters
+        editor.choose_chapter_file = lambda: chosen
+        before = chapter_rows(panel)
+        steps = doc.undo_stack.count()
+        editor.file_button.click()
+        assert chapter_rows(panel) == [
+            ("00:00:00.000", "Intro"),
+            ("00:20:00.000", "Suite"),
+        ]
+        assert doc.undo_stack.count() == steps + 1
+        assert editor.message_label.text() == (
+            "2 chapitres importés du fichier — 1 laissé de côté : après la fin de la vidéo."
+        )
+        doc.undo_stack.undo()
+        assert chapter_rows(panel) == before
+
+    def test_the_same_chapters_again_push_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0:00 Début\n10:00 Milieu\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
+
+    def test_a_file_that_is_not_read_changes_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0\n00:05:00.000\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        before, steps = chapter_rows(panel), doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert "ligne 2" in panel.chapters.message_label.text()
+        assert (chapter_rows(panel), doc.undo_stack.count()) == (before, steps)
+
+    def test_a_cancelled_choice_changes_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        panel.chapters.choose_chapter_file = lambda: None
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
+        assert panel.chapters.message_label.text() == ""
+
+    def test_a_title_left_while_the_file_was_chosen_is_not_changed(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0:30\n", encoding="utf-8")
+
+        def choose() -> Path:
+            panel.set_context(doc, doc.project.titles[1].id)
+            return chosen
+
+        panel.chapters.choose_chapter_file = choose
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
+
+
 class TestTracksAndPlayback:
     def test_identity_and_status(self, panel: TitlePanel) -> None:
         assert panel.name_edit.text() == "Film"
