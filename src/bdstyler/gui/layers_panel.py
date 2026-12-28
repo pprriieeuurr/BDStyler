@@ -753,6 +753,15 @@ class LayersPanel(QTreeWidget):
             return tr("Aucun menu ouvert.")
         return tr("Aucun élément dans ce menu.")
 
+    def currentChanged(
+        self,
+        chosen: QModelIndex | QPersistentModelIndex,
+        before: QModelIndex | QPersistentModelIndex,
+        /,
+    ) -> None:
+        super().currentChanged(chosen, before)
+        self.viewport().update()  # all of it: the frame of the keyboard comes or goes
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
         if self.hasFocus() and self.currentItem() is None:

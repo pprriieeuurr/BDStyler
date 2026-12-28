@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QEvent, QModelIndex, QPointF, QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QImage,
     QPainter,
     QPalette,
+    QRegion,
     QStyleHints,
 )
 from PySide6.QtTest import QTest
@@ -559,6 +560,47 @@ class TestFocus:
         )
         assert listed.hasFocus() and ring >= 40
         host.close()
+
+    @pytest.mark.parametrize("name", ["menu_list", "video_list", "layers_panel"])
+    def test_the_frame_of_a_list_of_the_panel_goes_with_its_first_current_row(
+        self, qapp: QApplication, sample_project: Project, name: str
+    ) -> None:
+        """Painted around the whole list, it stayed there once a row was current: Qt paints
+        that row alone."""
+
+        class Painted(QObject):
+            region = QRegion()
+
+            def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+                if event.type() == QEvent.Type.Paint:
+                    self.region = self.region.united(event.region())  # type: ignore[attr-defined]
+                return False
+
+        design_theme.apply(qapp, tokens.theme("blue", "light"))
+        document = ProjectDocument(sample_project)
+        panel = Sidebar(tokens.COMFORTABLE)
+        panel.set_document(document)
+        scene = MenuScene(document, sample_project.menus[0].id)
+        panel.layers_panel.set_document(document)
+        panel.layers_panel.follow(scene)
+        panel.resize(300, 900)
+        panel.show()
+        panel.activateWindow()
+        listed: QAbstractItemView = getattr(panel, name)
+        listed.setFocus(Qt.FocusReason.TabFocusReason)
+        listed.setCurrentIndex(QModelIndex())
+        QApplication.processEvents()
+        assert listed.hasFocus() and not listed.currentIndex().isValid()
+        painted = Painted()
+        listed.viewport().installEventFilter(painted)
+
+        QTest.keyClick(listed, Qt.Key.Key_Down)
+        QApplication.processEvents()
+
+        assert listed.currentIndex().isValid()
+        assert painted.region.boundingRect() == listed.viewport().rect()
+        panel.close()
+        scene.dispose()
 
     @pytest.mark.parametrize("scheme", tokens.SCHEMES)
     @pytest.mark.parametrize("name", ["menu_list", "video_list", "layers_panel"])

@@ -187,6 +187,15 @@ class _ProjectList(QListWidget):
         if self.hasFocus() and self.currentItem() is None:
             paint_focus_frame(self.viewport())
 
+    def currentChanged(
+        self,
+        chosen: QModelIndex | QPersistentModelIndex,
+        before: QModelIndex | QPersistentModelIndex,
+        /,
+    ) -> None:
+        super().currentChanged(chosen, before)
+        self.viewport().update()  # all of it: the frame comes or goes
+
     def current_id(self) -> str:
         identifier = _item_id(self.currentItem())
         return "" if identifier == NEW_MENU else identifier
@@ -340,15 +349,6 @@ class _MenuList(_ProjectList):
             self.setCurrentRow(-1)
         finally:
             blocker.unblock()
-
-    def currentChanged(
-        self,
-        chosen: QModelIndex | QPersistentModelIndex,
-        before: QModelIndex | QPersistentModelIndex,
-        /,
-    ) -> None:
-        super().currentChanged(chosen, before)
-        self.viewport().update()  # all of it: the frame comes or goes
 
     # ------------------------------------------------------------------- drag and drop
     # Static cards: Qt moves none itself. The default dragEnterEvent refuses files, so that a
