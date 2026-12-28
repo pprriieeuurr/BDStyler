@@ -135,36 +135,49 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     * auf einer **720p-Disc** ([weiter unten](#gut-zu-wissen)) **1280 × 720, progressiv**, mit der
       Bildrate der Disc (23,976, 50 oder 59,94).
 
-    Ein Video mit einer anderen Größe, einer anderen Bildrate als der der Disc oder einem anderen Format
-    als dem der Disc (ein 720p-Video auf einer 1080-Disc oder umgekehrt) wird umgewandelt; ebenso ein
-    Video mit 24 Bildern pro Sekunde, einer Bildrate, die die Bibliothek, die die Disc schreibt, nicht
-    deklarieren kann. Ein Video, das in getrennten Halbbildern kodiert ist (Field Pictures, eine Kodierung,
-    die manche Kameras und Fernsehaufnahmen verwenden), oder dessen Bilder ganz sind, aber als interlaced
-    gekennzeichnet, wird ebenfalls nicht als kopierbar erkannt. Eine Datei aus einer Kamera oder aus dem
-    Fernsehen hält vielleicht nicht jede Regel der Kopie ein: Die Prüfungen eines Titels sagen, welche ihr
-    fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
-    abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
-    Probieren Sie eine solche Disc auf Ihrem aus. Bei einer
-    [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell) passt auch ein Video nicht, dessen
-    durchschnittliche Rate oder dessen angegebene Spitzenrate über 16 Mbit/s liegt.
+    Ein Video mit einer anderen Größe, einer anderen Bildrate als der der Disc oder einem anderen Format als
+    dem der Disc (ein 720p-Video auf einer 1080-Disc oder umgekehrt) wird umgewandelt; ebenso ein Video mit
+    24 Bildern pro Sekunde, einer Bildrate, die die Bibliothek, die die Disc schreibt, nicht deklarieren
+    kann. Ein Video, das in getrennten Halbbildern kodiert ist (Field Pictures, eine Kodierung, die manche
+    Kameras und Fernsehaufnahmen verwenden), wird ebenfalls nicht als kopierbar erkannt. Ganze Bilder, die
+    als interlaced gekennzeichnet sind (manche Kameras und Fernsehdateien, und was BDStyler selbst mit 25
+    und 29,97 schreibt), dagegen schon: Bei 1920 × 1080 mit 25 oder 29,97 liest BDStyler, wie sie kodiert
+    sind, und kopiert das Video wie ein Interlaced-Video (ein Titel, den eine frühere Version angelegt hat,
+    braucht **Erneut analysieren**). Eine Datei aus einer Kamera oder aus dem Fernsehen hält vielleicht
+    nicht jede Regel der Kopie ein: Die Prüfungen eines Titels sagen, welche ihr fehlt. **Jedes Format ist
+    experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern abgespielt, und **kein
+    anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**: Probieren Sie eine solche
+    Disc auf Ihrem aus. Bei einer [Disc auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell)
+    passt auch ein Video nicht, dessen durchschnittliche Rate oder dessen angegebene Spitzenrate über 16
+    Mbit/s liegt.
 
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben (mit einer Ausnahme außerhalb der Norm, siehe
-    unten). Der Titel zeigt dann **⚠ erzwungene Kopie** neben
-    **Analyse**, und in der Liste **Titel & Videos** hat er einen bernsteinfarbenen Punkt und dieselben
-    Worte hinter seinem Namen. Kann die Disc das Video nicht so übernehmen (ein 720p-Video auf einer
-    1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer Deinterlacing**), zeigt der
-    Titel an denselben Stellen **✗ erzwungene Kopie unmöglich**, mit einem roten Punkt, und der Tooltip der
-    Liste sagt, warum; die Kompilierung bricht gleich am Anfang ab und nennt den Grund und was zu tun ist
-    (ist das Video im Format einer anderen Disc als Ihrer, nennt die Meldung die Disc, die im
-    Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50 Bildern pro Sekunde braucht eine 720p-Disc
-    mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe gilt, wenn die Prüfung des kopierten Clips
-    ergibt, dass er sich nicht verwenden lässt (Kapitel auf demselben Schlüsselbild, ein erstes Bild, das
-    sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das diese Prüfung ablehnt,
-    kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des Kästchens die Kopie
-    behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+    Größe, Abtastart und Bildrate eines der Formate oben (mit zwei Ausnahmen außerhalb der Norm, siehe
+    unten). Der Titel zeigt dann **⚠ erzwungene Kopie** neben **Analyse**, und in der Liste **Titel &
+    Videos** hat er einen bernsteinfarbenen Punkt und dieselben Worte hinter seinem Namen. Kann die Disc das
+    Video nicht so übernehmen (ein 720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es
+    umzuwandeln (**Immer Deinterlacing**), zeigt der Titel an denselben Stellen **✗ erzwungene Kopie
+    unmöglich**, mit einem roten Punkt, und der Tooltip der Liste sagt, warum; die Kompilierung bricht
+    gleich am Anfang ab und nennt den Grund und was zu tun ist (ist das Video im Format einer anderen Disc
+    als Ihrer, nennt die Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit
+    50 Bildern pro Sekunde braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert.
+    Dasselbe gilt, wenn die Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel
+    auf demselben Schlüsselbild, ein erstes Bild, das sich nicht zu einem IDR-Bild machen lässt). Ohne das
+    Kästchen wird ein Video, das diese Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und
+    sagt auch, wann das Anhaken des Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf
+    einem Player ausprobiert.**
+
+    **1080p mit 25 oder 29,97 Bildern pro Sekunde (experimentell, außerhalb der Blu-ray-Norm).** Viele
+    Kameras, Telefone und Schnittprogramme schreiben progressives H.264 in 1920 × 1080 mit 25 oder 29,97
+    Bildern pro Sekunde. Blu-ray kennt diese Bildraten nur als 1080i, ein solches Video wird deshalb
+    normalerweise umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Disc mit
+    derselben Bildrate (Blu-ray oder DVD): Wählen Sie diese Bildrate im Kompilierfenster. Nur die Dateien
+    dieses Titels deklarieren es als 1080p; die Menüs und die anderen Titel behalten das 1080i der Disc. Ein
+    Video, das laut seiner Datei gedreht gezeigt werden soll, wird abgelehnt. Die Prüfungen der Kompilierung
+    warnen davor. **Mit einer solchen Disc wurde noch kein Player ausprobiert, und Ihrer kann die Wiedergabe
+    verweigern**: Probieren Sie eine auf einer wiederbeschreibbaren Disc, bevor Sie mehrere brennen.
 
     **1080p mit 50 oder 59,94 Bildern pro Sekunde (experimentell, außerhalb der Blu-ray-Norm).** Viele Kameras
     zeichnen progressives H.264 in 1920 × 1080 mit 50 oder 59,94 Bildern pro Sekunde auf (oft als

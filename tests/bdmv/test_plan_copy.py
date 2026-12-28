@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.copy_rules import COPY_RULES
 from bdstyler.bdmv.plan import (
     DiscPlan,
@@ -565,6 +566,207 @@ class TestAnyChoiceAnyAnalysis:
                 assert title.copy_bps is None, context
 
 
+class TestProgressivePicturesCodedAsInterlaced:
+    """PsF (``VideoStreamInfo.interlaced_coding``), as cameras record 25p and as BDStyler's own 25
+    and 29.97 discs are made: a 1080i disc carries it, so it is copied onto one as it is.
+    """
+
+    PSF: dict[str, Any] = {
+        "scan": ScanType.PROGRESSIVE,
+        "field_order": None,
+        "interlaced_coding": True,
+    }
+
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    def test_it_is_copied_onto_a_1080i_disc_without_forcing_anything(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = film_of(sample_project, key, **self.PSF)
+        assert copy_refusals(film, sample_project.disc.frame_rate, HD_1080) == []
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and not title.copy_unchecked and not title.deinterlace
+        text = warning(plan, "title.video_copied")
+        said = f"{FORMATS[key][3]}, images progressives (PsF)"
+        assert f"vidéo copiée sans ré-encodage ({said}) — " in text
+        assert "trames de la source" not in text  # its pictures are progressive
+        assert film_warnings(plan, film).isdisjoint(ENCODING_NOTES)
+
+    def test_it_is_copied_when_native_1080i_is_asked_for(self, sample_project: Project) -> None:
+        """A copy keeps the coding of the source, which is what « 1080i natif » asks for."""
+        film_of(sample_project, "1080i25", mode=Deinterlace.FIELDS, **self.PSF)
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video
+
+    def test_the_automatic_mode_neither_deinterlaces_it_nor_forgets_the_copy(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080i25", encoding=EncodingMode.AUTO, **self.PSF)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].deinterlace and not plan.titles[0].copy_video
+        assert "title.video_reencoded" in film_warnings(plan, film)
+
+    def test_a_disc_of_another_rate_is_told_which_one_takes_it(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", frame_rate=FPS_25, **self.PSF)
+        reasons = copy_refusals(film, FPS_23_976, HD_1080)
+        hint = "il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation"
+        assert reasons[-1] == hint
+
+
+class TestAForcedCopyOfProgressivePicturesAt25Or2997:
+    """1920×1080 coded in progressive pictures at 25 or 29.97, which Blu-ray has interlaced only: a
+    forced copy takes it onto a 1080 disc of its rate, its title declared 1080p.
+    """
+
+    FRAMES: dict[str, Any] = {"scan": ScanType.PROGRESSIVE, "field_order": None}
+
+    def forced(self, project: Project, key: str, **video: Any) -> Title:
+        film = film_of(project, key, **{**self.FRAMES, **video})
+        film.copy_unchecked = True
+        return film
+
+    @pytest.mark.parametrize("coding", [False, None], ids=["read", "not read"])
+    @pytest.mark.parametrize("key", ["1080i25", "1080i29.97"])
+    def test_it_is_copied_onto_a_disc_of_its_rate_and_the_plan_says_so(
+        self, sample_project: Project, key: str, coding: bool | None
+    ) -> None:
+        film = self.forced(sample_project, key, interlaced_coding=coding)
+        rate = FORMATS[key][0]
+        assert copy_refusals(film, rate, HD_1080, forced=True) == []
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and title.copy_unchecked and title.video_rate is None
+        assert title.declared_progressive and not title.deinterlace
+        forced = warning(plan, "title.video_copied")
+        # what the pictures are is not said for a header that was not read: it may be a PsF
+        if coding is None:
+            said = f"1920×1080 à {rate.label} i/s, progressif ou PsF"
+        else:
+            said = f"1920×1080 progressif à {rate.label} i/s, hors norme"
+        start = f"« Film » : copie forcée de la vidéo, sans ré-encodage ({said}) — "
+        assert forced.startswith(start)
+        assert "Contrôles de l'analyse ignorés : " in forced
+        assert "progressive non admise en 1920×1080" in forced
+        if coding is None:  # the files declare 1080p only if the pictures are progressive
+            assert "title.video_off_standard" not in film_warnings(plan, film)
+            both = warning(plan, "title.video_reanalyze")
+            assert f"(PsF), la vidéo est au format du disque (1080i à {rate.label} i/s)" in both
+            assert f"sort de la norme Blu-ray, qui n'a pas de 1080p à {rate.label} i/s" in both
+        else:
+            assert "title.video_reanalyze" not in film_warnings(plan, film)
+            assert warning(plan, "title.video_off_standard") == (
+                f"« Film » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate.label} i/s. "
+                "Les fichiers de ce titre le déclarent quand même ; les menus et les autres titres "
+                "gardent le format et la cadence du disque. Des platines peuvent refuser de le "
+                "lire : expérimental, jamais essayé sur une platine."
+            )
+        assert "title.video_reencoded" not in film_warnings(plan, film)
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+    def test_a_copy_box_left_ticked_on_a_title_no_longer_copied_declares_nothing(
+        self, sample_project: Project
+    ) -> None:
+        """The box stays ticked when the treatment is set back to automatic: the video is encoded
+        as any other, whose files declare the disc's format."""
+        film = film_of(sample_project, "1080i25", encoding=EncodingMode.AUTO, **self.FRAMES)
+        film.copy_unchecked = True
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and not plan.titles[0].declared_progressive
+        assert BdmvkitWriter().unsupported(plan) == []
+
+    def test_the_box_is_not_told_of_when_a_filter_stands_in_the_way(
+        self, sample_project: Project
+    ) -> None:
+        """Forcing would not keep the copy of a title that is asked for a deinterlacing."""
+        film = film_of(sample_project, "1080i25", mode=Deinterlace.ON, **self.FRAMES)
+        plan = compile_project(sample_project)
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+
+    def test_the_shape_of_the_picture_is_named_with_the_checks_that_it_goes_without(
+        self, sample_project: Project
+    ) -> None:
+        self.forced(sample_project, "1080i25", display_aspect_ratio="4:3")
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert "image au format 4:3 (16:9 attendu)" in text
+
+    def test_without_the_box_it_is_encoded_and_told_of_the_box(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080i25", **self.FRAMES)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and not plan.titles[0].declared_progressive
+        assert {"title.copy_refused", "title.copy_forceable"} <= film_warnings(plan, film)
+        assert "title.video_off_standard" not in film_warnings(plan, film)
+
+    def test_without_the_box_on_another_disc_it_is_told_of_the_disc_and_of_the_box(
+        self, sample_project: Project
+    ) -> None:
+        """A new project has its disc at 23.976: the user must change it and tick the box."""
+        film = film_of(sample_project, "1080i25", **self.FRAMES)
+        disc_of(sample_project, FPS_23_976, HD_1080)
+        plan = compile_project(sample_project)
+        hint = "il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation"
+        assert hint in warning(plan, "title.copy_refused")
+        assert "title.copy_forceable" in film_warnings(plan, film)
+
+    def test_a_file_analysed_before_the_header_was_read_is_to_analyse_again(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080i25", interlaced_coding=None, **self.FRAMES)
+        said = warning(compile_project(sample_project), "title.video_reanalyze")
+        assert "analysez de nouveau le fichier" in said
+        assert "si les autres contrôles d'une copie l'admettent" in said
+        assert film_warnings(compile_project(sample_project), film) >= {
+            "title.copy_refused",
+            "title.video_reanalyze",
+        }
+        film = film_of(sample_project, "1080i25", interlaced_coding=False, **self.FRAMES)
+        assert "title.video_reanalyze" not in film_warnings(compile_project(sample_project), film)
+
+    @pytest.mark.parametrize(
+        ("disc_rate", "video_format"),
+        [(FPS_23_976, HD_1080), (FPS_29_97, HD_1080), (FPS_50, HD_720)],
+        ids=["23.976", "29.97", "720p50"],
+    )
+    def test_another_disc_stops_the_compilation_and_is_told_which_one_takes_it(
+        self, sample_project: Project, disc_rate: FrameRate, video_format: VideoFormat
+    ) -> None:
+        self.forced(sample_project, "1080i25")
+        disc_of(sample_project, disc_rate, video_format)
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        (issue,) = stopped.value.issues
+        assert issue.code == "title.copy_forced_refused"
+        hint = "il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation"
+        assert hint in issue.message
+
+    def test_a_dvd_takes_it_too(self, sample_project: Project) -> None:
+        film = self.forced(sample_project, "1080i25")
+        assert film.media is not None and film.media.video is not None
+        film.media.video.bit_rate = 10_000_000
+        sample_project.disc.disc_type = DiscType.DVD5
+        film.media.video.interlaced_coding = False
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video and plan.titles[0].declared_progressive
+        assert "title.video_off_standard" in film_warnings(plan, film)
+        assert BdmvkitWriter().unsupported(plan) == []
+
+    @pytest.mark.parametrize(
+        "changes",
+        [{"width": 1440, "display_aspect_ratio": "16:9"}, {"codec": "hevc"}],
+        ids=["1440x1080", "hevc"],
+    )
+    def test_another_size_or_codec_is_still_refused(
+        self, sample_project: Project, changes: dict[str, Any]
+    ) -> None:
+        self.forced(sample_project, "1080i25", **changes)
+        with pytest.raises(PlanError):
+            compile_project(sample_project)
+
+
 class TestTheHintToAskForTheCopy:
     def test_it_is_given_on_a_1080_disc_for_any_video_that_the_disc_keeps(
         self, sample_project: Project
@@ -717,7 +919,6 @@ class TestAForcedCopy:
         [
             {"codec": "hevc"},
             {"width": 1280, "height": 720},
-            {"frame_rate": FPS_25},
             {"scan": INTERLACED, "field_order": TFF},
         ],
     )
@@ -971,10 +1172,9 @@ class TestTheDiscThatTakesTheVideo:
             {"codec": "hevc"},  # no disc takes it
             {"frame_rate": FPS_24},  # no row at 24 images a second
             {"width": 1920, "height": 800},  # no row of this size
-            {"width": 1920, "height": 1080, "frame_rate": FPS_25},  # 1080 at 25 is interlaced
             {"codec": "hevc", "width": 1280, "height": 720, "frame_rate": FPS_50},  # a 720p disc's
         ],
-        ids=["hevc", "24 fps", "1920x800", "progressive 1080p25", "hevc 720p50"],
+        ids=["hevc", "24 fps", "1920x800", "hevc 720p50"],
     )
     def test_a_video_that_no_disc_takes_has_no_disc_to_name(
         self, sample_project: Project, changes: dict[str, Any]

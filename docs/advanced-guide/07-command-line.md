@@ -294,7 +294,7 @@ without the option is back at the rate of the file.
 
 ```text
 > bdstyler-cli validate --frame-rate 25 "Summer Holiday.bdstyler"
-Warning: Disc at 25 fps: the format declares it as 1080i (whole pictures are flagged as interlaced); experimental, tried in part on a single player.
+Warning: Disc at 25 fps: the format declares it as 1080i (the whole pictures that BDStyler encodes are flagged as interlaced); experimental, tried in part on a single player.
 Video: standard quality, constant (CRF 19); the size depends on the pictures.
 Size: 249 MB at most, enough to fit on a BD-25.
 The project can be compiled.

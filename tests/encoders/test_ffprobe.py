@@ -15,6 +15,8 @@ from bdstyler.encoders.ffprobe import (
     MenuVideo,
     ProbeError,
     find_ffprobe,
+    header_command,
+    parse_field_coding,
     parse_probe,
     parse_rotation,
     probe_command,
@@ -658,6 +660,169 @@ class TestRun:
             probe_media(source, ffprobe="ffprobe")
 
 
+#: ffprobe's hex dumps (``-show_data``) of the headers of two H.264 streams of 1920×1080 at 25
+#: pictures a second made by x264 for a Blu-ray disc: progressive pictures coded as interlaced
+#: (``fake-interlaced``) and progressive ones coded in frames; each as a transport stream carries
+#: it (annex B) and as Matroska keeps it (avcC).
+_FIELDS_ANNEXB = (
+    "\n00000000: 0000 0001 6764 0029 acd9 0078 0447 de02  ....gd.)...x.G..\n"
+    "00000010: 2000 0003 0020 0000 064c 9000 0262 5a00   .... ...L...bZ.\n"
+    "00000020: 0131 2d49 2601 f183 1960 0000 0000 0168  .1-I&....`.....h\n"
+    "00000030: ef8f cb                                  ...\n"
+)
+_FIELDS_AVCC = (
+    "\n00000000: 0164 0029 ffe1 0026 6764 0029 acd9 0078  .d.)...&gd.)...x\n"
+    "00000010: 0447 de02 2000 0003 0020 0000 064c 9000  .G.. .... ...L..\n"
+    "00000020: 0262 5a00 0131 2d49 2601 f183 1960 0100  .bZ..1-I&....`..\n"
+    "00000030: 0468 ef8f cbfd f8f8 00                   .h.......\n"
+)
+_FRAMES_ANNEXB = (
+    "\n00000000: 0000 0001 6764 0029 acd9 4078 0227 e5c0  ....gd.)..@x.'..\n"
+    "00000010: 4400 0003 0004 0000 0300 c83c 60c6 5800  D..........<`.X.\n"
+    "00000020: 0000 0001 68ef bcb0                      ....h...\n"
+)
+_FRAMES_AVCC = (
+    "\n00000000: 0164 0029 ffe1 001b 6764 0029 acd9 4078  .d.)....gd.)..@x\n"
+    "00000010: 0227 e5c0 4400 0003 0004 0000 0300 c83c  .'..D..........<\n"
+    "00000020: 60c6 5801 0004 68ef bcb0 fdf8 f800       `.X...h.......\n"
+)
+
+
+def header(dump: str) -> str:
+    """ffprobe's answer to :func:`header_command`."""
+    return json.dumps({"programs": [], "streams": [{"extradata": dump}]})
+
+
+def dump_of(hexadecimal: str) -> str:
+    """The lines of ffprobe's ``-show_data`` of these bytes: the hexadecimal column, padded to
+    its full width, then the text.
+    """
+    data = bytes.fromhex(hexadecimal)
+    lines = []
+    for offset in range(0, len(data), 16):
+        row = data[offset : offset + 16]
+        column = " ".join(row[start : start + 2].hex() for start in range(0, len(row), 2))
+        text = "".join(chr(byte) if 32 <= byte < 127 else "." for byte in row)
+        lines.append(f"{offset:08x}: {column:<39}  {text}\n")
+    return "\n" + "".join(lines)
+
+
+class TestFieldCoding:
+    """Whether a 1080p video at 25 or 29.97 is coded as interlaced all the same (PsF)."""
+
+    @pytest.mark.parametrize(
+        "dump, fields",
+        [
+            (_FIELDS_ANNEXB, True),
+            (_FIELDS_AVCC, True),
+            (_FRAMES_ANNEXB, False),
+            (_FRAMES_AVCC, False),
+        ],
+        ids=["fields-annexb", "fields-avcc", "frames-annexb", "frames-avcc"],
+    )
+    def test_the_header_of_the_stream_says_it(self, dump: str, fields: bool) -> None:
+        assert parse_field_coding(header(dump), Path("film.m2ts")) is fields
+
+    def test_the_dumps_of_the_tests_are_those_of_ffprobe(self) -> None:
+        line = "\n00000000: 0000 0001 6764 0029 acd9 0078 0447 de02  ....gd.)...x.G..\n"
+        assert dump_of("0000000167640029acd900780447de02") == line
+        assert dump_of("ef8fcb") == "\n00000000: ef8f cb                                  ...\n"
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            {"streams": []},
+            {"streams": [{}]},  # a stream without a header
+            {"streams": [{"extradata": ""}]},
+            {"streams": [{"extradata": dump_of("00000001 68efbcb0")}]},  # no SPS
+            {"streams": [{"extradata": dump_of("00000001 6764")}]},  # cut short
+            {"streams": [{"extradata": dump_of("01640029ffe00100 0468efbcb0")}]},  # avcC, no SPS
+            {"streams": [{"extradata": dump_of("01640029ffe10026 6764")}]},  # avcC, cut short
+            {"streams": [{"extradata": "\n00000000: zz  .\n"}]},  # no byte at all
+        ],
+        ids=str,
+    )
+    def test_a_header_that_cannot_be_read_says_nothing(self, answer: dict[str, Any]) -> None:
+        assert parse_field_coding(answer, Path("film.m2ts")) is None
+
+    def test_an_answer_that_is_none_is_refused(self) -> None:
+        with pytest.raises(ProbeError, match="illisible"):
+            parse_field_coding("not json", Path("film.m2ts"))
+
+    @pytest.mark.parametrize("rate", ["25/1", "30000/1001"])
+    def test_a_progressive_1080_video_at_25_or_29_97_is_asked(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rate: str
+    ) -> None:
+        source = tmp_path / "film.m2ts"
+        source.write_bytes(b"x")
+        asked: list[list[str]] = []
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            if "-show_data" in command:
+                asked.append(command)
+                return subprocess.CompletedProcess(command, 0, header(_FIELDS_ANNEXB), "")
+            stream = {**MKV["streams"][0], "r_frame_rate": rate, "avg_frame_rate": rate}
+            return subprocess.CompletedProcess(command, 0, json.dumps({"streams": [stream]}), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        video = probe_media(source, ffprobe="ffprobe").video
+        assert video is not None
+        assert video.scan_type is ScanType.PROGRESSIVE and video.interlaced_coding is True
+        assert video.disc_scan is ScanType.INTERLACED
+        assert asked == [header_command(source, 0, "ffprobe")]
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {},  # 23.976: a disc takes it progressive
+            {"r_frame_rate": "50/1", "avg_frame_rate": "50/1"},
+            {"r_frame_rate": "25/1", "avg_frame_rate": "25/1", "field_order": "tt"},
+            {"r_frame_rate": "25/1", "avg_frame_rate": "25/1", "height": 720, "width": 1280},
+            {"r_frame_rate": "25/1", "avg_frame_rate": "25/1", "width": 1440},
+            {"r_frame_rate": "25/1", "avg_frame_rate": "25/1", "codec_name": "hevc"},
+        ],
+        ids=str,
+    )
+    def test_the_others_are_not(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, changes: dict[str, Any]
+    ) -> None:
+        source = tmp_path / "film.m2ts"
+        source.write_bytes(b"x")
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            assert "-show_data" not in command
+            if "-read_intervals" in command:  # the timing of a video at 50
+                return subprocess.CompletedProcess(command, 0, "", "")
+            stream = {**MKV["streams"][0], **changes}
+            return subprocess.CompletedProcess(command, 0, json.dumps({"streams": [stream]}), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        video = probe_media(source, ffprobe="ffprobe").video
+        assert video is not None and video.interlaced_coding is None
+        assert video.disc_scan is video.scan_type
+
+    @pytest.mark.parametrize("failure", ["code", "timeout", "not json"])
+    def test_an_analysis_does_not_fail_for_it(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str
+    ) -> None:
+        source = tmp_path / "film.m2ts"
+        source.write_bytes(b"x")
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            if "-show_data" not in command:
+                stream = {**MKV["streams"][0], "r_frame_rate": "25/1", "avg_frame_rate": "25/1"}
+                reply = json.dumps({"streams": [stream]})
+                return subprocess.CompletedProcess(command, 0, reply, "")
+            if failure == "timeout":
+                raise subprocess.TimeoutExpired(command, 1)
+            code = 1 if failure == "code" else 0
+            return subprocess.CompletedProcess(command, code, "nothing", "error")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        video = probe_media(source, ffprobe="ffprobe").video
+        assert video is not None and video.interlaced_coding is None
+
+
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 
@@ -837,3 +1002,28 @@ def test_a_manifest_named_like_a_video_is_not_read_behind_a_menu(tmp_path: Path)
     playlist.write_text("ffconcat version 1.0\nfile private.mp4\n", encoding="utf-8")
     with pytest.raises(ProbeError, match=r"n'est pas une vidéo que BDStyler puisse lire"):
         probe_menu_video(playlist)
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg and ffprobe required")
+@pytest.mark.parametrize("extension", ["m2ts", "mkv", "mp4"])
+@pytest.mark.parametrize("fields", [True, False], ids=["fields", "frames"])
+def test_the_field_coding_of_a_real_1080p25_is_read(
+    extension: str, fields: bool, tmp_path: Path
+) -> None:
+    """A second of 1080p25 that x264 makes, its progressive pictures coded as fields or not."""
+    assert FFMPEG is not None
+    source = tmp_path / f"film.{extension}"
+    params = ["-x264-params", "fake-interlaced=1:pic-struct=1"] if fields else []
+    command = [
+        FFMPEG, "-hide_banner", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=25:duration=1",
+        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-pix_fmt", "yuv420p",
+        *params, str(source),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+
+    video = probe_media(source).video
+    assert video is not None
+    assert (video.frame_rate, video.scan_type) == (FPS_25, ScanType.PROGRESSIVE)
+    assert video.interlaced_coding is fields

@@ -267,9 +267,10 @@ class TitlePanel(QScrollArea):
         self.unchecked_check.setToolTip(
             tr(
                 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
-                "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf pour une "
-                "vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque Blu-ray 1080, hors "
-                "de la norme."
+                "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf, hors de "
+                "la norme, pour une vidéo 1920×1080 progressive à 25 ou 29.97 i/s (sur un disque "
+                "1080 de même cadence, qui la déclare en 1080p) ou à 50 ou 59.94 i/s (sur un "
+                "disque Blu-ray 1080)."
             )
         )
         self.unchecked_check.clicked.connect(self._on_unchecked_clicked)
@@ -521,8 +522,10 @@ class TitlePanel(QScrollArea):
         self.unchecked_check.setEnabled(copied)
         what = tr(
             "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
-            "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf pour une vidéo "
-            "1920×1080 progressive à 50 ou 59.94 i/s sur un disque Blu-ray 1080, hors de la norme."
+            "Codec, taille, balayage et cadence doivent rester ceux du disque, sauf, hors de la "
+            "norme, pour une vidéo 1920×1080 progressive à 25 ou 29.97 i/s (sur un disque 1080 "
+            "de même cadence, qui la déclare en 1080p) ou à 50 ou 59.94 i/s (sur un disque "
+            "Blu-ray 1080)."
         )
         when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
         starts = tr(

@@ -284,8 +284,9 @@ class TestTheDiscDeclaredAs1080i:
         (note,) = found
         assert note.title_id is None
         assert note.message == (
-            f"Disque à {disc.label} i/s : le format le déclare en 1080i (les images entières sont "
-            "signalées comme entrelacées) ; expérimental, essayé en partie sur une seule platine."
+            f"Disque à {disc.label} i/s : le format le déclare en 1080i (les images entières que "
+            "BDStyler encode sont signalées comme entrelacées) ; expérimental, essayé en partie "
+            "sur une seule platine."
         )
 
     @pytest.mark.parametrize("disc", [FPS_25, FPS_29_97], ids=lambda rate: rate.label)

@@ -126,7 +126,8 @@ class Title:
     subtitle_tracks: list[SubtitleTrack] = field(default_factory=list)
     encoding: EncodingMode = EncodingMode.AUTO
     #: With ``REMUX``: the video is copied even if it fails the checks of a copy, at the user's
-    #: risk; codec, size, scan type and rate must still be those the disc declares.
+    #: risk; codec, size, scan type and rate must still be those the disc declares, but for a
+    #: progressive 1080p25/29.97 and 50/59.94, outside the standard (``bdmv/copy_rules.py``).
     copy_unchecked: bool = False
     #: Deinterlacing of the encoded video (schema 5): by default, when the source is interlaced.
     deinterlace: Deinterlace = Deinterlace.AUTO

@@ -267,9 +267,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   A draft mode encodes quickly for trials (the disc is **not compliant**), whatever the encoding chosen.
   A compliant H.264 video can instead be **copied without re-encoding**, title by title, if it is in a
   format of the disc (1080p at 23.976, also in 1440×1080 with 4:3 pixels; 1080i at 25 or 29.97 on a disc at
-  that rate; 720p on a 720p disc at its rate; on a DVD, at 16 Mbit/s at most, unless the copy is
-  forced): an **experimental** option — the copy is examined picture by
-  picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
+  that rate, progressive pictures coded as interlaced (PsF) included; 720p on a 720p disc at its rate; on a
+  DVD, at 16 Mbit/s at most, unless the copy is forced): an **experimental** option — the copy is examined
+  picture by picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
   played it without fault, its chapters and fast playback included; the other formats are **not tried on a
   player yet**, and the [qualification disc](docs/QUALIFICATION.md) has a variant for each (`--copy FORMAT`).
   The chapters of a copy go on the nearest key picture of the clip: an IDR picture or, in a film made with
@@ -277,9 +277,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   copied if **Force the copy (at your own risk)** is ticked in the **Title** pane, and a film that starts in the
   middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
   picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
-  player. A forced copy also takes a 1920×1080 progressive video at 50 or 59.94 pictures a second (level 4.2 and
-  40 Mbit/s of video at most) onto a 1080 Blu-ray disc (never a DVD): this is **outside the Blu-ray standard**, was tried on no player
-  either, and a player may refuse to play it.
+  player. A forced copy also takes a 1920×1080 progressive video at 25 or 29.97 pictures a second onto a 1080
+  disc at that rate (its files declare 1080p), and one at 50 or 59.94 (level 4.2 and 40 Mbit/s of video at most) onto a
+  1080 Blu-ray disc (never a DVD): both are **outside the Blu-ray standard**, were tried on no player either,
+  and a player may refuse to play them.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then

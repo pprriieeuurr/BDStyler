@@ -175,8 +175,8 @@ encodes whole pictures all the same and marks them for that format (x264 `fake-i
 technique): the pictures are not cut into fields. Such discs, at 25 and at 29.97, were played in part on
 one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles,
 with no delay; the checklist has not been run), so the checks say it once for the disc, as an experimental
-warning (“Disc at 29.97 fps: the format declares it as 1080i (whole pictures are flagged as interlaced);
-experimental, tried in part on a single player.”), and not for a disc at 23.976, which is progressive. A title can ask for real fields instead, on these two
+warning (“Disc at 29.97 fps: the format declares it as 1080i (the whole pictures that BDStyler encodes are
+flagged as interlaced); experimental, tried in part on a single player.”), and not for a disc at 23.976, which is progressive. A title can ask for real fields instead, on these two
 rates only (experimental: [Real 1080i](#real-1080i-native-fields-experimental)).
 
 A video at another frame rate is converted by repeating or dropping pictures (the `fps` filter), without
@@ -583,8 +583,9 @@ can be ticked while the title is set to **Copy without re-encoding**), copies a 
 described below (level, reference frames, announced bit rate, slices, key pictures and the others). Only what
 the disc declares still counts: the video must be H.264 with the size, scan type and frame rate of a row of
 the table, its frame rate is the disc's, whatever the stream announces of its own (for a 1280×720 video at 50
-pictures a second, choose a 720p disc; the one exception is a [1080p video at 50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental),
-which is outside the standard), and the clip must start on an IDR picture, where the first mark of its
+pictures a second, choose a 720p disc; the exceptions, outside the standard, are a progressive 1080 video at
+[25 or 29.97](#1080p-at-25-and-2997-outside-the-standard-experimental) and at
+[50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)), and the clip must start on an IDR picture, where the first mark of its
 chapters is (a video that starts on an I picture that is not an IDR picture is made to start on one,
 [below](#a-film-cut-in-an-open-gop)). A forced copy is made or the compilation stops, with the reason and what
 to do about it: BDStyler does not encode a video that you asked to be copied. Two things can stop it. The
@@ -693,7 +694,8 @@ A disc has **one** format and **one** rate for every title (its index declares t
 copied only onto the disc of its own format and rate: a 25 fps interlaced video on a 25 disc, a 50 fps 720p
 video on a 720p disc at 50. A 720p video on a 1080 disc, a 1080 video on a 720p disc and a video at another
 rate than the disc's are not mixed in: they are encoded, and the checks say why (except a forced copy of a
-[1080p video at 50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)). The library that writes the
+progressive 1080p video, at [25 or 29.97](#1080p-at-25-and-2997-outside-the-standard-experimental) or at
+[50 or 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)). The library that writes the
 disc declares the format and the rate from the rate alone, so a 1080 disc at 25 or 29.97 is 1080i whatever its
 clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make its picture 16:9: 1440 × 4/3 =
 1920). These codes were read back, for each row, from a disc written for real.
@@ -701,9 +703,12 @@ clip holds, and the 1440 × 1080 clip is declared 1080 (its pixels, 4:3, make it
 **Before**, from the analysis: the video must already be compliant and be H.264, one of the rows above for the
 disc it goes onto, 16:9 as it is shown, at the frame rate of the disc. If not, the checks say why, with the
 formats that the disc takes, and the video is encoded. A video that ffprobe reads as interlaced is the one of
-an interlaced row. One whose pictures are whole but flagged interlaced (what BDStyler itself writes on a disc at
-25 or 29.97, and some camcorders and television files) is read as progressive and refused, as “25 progressive”
-(only the stream tells, and the stream is read once the clip is made). On a DVD, the average rate that the
+an interlaced row. One whose pictures are whole but coded as interlaced (PsF: what BDStyler itself writes on a
+disc at 25 or 29.97, and some camcorders and television files) is read as progressive by ffprobe, so for a
+1920 × 1080 H.264 video at these rates BDStyler reads its parameter sets too and takes it as the interlaced row:
+it is copied onto a 1080 disc at its rate as any video of that row. A project analyzed by an earlier version
+keeps what it was told until **Analyze again**. A video in progressive pictures at 25 or 29.97 is copied only if
+[forced](#1080p-at-25-and-2997-outside-the-standard-experimental). On a DVD, the average rate that the
 analysis gives must also be 16 Mbit/s at most, unless the copy is forced. When the file gives no video rate,
 it is estimated from the size of the file less its sounds (one of unknown rate counted at 4 Mbit/s if it is
 lossless, 0.5 Mbit/s if not), and an estimate above 17.6 Mbit/s refuses the copy: the margin covers the
@@ -736,7 +741,8 @@ every row, because x264 does not clamp it: a stricter rule costs a re-encode and
 that does not play). **Left out**: 1080p at **24** frames per second (the library that writes the disc has no
 format for it: it would need a (24, 1) entry that declares video format 6 and rate code 2; a test keeps every row
 of the table to a rate the library declares); 1440 × 1080 interlaced; field pictures; a video that is not the
-format and the rate of the disc (apart from [1080p at 50 and 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental), forced).
+format and the rate of the disc (apart from the forced copies of [1080p at 25 and 29.97](#1080p-at-25-and-2997-outside-the-standard-experimental)
+and [at 50 and 59.94](#1080p-at-50-and-5994-beyond-the-standard-experimental)).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest key picture that a player can start from (the first stays at the start of the clip,
@@ -849,6 +855,22 @@ compilation of such a disc.
 **Nothing of this was tried on a player**, and a player may refuse the title, or the disc: the Blu-ray standard
 does not have these formats. The software checks of the disc read it back (the codes above, the pictures of the
 source), nothing more.
+
+### 1080p at 25 and 29.97: outside the standard (experimental)
+
+Many cameras, phones and editing programs write 1920 × 1080 H.264 in progressive pictures at 25 or 29.97 a
+second. Blu-ray has these rates in 1080i only, so such a video is encoded, into whole pictures flagged
+interlaced. With **Copy without re-encoding** and **Force the copy (at your own risk)**, BDStyler copies it
+instead onto a **1080** disc at the video's rate, a DVD (AVCHD) too (`copy_rules.forced_interlaced_rule`). The
+files of that title declare it 1080p at the disc's rate (`bdmv/off_standard.py`), the stream is left as it is,
+and `index.bdmv`, the menus and the other titles stay 1080i. That choice is a judgement, not a measure: nothing
+says how a player takes it, and tools that write such discs disagree.
+
+This is **outside the Blu-ray standard** and **tried on no player**: a player may refuse to play it, or show it
+wrongly. The other checks of a copy are skipped, as for any forced copy, a video that its file says to turn is
+refused (a copy cannot turn the pictures), and the warning of the plan says so (`title.video_off_standard`).
+A video whose progressive pictures are coded as interlaced (PsF) needs none of this: it is copied as the
+interlaced row, without forcing anything.
 
 ## Detecting chapters in the picture and the sound
 

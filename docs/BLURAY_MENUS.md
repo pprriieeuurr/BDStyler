@@ -411,9 +411,11 @@ specification**):
   the pictures do not then go a whole number of frames at a time, the copy is refused. Tried on streams written
   bit by bit and on field-coded files made for the purpose (ffmpeg 9.0.2), the decoded pictures the same as the
   source's; on no player. The analysis (ffprobe) tells
-  interlaced video from progressive by the scan type it reads: a stream whose pictures are progressive but flagged
-  interlaced (what BDStyler itself writes at 25 and 29.97) is read as progressive and stays refused, as "25
-  progressive".
+  interlaced video from progressive by the scan type it reads. Whole progressive pictures coded as interlaced
+  (`frame_mbs_only_flag` 0, PsF: what BDStyler itself writes at 25 and 29.97, and some cameras) are read as
+  progressive, so for a 1920×1080 H.264 video that ffprobe reads as progressive at 25 or 29.97 the analysis reads
+  the stream's parameter sets too and takes such a video as one of the interlaced row
+  (`VideoStreamInfo.interlaced_coding`). A project analysed by an earlier version needs **Analyze again**.
 * **Left out**: 1080p at **24** (`bdmvkit`'s `Disc.add_title` refuses 24/1 fps: it has no format for it; it would need a
   `(24, 1)` entry declaring video format 6 and rate code 2 — a new row here would be refused before it was written, and a
   test keeps every row to a rate that `bdmvkit` declares); 1440×1080 interlaced; any video of a format other than the
@@ -426,6 +428,16 @@ specification**):
   the other titles keep the codes of the disc (`bdmv/off_standard.py`: `bdmvkit` has no such entry in
   `formats.FORMATS`, so it is completed while the disc is written, and the codes of the index are written back).
   Exactly 60 has no rate code and is refused.
+* **Progressive pictures at 25 and 29.97** (`copy_rules.forced_interlaced_rule`, experimental, tried on no
+  player): a **forced** copy also takes 1920×1080 H.264 coded in progressive pictures (`frame_mbs_only_flag` 1,
+  as most exports and many cameras write) at 25 or 29.97 onto a 1080 disc at that rate, a DVD (AVCHD) included.
+  Blu-ray has no 1080p at these rates: the files of that title declare it 1080p all the same (video format 6,
+  rate code 3 or 4, in its clip information and its PlayList; `bdmv/off_standard.py`), while `index.bdmv`, the
+  menus and the other titles keep the 1080i of the disc (`bdmvkit` takes the format from the rate), and the
+  stream is left as it is. The writer takes this from the clip that it copies: a source whose header the
+  analysis could not read, and that turns out to be PsF, is declared 1080i as any PsF. A forced copy skips the
+  same checks as usual, and a video that its file says to turn is refused. Declaring 1080i instead (`bdmvkit`'s own codes) was the other choice: nothing has been
+  tried on a player, and tools that author such a disc do not agree.
 * **Nothing but 1080p at 23.976 has been played by a player**, in a copy. Every other row is **experimental**: it was
   checked on real x264 streams copied onto discs written by the real writer and read back (the pictures of the clip are
   those of the source, the files declare the codes above), never tried on a set-top player.

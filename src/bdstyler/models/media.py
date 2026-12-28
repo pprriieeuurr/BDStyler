@@ -128,12 +128,48 @@ class VideoStreamInfo:
     #: Which field comes first, for an interlaced stream whose file says so (ffprobe's
     #: ``field_order``); ``None``: progressive, not told, or analysed before it was kept.
     field_order: FieldOrder | None = None
+    #: Whether an H.264 stream of progressive pictures is coded as interlaced all the same
+    #: (``frame_mbs_only_flag`` 0): what x264 calls fake-interlaced and cameras record as PsF, the
+    #: way a Blu-ray disc carries 1080 pictures at 25 and 29.97 a second. Read only where it
+    #: matters, for a 1920×1080 video at one of those rates that ``field_order`` says is
+    #: progressive (the analysis reads the stream's header); ``None``: not read, or analysed
+    #: before it was kept.
+    interlaced_coding: bool | None = None
     bit_rate: int | None = None  # bits/s
     pixel_format: str | None = None
     display_aspect_ratio: str | None = None  # "16:9"
     #: Duration of the video stream itself (ms), when the file gives it: it can be shorter than
     #: that of the file (audio longer than the video). ``None``: unknown.
     duration_ms: int | None = None
+
+    @property
+    def disc_scan(self) -> ScanType:
+        """The scan type of the stream as a disc takes it: interlaced for one of progressive
+        pictures coded as interlaced (:attr:`interlaced_coding`), which a copy takes as the
+        1080i that the disc declares; else :attr:`scan_type`, which says what the pictures are
+        (and so whether an encoding deinterlaces them).
+        """
+        return ScanType.INTERLACED if self.interlaced_coding else self.scan_type
+
+    @property
+    def may_be_psf(self) -> bool:
+        """Whether the pictures, read as progressive, may be coded as interlaced all the same:
+        H.264 of 1920×1080 at 25 or 29.97 a second, the format that a disc takes as 1080i only.
+        The analysis reads the stream's header of those (:attr:`interlaced_coding`).
+        """
+        return (
+            self.codec == "h264"
+            and self.scan_type is ScanType.PROGRESSIVE
+            and (self.width, self.height) == (1920, 1080)
+            and self.frame_rate in (FPS_25, FPS_29_97)
+        )
+
+    @property
+    def field_coding_unread(self) -> bool:
+        """Whether the stream :attr:`may_be_psf` and its header was not read: analysed before the
+        analysis read it, or it could not be read.
+        """
+        return self.may_be_psf and self.interlaced_coding is None
 
 
 @dataclass(kw_only=True)

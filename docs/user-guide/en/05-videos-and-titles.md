@@ -126,33 +126,43 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     * on a **720p disc** ([below](#good-to-know)), **1280 × 720, progressive**, at the rate of the disc
       (23.976, 50 or 59.94).
 
-    A video of another size, of another rate than the disc's, or of another format than the disc's (a
-    720p video on a 1080 disc, or the reverse) is converted; so is a video at 24 frames per second, a rate
-    that the library that writes the disc cannot declare. A video coded in separate half-pictures (field
-    pictures, a coding that some cameras and television recordings use), or whose pictures are whole but
-    flagged interlaced, is not recognized as copyable either. A file from a camera or from television may
-    not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
-    experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
-    copied format has been tried on any player yet**: try such a disc on yours. For a
-    [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental), a video whose average rate, or the
-    peak rate that it announces, is above 16 Mbit/s does not fit either.
+    A video of another size, of another rate than the disc's, or of another format than the disc's (a 720p
+    video on a 1080 disc, or the reverse) is converted; so is a video at 24 frames per second, a rate that
+    the library that writes the disc cannot declare. A video coded in separate half-pictures (field
+    pictures, a coding that some cameras and television recordings use) is not recognized as copyable
+    either. Whole pictures flagged interlaced (some cameras and television files, and what BDStyler itself
+    writes at 25 and 29.97) are: at 1920 × 1080 and 25 or 29.97, BDStyler reads how they are coded and
+    copies the video as an interlaced one (a title added with an earlier version needs **Analyze again**). A
+    file from a camera or from television may not follow every rule of the copy: the checks of a title say
+    which one it misses. **Every format is experimental**: a copied 1080p video at 23.976 has been played by
+    two set-top players, and **no other copied format has been tried on any player yet**: try such a disc on
+    yours. For a [disc on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental), a video whose average
+    rate, or the peak rate that it announces, is above 16 Mbit/s does not fit either.
 
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above (with one exception, outside the standard, described below). The title then
-    reads
-    **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber dot and the
-    same words after its name. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
-    example) or if the title asks for it to be converted (**Always deinterlace**), the title reads
-    **✗ forced copy impossible** in the same places, with a red dot, and the tooltip of the list says why;
-    the compilation stops at the start, saying why and what to do (when the video is the format of another
-    disc than yours, the message names the disc to choose in the compile window: a 1280 × 720 video at 50
-    pictures a second wants a 720p disc at 50): no video is encoded in place of the copy. The same goes when
-    the examination of the copied clip finds that it cannot be used (chapters on the same key picture, a
-    first picture that cannot be made an IDR one). Without the box, a video that this examination refuses is
-    encoded; the report of the compilation says so, and says when ticking the box would have kept the copy.
-    **No forced copy has been tried on a player.**
+    rate of one of the formats above (with two exceptions, outside the standard, described below). The title
+    then reads **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber
+    dot and the same words after its name. If the disc cannot take the video as it is (a 720p video on a
+    1080 disc, for example) or if the title asks for it to be converted (**Always deinterlace**), the title
+    reads **✗ forced copy impossible** in the same places, with a red dot, and the tooltip of the list says
+    why; the compilation stops at the start, saying why and what to do (when the video is the format of
+    another disc than yours, the message names the disc to choose in the compile window: a 1280 × 720 video
+    at 50 pictures a second wants a 720p disc at 50): no video is encoded in place of the copy. The same
+    goes when the examination of the copied clip finds that it cannot be used (chapters on the same key
+    picture, a first picture that cannot be made an IDR one). Without the box, a video that this examination
+    refuses is encoded; the report of the compilation says so, and says when ticking the box would have kept
+    the copy. **No forced copy has been tried on a player.**
+
+    **1080p at 25 or 29.97 pictures a second (experimental, outside the Blu-ray standard).** Many cameras,
+    phones and editing programs write 1920 × 1080 H.264 in progressive pictures at 25 or 29.97. Blu-ray has
+    these rates in 1080i only, so such a video is normally converted. With **Force the copy** it goes as it
+    is onto a **1080** disc at the same frame rate instead (a Blu-ray disc or a DVD): choose that rate in
+    the compile window. Only the files of that title declare the video 1080p; the menus and the other titles
+    keep the disc's 1080i. A video that its file says to turn is refused. The checks of the compilation warn
+    about it. **No player has been tried with such a disc, and yours may refuse to play it**: try one on a
+    rewritable disc before you burn several.
 
     **1080p at 50 or 59.94 pictures a second (experimental, outside the Blu-ray standard).** Many cameras
     record 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second (often as `.MTS` files). Blu-ray has

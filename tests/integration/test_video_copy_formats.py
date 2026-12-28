@@ -471,18 +471,20 @@ def written_at_25(tmp_path_factory: pytest.TempPathFactory) -> Copied:
     return write_copy(root, source_of(COPY_RULES[0], root / "film.mkv"), FPS_25)
 
 
-class TestTheLimitsOfTheAnalysis:
-    def test_a_clip_that_bdstyler_writes_at_25_is_not_recognised_as_interlaced(
+class TestAClipThatBdstylerWrites:
+    def test_at_25_it_is_taken_as_the_interlaced_video_that_it_is(
         self, written_at_25: Copied
     ) -> None:
-        """Its pictures are whole ones flagged interlaced: ffprobe calls them progressive, and the
-        analysis refuses what it reads as 25p (the SPS is not read at the analysis)."""
+        """Its pictures are whole ones flagged interlaced (PsF): ffprobe calls them progressive,
+        and the analysis reads the SPS to take them as the 1080i that the disc declares, so that
+        the clip can be copied onto another disc at 25."""
         clip = written_at_25.clip(1)
         video = probe_media(clip).video
         assert video is not None and video.scan_type is PROGRESSIVE
+        assert video.interlaced_coding is True
         sps = scan_video(clip).sps
         assert sps is not None and not sps.frame_mbs_only  # what the stream says
-        assert check_copy(video, FPS_25) == ("cadence 25 progressive non admise en 1920×1080",)
+        assert check_copy(video, FPS_25) == ()
 
 
 class TestAFilmIsNotRoundedByItsContainer:
