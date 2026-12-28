@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Changed
+
+* **The program table of each clip declares its video as a disc does.** The PMT of a clip now carries the
+  HDMV video registration descriptor (coding type, format, rate and aspect, as the CLIPINF says them), which
+  tsMuxeR writes and BDStyler did not. It may be what made an Xbox One play an interlaced video copied without
+  re-encoding at twice its speed ([issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41)): the fix of
+  2.6.2 did not concern that copy. Nothing shows yet that this is why, and no player was tried. Compile the
+  disc again to have it.
+
 ## 2.8.0 — 2026-12-28
 
 **Menus: a chosen length with fades, a video behind the menu, the text of a video button apart from its

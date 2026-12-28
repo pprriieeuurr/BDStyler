@@ -18,9 +18,9 @@ from bdstyler.bdmv.h264 import NalType, nal_units, parse_slice_start, parse_sps
 from bdstyler.bdmv.plan import AudioPlan, Destination, DiscPlan, TitlePlan
 from bdstyler.bdmv.video_copy import align_chapters, copy_problems, scan_video
 from bdstyler.diagnostics import bdparse
-from bdstyler.models import FPS_23_976, FPS_25, FPS_29_97, FrameRate
+from bdstyler.models import FPS_23_976, FPS_25, FPS_29_97, FrameRate, ScanType
 
-from .copy_support import FPS, bluray_options, encode, has_libx264, remux
+from .copy_support import FPS, bluray_options, bluray_source, encode, has_libx264, remux
 
 pytestmark = [
     pytest.mark.integration,
@@ -173,3 +173,49 @@ class TestCopiedDisc:
             "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
             "0.098 s au plus, sur ses images clés.",
         )
+
+    def test_the_program_table_of_the_clip_declares_its_video_as_a_disc_does(
+        self, tmp_path: Path
+    ) -> None:
+        """The case of issue 41: 1080i 29.97, top field first, copied; a disc of tsMuxeR, which
+        an Xbox One played at its speed, declares its video in the PMT too.
+        """
+        pytest.importorskip("bdmvkit")
+        source = bluray_source(
+            tmp_path / "film.mkv", rate=(30000, 1001), scan=ScanType.INTERLACED, frames=60
+        )
+        film = TitlePlan(
+            number=1,
+            source_id="film",
+            name="Film",
+            source=source,
+            chapters=(0.0,),
+            audio=(AudioPlan(),),
+            duration_s=2.0,
+            copy_video=True,
+        )
+        plan = DiscPlan(
+            name="Copie",
+            volume_label="COPIE",
+            frame_rate=FPS_29_97,
+            first_play=Destination.to_title(1),
+            top_menu=None,
+            titles=(film,),
+            menus=(),
+        )
+        disc = tmp_path / "disc"
+        BdmvkitWriter().write(plan, tmp_path / "images", disc)
+        data = (disc / "BDMV" / "STREAM" / "00001.m2ts").read_bytes()
+        found = [
+            bdparse.parse_pmt(data[at + 5 + data[at + 4] : at + 188])
+            for at in range(4, len(data), 192)
+            if data[at + 1] == 0x41 and data[at + 2] == 0x00  # the PMT, where it starts
+        ]
+        assert found and all(section["crc_ok"] for section in found)
+        # "HDMV", H.264, 1080i at 29.97, 16:9, in every one of them
+        assert {
+            item["descriptors"]
+            for section in found
+            for item in section["streams"]
+            if item["pid"] == "0x1011"
+        } == {"050848444d56ff1b443f"}

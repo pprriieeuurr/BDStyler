@@ -481,6 +481,11 @@
   music, and the checks say once per disc that it is experimental, with the room that its clips may take
   (`bdmvkit_writer.menu_room`). The editor and the simulation show its first picture, never the video moving.
   Its qualification disc is `--video-menu` (`tools/qualification_video_menu.py`, checklist X).
+* **The program table of a clip** (`bdmv/psi.py`): the entry of the video that FFmpeg writes is bare; the HDMV
+  video registration descriptor of a disc (coding type, format, rate and aspect, as the CLIPINF says them, which
+  tsMuxeR writes too) is added to each PMT in the pass of the ATS, in the packets it has (without the language
+  descriptors if they would not fit otherwise). An Xbox One was reported to play a copied 1080i video at twice
+  its speed where tsMuxeR's disc of it was right (issue 41); not tried on any player.
 * **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with Kodi
   21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip (`bdmv/psi.py`):
   FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound that starts just before
@@ -1001,7 +1006,7 @@ BDStyler/
 │  │  │                                 stream table); pure, from bytes
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
 │  │  ├─ early_sound.py              ✅ a sound that starts just before the first picture delayed to start with it, in the pass of the ATS
-│  │  ├─ psi.py                      ✅ the CRC of the PSI sections, and the IG stream of a menu declared as data in the PMT of its clip
+│  │  ├─ psi.py                      ✅ the CRC of the PSI sections; in the PMT of a clip, the video declared as on a disc and the IG stream of a menu as data
 │  │  ├─ bounded_graphics.py         ✅ the pictures of the menus cut to fit packets of announced length: bdmvkit completed while a disc is written
 │  │  ├─ disc_format.py              ✅ what the plan says of the video format of the disc: the warning that comes with a 720
 │  │  │                                 disc (experimental, tried in part on one player at 50 fps only) — no Qt, no bdmvkit

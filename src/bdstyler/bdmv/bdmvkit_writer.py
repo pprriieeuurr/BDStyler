@@ -215,7 +215,7 @@ from bdstyler.bdmv.popup import (
     write_popups,
 )
 from bdstyler.bdmv.popup_stream import PopupPage
-from bdstyler.bdmv.psi import PsiError, declare_menu_streams
+from bdstyler.bdmv.psi import PsiError, declare_menu_streams, video_declaration
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
@@ -1247,6 +1247,18 @@ def _fitted(
         job if job.copy else replace(job, video_bps=rate)
         for job, rate in zip(jobs, rates, strict=True)
     ]
+
+
+def _each(patches: Sequence[Callable[[bytearray], None]]) -> Callable[[bytearray], None] | None:
+    """One patch of a clip's packets that makes each of ``patches``; ``None``: there is none."""
+    if not patches:
+        return None
+
+    def patch(buffer: bytearray) -> None:
+        for change in patches:
+            change(buffer)
+
+    return patch
 
 
 def _import_kit() -> tuple[Any, Any, Any]:
@@ -2606,8 +2618,15 @@ class BdmvkitWriter:
             )
             try:
                 delays = early_sound(clip)  # or libbluray drops the start of the sound
-                patch = partial(delay_sound, delays=delays) if delays else None
-                rewrite_ats(clip, context=sub, patch=patch)
+                patches: list[Callable[[bytearray], None]] = []
+                if delays:
+                    patches.append(partial(delay_sound, delays=delays))
+                information = out_dir / "BDMV" / "CLIPINF" / f"{clip.stem}.clpi"
+                # the video declared in the PMT too, as on a disc (issue 41)
+                clpi = information.read_bytes() if information.is_file() else b""
+                if declare := video_declaration(clip, clpi):
+                    patches.append(declare)
+                rewrite_ats(clip, context=sub, patch=_each(patches))
                 declare_menu_streams(clip)  # or FFmpeg, in Kodi, takes a menu for a sound
             except AtsError as exc:
                 raise BackendError(
