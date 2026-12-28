@@ -1596,6 +1596,21 @@ class PropertiesPanel(QScrollArea):
         form.addRow(label, combo)
         return combo
 
+    def _add_named_above(self, form: QFormLayout, label: str, field: QWidget) -> None:
+        """A row with its name over its field: beside it, a long name would widen the names of
+        every row, and a list would be too narrow for what it says.
+        """
+        named = QWidget()
+        column = QVBoxLayout(named)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(3)
+        name = QLabel(label)
+        name.setProperty("role", "muted")  # as the names of the other rows
+        name.setBuddy(field)  # what a screen reader calls the field
+        column.addWidget(name)
+        column.addWidget(field)
+        form.addRow(named)
+
     def _add_color(self, form: QFormLayout, label: str, path: str) -> ColorButton:
         button = ColorButton(self._read(path))
         button.colorChanged.connect(
@@ -2316,18 +2331,7 @@ class PropertiesPanel(QScrollArea):
         self._refreshers.append(fill)
         combo.activated.connect(choose)
         typed.connect(lambda *_args: fill())  # the panel ignores its own changes
-        # Under its name: beside it, the longest of the panel, it would widen the names of every
-        # row, and the values of the lists would be cut.
-        named = QWidget()
-        column = QVBoxLayout(named)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(3)
-        name = QLabel(tr("Nom de la vidéo"))
-        name.setProperty("role", "muted")  # as the names of the other rows
-        name.setBuddy(combo)  # what a screen reader calls the list
-        column.addWidget(name)
-        column.addWidget(combo)
-        form.addRow(named)
+        self._add_named_above(form, tr("Nom de la vidéo"), combo)
 
     def _build_text_style(self) -> None:
         form = self._section(tr("Police"), "font", "style")
@@ -2536,7 +2540,7 @@ class PropertiesPanel(QScrollArea):
 
         fill_titles()
         self._refreshers.append(fill_titles)
-        form.addRow(tr("Titre source"), title_combo)
+        self._add_named_above(form, tr("Titre source"), title_combo)
 
         def set_title(index: int) -> None:
             self._push_element(
