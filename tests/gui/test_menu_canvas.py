@@ -20,7 +20,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor import items
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.models import Background, Button, MenuResolution, Rect
+from bdstyler.models import Background, Button, MenuResolution, Rect, TextElement
 
 
 @pytest.fixture
@@ -265,3 +265,64 @@ def test_no_handle_stands_on_the_number_of_a_small_button(
         apart = math.hypot(nearest.x() - number.x(), nearest.y() - number.y())
         assert apart > radius - 2, handle
     view.close()
+
+
+@pytest.mark.parametrize("selected", [False, True])
+@pytest.mark.parametrize("neighbor", ["a button", "a text"])
+def test_the_number_of_a_button_never_goes_onto_a_neighbor(
+    qapp: QApplication,
+    doc: ProjectDocument,
+    monkeypatch: pytest.MonkeyPatch,
+    neighbor: str,
+    selected: bool,
+) -> None:
+    """Outside its button (astride its corner, or clear of its handles), the number of a button
+    that stands close under another one, or under a title, would be read as theirs and hide their
+    words: it stays in its own button then.
+    """
+    menu = doc.project.menus[0]
+    play, scenes = menu.get_button("btn-play"), menu.get_button("btn-scenes")
+    assert play is not None and scenes is not None
+    scenes.rect = Rect(160, 492, 160, 90)
+    if neighbor == "a button":
+        play.rect = Rect(60, 400, 200, 90)  # 2 menu pixels above, and further left
+    else:
+        play.rect = Rect(800, 400, 160, 90)
+        title = next(element for element in menu.elements if isinstance(element, TextElement))
+        title.rect = Rect(0, 400, 640, 90)
+    placed: dict[str, tuple[QPointF, float]] = {}
+    badge_place = items.badge_place
+
+    def recorded(button: Button, size: QSizeF, zoom: float, **how: bool) -> tuple[QPointF, float]:
+        placed[button.id] = badge_place(button, size, zoom, **how)
+        return placed[button.id]
+
+    monkeypatch.setattr(items, "badge_place", recorded)
+    scene = MenuScene(doc, menu.id)
+    view = MenuView(scene)
+    view.resize(1100, 700)
+    view.show()
+    view.set_zoom(0.35)  # the buttons are 31 px high on screen
+    if selected:
+        scene.select_ids([scenes.id])
+    grabbed(view)
+
+    place, radius = placed[scenes.id]
+    assert place.x() * 0.35 - radius >= 0 and place.y() * 0.35 - radius >= 0
+    view.close()
+
+
+def test_the_number_of_a_wide_button_stays_beside_a_label_that_leaves_little_room(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Astride the corner of a button that shows no box, its number stood apart from it."""
+    button = Button(rect=Rect(0, 0, 360, 54), label="Reproducir")  # 126 x 19 px on screen
+    size = QSizeF(360, 54)
+    monkeypatch.setattr(items, "_label_start", lambda *_args: 15 / 0.35)  # 13 px of room
+    place, radius = items.badge_place(button, size, 0.35)
+    assert place.y() == size.height() / 2
+    assert place.x() * 0.35 + radius == pytest.approx(13)  # just before the label
+    assert place.x() > 0
+    monkeypatch.setattr(items, "_label_start", lambda *_args: 6 / 0.35)  # none
+    place, radius = items.badge_place(button, size, 0.35)
+    assert place == QPointF(0, 0)  # astride the corner

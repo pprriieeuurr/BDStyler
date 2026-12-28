@@ -547,6 +547,10 @@ class ElementItem(QGraphicsItem):
         scene = self.scene()
         return scene if isinstance(scene, MenuScene) else None
 
+    def boxes(self) -> list[QRectF]:
+        """Where the element is drawn, from its corner."""
+        return [QRectF(QPointF(0, 0), self._size)]
+
     def size(self) -> QSizeF:
         return QSizeF(self._size)
 
@@ -1017,6 +1021,8 @@ class ButtonItem(ElementItem):
         place, radius = badge_place(
             element, self._size, lod, handled=handled, inside=self.label_selected()
         )
+        if self._reaches_another(place, radius / lod):
+            place, radius = badge_place(element, self._size, lod, inside=True)
         center = painter.worldTransform().map(place)
         default = scene.is_default_button(self.element_id)
         painter.save()
@@ -1042,6 +1048,26 @@ class ButtonItem(ElementItem):
         )
         painter.restore()
 
+    def _reaches_another(self, place: QPointF, radius: float) -> bool:
+        """Whether a number at ``place``, of ``radius`` in menu pixels, would go past this button
+        onto another button or a text, and be read as its number or hide its words.
+        """
+        inner = QRectF(QPointF(0, 0), self._size).adjusted(radius, radius, -radius, -radius)
+        scene = self.menu_scene()
+        if scene is None or inner.contains(place):
+            return False
+        for item in scene.element_items():
+            if item is self or not isinstance(item, ButtonItem | TextItem) or not item.isVisible():
+                continue
+            center = item.mapFromItem(self, place)
+            if any(_distance(box, center) < radius for box in item.boxes()):
+                return True
+        return False
+
+    def boxes(self) -> list[QRectF]:
+        label = self.label_box()
+        return super().boxes() + ([] if label is None else [label])
+
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self.menu_scene()
         if scene is not None and scene.simulation:
@@ -1064,14 +1090,17 @@ def badge_place(
     """Where the number of ``button`` (of ``size`` menu pixels, seen at ``zoom``) goes, in its own
     coordinates, and its radius in pixels of the screen. At the left of a wide button, half-way
     up, as long as its label leaves room there; else in its top-left corner, smaller on a button
-    that is small on screen, and there astride the corner so as to hide less of it. A button that
-    is ``handled`` (a handle may stand on its corner) and small has its number outside, clear of
-    the handle. ``inside`` keeps it within the corner whatever its size: the handles of its text
-    apart are around it.
+    that is small on screen, and there astride the corner so as to hide less of it. A small wide
+    button whose label leaves only just room keeps its number half-way up, before the label: at
+    the corner of a button that shows no box, it would stand apart. A button that is ``handled``
+    (a handle may stand on its corner) and small has its number outside, clear of the handle.
+    ``inside`` keeps it within the corner whatever its size: the handles of its text apart are
+    around it, or what stands around it would take a number outside for its own.
     """
     width, height = size.width() * zoom, size.height() * zoom  # on screen
-    if button.thumbnail_title_id is None and width >= 2 * height:
-        room = _label_start(button, size) * zoom - 2  # left of the label
+    wide = button.thumbnail_title_id is None and width >= 2 * height  # with a label inside
+    room = _label_start(button, size) * zoom - 2 if wide else 0.0  # left of the label
+    if wide:
         least, most = _BADGE_BESIDE
         radius = min(max(height * 0.32, 8.0), most, (room - 3) / 2, (height - 2) / 2)
         if radius >= least:
@@ -1080,12 +1109,22 @@ def badge_place(
     least, most = _BADGE_IN_CORNER
     radius = min(max(height * 0.22, least), most)
     if min(width, height) < _BADGE_ASTRIDE_BELOW and not inside:
+        if wide and not handled and room >= radius:
+            return QPointF((room - radius) / zoom, size.height() / 2), radius
         # just clear of the square of the handle, on the diagonal
         clear = _ResizeHandle.SIZE / 2 + (radius + 1) / math.sqrt(2)
         offset = -clear / zoom if handled else 0.0
         return QPointF(offset, offset), radius
     inset = (radius + 3) / zoom
     return QPointF(inset, inset), radius
+
+
+def _distance(box: QRectF, point: QPointF) -> float:
+    """From ``point`` to the nearest point of ``box``."""
+    return math.hypot(
+        max(box.left() - point.x(), 0.0, point.x() - box.right()),
+        max(box.top() - point.y(), 0.0, point.y() - box.bottom()),
+    )
 
 
 def _label_start(button: Button, size: QSizeF) -> float:

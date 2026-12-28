@@ -198,6 +198,10 @@ class MenuScene(QGraphicsScene):
     def item_for(self, element_id: str) -> ElementItem | None:
         return self._items.get(element_id)
 
+    def element_items(self) -> list[ElementItem]:
+        """The items of the elements of the menu, from the back."""
+        return list(self._items.values())
+
     def set_thumbnails(self, loader: ThumbnailLoader | None) -> None:
         """Takes the pictures of the videos that buttons show from ``loader`` (``None``: the play
         sign), and paints the buttons again each time it has a new one. Painting only looks them
