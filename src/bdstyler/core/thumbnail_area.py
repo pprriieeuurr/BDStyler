@@ -372,6 +372,8 @@ def _may_start_a_line(before: str, piece: str) -> bool:
     last = base[-1:]
     if not last or last in _SPACES:  # nothing but marks, which stick to a space
         return False
+    if "\u0e00" <= first <= "\u0e7f" or "\u0e00" <= last <= "\u0e7f":
+        return False  # Thai, whose words Qt finds with a dictionary where there is one (Linux)
     if last in _AS_A_LETTER or last in _NEVER_LAST or category(last) == "Ps":
         return False
     opens = len(base) < 2 or base[-2] in _SPACES or category(base[-2]) in ("Ps", "Pi")

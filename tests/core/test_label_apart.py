@@ -168,6 +168,8 @@ class TestTheLayout:
             # Chinese: not before a closing mark, nor after an opening bracket
             ("好（旅行），完！", ["好", "（旅", "行），", "完！"]),
             ("中——中", ["中", "——", "中"]),
+            # Thai: only a space ends a line next to its letters (Linux uses a dictionary)
+            ("中ไทย ไทย", ["中ไทย ", "ไทย"]),
             # Japanese: not before a small kana or the long vowel mark
             ("ちょっとコーヒー", ["ちょっ", "と", "コー", "ヒー"]),
         ],

@@ -233,7 +233,7 @@ def test_a_plate_is_cut_only_where_qt_cuts(context: str) -> None:
         cuts = set(itertools.accumulate(map(len, plate_pieces(text)[:-1]))) - {0}
         if not cuts <= qt_ends(text):
             wrong.append(text)
-    assert not wrong, wrong[:20]
+    assert not wrong, (len(wrong), wrong[:10], wrong[-10:])
 
 
 @pytest.mark.parametrize(
