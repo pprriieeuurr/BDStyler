@@ -1145,3 +1145,18 @@ class TestWindow:
         monkeypatch.setattr(media_import, "probe_media", lambda path: film_media(path))
         window._title_panel.analyze_button.click()
         assert "analysé" in window.statusBar().currentMessage()
+
+
+@pytest.mark.parametrize("label", ["", "Commentaire du réalisateur et du compositeur"])
+def test_the_tooltip_of_a_sound_has_its_whole_name(
+    doc: ProjectDocument, film: Title, label: str
+) -> None:
+    """A row cuts its name after three lines: the tooltip had only the title of the track, not the
+    codec, the rate and the frequency that the row no longer showed.
+    """
+    film.audio_tracks[1].label = label
+    widget = TitlePanel()
+    widget.set_context(doc, film.id)
+    item = widget.audio_tracks.table.item(1, 1)
+    assert item is not None and item.text().startswith("#2 · ")
+    assert item.toolTip() == (f"{item.text()}\n{label}" if label else item.text())

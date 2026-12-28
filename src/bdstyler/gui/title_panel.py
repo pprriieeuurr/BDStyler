@@ -149,6 +149,13 @@ def _subtitle_fate(source: SubtitleSource, number: int) -> tuple[str, str]:
     return tr("rendue"), tip.format(number=number)
 
 
+def _name_tip(name: str, label: str) -> str:
+    """The tooltip of a track's ``name``, which a row cuts after three lines: the whole of it, then
+    the track's own title, ``label``, if it has one that the name does not show.
+    """
+    return name if label in name else f"{name}\n{label}"
+
+
 class _Hint(WrappedLabel):
     """A quiet explanation under a list of tracks, which keeps all its lines: when the settings
     above it changed, the form of its section gave it the height of a wider text, and cut it."""
@@ -670,7 +677,7 @@ class TitlePanel(QScrollArea):
                     name=f"#{track.stream_index} · {description}",
                     language=track.language,
                     disc=disc,
-                    name_tip=track.label,
+                    name_tip=_name_tip(f"#{track.stream_index} · {description}", track.label),
                     disc_tip=disc_tip,
                     burn_tip=burn_tip.format(stream_index=track.stream_index),
                 )
@@ -740,13 +747,16 @@ class TitlePanel(QScrollArea):
                     )
                 label = tr("Piste {number} ({language})")
                 options.append((position, label.format(number=number, language=track.language)))
+            name = self._subtitle_name(track, streams)
             rows.append(
                 TrackRow(
                     burned=track.enabled,
-                    name=self._subtitle_name(track, streams),
+                    name=name,
                     language=track.language,
                     disc=disc,
-                    name_tip=str(track.path) if track.path is not None else track.label,
+                    name_tip=(
+                        str(track.path) if track.path is not None else _name_tip(name, track.label)
+                    ),
                     disc_tip=disc_tip,
                 )
             )
