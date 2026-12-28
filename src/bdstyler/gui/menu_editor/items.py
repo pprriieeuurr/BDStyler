@@ -1111,9 +1111,11 @@ def badge_place(
     room = _label_start(button, size) * zoom - 2 if wide else 0.0  # left of the label
     if wide:
         least, most = _BADGE_BESIDE
-        radius = min(max(height * 0.32, 8.0), most, (room - 3) / 2, (height - 2) / 2)
+        # clear of the edge, or of the handle in the middle of that side
+        edge = _ResizeHandle.SIZE / 2 + 2 if handled else 3.0
+        radius = min(max(height * 0.32, 8.0), most, (room - edge) / 2, (height - 2) / 2)
         if radius >= least:
-            x = min(max(radius + 3, height / 2), room - radius)
+            x = min(max(radius + edge, height / 2), room - radius)
             return QPointF(x / zoom, size.height() / 2), radius
     least, most = _BADGE_IN_CORNER
     radius = min(max(height * 0.22, least), most)

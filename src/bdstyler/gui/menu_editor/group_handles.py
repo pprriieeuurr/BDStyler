@@ -145,7 +145,9 @@ class GroupHandles:
             square = handle.deviceTransform(view).mapRect(handle.boundingRect())
             clear -= QRegion(square.toAlignedRect())
         painter.setClipRegion(clear, Qt.ClipOperation.IntersectClip)
-        painter.setPen(QPen(QColor(current().accent), 1.0, Qt.PenStyle.DashLine))
+        pen = QPen(QColor(current().accent), 1.0, Qt.PenStyle.DashLine)
+        pen.setCosmetic(True)  # one pixel of the screen, on a dense one too
+        painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(frame)
         painter.restore()

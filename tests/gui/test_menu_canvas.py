@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSizeF, Qt, QUrl
-from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage
+from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.core.standard_popup import standard_popup
@@ -394,6 +394,44 @@ def test_the_number_of_a_wide_button_stays_beside_a_label_that_leaves_little_roo
     monkeypatch.setattr(items, "_label_start", lambda *_args: 6 / 0.35)  # none
     place, radius = items.badge_place(button, size, 0.35)
     assert place == QPointF(0, 0)  # astride the corner
+
+
+def test_the_number_beside_a_label_is_clear_of_the_handle_of_its_side(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The handle in the middle of the left side of a selected button stood on its number."""
+    button = Button(rect=Rect(0, 0, 360, 60), label="Lire")  # 126 x 21 px on screen
+    size = QSizeF(360, 60)
+    reach = items._ResizeHandle.SIZE / 2 + 0.75  # half of its border goes past the square
+    for room in (60, 25):  # px on screen, left of the label
+        monkeypatch.setattr(items, "_label_start", lambda *_args, room=room: room / 0.35)
+        place, radius = items.badge_place(button, size, 0.35, handled=True)
+        assert place.y() == size.height() / 2
+        assert reach < place.x() * 0.35 - radius
+        assert place.x() * 0.35 + radius <= room
+
+
+def test_the_frame_of_a_selection_is_as_thin_on_a_dense_screen(view: MenuView) -> None:
+    scene = view.menu_scene
+    scene.select_ids([button.id for button in scene.menu().buttons()][:2])
+    box = scene._group.box()
+    assert box is not None
+
+    def thickness(ratio: int) -> int:
+        """Pixels of the screen across the left side of the frame."""
+        image = QImage(960 * ratio, 540 * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+        image.setDevicePixelRatio(ratio)
+        image.fill(0)
+        painter = QPainter(image)
+        painter.scale(0.5, 0.5)
+        scene._group.paint_frame(painter)
+        painter.end()
+        scale = 0.5 * ratio
+        middle = round(box.center().x() * scale)
+        rows = range(round((box.top() + 40) * scale), round((box.bottom() - 40) * scale))
+        return max(sum(image.pixelColor(x, y).alpha() > 0 for x in range(middle)) for y in rows)
+
+    assert thickness(1) == thickness(2) == 1
 
 
 def test_the_frame_of_a_selection_stops_at_its_handles(
