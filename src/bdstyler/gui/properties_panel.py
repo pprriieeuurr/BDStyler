@@ -35,6 +35,8 @@ from PySide6.QtGui import (
     QColor,
     QFocusEvent,
     QFont,
+    QFontInfo,
+    QFontMetrics,
     QPainter,
     QPainterPath,
     QPaintEvent,
@@ -570,7 +572,14 @@ class ColorButton(QPushButton):
         painter.drawRoundedRect(field, 7, 7)
         painter.setPen(QColor(colors.text if enabled else colors.disabled))
         area_of_code = field.adjusted(8, 0, -4, 0)
-        painter.drawText(area_of_code, self.shown_code(), Qt.AlignmentFlag.AlignVCenter)
+        code, font = self.shown_code(), painter.font()
+        pixels = QFontInfo(font).pixelSize()
+        # The whole code, smaller, where a form of long names leaves the field less room than it.
+        while pixels > 8 and QFontMetrics(font).horizontalAdvance(code) > area_of_code.width():
+            pixels -= 1
+            font.setPixelSize(pixels)
+        painter.setFont(font)
+        painter.drawText(area_of_code, code, Qt.AlignmentFlag.AlignVCenter)
 
         swatch = QRectF(area.right() - self._SWATCH, area.top(), self._SWATCH, area.height())
         shape = QPainterPath()

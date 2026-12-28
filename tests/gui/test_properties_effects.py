@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -27,7 +28,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.gui import properties_panel
 from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.design import theme as design_theme
+from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import ColorButton, FormSection, PropertiesPanel
@@ -298,6 +302,29 @@ def test_the_field_of_a_color_leaves_out_the_alpha_of_an_opaque_one(qapp: QAppli
     assert opaque.grab().toImage() == short.grab().toImage()  # written the same
     assert (opaque.shown_code(), veiled.shown_code()) == ("#112233", "#11223380")
     assert opaque.text() == opaque.accessibleName() == opaque.color() == "#112233FF"
+
+
+@pytest.mark.parametrize("color", ["#CCCCCCCC", "#DDDDDDDD"])
+def test_the_code_of_a_color_is_whole_in_a_narrow_field(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, color: str
+) -> None:
+    """A form with a long name leaves its fields less room than nine characters of the font take:
+    the last letters of a color that is not opaque were cut.
+    """
+    design_theme.apply(qapp, tokens.theme("blue", "dark"))
+    written: list[tuple[int, float]] = []
+
+    class Noting(QPainter):
+        def drawText(self, *args: Any) -> None:
+            if args[1] == color:
+                written.append((self.fontMetrics().horizontalAdvance(color), args[0].width()))
+            super().drawText(*args)
+
+    monkeypatch.setattr(properties_panel, "QPainter", Noting)
+    button = ColorButton(color)
+    button.resize(120, 30)  # the least it takes
+    button.grab()
+    assert written and written[-1][0] <= written[-1][1], written
 
 
 def test_the_name_shows_what_the_element_is_called_without_one(window: MainWindow) -> None:
