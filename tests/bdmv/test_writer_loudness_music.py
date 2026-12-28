@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, music_plays
 from bdstyler.bdmv.plan import DiscPlan, MenuPlan
+from bdstyler.encoders.ffprobe import probe_sound
 from bdstyler.encoders.loudness import Loudness, LoudnessError
 from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.tasks import TaskContext
@@ -23,6 +26,8 @@ from bdstyler.tasks import TaskContext
 from .writer_support import FakeDisc, FakeLoudness, Prepared, media
 
 GAIN = "volume=11.24dB"
+#: The filters of the one play of a music that is decoded to be repeated.
+AS_PLAYED = "asetpts=N/SR/TB,aresample=48000"
 MENU = "Menu principal"
 
 
@@ -56,6 +61,30 @@ def looped(menu: MenuPlan, work: Path) -> Path:
     return BdmvkitWriter()._looped_music("ffmpeg", menu, Path("theme.flac"), work, TaskContext())
 
 
+FFMPEG = shutil.which("ffmpeg")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(FFMPEG is None or shutil.which("ffprobe") is None, reason="ffmpeg is missing")
+def test_sounds_glued_end_to_end_are_repeated_whole(work: Path, tmp_path: Path) -> None:
+    """Two FLAC files of different rates in one file: repeated as it is, only a part of it was."""
+    assert FFMPEG is not None
+    for rate in (48_000, 44_100):
+        sine = f"sine=sample_rate={rate}:duration=4"
+        subprocess.run(
+            [FFMPEG, "-v", "error", "-nostdin", "-f", "lavfi", "-i", sine,
+             str(tmp_path / f"{rate}.flac")],
+            check=True,
+        )  # fmt: skip
+    glued = tmp_path / "theme.flac"
+    glued.write_bytes(
+        b"".join((tmp_path / f"{rate}.flac").read_bytes() for rate in (48_000, 44_100))
+    )
+    menu = dataclasses.replace(menu_with(8.0), music=glued)
+    file = BdmvkitWriter()._looped_music(FFMPEG, menu, glued, work, TaskContext())
+    assert probe_sound(file).duration_ms == pytest.approx(8_000 * music_plays(8.0), abs=100)
+
+
 class TestTheFileOfTheMusic:
     def test_with_a_gain_one_play_is_written_as_a_flac_with_the_gain(
         self, fake_kit: SimpleNamespace, work: Path
@@ -75,13 +104,21 @@ class TestTheFileOfTheMusic:
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
         file = looped(menu_with(100.0, -3.5), work)
-        (call,) = fake_kit.encodes
-        assert call["command"] == [
+        play, repeat = fake_kit.encodes
+        assert play["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "2", *SOUND_INPUT, "-i", "theme.flac",
-            "-map", "0:a:0", "-af", "volume=-3.50dB", "-c:a", "flac", str(file),
+            *SOUND_INPUT, "-i", "theme.flac", "-map", "0:a:0",
+            "-af", f"{AS_PLAYED},volume=-3.50dB",
+            "-c:a", "pcm_s24le", "-rf64", "auto", str(work / "menu01-play.wav"),
         ]  # fmt: skip
-        assert call["duration_s"] == 300.0  # three plays of 100 s
+        assert play["duration_s"] == 100.0
+        assert repeat["command"] == [
+            "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
+            "-stream_loop", "2", *SOUND_INPUT, "-i", str(work / "menu01-play.wav"),
+            "-map", "0:a:0", "-c:a", "flac", str(file),
+        ]  # fmt: skip
+        assert repeat["duration_s"] == 300.0  # three plays of 100 s
+        assert not (work / "menu01-play.wav").exists()
 
     def test_without_a_gain_one_play_is_written_too_so_that_its_length_is_exact(
         self, fake_kit: SimpleNamespace, work: Path
@@ -102,17 +139,19 @@ class TestTheFileOfTheMusic:
         (call,) = fake_kit.encodes
         assert "-af" not in call["command"]
 
-    def test_without_a_gain_three_plays_are_written_as_they_always_were(
+    def test_without_a_gain_three_plays_are_written_from_one_decoded_play(
         self, fake_kit: SimpleNamespace, work: Path
     ) -> None:
         file = looped(menu_with(100.0), work)
-        (call,) = fake_kit.encodes
-        assert call["command"] == [
+        play, repeat = fake_kit.encodes
+        assert play["command"][play["command"].index("-af") + 1] == AS_PLAYED
+        assert "-stream_loop" not in play["command"]
+        assert repeat["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "2", *SOUND_INPUT, "-i", "theme.flac",
+            "-stream_loop", "2", *SOUND_INPUT, "-i", str(work / "menu01-play.wav"),
             "-map", "0:a:0", "-c:a", "flac", str(file),
         ]  # fmt: skip
-        assert call["duration_s"] == 300.0
+        assert repeat["duration_s"] == 300.0
 
     def test_a_music_of_an_unknown_length_with_a_gain_is_written_once_with_it(
         self, fake_kit: SimpleNamespace, work: Path
@@ -138,7 +177,9 @@ class TestTheFileOfTheMusic:
         self, fake_kit: SimpleNamespace, work: Path, seconds: float
     ) -> None:
         assert looped(menu_with(seconds, 2.0), work) == work / "menu01-music.flac"
-        assert "volume=2.00dB" in fake_kit.encodes[0]["command"]
+        command = fake_kit.encodes[0]["command"]
+        assert command[command.index("-af") + 1].endswith("volume=2.00dB")
+        assert sum("-af" in job["command"] for job in fake_kit.encodes) == 1  # applied once
 
 
 @pytest.fixture
@@ -185,10 +226,13 @@ class TestTheMusicInTheWriter:
         write(sung, prepared)
         files = [menu["music"] for menu in FakeDisc.instances[0].menus]
         assert [Path(file).name for file in files] == ["menu01-music.flac", "menu02-music.flac"]
+        plays = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".wav"]
         loops = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".flac"]
-        assert len(loops) == 2
+        assert len(plays) == len(loops) == 2
+        for command in plays:
+            assert command[command.index("-af") + 1] == f"{AS_PLAYED},{GAIN}"
         for command in loops:
-            assert command[command.index("-af") + 1] == GAIN
+            assert "-af" not in command
             assert command[command.index("-stream_loop") + 1] == "3"  # 4 plays of 95 s
 
     def test_a_music_shared_by_two_menus_is_announced_under_the_first_of_them(
@@ -287,8 +331,8 @@ class TestTheMusicInTheWriter:
             f"Le volume de la musique du menu « {MENU} » est réglé à -25.1 LUFS et non à -23 : "
             "un gain plus grand ferait dépasser -2 dBTP à ses crêtes.",
         )
-        (command,) = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".flac"]
-        assert command[command.index("-af") + 1] == "volume=3.99dB"
+        (command,) = [c["command"] for c in fake_kit.encodes if c["out"].suffix == ".wav"]
+        assert command[command.index("-af") + 1] == f"{AS_PLAYED},volume=3.99dB"
 
     def test_a_menu_without_music_is_not_measured(
         self, fake_kit: SimpleNamespace, fake_loudness: FakeLoudness, prepared: Prepared
