@@ -9,17 +9,18 @@ arrows (the subtitles' "Add…" and "Remove") and its own rows below them ("At s
 The "Track" column takes the room that the others leave; the "Disc" column asks for the width of
 its longest text, and no more than leaves the "Track" column its minimum: the table never scrolls
 sideways because of it (a text that is cut is whole in the tooltip of its cell). The first column,
-which holds a box, has no title: the word took the room of the names of the tracks; its tooltip
-says what the box does. A name too long for its column goes on to the next lines (the name of a
-file, which has no space, after its dots and underscores), and a row is as tall as its lines (a
-track with a look of its own has two in "Disc"). The table is as tall as its rows, and scrolls
-only past the height of ten single ones.
+which holds a box, is as wide as the box and has no title: the word took the room of the names of
+the tracks; its tooltip says what the box does. A name too long for its column goes on to the next
+lines (the name of a file, which has no space, after its dots and underscores), and a row is as
+tall as its lines. Where a name would still be cut, "Disc" gives it room: what it says goes on to
+a second line, as a track with a look of its own already does. The table is as tall as its rows,
+and scrolls only past the height of ten single ones.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Hashable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import (
@@ -58,7 +59,10 @@ CHECK, TRACK, LANGUAGE, DISC = range(4)  # columns of the table
 _READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 _LEAST_HEIGHT = 110  # of the table, with one track or none
 _NAME_LINES = 3  # of a name in "Track": a sound with its bit rate takes three in a narrow panel
+_LEAST_BOX = 24  # the least width of a column: that of the column of the boxes
+_LEAST_TRACK = 40  # that of "Track", whatever the other columns say
 _UNIT = re.compile(r"(?<=\d) (?=kHz|kb/s)")  # the space between a number and its unit
+_AFTER_NUMBER = re.compile(r"(?<=\d) (?=·)")  # that between the number of a track and its dot
 #: Where the name of a file, which has no space, may go on to the next line: after an underscore
 #: or a dot that a letter or a digit follows, but neither after the dot of a number ("5.1") nor in
 #: the name of a video codec ("H.264"). After a number, a year or a number of lines ("E02.2019",
@@ -75,14 +79,24 @@ def _painted(name: str) -> str:
     return _SEPARATOR.sub("\u200b", _UNIT.sub("\u00a0", name))
 
 
-class _NameDelegate(QStyledItemDelegate):
-    """Paints the name of a track; the text of the item stays as the panel wrote it."""
+def _painted_disc(text: str) -> str:
+    """What "Disc" says, as it is wrapped and painted: the number stays on the line of its dot."""
+    return _AFTER_NUMBER.sub("\u00a0", text)
+
+
+class _PaintedDelegate(QStyledItemDelegate):
+    """Paints the text of a cell as ``painted`` makes it; the text of the item stays as the panel
+    wrote it."""
+
+    def __init__(self, painted: Callable[[str], str], parent: QObject) -> None:
+        super().__init__(parent)
+        self._painted = painted
 
     def initStyleOption(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> None:
         super().initStyleOption(option, index)
-        option.text = _painted(option.text)
+        option.text = self._painted(option.text)
 
 
 @dataclass(frozen=True)
@@ -112,17 +126,18 @@ class TrackTable(QWidget):
         self._languages: list[str] = []  # the language that each row was given
         self.table = QTableWidget(0, 4)
         self.table.setObjectName("trackTable")
-        self.table.setItemDelegateForColumn(TRACK, _NameDelegate(self.table))
+        self.table.setItemDelegateForColumn(TRACK, _PaintedDelegate(_painted, self.table))
+        self.table.setItemDelegateForColumn(DISC, _PaintedDelegate(_painted_disc, self.table))
         self.table.setItemDelegateForColumn(LANGUAGE, NamedEditorDelegate(self.table))
         self.table.setHorizontalHeaderLabels(["", tr("Piste"), tr("Langue"), tr("Disque")])
         self._describe_header(CHECK, tr("Gravée sur le disque"))
         self._describe_header(DISC, tr("Numéro de la piste sur le disque, et ce qu'elle y devient"))
         header = self.table.horizontalHeader()
-        for column in (LANGUAGE, DISC):
-            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
-        # its width is worked out by ``_fit_columns``: the title of a box is no reason to take the
-        # room of a text ("Masterizzata" does not leave "3 · convertita" its own, in a narrow panel)
-        header.setSectionResizeMode(CHECK, QHeaderView.ResizeMode.Fixed)
+        header.setMinimumSectionSize(_LEAST_BOX)
+        header.setSectionResizeMode(LANGUAGE, QHeaderView.ResizeMode.ResizeToContents)
+        # their widths are worked out by ``_fit_columns``
+        for column in (CHECK, DISC):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
         header.setSectionResizeMode(TRACK, QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -241,49 +256,97 @@ class TrackTable(QWidget):
     def _fit_columns(self) -> None:
         """Gives each column but "Track" the width of its contents, and the "Disc" one no
         more than leaves the "Track" column its minimum width. The table is then never wider
-        than its room, whatever the language, the font or the text of a cell.
+        than its room, whatever the language, the font or the text of a cell. Where a name would
+        be cut, "Disc" keeps only the width that shows its texts on two lines.
 
         The first column holds a box: it is as wide as the box.
         """
         header = self.table.horizontalHeader()
         least = header.minimumSectionSize()
-        header.setMaximumSectionSize(-1)  # Qt's default: the limit of the last time no longer holds
-        for column in (LANGUAGE, DISC):  # even if the table is not displayed yet
-            self.table.resizeColumnToContents(column)
         header.resizeSection(CHECK, max(self.table.sizeHintForColumn(CHECK), least))
-        shared = self.table.viewport().width() - header.sectionSize(LANGUAGE) - least
-        room = shared - header.sectionSize(CHECK)
-        if header.sectionSize(DISC) > room:
-            header.setMaximumSectionSize(max(room, least))
-            self.table.resizeColumnToContents(DISC)
+        self.table.resizeColumnToContents(LANGUAGE)  # even if the table is not displayed yet
+        others = header.sectionSize(CHECK) + header.sectionSize(LANGUAGE)
+        shared = self.table.viewport().width() - others
+        title = header.sectionSizeHint(DISC)
+        disc = min(
+            max(title, self.table.sizeHintForColumn(DISC)), max(shared - _LEAST_TRACK, least)
+        )
+        # Told as with the scroll bar of a tall table, whether it is shown or not: told by the
+        # bar, "Disc" would take its room again once the shorter rows had sent it away, endlessly.
+        bar = self.table.verticalScrollBar()
+        spare = 0 if bar.isVisible() else bar.sizeHint().width()
+        if self._cuts_a_name(shared - spare - disc):
+            disc = min(disc, max(title, self._two_line_room()))
+        header.resizeSection(DISC, disc)
+
+    def _cuts_a_name(self, column: int) -> bool:
+        """Whether a name takes more than ``_NAME_LINES`` lines in a "Track" column that wide."""
+        items = [self.table.item(row, TRACK) for row in range(self.table.rowCount())]
+        return any(
+            self._lines(_painted(item.text()), column) > _NAME_LINES
+            for item in items
+            if item is not None
+        )
+
+    def _two_line_room(self) -> int:
+        """The least width of "Disc" that shows each of its texts on two lines: that of the
+        longer half, cut where the halves are the closest."""
+        metrics = self.table.fontMetrics()
+
+        def width(text: str) -> int:  # as ``_lines`` wraps it, a fraction of a pixel rounded up
+            return metrics.boundingRect(
+                QRect(0, 0, 10_000, 100), Qt.TextFlag.TextWordWrap, text
+            ).width()
+
+        need = 0
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, DISC)
+            if item is None:
+                continue
+            lines = _painted_disc(item.text()).split("\n")
+            if len(lines) == 1:
+                words = lines[0].split(" ")
+                halves = [
+                    (" ".join(words[:cut]), " ".join(words[cut:]))
+                    for cut in range(1, len(words) + 1)
+                ]
+                need = max(need, min(max(map(width, pair)) for pair in halves))
+            else:  # two already, each as it is
+                need = max(need, *map(width, lines))
+        return need + 2 * self._margin() + 1
+
+    def _margin(self) -> int:
+        """What a cell leaves on each side of its text."""
+        style = self.table.style()
+        return style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self.table) + 1
+
+    def _lines(self, painted: str, column: int) -> int:
+        """The lines that a text takes, as painted, in a column ``column`` pixels wide."""
+        metrics = self.table.fontMetrics()
+        area = QRect(0, 0, column - 2 * self._margin() - 1, 10_000)  # one pixel for the grid
+        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, painted).height()
+        return max(1, round(height / metrics.lineSpacing()))
 
     def _fit_rows(self) -> None:
         """Gives each row the height of its lines. A table keeps the height of one line whatever
         the text of its cells: the name of a track goes on to more where the column is narrow (cut
-        after the third, and whole in the tooltip), and the "Disc" cell of a subtitle track with a
-        look of its own has two, which were cut, the first ending in "…"."""
+        after the third, and whole in the tooltip), and so does what "Disc" says, as of a subtitle
+        track with a look of its own, whose two lines were cut, the first ending in "…"."""
         usual = self.table.verticalHeader().defaultSectionSize()
         line = self.table.fontMetrics().lineSpacing()
+        header = self.table.horizontalHeader()
+        # the width that "Track" has, which a stretched column only takes at the next layout
+        others = sum(header.sectionSize(column) for column in (CHECK, LANGUAGE, DISC))
+        track = max(self.table.viewport().width() - others, _LEAST_TRACK)
         for row in range(self.table.rowCount()):
             name, disc = self.table.item(row, TRACK), self.table.item(row, DISC)
             lines = max(
-                self._name_lines(name.text()) if name is not None else 1,
-                disc.text().count("\n") + 1 if disc is not None else 1,
+                self._lines(_painted(name.text()), track) if name is not None else 1,
+                self._lines(_painted_disc(disc.text()), header.sectionSize(DISC))
+                if disc is not None
+                else 1,
             )
-            self.table.setRowHeight(row, usual + (lines - 1) * line)
-
-    def _name_lines(self, name: str) -> int:
-        """The lines that ``name`` takes in the "Track" column, ``_NAME_LINES`` at most."""
-        header = self.table.horizontalHeader()
-        # the width that the column has, which a stretched one only takes at the next layout
-        others = sum(header.sectionSize(column) for column in (CHECK, LANGUAGE, DISC))
-        column = max(self.table.viewport().width() - others, header.minimumSectionSize())
-        style = self.table.style()
-        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self.table) + 1
-        metrics = self.table.fontMetrics()
-        area = QRect(0, 0, column - 2 * margin - 1, 10_000)  # one pixel for the grid
-        height = metrics.boundingRect(area, Qt.TextFlag.TextWordWrap, _painted(name)).height()
-        return min(_NAME_LINES, max(1, round(height / metrics.lineSpacing())))
+            self.table.setRowHeight(row, usual + (min(_NAME_LINES, lines) - 1) * line)
 
     def _fit_height(self) -> None:
         """As tall as its rows, no more: a short list keeps the least height, without blank room,

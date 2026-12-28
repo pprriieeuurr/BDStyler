@@ -29,10 +29,10 @@ it works. The project file and the `.bdtemplate` file do not change.
   unchecked boxes, the lock of a layer, the resolution badge and the words of the main buttons; the states
   (checks, verdicts, errors) in the same red, green and amber everywhere.
 * **Title tab**: long track names go on to a second and a third line, the file names of subtitles after their
-  dots too (a longer one is whole in its tooltip); the track tables have a check box column without a title and
-  **Disc** (was *On disc*); the tools that make chapters in one go are folded under
-  **Create automatically**; the long explanations are shorter, the rest in tooltips; a title without a video
-  offers **Choose the video…** first.
+  dots too (a longer one is whole in its tooltip), and what **Disc** says takes two lines where the names need
+  the room; the track tables have a check box column without a title and **Disc** (was *On disc*); the tools
+  that make chapters in one go are folded under **Create automatically**; the long explanations are shorter,
+  the rest in tooltips; a title without a video offers **Choose the video…** first.
 * **Narrow windows**: the inspector no longer scrolls sideways, the title bar still marks changes that are not
   saved, and the list of videos keeps durations and chapters where the names leave room, leaving out the words
   that its signs say.

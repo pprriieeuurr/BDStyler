@@ -1110,7 +1110,7 @@ BDStyler/
 │     ├─ title_panel.py              ✅ "Title" panel: identity, the box that starts the disc with the title, end of playback, video (and its deinterlacing),
 │     │                                 audio and subtitle tracks
 │     ├─ track_table.py              ✅ track table shared by its audio and subtitle lists; its "Disc" column takes the width of its
-│     │                                 longest text, no more than leaves "Track" its minimum (a long name goes on to more lines): no sideways scroll
+│     │                                 longest text, no more than leaves "Track" its minimum, and two lines where a name would be cut: no sideways scroll
 │     ├─ audio_mode_box.py           ✅ "Sound of the selected track": the choice of the sound of an audio track and, in orange, why
 │     │                                 a kept sound is converted
 │     ├─ toggle_box.py               ✅ the check box of a choice of the disc that is a switch (`ToggleBox`, `chosen(bool)` on a click only,

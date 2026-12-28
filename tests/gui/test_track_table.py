@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QEvent, QObject, QRect, Qt
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import (
     QApplication,
@@ -217,6 +217,88 @@ class TestTheNameOfAFile:
         widget.set_rows([TrackRow(True, name, "fre")])
         assert painted_name(widget, 0).replace("\u200b", "|") == painted
         widget.close()
+
+
+class TestTheRoomOfTheNames:
+    """A sound with its bit rate is read in the panel as it is at most window sizes, where its
+    name was cut after "AC-3 5.1": what "Disc" says goes on to a second line, and the box takes
+    no more than its own room.
+    """
+
+    ROWS = (
+        TrackRow(True, "#1 · AC-3 5.1 · 448 kb/s · 48 kHz", "fre", disc="1 · copiée"),
+        TrackRow(True, "#4 · AAC stéréo · 160 kb/s · 48 kHz", "spa", disc="4 · AC-3 stéréo"),
+        TrackRow(True, "#5 · AC-3 stéréo · 192 kb/s · 48 kHz", "eng", disc="5 · copiée"),
+        TrackRow(True, "#7 · SRT · eng", "eng", disc="6 · renderizada"),  # one long word
+    )
+
+    @pytest.fixture
+    def shown(self, qapp: QApplication) -> Iterator[TrackTable]:
+        widget = TrackTable()
+        widget.set_rows(self.ROWS)
+        widget.resize(272, 500)  # the table of the panel on the right, in a window of 1440 px
+        widget.show()
+        qapp.processEvents()
+        yield widget
+        widget.close()
+
+    @staticmethod
+    def drawn(tracks: TrackTable, row: int, column: int) -> tuple[QRect, QRect]:
+        """The room that the cell gives its text, and the room that the text takes in it."""
+        option = QStyleOptionViewItem()
+        delegate = tracks.table.itemDelegateForColumn(column) or tracks.table.itemDelegate()
+        delegate.initStyleOption(option, tracks.table.model().index(row, column))
+        margin = tracks.table.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        area = QRect(0, 0, tracks.table.columnWidth(column) - 2 * margin - 1, 10_000)
+        flags = Qt.TextFlag.TextWordWrap
+        return area, tracks.table.fontMetrics().boundingRect(area, flags, option.text)
+
+    @pytest.mark.parametrize("column", [TRACK, DISC], ids=["the name", "what Disc says"])
+    def test_every_word_is_read(self, shown: TrackTable, column: int) -> None:
+        lines = shown.table.fontMetrics().lineSpacing()
+        for row in range(len(self.ROWS)):
+            area, text = self.drawn(shown, row, column)
+            assert text.width() <= area.width(), row
+            assert text.height() <= min(shown.table.rowHeight(row), 3 * lines + 1), row
+
+    def test_the_columns_settle_when_the_rows_need_a_scroll_bar(self, qapp: QApplication) -> None:
+        """The bar narrows the room: where "Disc" then gave its own to a name, the rows got
+        shorter, the bar left, "Disc" took its room again, without end.
+        """
+
+        class Resizes(QObject):
+            seen = 0
+
+            def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+                self.seen += event.type() == QEvent.Type.Resize
+                return False
+
+        def settle() -> None:
+            for _ in range(10):
+                qapp.processEvents()
+
+        rows = [
+            replace(row, name=row.name.replace("#", f"#{n}")) for n in range(2) for row in self.ROWS
+        ]
+        for width in range(260, 340, 3):
+            tracks, resizes = TrackTable(), Resizes()
+            tracks.set_rows(rows)
+            tracks.table.viewport().installEventFilter(resizes)
+            tracks.resize(width, 900)
+            tracks.show()
+            settle()
+            before = resizes.seen
+            settle()
+            assert resizes.seen == before, width
+            tracks.close()
+
+    def test_the_titles_of_the_columns_are_whole_and_nothing_scrolls_sideways(
+        self, shown: TrackTable
+    ) -> None:
+        header = shown.table.horizontalHeader()
+        for column in (LANGUAGE, DISC):
+            assert header.sectionSize(column) >= header.sectionSizeHint(column), column
+        assert not shown.table.horizontalScrollBar().isVisible()
 
 
 class TestRows:
