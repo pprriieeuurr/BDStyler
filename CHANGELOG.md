@@ -23,7 +23,13 @@ warning of the [README](README.md)).
   whole too. Such a disc has not been tried on a player.
 * **No more than 32 sound tracks per title**, the most that a Blu-ray title holds, as for the subtitles: the
   checked tracks after the thirty-second are left out of the disc, with a warning before the compilation
-  starts.
+  starts; the report of the analysis, and the track list of the Android editor, say which ones.
+* **Many AC-3 sounds leave the picture less of the stream**: past 5.76 Mbit/s of them together (nine of
+  640 kbit/s; a copied track counts for 640 whatever its rate), the peak rate of the picture is what their
+  rates leave of a disc's stream, its packet headers counted (36.8 Mbit/s with twelve sounds of 640 kbit/s),
+  instead of 40 Mbit/s, which could go over with them. A video copied without re-encoding that announces
+  more is now re-encoded, unless the copy is forced. A forced copy at 1080p 50 or
+  59.94 that averages more than that stops the compilation.
 
 ## 2.8.1 — 2026-12-28
 

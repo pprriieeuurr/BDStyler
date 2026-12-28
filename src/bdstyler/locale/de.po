@@ -2642,11 +2642,11 @@ msgstr ""
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid ""
-"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
-"gardé tel quel)"
+"débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec les "
+"pistes audio de ce titre)"
 msgstr ""
 "angegebene Spitzenbitrate von {rate:.1f} Mbit/s (höchstens {limit:.1f} bei "
-"unverändert beibehaltenem Ton)"
+"den Tonspuren dieses Titels)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -5848,6 +5848,10 @@ msgstr "Video: {description} — {verdict}"
 #: bdstyler/core/media_import.py
 msgid "non retenue"
 msgstr "nicht ausgewählt"
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr "ignoriert"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -12952,10 +12956,6 @@ msgid "Arrêter la lecture"
 msgstr "Wiedergabe beenden"
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr "ignoriert"
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Un titre du disque a au plus {count} pistes audio."
 msgstr "Ein Titel auf der Disc hat höchstens {count} Tonspuren."
@@ -13628,6 +13628,14 @@ msgstr "„{name}“ enthält keine lesbaren SRT-Untertitel."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan nicht unterstützt: {problems}"
+
+#, python-brace-format
+#~ msgid ""
+#~ "débit de crête de {rate:.1f} Mbit/s annoncé ({limit:.1f} au plus avec le son "
+#~ "gardé tel quel)"
+#~ msgstr ""
+#~ "angegebene Spitzenbitrate von {rate:.1f} Mbit/s (höchstens {limit:.1f} bei "
+#~ "unverändert beibehaltenem Ton)"
 
 #, python-brace-format
 #~ msgid ""

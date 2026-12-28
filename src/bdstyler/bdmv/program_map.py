@@ -125,6 +125,7 @@ def set_stream_types(
     crc32: Callable[[bytes], int] = importlib.import_module("bdmvkit.igs").crc32
     head = bytes([_SYNC, 0x40 | pmt_pid >> 8, pmt_pid & 0xFF])  # (a section starts in it)
     chunk -= chunk % _PACKET
+    made: dict[bytes, bytes] = {}  # a table comes again all along a clip: retyped once
     with open(path, "r+b") as stream:
         position = 0
         while data := stream.read(chunk):
@@ -132,7 +133,7 @@ def set_stream_types(
             while found >= 0:
                 start = found - 4  # the arrival time comes first
                 if start >= 0 and start % _PACKET == 0:
-                    _retype(stream, position + start, types, pmt_pid, crc32)
+                    _retype(stream, position + start, types, pmt_pid, crc32, made)
                 found = data.find(head, found + 1)
             position += len(data)
             stream.seek(position)
@@ -144,28 +145,46 @@ def _retype(
     types: Mapping[int, int],
     pmt_pid: int,
     crc32: Callable[[bytes], int],
+    made: dict[bytes, bytes],
 ) -> None:
-    """Sets the stream types of the program map that starts in the packet at ``offset``."""
+    """Sets the stream types of the program map that starts in the packet at ``offset``;
+    ``made`` keeps what each table already met becomes.
+    """
     section = _section_at(stream, offset, pmt_pid)
     if section is None:
         raise _error("a program map table is cut short")
-    data = section.data
-    if len(data) < 16 or data[0] != 2:  # not a program map table
+    before = bytes(section.data)
+    after = made.get(before)
+    if after is None:
+        after = made[before] = _retyped(before, types, crc32)
+    if after == before:
         return
-    changed = False
-    for at in _entries(data):
-        pid = (data[at + 1] & 0x1F) << 8 | data[at + 2]
-        if pid in types and data[at] != types[pid]:
-            data[at] = types[pid]
-            changed = True
-    if not changed:
-        return
-    data[-4:] = crc32(bytes(data[:-4])).to_bytes(4, "big")
     written = 0
     for where, length in section.pieces:
         stream.seek(where)
-        stream.write(data[written : written + length])
+        stream.write(after[written : written + length])
         written += length
+
+
+def _retyped(data: bytes, types: Mapping[int, int], crc32: Callable[[bytes], int]) -> bytes:
+    """A program map section with the stream types of ``types``, its CRC made again; ``data``
+    itself when it is no program map or nothing changes.
+    """
+    if len(data) < 16 or data[0] != 2:  # not a program map table
+        return data
+    # a table that does not match its checksum was not gathered or written whole: rewriting it
+    # would give it a right checksum over wrong streams
+    if crc32(data[:-4]).to_bytes(4, "big") != data[-4:]:
+        raise _error("a program map table does not match its checksum")
+    new = bytearray(data)
+    for at in _entries(new):
+        pid = (new[at + 1] & 0x1F) << 8 | new[at + 2]
+        if pid in types:
+            new[at] = types[pid]
+    if new == data:
+        return data
+    new[-4:] = crc32(bytes(new[:-4])).to_bytes(4, "big")
+    return bytes(new)
 
 
 def _error(message: str) -> Exception:
