@@ -30,8 +30,9 @@ rate. The project file keeps its schema.
   the clip information and the PlayList of such a title declare it 1080p at its rate, while the index, the
   menus and the other titles stay 1080i; its pictures stay progressive. The checks warn of each such title,
   and a player may refuse it or show it wrongly. Unlike a forced copy at 50 or 59.94, its profile, its level,
-  its sampling, its constant rate and its bit rate do not stop it (the checks name them): a 10-bit video, one
-  at a variable rate, or one above 40 Mbit/s (16 on a DVD) goes onto the disc as it is. A video that its file
+  its sampling, its constant rate and its bit rate do not stop it (the checks name what the analysis sees of
+  them; a `.mts` file says no bit rate): a 10-bit video, one at a variable rate, or one above 40 Mbit/s (16 on a
+  DVD) goes onto the disc as it is. A video that its file
   says to turn stops the compilation.
 
 ### Fixed
