@@ -102,6 +102,11 @@ def test_the_missing_files_box_is_dismissed_without_looking_for_them(
     def answer(box: QMessageBox) -> int:
         box.show()
         dismiss(box)
+        # macOS presses the button of Escape with an animation: the box goes a moment later
+        for _ in range(200):
+            if not box.isVisible():
+                break
+            QTest.qWait(10)
         assert not box.isVisible()
         clicked.append(box.clickedButton().text())
         return 0
