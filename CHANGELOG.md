@@ -39,8 +39,9 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **The status bar says only what helps**, and the project's name is not shown twice under the system's title
   bar. The File view groups **Compile**, **Burn** and **Diagnose** under **Disc**.
 * **Dialogs**: the same margins and section titles; the result of a compilation or a burn above its progress,
-  in a card colored by its outcome; the buttons that delete or replace for good drawn in red, and Enter answers
-  **No** to the question before a menu is deleted. The palette shows the menu larger in a larger window.
+  in a card colored by its outcome; the **Delete** and **Replace** buttons of templates drawn in red, as what
+  cannot be undone, and Enter answers **No** to the question before a menu is deleted. The palette shows the
+  menu larger in a larger window.
 * **Diagnose**: a report with problems opens at the first one and says in your language that a check failed;
   the names of the checks stay in English, which it says.
 
@@ -63,8 +64,8 @@ it works. The project file and the `.bdtemplate` file do not change.
 
 * **The entries of the list of projects to recover no longer overlap.**
 * **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
-* **A second press of Space after Group or Ungroup no longer undoes them**, nor duplicates the elements: the
-  keyboard goes back to the menu, which shows it.
+* **A second press of Space after Group no longer ungroups the elements again**: the keyboard goes back to the
+  menu, which shows it.
 * **The explanation under the settings of a subtitle track no longer covers them** when another track is
   chosen.
 * **The columns of the track tables, the states of the titles and the number badges of small buttons** are no
