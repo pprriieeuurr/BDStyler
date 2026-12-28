@@ -39,7 +39,8 @@ FILM = Path("film.mkv")
 
 
 class Ffmpeg:
-    """Stands in for ``run_ffmpeg``: writes the ``.sup`` file that each ``-map 0:N`` asks for."""
+    """Stands in for ``run_ffmpeg``: writes the ``.sup`` file that each ``-map 0:N`` asks for
+    (not the streams of the clip, copied to nothing by the same command)."""
 
     def __init__(self, tmp_path: Path, streams: dict[int, tuple[Display, ...]]) -> None:
         self.calls: list[list[str]] = []
@@ -52,7 +53,7 @@ class Ffmpeg:
     def __call__(self, command: list[str], **_: Any) -> None:
         self.calls.append(command)
         for k, part in enumerate(command):
-            if part == "-map":
+            if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
                 Path(command[k + 6]).write_bytes(self.sources[int(command[k + 1].split(":")[1])])
 
 
@@ -117,6 +118,7 @@ class TestOneStreamOneRead:
         own(tmp_path, plan, clip)
         (command,) = ffmpeg.calls
         assert [command[k + 1] for k, part in enumerate(command) if part == "-map"] == [
+            "0:0",  # the picture of the clip, so that the times are its own
             "0:3",
             "0:4",
         ]
@@ -301,6 +303,8 @@ class TestThroughTheWholeWriting:
         _, work = self.write(fake_kit, prepared, tmp_path, (5, 1500), (5, 0), (6, -1000))
         (extraction,) = fake_kit.extractions  # a read for the two streams
         assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:0",  # the picture and the sound of the clip
+            "0:2",
             "0:5",
             "0:6",
         ]
