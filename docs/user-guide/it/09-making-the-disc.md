@@ -15,9 +15,10 @@ di compilare, ma un progetto salvato è più sicuro.
 * **Cartella del disco**: la cartella in cui viene scritto il disco. Deve essere vuota o non esistere
   ancora; BDStyler propone un nome libero accanto al progetto, o nella cartella che hai scelto per i tuoi
   dischi. Conterrà due cartelle, `BDMV` e `CERTIFICATE`: il disco, esattamente come verrà masterizzato. La
-  **stella** accanto a **Sfoglia…** ricorda la cartella che contiene questa: i prossimi dischi vi vengono
-  proposti (un secondo clic torna accanto al progetto). La cartella si sceglie anche in **File ›
-  Preferenze**, sotto **Dischi compilati**.
+  **stella** accanto a **Sfoglia…** ricorda la cartella che contiene questa (una cartella vuota scelta da te
+  viene ricordata essa stessa, e il disco vi va dentro): i prossimi dischi vi vengono proposti (un secondo
+  clic torna accanto al progetto). La cartella si sceglie anche in **File › Preferenze**, sotto **Dischi
+  compilati**.
 * **Crea anche un'immagine ISO (UDF 2.50, riletta e verificata)**: il disco riunito in un unico file
   `.iso`, quello che si masterizza. Lasciala selezionata. Una volta fatta l'immagine, BDStyler la rilegge
   per verificarla. È anche ciò che permette di verificare più tardi un disco masterizzato ([Verificare un

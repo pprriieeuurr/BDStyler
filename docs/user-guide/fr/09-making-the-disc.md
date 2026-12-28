@@ -15,9 +15,10 @@ modifications avant de compiler, mais un projet enregistré est plus sûr.
 * **Dossier du disque** : le dossier où le disque est écrit. Il doit être vide ou ne pas exister encore ;
   BDStyler propose un nom libre à côté du projet, ou dans le dossier que vous avez choisi pour vos disques.
   Il contiendra deux dossiers, `BDMV` et `CERTIFICATE` : le disque, exactement tel qu'il sera gravé.
-  L'**étoile** à côté de **Parcourir…** retient le dossier qui contient celui-ci : les disques suivants
-  y seront proposés (un second clic revient à côté du projet). Ce dossier se choisit aussi dans
-  **Fichier › Préférences**, sous **Disques compilés**.
+  L'**étoile** à côté de **Parcourir…** retient le dossier qui contient celui-ci (un dossier vide que vous
+  avez choisi est retenu lui-même, et le disque va dedans) : les disques suivants y seront proposés (un
+  second clic revient à côté du projet). Ce dossier se choisit aussi dans **Fichier › Préférences**, sous
+  **Disques compilés**.
 * **Créer aussi une image ISO (UDF 2.50, relue et vérifiée)** : le disque réuni en un seul fichier `.iso`,
   celui qui se grave. Laissez la case cochée. Une fois l'image faite, BDStyler la relit pour la vérifier. C'est aussi ce qui
   permet de vérifier plus tard un disque gravé ([Vérifier un disque](10-burning.md#vérifier-un-disque)).

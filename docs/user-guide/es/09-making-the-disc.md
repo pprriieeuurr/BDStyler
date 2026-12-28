@@ -15,9 +15,10 @@ compilar, pero un proyecto guardado es más seguro.
 * **Carpeta del disco**: la carpeta donde se escribe el disco. Debe estar vacía o no existir todavía;
   BDStyler propone un nombre libre junto al proyecto, o en la carpeta que hayas elegido para tus discos.
   Contendrá dos carpetas, `BDMV` y `CERTIFICATE`: el disco, exactamente como se grabará. La **estrella**
-  junto a **Examinar…** recuerda la carpeta que contiene esta: los próximos discos se proponen en ella (un
-  segundo clic vuelve junto al proyecto). Esa carpeta también se elige en **Archivo › Preferencias**, en
-  **Discos compilados**.
+  junto a **Examinar…** recuerda la carpeta que contiene esta (una carpeta vacía que hayas elegido se
+  recuerda ella misma, y el disco va dentro): los próximos discos se proponen en ella (un segundo clic
+  vuelve junto al proyecto). Esa carpeta también se elige en **Archivo › Preferencias**, en **Discos
+  compilados**.
 * **Crear también una imagen ISO (UDF 2.50, releída y verificada)**: el disco reunido en un solo archivo
   `.iso`, el que se graba. Déjala marcada. Una vez hecha la imagen, BDStyler la vuelve a leer para
   comprobarla. También es lo que permite comprobar más tarde un disco grabado ([Comprobar un
