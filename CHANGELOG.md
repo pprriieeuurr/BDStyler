@@ -28,27 +28,33 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **Easier to see and to read**, in both themes: where the keyboard is, on every control; faint words,
   unchecked boxes, the lock of a layer, the resolution badge and the words of the main buttons; the states
   (checks, verdicts, errors) in the same red, green and amber everywhere.
-* **Title tab**: long track names are read whole, on up to three lines; the track tables have a check box
-  column without a title and **Disc** (was *On disc*); the tools that make chapters in one go are folded under
+* **Title tab**: long track names go on to a second and a third line, the file names of subtitles after their
+  dots too (a longer one is whole in its tooltip); the track tables have a check box column without a title and
+  **Disc** (was *On disc*); the tools that make chapters in one go are folded under
   **Create automatically**; the long explanations are shorter, the rest in tooltips; a title without a video
   offers **Choose the video…** first.
 * **Narrow windows**: the inspector no longer scrolls sideways, the title bar still marks changes that are not
-  saved, and the list of videos keeps their durations and chapters, leaving out the words that its signs say.
+  saved, and the list of videos keeps durations and chapters where the names leave room, leaving out the words
+  that its signs say.
 * **The status bar says only what helps**, and the project's name is not shown twice under the system's title
   bar. The File view groups **Compile**, **Burn** and **Diagnose** under **Disc**.
 * **Dialogs**: the same margins and section titles; the result of a compilation or a burn above its progress,
-  in a card colored by its outcome; what cannot be undone (**Delete**, **Replace**) drawn as such, and Enter
-  answers **No** to the question before a menu is deleted.
+  in a card colored by its outcome; the buttons that delete or replace for good drawn in red, and Enter answers
+  **No** to the question before a menu is deleted. The palette shows the menu larger in a larger window.
+* **Diagnose**: a report with problems opens at the first one and says in your language that a check failed;
+  the names of the checks stay in English, which it says.
 
 ### Added
 
 * **What an empty place is for**: an empty menu says how to fill it, a project without titles offers
-  **Add videos…**, dragging videos or a project over the window says what dropping them does, and a button
-  without an action says so.
+  **Add videos…**, as does the Compile disc dialog when a title has no video yet, dragging videos or a project
+  over the window says what dropping them does, and a button without an action says so.
+* **Several items selected**: the **Properties** tab offers to align, distribute, group, ungroup, duplicate and
+  delete them.
 * **Feedback while it works**: the system is told when the compilation or the burn ends or waits for you, the
   menus being prepared are announced, a missing ffprobe is said in a box that opens the Preferences, deleting a
-  title or making its pop-up menu is said in the status bar, and after a failed compilation **Back to the
-  settings** keeps your choices.
+  title or making its pop-up menu is said in the status bar, a **Compile** button that is off says why, and after
+  a failed compilation **Back to the settings** keeps your choices.
 * **Keyboard and screen readers**: the shortcuts are listed by the command search and by the right-click
   menus, which can also hide and lock elements; Tab reaches the status bar (not in the macOS app); lists and
   fields have names for a screen reader.
@@ -56,11 +62,15 @@ it works. The project file and the `.bdtemplate` file do not change.
 ### Fixed
 
 * **The entries of the list of projects to recover no longer overlap.**
-* **The checks of the Compile disc dialog are whole rows**, never one cut in half.
+* **The list of checks of the Compile disc dialog no longer cuts a row in half** at its foot.
+* **A second press of Space after Group or Ungroup no longer undoes them**, nor duplicates the elements: the
+  keyboard goes back to the menu, which shows it.
+* **The explanation under the settings of a subtitle track no longer covers them** when another track is
+  chosen.
 * **The columns of the track tables, the states of the titles and the number badges of small buttons** are no
   longer cut off or in the way.
-* **Files dropped on a text field are added to the project**, instead of their address being typed into the
-  field.
+* **Videos, projects and templates dropped on a text field are added or opened**, as elsewhere in the window,
+  instead of their address being typed into the field.
 * **Why the original sound of a track cannot be kept is read whole** in the Title tab, where it could be cut in
   German or in French.
 * **Escape closes the box of missing files**, which opens the project without them.
