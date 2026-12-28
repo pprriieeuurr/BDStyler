@@ -276,6 +276,8 @@ def test_the_phone_breaks_a_word_wider_than_its_plate_where_qt_does(fonts: Path)
         ("9h\u201317h", ["9h\u201317h"]),
         ("\u2013Vacances (1999\u2013)", ["\u2013Vacances ", "(1999\u2013)"]),
         ("\u2013\u2192fin", ["\u2013\u2192fin"]),
+        ("a\xa0\u2013#3", ["a\xa0\u2013#3"]),
+        ("a\xa0\u20135", ["a\xa0\u2013", "5"]),
         ("Été\xa0\u2014 2024", ["Été\xa0\u2014 ", "2024"]),
     ],
 )
@@ -286,13 +288,22 @@ def test_the_phone_cuts_a_piece_too_wide_only_where_qt_does(
     assert painter.plate_cut(FontStyle(size=40), 1.0)(text) == pieces
 
 
-def test_the_phone_draws_a_plate_with_a_hidden_line_that_it_cannot_draw(fonts: Path) -> None:
-    # Liberation has no Chinese: refused where it would be drawn, and not on a line under the plate
-    button = apart("below", "Film" + "\n" * 7 + "\u6620\u753b")
-    button.label_rect = Rect(0, 188, 320, 56)
-    columns, _ = plate_ink(button, fonts)
-    assert columns
-    button.label = "Film\n\u6620\u753b"  # shown: refused
+@pytest.mark.parametrize(
+    ("text", "plate"),
+    [
+        # Liberation has no Japanese: refused wherever it is, so that no letter goes missing
+        # without a word, on a plate or under a picture (where only the first line is shown)
+        ("Mon voisin Totoro \u3068\u306a\u308a\u306e\u30c8\u30c8\u30ed", None),
+        ("Les belles images de nos vacances en famille \u5199\u771f", Rect(0, 188, 160, 30)),
+        ("Film" + "\n" * 7 + "\u6620", Rect(0, 188, 320, 56)),
+    ],
+)
+def test_the_phone_refuses_a_letter_that_it_lacks(
+    fonts: Path, text: str, plate: Rect | None
+) -> None:
+    button = Button(label=text, rect=Rect(100, 100, 500, 180), font=FontStyle(size=40))
+    button.thumbnail_title_id = "film"
+    button.label_rect = plate
     with pytest.raises(RasterError):
         menus.draw_button(button, ButtonState.NORMAL, fonts)
 

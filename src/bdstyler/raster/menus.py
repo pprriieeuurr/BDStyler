@@ -34,7 +34,6 @@ from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import (
     MenuFrames,
     ProjectFrames,
-    estimated_plate_width,
     frame_box,
     frames_of,
     label_font,
@@ -91,17 +90,6 @@ __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
 
 
-def _width(face: Face, text: str, size: float) -> float:
-    """How wide ``text`` is in ``face`` at ``size``; about how wide, for a text with a character
-    that the font lacks, which is refused where it is drawn (:meth:`_Painter.letters`), not where
-    it is measured: it may be on a line that is not shown.
-    """
-    try:
-        return face.place(text, size)[1]
-    except RasterError:
-        return estimated_plate_width(text, size)
-
-
 def _lines(
     face: Face,
     text: str,
@@ -117,7 +105,7 @@ def _lines(
         lines.append("")
         for piece in cut(paragraph):
             longer = lines[-1] + piece
-            if lines[-1] and _width(face, longer.rstrip(), size) > width:
+            if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
                 lines.append(piece)
             else:
                 lines[-1] = longer
@@ -139,7 +127,8 @@ def _may_part(before: str, part: str) -> bool:
     if last not in ("\u2013", "\u2014") or first in _KEPT_AFTER_A_DASH:
         return False
     kind = unicodedata.category(first)
-    if before == "\u2013":  # a dash that starts a word stays with it, but before these
+    # a dash that starts a word, after a space or a no-break one, stays with it, but before these
+    if last == "\u2013" and before[-2:-1] in ("", "\xa0", "\u2007", "\u2011", "\u202f"):
         return kind in ("Ps", "Sc", "Nd") or first in _BEFORE_AFTER_A_WORD_DASH
     return kind[0] == "S" or kind in ("Ps", "Po", "Pc")
 
@@ -731,7 +720,7 @@ class _Painter(Canvas):
         """
         face = read_face(self._fonts, font.bold, font.italic)
         lines = _lines(face, text, font.size, width, cut)[: 1 if one_line else None]
-        return max(_width(face, line.rstrip(), font.size) for line in lines)
+        return max(face.place(line.rstrip(), font.size)[1] for line in lines)
 
     def plate_cut(self, font: FontStyle, width: float) -> Callable[[str], list[str]]:
         """What the text of a plate of ``width`` is wrapped by in this font: the pieces of
@@ -743,7 +732,7 @@ class _Painter(Canvas):
         def cut(paragraph: str) -> list[str]:
             pieces: list[str] = []
             for piece in plate_pieces(paragraph):
-                if _width(face, piece.rstrip(), font.size) <= width:
+                if face.place(piece.rstrip(), font.size)[1] <= width:
                     pieces.append(piece)
                     continue
                 for number, part in enumerate(filter(None, _CUTS.split(piece))):
