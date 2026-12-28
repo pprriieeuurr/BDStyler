@@ -14,6 +14,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSizeF, Qt, QUrl
 from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.gui import operations as ops
 from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
@@ -21,7 +22,20 @@ from bdstyler.gui.menu_editor import items
 from bdstyler.gui.menu_editor.group_handles import GroupHandles
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.models import Background, Button, MenuResolution, Rect, TextElement
+from bdstyler.models import (
+    AudioStreamInfo,
+    Background,
+    Button,
+    Chapter,
+    MediaInfo,
+    MenuResolution,
+    Project,
+    Rect,
+    TextElement,
+    Title,
+    TrackSelection,
+    VideoStreamInfo,
+)
 
 
 @pytest.fixture
@@ -290,7 +304,7 @@ def test_the_number_of_a_button_never_goes_onto_a_neighbor(
     else:
         play.rect = Rect(800, 400, 160, 90)
         title = next(element for element in menu.elements if isinstance(element, TextElement))
-        title.rect = Rect(0, 400, 640, 90)
+        title.rect = Rect(0, 436, 640, 90)  # its words, at the top of its box, end at the button
     placed: dict[str, tuple[QPointF, float]] = {}
     badge_place = items.badge_place
 
@@ -310,6 +324,59 @@ def test_the_number_of_a_button_never_goes_onto_a_neighbor(
 
     place, radius = placed[scenes.id]
     assert place.x() * 0.35 - radius >= 0 and place.y() * 0.35 - radius >= 0
+    view.close()
+
+
+@pytest.mark.parametrize("zoom", [0.35, 0.45])
+def test_the_numbers_of_a_pop_up_menu_stay_off_its_labels(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, zoom: float
+) -> None:
+    """Its buttons are 14 menu pixels apart, less than the radius of a number seen from afar: each
+    number took the next button, or the empty end of the caption of its row, for something to keep
+    off, went into its own small button and hid its label.
+    """
+    languages = ("fre", "eng", "ger")
+    film = Title(name="Film", source_path=Path("film.mkv"))
+    film.media = MediaInfo(
+        path=Path("film.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[
+            AudioStreamInfo(index=index, codec="ac3", channels=6, language=language)
+            for index, language in enumerate(languages, 1)
+        ],
+    )
+    film.audio_tracks = [
+        TrackSelection(stream_index=index, language=language)
+        for index, language in enumerate(languages, 1)
+    ]
+    film.chapters = [Chapter(time_ms=300_000 * number) for number in range(10)]
+    project = Project.new("Film")
+    project.add_title(film)
+    menu = standard_popup(project, film)
+    project.menus.append(menu)
+    placed: dict[str, tuple[QPointF, float]] = {}
+    badge_place = items.badge_place
+
+    def recorded(button: Button, size: QSizeF, zoom: float, **how: bool) -> tuple[QPointF, float]:
+        placed[button.id] = badge_place(button, size, zoom, **how)
+        return placed[button.id]
+
+    monkeypatch.setattr(items, "badge_place", recorded)
+    view = MenuView(MenuScene(ProjectDocument(project), menu.id))
+    view.resize(1400, 850)
+    view.show()
+    view.set_zoom(zoom)
+    grabbed(view)
+
+    assert len(placed) == len(menu.buttons()) > 10
+    for button in menu.buttons():
+        size = QSizeF(button.rect.width, button.rect.height)
+        place, radius = placed[button.id]
+        usual, usual_radius = badge_place(button, size, zoom)
+        assert (place.x(), place.y(), radius) == pytest.approx(
+            (usual.x(), usual.y(), usual_radius), abs=0.01
+        ), button.label
     view.close()
 
 

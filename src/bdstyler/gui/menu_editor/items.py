@@ -66,7 +66,7 @@ from bdstyler.models import (
 )
 
 from ..design.tokens import current, is_warm
-from ..painting import make_font, paint_button, paint_image, paint_shape, paint_text
+from ..painting import make_font, paint_button, paint_image, paint_shape, paint_text, words_box
 from ..qt_utils import to_rect
 from .drag import Snapper
 from .geometry import (
@@ -846,6 +846,13 @@ class TextItem(ElementItem):
         assert isinstance(element, TextElement)
         paint_text(painter, element)
 
+    def boxes(self) -> list[QRectF]:
+        """Its words: the rest of its box shows nothing."""
+        element = self.display_element()
+        assert isinstance(element, TextElement)
+        words = words_box(element)
+        return [] if words.isEmpty() else [words]
+
 
 class ImageItem(ElementItem):
     def paint_content(self, painter: QPainter) -> None:
@@ -1050,7 +1057,9 @@ class ButtonItem(ElementItem):
 
     def _reaches_another(self, place: QPointF, radius: float) -> bool:
         """Whether a number at ``place``, of ``radius`` in menu pixels, would go past this button
-        onto another button or a text, and be read as its number or hide its words.
+        well onto another button or the words of a text, and be read as its number or hide
+        them. Less than half its radius over an edge does neither, and the buttons of a pop-up
+        menu are that close: kept inside such a small button, the number would hide its label.
         """
         inner = QRectF(QPointF(0, 0), self._size).adjusted(radius, radius, -radius, -radius)
         scene = self.menu_scene()
@@ -1060,7 +1069,7 @@ class ButtonItem(ElementItem):
             if item is self or not isinstance(item, ButtonItem | TextItem) or not item.isVisible():
                 continue
             center = item.mapFromItem(self, place)
-            if any(_distance(box, center) < radius for box in item.boxes()):
+            if any(_distance(box, center) < radius / 2 for box in item.boxes()):
                 return True
         return False
 

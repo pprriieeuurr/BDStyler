@@ -166,6 +166,16 @@ def _paint_letters(painter: QPainter, element: TextElement, color: QColor) -> No
     painter.restore()
 
 
+def words_box(element: TextElement) -> QRectF:
+    """Where the lines of a text are in its box, which can be far larger; empty without words."""
+    if not element.text.strip():
+        return QRectF()
+    area = QRectF(0, 0, element.rect.width, element.rect.height)
+    flags = _ALIGNMENTS[element.align] | Qt.TextFlag.TextWordWrap
+    metrics = QFontMetricsF(make_font(element.font))
+    return metrics.boundingRect(area, int(flags), element.text)
+
+
 def paint_shape(painter: QPainter, element: ShapeElement) -> None:
     """The shape, turned about its centre, over its shadow."""
     painter.save()
