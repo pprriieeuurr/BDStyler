@@ -454,6 +454,23 @@ class TestWrite:
             self.run(prepared)
         assert work_dirs(prepared.out) == []
 
+    def test_a_cancel_that_stops_the_ffmpeg_of_bdmvkit_is_a_cancellation(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # bdstyler-cli: Ctrl+C reaches the ffmpeg of the library, whose error it then raises
+        stop = {"asked": False}
+        write = FakeDisc.write
+
+        def interrupted(disc: FakeDisc, out_dir: str, **kwargs: Any) -> dict[str, int]:
+            stop["asked"] = True
+            return write(disc, out_dir, **kwargs)
+
+        monkeypatch.setattr(FakeDisc, "write", interrupted)
+        FakeDisc.fail_on_write = True
+        with pytest.raises(OperationCancelled):
+            self.run(prepared, cancel=lambda: stop["asked"])
+        assert work_dirs(prepared.out) == []
+
 
 #: The picture of a movie in the filter graph of the simulated kit: square pixels, then its fit.
 FIT = f"{_SQUARE_PIXELS},fit=24000/1001"
