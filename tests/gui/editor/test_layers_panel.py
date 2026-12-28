@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractItemView, QApplication, QLineEdit, QWidget
 
+from bdstyler.gui import layers_panel
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.layer_delegate import CELL, LayerColors
@@ -95,7 +96,11 @@ class TestRows:
         assert inked > 100  # a line of text, and nothing else is drawn in an empty panel
 
     def test_the_sentence_is_fainter_than_the_names_of_the_rows(
-        self, layers: LayersPanel, doc: ProjectDocument, menu: Menu
+        self,
+        layers: LayersPanel,
+        doc: ProjectDocument,
+        menu: Menu,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The color of the disabled text was overridden by the style sheet: the sentence was
         drawn in the full color of the text, as a row would be.
@@ -112,13 +117,17 @@ class TestRows:
         layers.flush()
         QApplication.processEvents()
 
-        image = layers.viewport().grab().toImage()
-        magenta = sum(
-            image.pixelColor(x, y).name() == "#ff00ff"
-            for x in range(image.width())
-            for y in range(image.height() // 3)
-        )
-        assert magenta > 20
+        inks: list[str] = []
+
+        class Recorder(QPainter):
+            def drawText(self, *args: object) -> None:
+                inks.append(self.pen().color().name())  # the ink, not the pixels of a font
+                super().drawText(*args)
+
+        monkeypatch.setattr(layers_panel, "QPainter", Recorder)
+        layers.viewport().grab()
+
+        assert inks == ["#ff00ff"]
 
     def test_follows_another_menu(self, layers: LayersPanel, doc: ProjectDocument) -> None:
         other = MenuScene(doc, doc.project.menus[1].id)
