@@ -2505,7 +2505,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    leaving it (`enter_typed_field`). The lines still maintained get the fix as patch releases.
    Release 2.6.2 (2026-12-28), after a viewer's report (issue 41), puts the two fields of each frame of a
    forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
-   twice their rate, most likely what the report saw. Not tried on a player. A text that is edited also keeps
+   twice their rate. The report was of a copy that was not forced, so of something else, still open. Not tried on a player. A text that is edited also keeps
    its no-break spaces. The fixes reach the lines still maintained as patch releases.
    Release 2.6.3 (2026-12-28) no longer copies a video that its file says to turn, which reached the disc
    sideways or upside down: it is encoded, which turns it, and a forced copy of it stops the compilation.
