@@ -27,7 +27,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > re-encoding, which reached the disc sideways or upside down; it also fixes the music of a menu, which could
 > end in silence, be cut or be repeated only in part. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 2.2.6 fixes a **forced copy** of a video coded as field pictures (PAFF), which could play at twice its
-> speed, its sound at the right one: most likely what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports, not tried on a
+> speed, its sound at the right one: not what [issue 41](https://github.com/pprriieeuurr/BDStyler/issues/41) reports, which has another cause. Not tried on a
 > player. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 2.2.5 fixes what is typed in a field and not entered yet: it could be lost, written to another chapter
 > or track, or left out of the saved file ([CHANGELOG](CHANGELOG.md)).
