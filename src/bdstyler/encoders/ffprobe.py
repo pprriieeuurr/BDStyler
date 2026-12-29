@@ -28,7 +28,8 @@ import math
 import re
 import shutil
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -48,12 +49,15 @@ from bdstyler.models import (
 from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
+    "PictureDelay",
     "ProbeError",
     "find_ffprobe",
+    "parse_delay",
     "parse_probe",
     "parse_rotation",
     "parse_timing",
     "probe_command",
+    "probe_delay",
     "probe_media",
     "probe_rotation",
     "probe_sound",
@@ -383,6 +387,99 @@ def parse_rotation(data: str | Mapping[str, Any], stream: int, path: Path) -> in
     given.append(_float(_tags(found).get("rotate")))
     degrees = next((value for value in given if value is not None), 0.0)
     return (round(degrees) + 180) % 360 - 180
+
+
+@dataclass(frozen=True, slots=True)
+class PictureDelay:
+    """How late the picture of a source is in a clip that ffmpeg makes from it, in seconds; all
+    are counted from the start of the clip, which is that of the first stream it takes.
+    """
+
+    #: When the first picture comes: what a sound that starts before it is ahead by.
+    picture_s: float = 0.0
+    #: Where the time 0 of the chapter editor (preview, detection) lies: with the first picture
+    #: for a transport or program stream, whose clock ffmpeg starts at the first stream that a
+    #: command takes (the preview takes the picture alone), at the start of the clip otherwise.
+    editor_s: float = 0.0
+    #: Where the picture ends; ``None``: the file does not say.
+    end_s: float | None = None
+
+
+#: The containers whose clock ffmpeg starts at the streams that a command takes
+#: (``AVFMT_TS_DISCONT``), not at the start that the file declares.
+_OWN_CLOCK = frozenset({"mpegts", "mpeg", "ogg"})
+
+
+def probe_delay(
+    path: Path,
+    audio_streams: Collection[int] = (),
+    *,
+    ffprobe: str | None = None,
+    timeout: float = 60.0,
+) -> PictureDelay:
+    """:func:`parse_delay` of what ffprobe says of ``path``."""
+    return parse_delay(run_probe(path, ffprobe=ffprobe, timeout=timeout), path, audio_streams)
+
+
+def parse_delay(
+    data: str | Mapping[str, Any], path: Path, audio_streams: Collection[int] = ()
+) -> PictureDelay:
+    """ffprobe's JSON answer → :class:`PictureDelay` of a clip that takes the video and the
+    sound streams ``audio_streams``; no delay when the file does not say where they start.
+    """
+    payload = _answer(data, path)
+    fmt = _mapping(payload.get("format"))
+    streams = [s for s in payload.get("streams") or [] if isinstance(s, Mapping)]
+    video = next(
+        (s for s in streams if s.get("codec_type") == "video" and not _flag(s, "attached_pic")),
+        None,
+    )
+    picture = _float(video.get("start_time")) if video is not None else None
+    if video is None or picture is None:
+        return PictureDelay()
+    names = set((_text(fmt.get("format_name")) or "").split(","))
+    own_clock = bool(names & _OWN_CLOCK)
+    declared = _float(fmt.get("start_time"))
+    if own_clock:
+        sounds = [
+            _float(s.get("start_time")) for s in streams if _int(s.get("index")) in audio_streams
+        ]
+        start = min([picture, *(s for s in sounds if s is not None)])
+    else:
+        start = picture if declared is None else declared
+    late = max(0.0, picture - start)
+    return PictureDelay(
+        picture_s=late,
+        editor_s=late if own_clock else 0.0,
+        end_s=_picture_end(fmt, video, picture, start, declared),
+    )
+
+
+def _picture_end(
+    fmt: Mapping[str, Any],
+    video: Mapping[str, Any],
+    picture: float,
+    start: float,
+    declared: float | None,
+) -> float | None:
+    """Where the picture ends, counted from ``start``. The ``duration`` of a stream is its
+    length, from its first picture. The ``DURATION`` tag of Matroska is, as ffmpeg writes it,
+    the time at which the stream ends; as mkvmerge writes it (with its statistics tags), its
+    length (never past the end that the file declares: ffmpeg can copy those tags into a file
+    whose ``DURATION`` it wrote itself).
+    """
+    length = _float(video.get("duration"))
+    if length is not None and length > 0:
+        return picture + length - start
+    milliseconds = _stream_duration_ms(video)
+    if milliseconds is None:
+        return None
+    seconds = milliseconds / 1000
+    if not any(key.startswith("_statistics") for key in _tags(video)):
+        return seconds - start
+    end = picture + seconds - start
+    whole = _float(fmt.get("duration"))
+    return end if whole is None else min(end, (declared or 0.0) + whole - start)
 
 
 def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
