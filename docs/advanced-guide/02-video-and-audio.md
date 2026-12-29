@@ -580,7 +580,7 @@ why; with the box the compilation stops.
 Some 1080i recordings code each field as a picture of its own (PAFF). A copy that is not forced is refused for
 them; a **forced** one takes them. The copy that ffmpeg makes of such a video has, from most sources, one packet
 for each field, while a disc has both fields of a frame in one packet: left so, such a video may play at twice
-its speed, its sound at the right one, which is most likely what was reported on an Xbox One. Since 2.0.10,
+its speed, its sound at the right one. Since 2.0.10,
 BDStyler puts the two fields of each frame back in one packet; neither the pictures nor the sound change. The
 compilation stops, and says around where, if the times of the pictures then do not go from one frame to the
 next, as those of some Matroska files made from such a recording do, or as where a damaged recording lost the
