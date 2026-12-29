@@ -2519,7 +2519,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    in 2.5.1, 2.4.3, 2.3.3, 2.2.5, 2.1.8, 2.0.9 and 1.6.11.
    Release 2.6.2 (2026-12-28), after a viewer's report (issue 41), puts the two fields of each frame of a
    forced copy of field pictures back in one PES packet (`bdmv/field_pairs.py`): a player may show them at
-   twice their rate, most likely what the report saw. Not tried on a player. A text that is edited also keeps
+   twice their rate. The report was of a copy that was not forced, so of something else, still open. Not tried on a player. A text that is edited also keeps
    its no-break spaces. The fixes reach the lines still maintained as patch releases.
 26. ✅ **Names of the videos in texts, and a folder for the discs** (release 2.7.0, 2026-12-28; issues 42 and
    43): a text or a button shows the name of a video and follows it (`core/title_names.py`, the project file at
