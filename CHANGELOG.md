@@ -11,6 +11,19 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.6.5 — 2026-12-29
+
+A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose sound starts before its picture** (a television capture in a `.ts`, for example) keeps the
+  end of its picture, and its chapters fall on the pictures that the chapter editor shows: they came that much
+  early, and the last moment of the film was missing. If you typed chapters later to make up for it, move them
+  back. A copy without re-encoding of such an MP4 or MKV video no longer puts its chapters late by that much.
+  Compile such a disc again.
+
 ## 2.6.4 — 2026-12-28
 
 Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound

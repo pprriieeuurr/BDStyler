@@ -18,9 +18,12 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.6.4, of the 2.6 line**, which only receives the fixes of the later versions, until
+> **Version 2.6.5, of the 2.6 line**, which only receives the fixes of the later versions, until
 > 2027-01-04 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.6.5 fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
+> be: its last moment was missing from the disc and its chapters came early. Compile such a disc again
+> ([CHANGELOG](CHANGELOG.md)).
 > 2.6.4 fixes PGS subtitles of a `.ts`, `.m2ts` or `.mts` video that could show a few seconds early, a
 > movie with many sound and subtitle tracks (7 sounds and 10 subtitles could be enough) that failed after
 > all its encoding, and the console windows that opened during a compilation on Windows
@@ -29,7 +32,7 @@ burned with it.
 > re-encoding, which reached the disc sideways or upside down; it also fixes the music of a menu, which could
 > end in silence, be cut or be repeated only in part. Compile such a disc again ([CHANGELOG](CHANGELOG.md)).
 > 2.6.2 fixes a video coded as field pictures (PAFF) and copied with **Force the copy**, which
-> could play at twice its speed (most likely what was reported on an Xbox One; not tried on a player), and a
+> could play at twice its speed (not tried on a player), and a
 > text that lost its no-break spaces when edited. 2.6.1 fixed what was typed in a
 > field and not entered yet, which could be lost, written to another chapter or title, or left out of the saved
 > file ([CHANGELOG](CHANGELOG.md)). New since 2.5: a disc can

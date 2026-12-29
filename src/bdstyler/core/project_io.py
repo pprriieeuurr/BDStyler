@@ -5,7 +5,7 @@ File format::
     {
       "format": "bdstyler-project",
       "schema_version": 12,
-      "app_version": "2.6.4",
+      "app_version": "2.6.5",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
