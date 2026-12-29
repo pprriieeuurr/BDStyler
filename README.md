@@ -18,7 +18,13 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.8.3.** A 1080 video at 25 or 29.97 pictures a second whose progressive pictures are coded as
+> **Version 2.8.4, of the 2.8 line**, which only receives the fixes of the later versions, until
+> 2027-01-05 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.8.4 fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
+> be: its last moment was missing from the disc and its chapters came early. Compile such a disc again
+> ([CHANGELOG](CHANGELOG.md)).
+> Since 2.8.3, a 1080 video at 25 or 29.97 pictures a second whose progressive pictures are coded as
 > interlaced (PsF) can be copied without re-encoding, and **Force the copy** takes a truly progressive one at
 > these rates (**experimental**, outside the Blu-ray standard, tried on no player). 2.8.2 fixed PGS subtitles
 > of a `.ts`, `.m2ts` or `.mts` video that could show a few seconds early, a movie with many sound and
