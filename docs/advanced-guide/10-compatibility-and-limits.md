@@ -330,7 +330,7 @@ window is taller than the 536 points that the screen leaves it. The other window
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.6.14
+## Known problems of 1.6.15
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while

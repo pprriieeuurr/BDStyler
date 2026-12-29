@@ -10,6 +10,19 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.15 — 2026-12-29
+
+A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose sound starts before its picture** (a television capture in a `.ts`, for example) keeps the
+  end of its picture, and its chapters fall on the pictures that the chapter editor shows: they came that much
+  early, and the last moment of the film was missing. If you typed chapters later to make up for it, move them
+  back. A copy without re-encoding of such an MP4 or MKV video no longer puts its chapters late by that much.
+  Compile such a disc again.
+
 ## 1.6.14 — 2026-12-28
 
 Fixes: PGS subtitles of a `.ts`, `.m2ts` or `.mts` video could show a few seconds early, a movie with many sound
@@ -1632,7 +1645,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1614)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1615)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1951,7 +1964,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1614)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1615)).
 
 ## 1.1.3 — 2026-12-11
 
