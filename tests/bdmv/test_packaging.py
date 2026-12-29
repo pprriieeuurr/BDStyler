@@ -102,6 +102,15 @@ def installs_of_bdstyler(workflow: str) -> list[str]:
     ]
 
 
+def time_limits(workflow: str) -> dict[str, int]:
+    """The ``timeout-minutes`` of each job of a workflow."""
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+    found = re.findall(
+        r"^  ([\w-]+):\n(?:(?!  \S).*\n)*?    timeout-minutes: (\d+)$", text, re.MULTILINE
+    )
+    return {job: int(minutes) for job, minutes in found}
+
+
 def matrix_entries(workflow: str = "ci.yml") -> list[dict[str, str]]:
     """The entries of the matrices of a workflow, each written on one line: ``- { key: value,
     … }``.
@@ -324,6 +333,13 @@ def test_the_latest_versions_workflow_installs_without_the_constraints() -> None
     assert len(installs) >= 2, installs  # tests, typing
     assert not any("constraints" in line for line in installs), installs
     assert linux_qt_packages("latest.yml") == linux_qt_packages("ci.yml")
+
+
+def test_the_latest_versions_workflow_has_the_time_that_the_ci_gives_the_same_tests() -> None:
+    # Its limit had stayed at 30 minutes while the tests grew: it was cut every week.
+    ci, latest = time_limits("ci.yml"), time_limits("latest.yml")
+    assert latest["tests"] >= max(ci["tests"], ci["tests-ffmpeg"])
+    assert latest["typing"] >= ci["typing"]
 
 
 def test_the_optional_packages_are_not_required_dependencies() -> None:
