@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.9.0 — not released yet
+## 2.9.0 — 2026-12-29
 
 **The interface of the computer application has been looked over**, without moving its views or removing
 its commands: what the keyboard and the mouse wheel do, how it reads in both themes, and what it says while

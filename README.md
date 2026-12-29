@@ -18,7 +18,11 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.8.3.** A 1080 video at 25 or 29.97 pictures a second whose progressive pictures are coded as
+> **Version 2.9.0.** The interface of the computer application was looked over: the mouse wheel no longer
+> changes a value that you scroll past, Tab leaves the tables and the text box, a line shows where the keyboard
+> is, both themes are easier to read, and several selected items are aligned, grouped or deleted from the
+> **Properties** tab ([CHANGELOG](CHANGELOG.md)). The project file does not change.
+> Since 2.8.3, a 1080 video at 25 or 29.97 pictures a second whose progressive pictures are coded as
 > interlaced (PsF) can be copied without re-encoding, and **Force the copy** takes a truly progressive one at
 > these rates (**experimental**, outside the Blu-ray standard, tried on no player). 2.8.2 fixed PGS subtitles
 > of a `.ts`, `.m2ts` or `.mts` video that could show a few seconds early, a movie with many sound and
