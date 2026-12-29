@@ -137,6 +137,7 @@ formats, :mod:`bdstyler.bdmv.copy_rules`).
 from __future__ import annotations
 
 import importlib
+import itertools
 import math
 import shutil
 import tempfile
@@ -208,7 +209,9 @@ from bdstyler.bdmv.video_copy import (
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import (
+    PictureDelay,
     ProbeError,
+    probe_delay,
     probe_media,
     probe_rotation,
     probe_sound,
@@ -426,13 +429,28 @@ class _ClipJob:
     title: TitlePlan
     video_stream: int  # absolute index of the video stream (never a cover image)
     tracks: tuple[_ClipTrack, ...]
-    duration_s: float  # video duration: it sets the end of the clip
+    duration_s: float  # video duration: with tail_s, it sets the end of the clip
     subtitles: tuple[_ClipSubtitle, ...] = ()
     video_bps: int | None = None  # average video rate ("fit to disc"); None: constant quality
     copy: bool = False  # the video copied as it is (``TitlePlan.copy_video``), not encoded
     #: Degrees that the file says to turn a video that is to be copied, the copy not forced
     #: (:meth:`BdmvkitWriter._clip_jobs`); 0: none. The title is then encoded, which turns it.
     turned: int = 0
+    #: What the clip lasts after ``duration_s``: the time by which its picture comes late
+    #: (:func:`_late_picture`), so that its end is not cut.
+    tail_s: float = 0.0
+    #: What a chapter time of the editor is moved by to fall on the same picture of the clip,
+    #: encoded or copied (:func:`_on_clip_clock`).
+    encode_shift_s: float = 0.0
+    copy_shift_s: float = 0.0
+    #: The chapter times of the editor, once those of ``title`` are on the clock of the clip
+    #: (:func:`_on_clip_clock`); empty when they are the same.
+    editor_chapters: tuple[float, ...] = ()
+
+    @property
+    def clip_s(self) -> float:
+        """What the clip lasts: its picture, after what comes before it."""
+        return self.duration_s + self.tail_s
 
 
 @dataclass(frozen=True, slots=True)
@@ -485,6 +503,61 @@ class _Head:
     parameters: bool = False
     already_idr: bool = False
     unprobed: bool = False
+
+
+def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _ClipJob:
+    """``job`` for a picture that comes ``delay`` after the start of its clip (a television
+    capture whose sound starts before its picture): the clip holds the first picture until it
+    comes, so the clip is that much longer than the picture, and its chapters move with the
+    picture. The encoding delays it by whole pictures of the disc; a copy starts its playlist on
+    the first picture itself. A delay of less than half a picture changes nothing, and the job
+    comes back as it is.
+    """
+    rate = fps[0] / fps[1]
+    if math.floor(delay.picture_s * rate + 0.5) == 0:
+        return job
+    tail = 0.0
+    if delay.end_s is not None:  # never more than the delay: the rest is what the plan read
+        tail = min(max(delay.end_s - job.duration_s, 0.0), delay.picture_s)
+    # from the clock of the editor to that of the picture, its first one at 0
+    of_picture = delay.editor_s - delay.picture_s
+    return replace(
+        job,
+        tail_s=tail,
+        encode_shift_s=of_picture + math.floor(delay.picture_s * rate + 0.5) / rate,
+        copy_shift_s=of_picture,
+    )
+
+
+def _on_clip_clock(job: _ClipJob) -> _ClipJob:
+    """``job`` with its chapters on the clock of its clip, copied or encoded; the chapter at 0
+    stays at the start of the clip, and none comes before it.
+    """
+    shift = job.copy_shift_s if job.copy else job.encode_shift_s
+    if not shift:
+        return job
+
+    def moved(time: float) -> float:
+        # Down to the microsecond: bdmvkit writes the key frame times with six decimals, and a
+        # time rounded up past that of its picture would force the key frame on the next one.
+        return max(0.0, math.floor((time + shift) * 1_000_000) / 1_000_000)
+
+    chapters = tuple(moved(time) if time > 0 else time for time in job.title.chapters)
+    return replace(
+        job,
+        title=replace(job.title, chapters=chapters),
+        editor_chapters=job.title.chapters,
+    )
+
+
+def _as_typed(job: _ClipJob, aligned: ChapterAlignment) -> ChapterAlignment:
+    """``aligned`` with the two chapters that would share a key picture named by the times of the
+    editor, which the user knows, not by those of the clip.
+    """
+    if aligned.merged is None or not job.editor_chapters:
+        return aligned
+    number = list(itertools.pairwise(job.title.chapters)).index(aligned.merged)
+    return replace(aligned, merged=(job.editor_chapters[number], job.editor_chapters[number + 1]))
 
 
 def _clip_command(
@@ -590,7 +663,7 @@ def _clip_command(
     for k in range(len(job.subtitles)):
         command += ["-streamid", f"{1 + len(job.tracks) + k}:{formats.PG_PID + k}"]
     command += [
-        "-t", f"{job.duration_s:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
+        "-t", f"{job.clip_s:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
         "-mpegts_pmt_start_pid", str(formats.PMT_PID), str(out),
     ]  # fmt: skip
     return command
@@ -1030,7 +1103,7 @@ def _fitted(
     estimates it.
     """
     fixed = _copy_rates(plan) if copies is None else copies
-    rates = _fit_rates(plan, [job.duration_s for job in jobs], fixed)
+    rates = _fit_rates(plan, [job.clip_s for job in jobs], fixed)
     if rates is None:
         raise UnsupportedPlanError([_no_room(plan)])
     return [
@@ -1343,20 +1416,21 @@ class BdmvkitWriter:
                 else:
                     turned = self._rotation(title.source, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
-            jobs.append(
-                _ClipJob(
-                    title=title,
-                    video_stream=info.video.index,
-                    tracks=tuple(_clip_track(title, audio, audio_streams) for audio in title.audio),
-                    duration_s=duration_ms / 1000,
-                    subtitles=tuple(
-                        _clip_subtitle(title, subtitle, info, assets_dir)
-                        for subtitle in title.subtitles
-                    ),
-                    copy=title.copy_video,
-                    turned=turned,
-                )
+            job = _ClipJob(
+                title=title,
+                video_stream=info.video.index,
+                tracks=tuple(_clip_track(title, audio, audio_streams) for audio in title.audio),
+                duration_s=duration_ms / 1000,
+                subtitles=tuple(
+                    _clip_subtitle(title, subtitle, info, assets_dir)
+                    for subtitle in title.subtitles
+                ),
+                copy=title.copy_video,
+                turned=turned,
             )
+            taken = [track.stream for track in job.tracks if track.stream is not None]
+            fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+            jobs.append(_late_picture(job, self._probe_delay(title.source, taken), fps))
         return jobs
 
     def _popup_pages(
@@ -1471,8 +1545,9 @@ class BdmvkitWriter:
                 _plan_idr_start, bar, [*copies[number:], *encodings], job.duration_s
             )
             outcome = self._copy_clip(
-                encode, formats, ffmpeg, plan, job, clip, context, start, end, again, rewrite
-            )
+                encode, formats, ffmpeg, plan, _on_clip_clock(job), clip, context, start, end,
+                again, rewrite,
+            )  # fmt: skip
             name = job.title.name
             if isinstance(outcome, _Copy):
                 made[job.title.number] = (clip, outcome.chapters)
@@ -1543,11 +1618,12 @@ class BdmvkitWriter:
             start = base + span * elapsed / total
             elapsed += job.duration_s
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
+            timed = _on_clip_clock(job)
             self._encode_clip(
-                encode, formats, ffmpeg, plan, job, clip, options, context, start,
+                encode, formats, ffmpeg, plan, timed, clip, options, context, start,
                 base + span * elapsed / total,
             )  # fmt: skip
-            made[job.title.number] = (clip, job.title.chapters)
+            made[job.title.number] = (clip, timed.title.chapters)
             add_ready()
         for menu in plan.menus:
             context.check()
@@ -1676,7 +1752,7 @@ class BdmvkitWriter:
                     ready[stream, offset],
                     plan.frame_size,
                     offset_ms=offset,
-                    end_s=job.duration_s,
+                    end_s=job.clip_s,
                 )
             except PgsError as exc:
                 raise BackendError(
@@ -1825,7 +1901,8 @@ class BdmvkitWriter:
             # A copy that is not forced is not touched: the chapters it would have, if forcing it
             # made its first picture an IDR picture, are those of the clip that starts on it.
             would = not forced and not scan.starts_with_idr and head.why is None
-            return align_chapters(title.chapters, scan, rebased=would and not head.unprobed)
+            aligned = align_chapters(title.chapters, scan, rebased=would and not head.unprobed)
+            return _as_typed(job, aligned)
 
         aligned = align(scan, head)
         why_not: str | None = None  # the second copy was made, and could not be kept
@@ -1967,7 +2044,7 @@ class BdmvkitWriter:
         ):
             return None
         after = scan_after_idr_start(scan)
-        aligned = align_chapters(title.chapters, after)
+        aligned = _as_typed(job, align_chapters(title.chapters, after))
         if aligned.merged is None:
             return None
         refusal = first_picture_refusal(clip)  # an error that stops the copy is the user's to know
@@ -2254,6 +2331,13 @@ class BdmvkitWriter:
         return clips
 
     # ------------------------------------------------------------------ analysis
+    def _probe_delay(self, source: Path, audio_streams: Sequence[int]) -> PictureDelay:
+        """How late the picture of ``source`` comes in a clip that takes ``audio_streams``."""
+        try:
+            return probe_delay(source, audio_streams)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
+
     def _check_upright(self, title: TitlePlan, stream: int) -> None:
         """Refuses a forced copy of a video that its file says to turn, as a phone records upright
         or upside down: encoding it turns the pictures, a copy would show them as they are stored.
