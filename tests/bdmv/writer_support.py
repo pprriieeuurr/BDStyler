@@ -22,6 +22,7 @@ from bdstyler.bdmv import bdmvkit_writer, writer_loudness
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_command, _ClipJob, _ClipSubtitle
 from bdstyler.bdmv.plan import AudioPlan, DiscPlan, TitlePlan, compile_project
 from bdstyler.encoders.ffmpeg import FfmpegError
+from bdstyler.encoders.ffprobe import PictureDelay
 from bdstyler.encoders.loudness import Loudness
 from bdstyler.models import (
     FPS_50,
@@ -275,6 +276,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
     monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
+    monkeypatch.setattr(BdmvkitWriter, "_probe_delay", lambda self, source, streams: PictureDelay())
     monkeypatch.setattr(BdmvkitWriter, "_rotation", rotation)
     return state
 
