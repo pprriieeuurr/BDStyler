@@ -190,6 +190,7 @@ from bdstyler.bdmv.audio_chain import (
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bounded_graphics import bounded_graphics
+from bdstyler.bdmv.chapter_jumps import chapters_in_their_title
 from bdstyler.bdmv.early_sound import delay_sound, early_sound
 from bdstyler.bdmv.field_pairs import field_pairs_problem, join_field_pairs
 from bdstyler.bdmv.idr_start import (
@@ -1585,6 +1586,7 @@ class BdmvkitWriter:
                         whole_program_maps(),
                         bounded_graphics(),
                         remembered_streams(out_dir) as relisted,
+                        chapters_in_their_title(),  # completes what remembered_streams writes
                     ):
                         disc_720.write_disc(
                             disc,

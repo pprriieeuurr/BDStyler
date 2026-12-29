@@ -3,10 +3,10 @@
 for a 720 disc), built on the simulated ``Disc`` of the tests of the writer, and what reads an IG
 stream back.
 
-The simulated ``Navigation`` and ``write_program`` record whether the two hooks that complete the
-real navigation (``kept_selection`` and ``remembered_streams``, simulated by ``fake_kit`` with the
-flags ``FakeDisc.keeping`` and ``FakeDisc.remembering``) were active when they were called: a 720
-disc must be written inside them as a 1080 one is.
+The simulated ``Navigation`` and ``write_program`` record whether the hooks that complete the real
+navigation (``kept_selection``, ``remembered_streams`` and ``chapters_in_their_title``, simulated
+by ``fake_kit`` with the flags ``FakeDisc.keeping``, ``remembering`` and ``chaptering``) were active
+when they were called: a 720 disc must be written inside them as a 1080 one is.
 """
 
 from __future__ import annotations
@@ -153,7 +153,7 @@ def install(monkeypatch: pytest.MonkeyPatch, *, size_parameter: bool = True) -> 
     encode, formats = sys.modules["bdmvkit.encode"], sys.modules["bdmvkit.formats"]
     state = SimpleNamespace(
         log=[],  # what happened, in order
-        flags=[],  # (step, kept the selection, remembered the streams)
+        flags=[],  # (step, kept the selection, remembered the streams, went to chapters)
         igs=[],  # the arguments of each ig_stream
         commands=[],  # ffmpeg commands of the menus
         written=None,  # the program that write_program was given
@@ -170,7 +170,7 @@ def install(monkeypatch: pytest.MonkeyPatch, *, size_parameter: bool = True) -> 
 
     def mark(step: str) -> None:
         state.log.append(step)
-        state.flags.append((step, FakeDisc.keeping, FakeDisc.remembering))
+        state.flags.append((step, FakeDisc.keeping, FakeDisc.remembering, FakeDisc.chaptering))
 
     class FakeNavigation:
         def __init__(self, program: FakeProgram) -> None:

@@ -8,13 +8,16 @@ Each check is named (:class:`Check`): the list tells what was verified, not only
 The layout expected is the one BDStyler promises: the movies are the first titles of the index,
 the menus come after them, each menu is a PlayList held on its picture with an IG stream. The
 jumps are replayed statically, conditions aside: what a command does is read from its immediate
-operands, as libbluray would execute it. The sound and subtitle tracks a movie starts with are
-found by running the commands (:class:`_Machine`), registers and conditions included: before any
-choice, and after each button that chooses some, which the disc keeps. A track is judged twice:
-by the number asked for, as libbluray takes it, and by the first track listed by the PlayList that
-plays, which a set-top player plays or shows whatever the number (docs/QUALIFICATION.md §5). The
-track number ``N`` of a title is its ``N``-th one as BDStyler multiplexes them, from
-:data:`AUDIO_PID` on for the sound and :data:`PG_PID` on for the subtitles.
+operands, as libbluray would execute it. A jump to a movie is followed into the object of its
+title, with the numbers that the commands put in registers: it is there that a chapter is reached
+(:mod:`bdstyler.bdmv.chapter_jumps`). The chapter has to start there as the movie starts but for
+the chapter, and to be asked for once (:meth:`_Judge.arrived`). The sound and subtitle tracks a
+movie starts with are found by running the commands (:class:`_Machine`), registers and conditions
+included: before any choice, and after each button that chooses some, which the disc keeps. A
+track is judged twice: by the number asked for, as libbluray takes it, and by the first track
+listed by the PlayList that plays, which a set-top player plays or shows whatever the number
+(docs/QUALIFICATION.md §5). The track number ``N`` of a title is its ``N``-th one as BDStyler
+multiplexes them, from :data:`AUDIO_PID` on for the sound and :data:`PG_PID` on for the subtitles.
 
 The pop-up menu of a movie (:mod:`.popup`) is judged in every PlayList that plays the movie: its
 buttons choose a track by its place in the PlayList that plays, which is not the same in all. A
@@ -180,9 +183,32 @@ _COMPARISONS: dict[int, Callable[[int, int], bool]] = {
     6: operator.le,
     7: operator.lt,
 }
-_STEPS = 1000  # more than any object of a disc: a loop without end stops here
-#: Where commands lead: the number of a title, and the (PlayList, chapter from 1) of an object.
-_Jump = tuple[int | None, tuple[int, int] | None]
+#: More commands than an object of a disc runs through: that of a title asks one comparison for
+#: each chapter that the disc goes to from elsewhere, 998 at most. A loop without end stops here.
+_STEPS = 4000
+
+
+@dataclass(frozen=True, slots=True)
+class _Start:
+    """What the object of the title of a movie does (:meth:`_Judge.started`)."""
+
+    outcome: tuple[str, int, int] | None  # where it stops first: the PlayList that it plays
+    tracks: tuple[int | None, int | None, bool | None]  # asked for: sound, subtitles, shown
+    left: Mapping[int, int]  # the registers that movie objects compare, when it stops there
+    end: tuple[str, int, int] | None  # where it goes after its PlayList
+    ends: Mapping[int, int]  # those registers then
+
+
+@dataclass(frozen=True, slots=True)
+class _Jump:
+    """Where commands lead."""
+
+    title: int | None = None  # of their JUMP_TITLE
+    #: (PlayList, chapter from 1) where they start a movie, when not at its beginning
+    chapter: tuple[int, int] | None = None
+    wrong: tuple[str, ...] = ()  # what is wrong on the way, whatever was asked for
+
+
 #: Where a set-top player leaves the commands of a button: it runs nothing of what follows.
 _LEAVES = ("BREAK", "LINK_MK", "LINK_PI", "SET_BUTTON_PAGE", "POPUP_OFF")
 #: What a button of a pop-up menu may run while its movie goes on.
@@ -208,6 +234,10 @@ class _Machine:
     button: int = -1  # the one that its group shows: itself, then the last one enabled
     mark: int | None = None  # of the PlayList that plays: the last one the movie was sent to
     closed: bool = False  # a command closed the menu
+    through: bool = False  # goes on past the PlayList that it plays, to the end of its object
+    #: Going through: what had happened when it came to the first PlayList, as ``run`` says it,
+    #: and the sound, the subtitles and the registers then.
+    passed: tuple[Any, ...] | None = None
 
     def copy(self) -> _Machine:
         return replace(self, registers=dict(self.registers))
@@ -254,6 +284,12 @@ class _Machine:
                 position += 1 if compare(first, second) else 2
                 continue
             name = instruction.name
+            if self.through and name in ("PLAY_PL", "PLAY_PL_PM"):
+                if self.passed is None:
+                    tracks = (self.audio, self.subtitle, self.shown)
+                    self.passed = (name, first, second), tracks, dict(self.registers)
+                position += 1
+                continue
             if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE", "BREAK"):
                 return name, first, second
             if name == "JUMP_OBJECT":
@@ -448,6 +484,10 @@ class _Judge(_Files):
             for button in title.popup.buttons
         )
         self.starts: dict[tuple[int, int, int], tuple[Any, Any]] = {}  # found by starts_with
+        # found by arrived, by title and registers; by started and by strays
+        self.arrivals: dict[tuple[int | None, frozenset[tuple[int, int]]], _Jump] = {}
+        self.runs: dict[tuple[int, frozenset[tuple[int, int]]], _Start] = {}
+        self.strayed: dict[frozenset[tuple[int, int]], bool] = {}
         # PlayList that each BD title plays (the first PLAY_PL of its object)
         self.playlist_of_title = {
             number: self.first(self.title_commands(number), "PLAY_PL")[0]
@@ -486,35 +526,206 @@ class _Judge(_Files):
                 return dst, src
         return None, None
 
-    def jumps(self, commands: Sequence[Command]) -> _Jump:
-        """Where ``commands`` lead: the title of their ``JUMP_TITLE``, and what the object of their
-        ``JUMP_OBJECT`` plays (:meth:`chapter_of`). A jump that comes where a button is left already
-        leads nowhere.
+    def jumps(self, commands: Sequence[Command], *, of_title: bool = False) -> _Jump:
+        """Where ``commands`` lead: the title of their ``JUMP_TITLE``, and the chapter where the
+        movie of that title then starts, with the numbers that they put in registers
+        (:meth:`arrived`). A disc made before BDStyler went to a chapter through the title of its
+        movie jumps to the object of the chapter instead (:meth:`chapter_of`). A jump that comes
+        where a button is left already leads nowhere. ``of_title``: the commands are the object
+        of a movie, whose jumps behind a comparison are those to its chapters, which its start
+        does not take.
         """
         title: int | None = None
         chapter: tuple[int, int] | None = None
-        for command in commands:
-            name, dst, _ = immediate_operands(command)
+        wrong: tuple[str, ...] = ()
+        registers: dict[int, int] = {}
+        guarded = False
+        # where the object of a movie plays it: its ways to its chapters come before
+        played = -1
+        if of_title:
+            played = max(
+                (
+                    place
+                    for place, command in enumerate(commands)
+                    if immediate_operands(command)[0] in ("PLAY_PL", "PLAY_PL_PM")
+                ),
+                default=-1,
+            )
+        for place, command in enumerate(commands):
+            name, dst, src = immediate_operands(command)
             if name in _LEAVES:
                 break
-            if name == "JUMP_TITLE" and title is None:
-                title = dst
-            elif name == "JUMP_OBJECT" and dst is not None and chapter is None:
-                chapter = self.chapter_of(dst)
-        return title, chapter
+            if name == "MOVE" and dst is None and src is not None:
+                registers[command[1]] = src
+            elif name in ("JUMP_TITLE", "JUMP_OBJECT") and place > played:
+                if name == "JUMP_TITLE" and title is None:
+                    title = dst
+                    there = self.arrived(title, registers)
+                    chapter, wrong = chapter or there.chapter, there.wrong
+                elif (
+                    name == "JUMP_OBJECT"
+                    and dst is not None
+                    and chapter is None
+                    and not (of_title and guarded)
+                ):
+                    chapter = self.chapter_of(dst)
+                if not guarded:
+                    break  # a player goes there: it runs nothing of what follows
+            guarded = Instruction.decode(command[0]).group == 1
+        if title is None:
+            wrong = self.arrived(None, registers).wrong
+        return _Jump(title, chapter, wrong)
+
+    def arrived(self, title: int | None, registers: Mapping[int, int]) -> _Jump:
+        """Where a ``JUMP_TITLE`` to ``title`` (``None``: no jump) leads when the registers hold
+        ``registers``. A chapter has to be asked for once: the movie, and every movie started
+        afterwards, then start at their beginning.
+        """
+        key = (title, frozenset(registers.items()))
+        if key not in self.arrivals:
+            chapter: tuple[int, int] | None = None
+            wrong: list[str] = []
+            left = dict(registers)
+            if title is not None and 1 <= title <= len(self.expected.titles):
+                machine = _Machine(self.objects, left)  # which writes in ``left``
+                commands = self.title_commands(title)
+                chapter = self.chapter_start(title, machine.run(commands))
+                if chapter is not None:
+                    if self.chapter_start(title, machine.run(commands)) is not None:
+                        wrong.append("the movie starts at its beginning the next time")
+                    elif (unlike := self.unlike(title, registers)) is not None:
+                        wrong.append(unlike)
+            if not wrong and self.strays(left):
+                wrong.append("the movies start at their beginning afterwards")
+            self.arrivals[key] = _Jump(title, chapter, tuple(wrong))
+        return self.arrivals[key]
+
+    def strays(self, registers: Mapping[int, int]) -> bool:
+        """Whether a movie started when the registers hold ``registers`` does not start at its
+        beginning.
+        """
+        key = frozenset(registers.items())
+        if key not in self.strayed:
+            self.strayed[key] = bool(registers) and any(
+                self.chapter_start(
+                    number,
+                    _Machine(self.objects, dict(registers)).run(self.title_commands(number)),
+                )
+                is not None
+                for number in range(1, len(self.expected.titles) + 1)
+            )
+        return self.strayed[key]
+
+    def started(self, title: int, registers: Mapping[int, int]) -> _Start:
+        """What the object of BD title ``title`` does when the registers hold ``registers``."""
+        key = (title, frozenset(registers.items()))
+        if key not in self.runs:
+            machine = _Machine(self.objects, dict(registers), through=True)
+            end = machine.run(self.title_commands(title))
+            tracks = (machine.audio, machine.subtitle, machine.shown)
+            # one that comes to no PlayList stops where it ends
+            outcome, tracks, held = machine.passed or (end, tracks, machine.registers)
+            self.runs[key] = _Start(
+                outcome, tracks, self.told(held), end, self.told(machine.registers)
+            )
+        return self.runs[key]
+
+    def told(self, registers: Mapping[int, int]) -> dict[int, int]:
+        """Those of ``registers`` that movie objects can tell from zero."""
+        return {
+            register: value
+            for register, value in registers.items()
+            if value and register in self.compared
+        }
+
+    @cached_property
+    def compared(self) -> set[int]:
+        """The registers that the commands of the movie objects compare."""
+        found: set[int] = set()
+        for item in self.objects:
+            for command in item["commands"]:
+                instruction = Instruction.decode(command[0])
+                if instruction.group != 1:
+                    continue
+                immediate = (instruction.immediate_dst, instruction.immediate_src)
+                found.update(
+                    v for v, fixed in zip(command[1:3], immediate, strict=True) if not fixed
+                )
+        return found
+
+    def unlike(self, title: int, registers: Mapping[int, int]) -> str | None:
+        """What movie ``title``, started at the chapter that ``registers`` ask for, does unlike
+        the movie started from its beginning, whatever the buttons of the disc chose before: the
+        PlayList and the tracks that it starts with, or what it leaves at its end; ``None``: only
+        the chapter differs.
+        """
+
+        def without(held: Mapping[int, int], dropped: set[int]) -> dict[int, int]:
+            return {register: value for register, value in held.items() if register not in dropped}
+
+        first = self.started(title, registers).outcome
+        # what asks for the chapter: the movie starts at its beginning without it
+        asking = {
+            register
+            for register in registers
+            if self.chapter_start(
+                title, self.started(title, without(registers, {register})).outcome
+            )
+            is None
+        }
+        if not asking or first is None:
+            return None  # (nothing to compare with)
+        # what the buttons may have chosen before, in any combination
+        kept: list[dict[int, int]] = [{}]
+        for register, values in self.written.items():
+            if register in self.compared and register not in registers:
+                kept += [{**held, register: value} for held in kept for value in sorted(values)]
+        for choice in kept:
+            held = {**choice, **registers}
+            at = self.started(title, held)
+            own = self.started(title, without(held, asking))
+            if not (
+                at.outcome is not None
+                and at.outcome[2] == first[2]  # the mark of the chapter: a PLAY_PL_PM
+                and own.outcome is not None
+                and own.outcome[0] == "PLAY_PL"
+                and (at.outcome[1], at.tracks) == (own.outcome[1], own.tracks)
+            ):
+                return "the chapter starts with the PlayList and the tracks of the movie"
+            chaptered = (without(at.left, asking), at.end, at.ends)
+            if chaptered != (own.left, own.end, own.ends):
+                return "started at a chapter, the movie ends and leaves the registers as usual"
+        return None
+
+    def chapter_start(
+        self, title: int, outcome: tuple[str, int, int] | None
+    ) -> tuple[int, int] | None:
+        """The (PlayList, chapter from 1) that the object of title ``title`` starts its movie at,
+        from what :meth:`_Machine.run` returned; ``None`` at its beginning, or if it plays nothing.
+        """
+        if outcome is None or outcome[0] != "PLAY_PL_PM" or not outcome[2]:
+            return None
+        playlist = outcome[1]
+        own = self.playlist_of_title.get(title)
+        if own is not None and self.clip_of(playlist) == self.clip_of(own):
+            playlist = own
+        return playlist, outcome[2] + 1
 
     def chapter_of(self, number: int) -> tuple[int, int] | None:
         """The (PlayList, chapter from 1) that the object ``number`` plays with ``PLAY_PL_PM``."""
         playlist, mark = self.first(self.commands_of(number), "PLAY_PL_PM")
         return None if playlist is None or mark is None else (playlist, mark + 1)
 
-    def ended(self, outcome: tuple[str, int, int] | None) -> _Jump:
-        """Where commands lead, as :meth:`jumps` says it, from what :meth:`_Machine.run` returned:
-        it followed them, and knows of a jump that they never come to.
+    def ended(self, outcome: tuple[str, int, int] | None, registers: Mapping[int, int]) -> _Jump:
+        """Where commands lead, as :meth:`jumps` says it, from what :meth:`_Machine.run` returned
+        and left in the ``registers``: it followed them, and knows of a jump that they never come
+        to.
         """
         name, number, _ = outcome or ("", 0, 0)
-        title = number if name == "JUMP_TITLE" else None
-        return title, self.chapter_of(number) if name == "JUMP_OBJECT" else None
+        if name == "JUMP_TITLE":
+            return self.arrived(number, registers)
+        left = self.arrived(None, registers).wrong
+        return _Jump(None, self.chapter_of(number) if name == "JUMP_OBJECT" else None, left)
 
     def bd_title(self, destination: str | None) -> int | None:
         """BD title that a destination starts with a JUMP_TITLE; ``None`` for anything else."""
@@ -525,30 +736,40 @@ class _Judge(_Files):
             return self.menu_title.get(rest)
         return None
 
-    def check_destination(self, tag: str, wanted: str | None, commands: list[Command]) -> None:
-        self.check_jump(tag, wanted, self.jumps(commands))
+    def check_destination(
+        self, tag: str, wanted: str | None, commands: list[Command], *, of_title: bool = False
+    ) -> None:
+        self.check_jump(tag, wanted, self.jumps(commands, of_title=of_title))
 
     def check_jump(self, tag: str, wanted: str | None, jump: _Jump) -> None:
-        title, chapter = jump
+        title, chapter = jump.title, jump.chapter
+        elsewhere = "" if chapter is None else f" at PLAY_PL_PM {chapter}"
         kind, _, rest = (wanted or "").partition(":")
         if kind == "chapter":
             number, mark = (int(part) for part in rest.split(":"))
             if mark == 1:  # chapter 1: the start of the movie
                 self.check(
-                    title == number, f"{tag}: chapter 1 -> title {title} (expected {number})"
+                    title == number and chapter is None,
+                    f"{tag}: chapter 1 -> title {title}{elsewhere} (expected {number})",
                 )
             else:
                 target = (self.playlist_of_title.get(number), mark)
+                entered = "" if title in (None, number) else f" through title {title}"
                 self.check(
-                    chapter == target,
-                    f"{tag}: chapter {mark} of title {number} -> PLAY_PL_PM {chapter} "
+                    chapter == target and title in (None, number),
+                    f"{tag}: chapter {mark} of title {number} -> PLAY_PL_PM {chapter}{entered} "
                     f"(expected {target})",
                 )
         elif kind in ("title", "menu"):
             target_title = self.bd_title(wanted)
-            self.check(title == target_title, f"{tag}: -> title {title} (expected {target_title})")
+            self.check(
+                title == target_title and chapter is None,
+                f"{tag}: -> title {title}{elsewhere} (expected {target_title})",
+            )
         else:
             self.check(title is None and chapter is None, f"{tag}: no jump")
+        for wrong in jump.wrong:
+            self.check(False, f"{tag}: {wrong}")
 
     # --- checks -------------------------------------------------------------
     def check_index(self) -> None:
@@ -597,7 +818,7 @@ class _Judge(_Files):
             if number > len(self.titles):
                 break
             commands = self.title_commands(number)
-            self.check_destination(f"title {number}: end", title.end, commands)
+            self.check_destination(f"title {number}: end", title.end, commands, of_title=True)
             if title.subtitles:
                 self.check_start(number, title)
             if title.audio > 1:
@@ -870,7 +1091,7 @@ class _Judge(_Files):
                         ends.add(played)
                 del machine.registers[_PSR_SUBTITLES]
                 kept.append(machine.registers)
-                jumps.append(self.ended(outcome))
+                jumps.append(self.ended(outcome, machine.registers))
         self.check(not tracks, f"{tag}: {_choice(wanted)}{_in_playlists(tracks)}")
         main = next(iter(commands.values()))
         if own or wanted.jump is None:
@@ -880,6 +1101,8 @@ class _Judge(_Files):
                 else "the menu closes"
             )
             self.check(not ends, f"{tag}: {what}{_in_playlists(ends)}")
+            for wrong in sorted({wrong for jump in jumps for wrong in jump.wrong}):
+                self.check(False, f"{tag}: {wrong}")
         else:
             self.check_jump(tag, wanted.jump, jumps[0])
             if wanted.audio is not None and wanted.subtitle is None:

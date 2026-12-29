@@ -105,6 +105,10 @@ IF_HIDDEN: Command = (0x48400700, 0x80000002, 0x80000000)
 #: The registers a disc of BDStyler uses: whether the button chose the tracks, and the subtitles
 #: kept (``OFF`` for none). The judge does not know them.
 CHOSE, KEPT, OFF = 5, 100, 0xFFFF
+#: The register that holds the chapter to start a movie at (``bdmv.chapter_jumps``).
+CHAPTER = 103
+#: The register that keeps the sound chosen (``bdmv.stream_memory``).
+SOUND = 102
 
 
 def start(default: Command, *kept: tuple[int, Command]) -> list[Command]:
@@ -1676,6 +1680,45 @@ class TestPopup:
         assert f"{tag}: chapter 2 of title 2 -> PLAY_PL_PM (6, 2) (expected (6, 2))" in texts
         assert f"{tag}: title 2 starts with its own subtitles" in texts
 
+    @classmethod
+    def through_its_title(cls) -> tuple[ExpectedDisc, dict[str, Any]]:
+        """The same, as BDStyler writes it now: the button goes to the chapter of « Bonus » through
+        its title, whose object goes on to that of the chapter (``bdmv.chapter_jumps``).
+        """
+        expected, disc = cls.with_subtitled_bonus()
+        objects = disc["mobj"]["objects"]
+        objects[5]["commands"][:0] = [if_equal(CHAPTER, 2), jump_object(6)]
+        objects[6]["commands"][:0] = [move(CHAPTER, 0)]
+        for number in cls.ORDERS:
+            commands = cls.button(disc, number, "Bonus")["commands"]
+            assert commands.pop() == jump_object(6)
+            commands += [move(CHAPTER, 2), jump_title(2)]
+        return expected, disc
+
+    def test_a_chapter_of_another_movie_through_its_title(self) -> None:
+        checks = check_disc(*self.through_its_title())
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        tag = "pop-up menu of title 1 / 'Bonus'"
+        assert f"{tag}: chapter 2 of title 2 -> PLAY_PL_PM (6, 2) (expected (6, 2))" in texts
+        assert f"{tag}: title 2 starts with its own subtitles" in texts
+
+    def test_a_button_of_a_popup_leaves_a_chapter_asked_for(self) -> None:
+        expected, disc = self.through_its_title()
+        for number in self.ORDERS:
+            self.button(disc, number, "Close")["commands"].insert(0, move(CHAPTER, 2))
+        assert judged(disc, expected) == [
+            "pop-up menu of title 1 / 'Close': the movies start at their beginning afterwards"
+        ]
+
+    def test_a_chapter_of_another_movie_that_stays_asked_for(self) -> None:
+        """Its object does not empty the register: the movie would start there again."""
+        expected, disc = self.through_its_title()
+        del disc["mobj"]["objects"][6]["commands"][0]
+        assert judged(disc, expected) == [
+            "pop-up menu of title 1 / 'Bonus': the movie starts at its beginning the next time"
+        ]
+
     def test_a_sound_that_leaves_another_movie_without_its_subtitles(self) -> None:
         """Asking for it hides them, and the movie thinks that the button chose what shows."""
         expected, disc = self.with_subtitled_bonus()
@@ -2066,3 +2109,211 @@ class TestNoPopup:
         )
         named = [f"menu Main: always on, in the clip of its picture {fault}"] if fault else []
         assert judged(disc) == named
+
+
+# --------------------------------------------------------------------------- #
+# A chapter reached through the title of its movie
+# --------------------------------------------------------------------------- #
+def through_titles(disc: dict[str, Any]) -> dict[str, Any]:
+    """The coherent disc as BDStyler writes it now: « Scene 2 » goes to its chapter through the
+    title of the movie, whose object goes on to that of the chapter (``bdmv.chapter_jumps``).
+    """
+    objects = disc["mobj"]["objects"]
+    menu_button(disc, 1)["commands"][1:] = [move(CHAPTER, 2), jump_title(1)]
+    objects[4]["commands"][:0] = [move(CHAPTER, 0)]
+    objects[0]["commands"][:0] = [if_equal(CHAPTER, 2), jump_object(4)]
+    return disc
+
+
+def shifted(commands: list[Command], moved: int) -> list[Command]:
+    """``commands``, their jumps within their object moved by ``moved`` commands."""
+    return [
+        goto(command[1] + moved) if command[0] == goto(0)[0] else command for command in commands
+    ]
+
+
+def copied(*, relocated: bool) -> dict[str, Any]:
+    """A disc where the movie plays the copy that lists the kept subtitle track first, its chapter
+    too (``relocated``: the jumps of the chapter's object moved with what was put before them).
+    """
+    disc = coherent_disc()
+    disc["playlists"]["00003"] = playlist("00001", ["video", "audio", "pg"], marks=2)
+    title = branched(play_pl(1), play_pl(3), track=1)
+    chapter = branched(play_pl_mark(1, 1), play_pl_mark(3, 1), track=1)
+    objects = disc["mobj"]["objects"]
+    objects[0]["commands"] = [
+        if_equal(CHAPTER, 2), jump_object(4), *shifted(title, 2), jump_title(2)
+    ]  # fmt: skip
+    objects[4]["commands"] = [
+        move(CHAPTER, 0), *shifted(chapter, 1 if relocated else 0), jump_title(2)
+    ]  # fmt: skip
+    menu_button(disc, 1)["commands"][1:] = [move(CHAPTER, 2), jump_title(1)]
+    return disc
+
+
+class TestThroughTitles:
+    OTHERWISE = (
+        "menu Main / 'Scene 2': the chapter starts with the PlayList and the tracks of the movie"
+    )
+
+    def test_the_disc_passes_every_check(self) -> None:
+        checks = check_disc(EXPECTED, through_titles(coherent_disc()))
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        chapter = (
+            "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 2) (expected (1, 2))"
+        )
+        assert chapter in texts
+        assert "menu Main / 'Scene 2': audio setting 1 (expected 1)" in texts
+
+    def test_a_title_that_does_not_go_on_to_the_chapter(self) -> None:
+        disc = through_titles(coherent_disc())
+        del disc["mobj"]["objects"][0]["commands"][:2]
+        assert judged(disc) == [
+            "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM None (expected (1, 2))"
+        ]
+
+    def test_a_chapter_object_that_leaves_the_chapter_asked_for(self) -> None:
+        disc = through_titles(coherent_disc())
+        del disc["mobj"]["objects"][4]["commands"][0]
+        assert judged(disc) == [
+            "menu Main / 'Scene 2': the movie starts at its beginning the next time"
+        ]
+
+    def test_the_way_to_a_chapter_is_not_where_the_movie_ends(self) -> None:
+        """The jump of the title to the object of a chapter only runs when that chapter is asked
+        for: a movie that leads nowhere when it ends stays so.
+        """
+        disc = through_titles(coherent_disc())
+        for number in (0, 4):
+            assert disc["mobj"]["objects"][number]["commands"].pop() == jump_title(2)
+        film = dataclasses.replace(EXPECTED.titles[0], end=None)
+        assert judged(disc, dataclasses.replace(EXPECTED, titles=(film,))) == []
+
+    def test_a_title_button_that_asks_for_a_chapter(self) -> None:
+        disc = through_titles(coherent_disc())
+        menu_button(disc, 0)["commands"].insert(-1, move(CHAPTER, 2))
+        assert judged(disc) == [
+            "menu Main / 'Play': -> title 1 at PLAY_PL_PM (1, 2) (expected 1)"
+        ]  # fmt: skip
+
+    def test_the_top_menu_leaves_a_chapter_asked_for(self) -> None:
+        disc = through_titles(coherent_disc())
+        disc["mobj"]["objects"][3]["commands"].insert(0, move(CHAPTER, 2))
+        assert judged(disc) == ["Top Menu: the movies start at their beginning afterwards"]
+
+    def test_a_button_that_stays_leaves_a_chapter_asked_for(self) -> None:
+        disc = through_titles(coherent_disc())
+        menu_button(disc, 1)["commands"] = [set_stream(audio=1), move(CHAPTER, 2)]
+        play, scene = EXPECTED.menus[0].buttons
+        stays = (play, dataclasses.replace(scene, jump=None))
+        menu = dataclasses.replace(EXPECTED.menus[0], buttons=stays)
+        assert judged(disc, dataclasses.replace(EXPECTED, menus=(menu,))) == [
+            "menu Main / 'Scene 2': the movies start at their beginning afterwards"
+        ]
+
+    def test_a_chapter_that_plays_another_copy_of_the_movie(self) -> None:
+        disc = through_titles(coherent_disc())
+        disc["playlists"]["00003"] = playlist("00001", ["video", "audio", "pg"], marks=2)
+        commands = disc["mobj"]["objects"][4]["commands"]
+        commands[commands.index(play_pl_mark(1, 1))] = play_pl_mark(3, 1)
+        assert judged(disc) == [self.OTHERWISE]
+
+    def test_a_chapter_that_keeps_the_choice_of_a_button(self) -> None:
+        assert judged(copied(relocated=True)) == []
+
+    def test_a_chapter_that_loses_the_choice_of_another_button(self) -> None:
+        """The jumps of its object did not move with what was put before them: only a chapter
+        chosen after subtitles shows it.
+        """
+        assert judged(copied(relocated=False)) == [self.OTHERWISE]
+
+    def test_a_jump_behind_a_comparison_in_a_button_is_a_jump(self) -> None:
+        disc = through_titles(coherent_disc())
+        menu_button(disc, 0)["commands"][-1:-1] = [if_equal(KEPT, 1), jump_object(4)]
+        assert judged(disc) == [
+            "menu Main / 'Play': -> title 1 at PLAY_PL_PM (1, 2) (expected 1)"
+        ]  # fmt: skip
+
+    def test_a_title_that_goes_on_to_each_chapter_of_a_long_movie(self) -> None:
+        """A comparison for each, and the chapter asked for is the last one looked at."""
+        disc = through_titles(coherent_disc())
+        others = [
+            command
+            for chapter in range(3, 1000)
+            for command in (if_equal(CHAPTER, chapter), jump_object(4))
+        ]
+        disc["mobj"]["objects"][0]["commands"][:0] = others
+        assert judged(disc) == []
+
+    def test_a_title_that_reaches_a_chapter_through_a_goto(self) -> None:
+        """The way to a chapter, wherever its jump is, is not where the movie ends."""
+        disc = through_titles(coherent_disc())
+        commands = disc["mobj"]["objects"][0]["commands"]
+        commands[1:2] = [goto(3), goto(4), jump_object(4)]
+        assert judged(disc) == []
+
+    def test_what_follows_the_jump_of_a_button_is_not_run(self) -> None:
+        disc = through_titles(coherent_disc())
+        menu_button(disc, 0)["commands"].append(jump_object(4))
+        assert judged(disc) == []
+
+    def test_a_chapter_that_loses_choices_made_together(self) -> None:
+        """Its object turns the subtitles off once a sound and subtitles were both chosen."""
+        disc = through_titles(coherent_disc())
+        menu_button(disc, 0)["commands"].insert(0, move(SOUND, 2))
+        commands = disc["mobj"]["objects"][4]["commands"]
+        play = commands.index(play_pl_mark(1, 1))
+        commands[play:play] = [
+            if_equal(SOUND, 2), goto(play + 3), goto(play + 5),
+            if_equal(KEPT, 1), set_stream(subtitle=0),
+        ]  # fmt: skip
+        assert judged(disc) == [self.OTHERWISE]
+
+    @pytest.mark.parametrize("ending", ["plays again", "goes to the movie", "keeps the choice"])
+    def test_a_chapter_that_ends_unlike_the_movie(self, ending: str) -> None:
+        disc = through_titles(coherent_disc())
+        commands = disc["mobj"]["objects"][4]["commands"]
+        if ending == "plays again":
+            commands[-1] = goto(commands.index(play_pl_mark(1, 1)))
+        elif ending == "goes to the movie":
+            commands[-1] = jump_title(1)
+        else:  # the register that says that the button chose the tracks
+            del commands[commands.index(move(CHOSE, 0))]
+        assert judged(disc) == [
+            "menu Main / 'Scene 2': started at a chapter, the movie ends and leaves the "
+            "registers as usual"
+        ]
+
+    def test_a_chapter_button_that_enters_another_title(self) -> None:
+        disc = through_titles(coherent_disc())
+        disc["index"]["titles"].insert(1, {"playback": "movie", "movie_object": 5})
+        objects = disc["mobj"]["objects"]
+        objects.append({"commands": list(objects[0]["commands"])})  # the same movie again
+        for item in objects:
+            item["commands"][:] = [
+                jump_title(3) if command == jump_title(2) else command
+                for command in item["commands"]
+            ]
+        menu_button(disc, 1)["commands"][-1] = jump_title(2)
+        film = EXPECTED.titles[0]
+        again = dataclasses.replace(film, name="Film 2")
+        assert judged(disc, dataclasses.replace(EXPECTED, titles=(film, again))) == [
+            "menu Main / 'Scene 2': chapter 2 of title 1 -> PLAY_PL_PM (1, 2) through title 2 "
+            "(expected (1, 2))"
+        ]
+
+    def test_a_button_for_chapter_1_that_asks_for_another(self) -> None:
+        disc = through_titles(coherent_disc())
+        play, scene = EXPECTED.menus[0].buttons
+        buttons = (play, dataclasses.replace(scene, jump="chapter:1:1"))
+        menu = dataclasses.replace(EXPECTED.menus[0], buttons=buttons)
+        assert judged(disc, dataclasses.replace(EXPECTED, menus=(menu,))) == [
+            "menu Main / 'Scene 2': chapter 1 -> title 1 at PLAY_PL_PM (1, 2) (expected 1)"
+        ]
+
+    def test_a_chapter_that_goes_to_another_mark_once_a_track_is_chosen(self) -> None:
+        disc = copied(relocated=True)
+        commands = disc["mobj"]["objects"][4]["commands"]
+        commands[commands.index(play_pl_mark(3, 1))] = play_pl_mark(3, 2)
+        assert judged(disc) == [self.OTHERWISE]

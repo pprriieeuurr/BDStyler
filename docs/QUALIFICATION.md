@@ -672,6 +672,8 @@ they are two thirds as large, their outline and their shadow with them.
 | D2 | Eject and reinsert the disc; in the main menu, "Chapitres" → "Chapitre 3 · 2:00" | The movie starts at ≈ 2:00 (burned-in time) | playback from a mark, with no other trial before | | |
 | D2b | Top Menu, "Chapitres" → "Chapitre 4 · 3:00"; likewise "Chapitre 2 · 1:00", then "Chapitre 1 · 0:00"; finally "Chapitres" → "Retour au menu" | ≈ 3:00, then 1:00, then 0:00; "Retour au menu" brings back the main menu | the same after a Top Menu during a playback started from that menu | | |
 | D2c | Top Menu, "Chapitres" → "Chapitre 2 · 1:00", Top Menu, then "Chapitres" → "Chapitre 2 · 1:00" again | ≈ 1:00 both times | the same button twice in a row | | |
+| D2d | While a chapter chosen as in D2c plays: the Info (or Display) key of the player, then its list of chapters if it has one | The player says that it plays title 1, the movie, not the "Chapitres" menu; the chapters that it lists are those of the movie and lead where they say | a chapter reached through the title of its movie (`bdmv/chapter_jumps.py`). Not tried on a player yet | | |
+| D2e | Top Menu, then "Lire le film" | The movie starts at its beginning, not at the chapter chosen before | the chapter asked for is taken once. Not tried on a player yet | | |
 | D3 | "Bonus" | "TITRE 2 · BONUS", 660 Hz, **English** subtitles ("English subtitles (track 2)") **from 0:01**, without touching anything. If anything differs, note the language shown | "at start" track that is not the first one, chosen by the title's object just before playback (candidate fix for D1) | | |
 | D4 | During the bonus: ⏭ (chapter 2, 2:50), let it finish | At 3:05, the "Chapitres" menu shows up | end of title → another menu | | |
 | D5 | Main menu → "Bonus sans sous-titres" | Bonus **without** subtitles: the button's choice wins over the "at start" track | setting just before a jump | | |
@@ -1496,7 +1498,8 @@ map is consistent (240 entries read back one by one, each one on the right packe
 these marks: ⏭ leads to chapters 3 and 4 (C3, C4, C14).
 
 What remains is the order of the trials. These buttons go through a *Jump Object*, which does not change the
-title number: during playback, the player still believes it is in the "Chapitres" menu title. And each
+title number: during playback, the player still believes it is in the "Chapitres" menu title (since then they
+go through the title of the movie, `bdmv/chapter_jumps.py`: trials D2d and D2e). And each
 object asks for *resume* if Top Menu is pressed. If chapter 2 was tried first, chapters 3 and 4 were tried
 after a Top Menu during such a playback. Trials D2, D2b and D2c of the checklist tell these cases apart:
 chapter 3 right after inserting the disc, then after a Top Menu, then the same button twice in a row.

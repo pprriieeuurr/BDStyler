@@ -301,7 +301,9 @@ class TestWrite:
         assert Path(disc.write_call["out_dir"]) == prepared.out
         assert disc.written_remembering  # the menus' subtitle choice, kept by the disc
         assert disc.written_keeping  # and the button chosen in a menu with music
-        assert not FakeDisc.remembering and not FakeDisc.keeping  # bdmvkit left as it was
+        assert disc.written_chaptering  # and the way of a chapter through its title
+        # bdmvkit left as it was
+        assert not (FakeDisc.remembering or FakeDisc.keeping or FakeDisc.chaptering)
 
     def test_ats_of_every_clip_are_fixed_and_the_result_lists_them(
         self, fake_kit: SimpleNamespace, prepared: Prepared

@@ -222,13 +222,14 @@ class TestTheSteps:
         ) -> list[PopupFiles]:
             (disc,) = FakeDisc.instances
             assert disc.write_call is not None  # the copies of the PlayLists are known by then
-            assert FakeDisc.remembering and FakeDisc.keeping  # commands as those of the menus
+            # commands as those of the menus
+            assert FakeDisc.remembering and FakeDisc.keeping and FakeDisc.chaptering
             assert navigation == ("navigation of", "program")
             done.append(("files", (list(pages), rate)))
             return [PopupFiles((1,), ())]
 
         def add(out_dir: Path, popups: list[PopupFiles], step: int | None = None) -> list[Path]:
-            assert not FakeDisc.remembering and not FakeDisc.keeping
+            assert not (FakeDisc.remembering or FakeDisc.keeping or FakeDisc.chaptering)
             assert step is None  # a Blu-ray: its packets arrive as fast as a Blu-ray's
             streams = sorted((out_dir / "BDMV" / "STREAM").glob("*.m2ts"))
             # the clips of the disc have their arrival times already

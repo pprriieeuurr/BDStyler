@@ -109,11 +109,12 @@ class TestWrite:
         self, fake_kit: SimpleNamespace, fake_720: SimpleNamespace, prepared: Prepared
     ) -> None:
         write(prepared, FPS_50)
-        steps = {step for step, _, _ in fake_720.flags}
+        steps = {step for step, *_ in fake_720.flags}
         assert {"Navigation", "button", "follows_selection", "write_program"} <= steps
-        for step, keeping, remembering in fake_720.flags:
-            assert keeping and remembering, f"{step} ran outside the hooks"
-        assert not FakeDisc.keeping and not FakeDisc.remembering  # and they end with the writing
+        for step, *on in fake_720.flags:
+            assert all(on), f"{step} ran outside the hooks"
+        # and they end with the writing
+        assert not (FakeDisc.keeping or FakeDisc.remembering or FakeDisc.chaptering)
 
     def test_the_hooks_are_off_again_when_the_writing_fails(
         self, fake_kit: SimpleNamespace, fake_720: SimpleNamespace, prepared: Prepared
@@ -318,7 +319,8 @@ class TestAThousandEightyDiscDoesNotGoThroughIt:
         assert disc.write_call == {
             "out_dir": str(prepared.out), "move": True, "play_all": False, "fast": False,
         }  # fmt: skip
-        assert disc.written_keeping and disc.written_remembering  # inside the hooks
+        # inside the hooks
+        assert disc.written_keeping and disc.written_remembering and disc.written_chaptering
 
     def test_the_dispatcher_calls_disc_write_with_these_arguments_and_no_other(
         self, tmp_path: Path, prepared: Prepared

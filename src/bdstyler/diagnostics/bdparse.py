@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -171,6 +172,7 @@ class Instruction:
     set_option: int
 
     @classmethod
+    @cache
     def decode(cls, word: int) -> Instruction:
         return cls(
             operand_count=word >> 29,

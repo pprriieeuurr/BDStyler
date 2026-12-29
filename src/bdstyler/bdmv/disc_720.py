@@ -19,9 +19,9 @@ as follows, and only through names that ``bdmvkit`` documents (none of its priva
    rate of the disc, the clips of the menus are made here (:func:`menu_command`, run by
    :func:`~bdstyler.encoders.ffmpeg.run_ffmpeg`, so that a cancellation stops them) and
    ``nav.write_program`` writes the folder. This is ``Disc.write`` step by step, and it runs in
-   the same ``with`` as the writing of a 1080 disc (:mod:`bdstyler.bdmv.kept_selection` and
-   :mod:`bdstyler.bdmv.stream_memory` complete ``nav.Navigation``, which both
-   ``Disc.write`` and ``nav.write_program`` make: so must this).
+   the same ``with`` as the writing of a 1080 disc (:mod:`bdstyler.bdmv.kept_selection`,
+   :mod:`bdstyler.bdmv.stream_memory` and :mod:`bdstyler.bdmv.chapter_jumps` complete
+   ``nav.Navigation``, which both ``Disc.write`` and ``nav.write_program`` make: so must this).
 
 What is the same as in ``bdmvkit`` stays the same: :func:`video_args` is ``encode.video_args``
 of a 23.976 disc (its x264 settings of a Blu-ray, High@4.1, 40 Mbit/s and a 30 Mbit buffer) with

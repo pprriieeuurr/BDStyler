@@ -17,6 +17,7 @@ import pytest
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.bdmv.chapter_jumps import CHAPTER_REGISTER
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
@@ -196,7 +197,8 @@ class TestThreeMovies:
         groups = groups_of(popup_disc, 2, 2)
         scene, film, menu, nothing = (Player().press(groups[button.id]) for button in buttons)
         assert (scene.closed, scene.went, scene.sound) == (True, ("mark", 1), 2)
-        assert film.went is not None and film.went[0] == "object"  # a chapter of another movie
+        # a chapter of another movie: through its title, which goes on to the chapter
+        assert (film.went, film.registers[CHAPTER_REGISTER]) == (("title", 1), 3)
         assert (menu.went, menu.sound) == (("title", 4), 2)
         assert (nothing.closed, nothing.went) == (True, None)
 

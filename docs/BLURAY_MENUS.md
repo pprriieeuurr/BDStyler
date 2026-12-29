@@ -114,7 +114,10 @@ So "go to menu X" = `JUMP_TITLE` to that title, and the "Menu" button of the rem
 Top Menu object. `bdmvkit`'s buttons only execute jumps and settings (`JUMP_TITLE`, `JUMP_OBJECT`,
 `SET_STREAM`…); playing a PlayList (`PLAY_PL*`) is started by a **movie object**, which then chains what
 comes next (back to the menu, next title…) — hence one dedicated object per (title, chapter) pair instead of
-a `PLAY_PL_PM` in the button. The idea that "the movie object takes over again at the end of the PlayList"
+a `PLAY_PL_PM` in the button. BDStyler reaches that object through the title of the movie (the button writes
+the chapter in `GPR[103]` and jumps to the title, whose object goes on to the object of the chapter,
+`bdmv/chapter_jumps.py`): a `JUMP_OBJECT` from the button would leave the player believing that it plays the
+menu's title. The idea that "the movie object takes over again at the end of the PlayList"
 comes from HDMV semantics as I know them (level **C**): to be confirmed by a playback test.
 
 ## 3. Checking the claims of the specification

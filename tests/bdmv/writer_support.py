@@ -79,6 +79,7 @@ class FakeDisc:
     template: ClassVar[Path]
     remembering: ClassVar[bool] = False  # inside the completion of bdmvkit's navigation
     keeping: ClassVar[bool] = False  # inside the other one (the selection of the menus)
+    chaptering: ClassVar[bool] = False  # inside the way to the chapters, within remembering
 
     def __init__(self, first_play: str | None = None, title_key: str | None = None) -> None:
         self.first_play, self.title_key = first_play, title_key
@@ -87,6 +88,7 @@ class FakeDisc:
         self.write_call: dict[str, Any] | None = None
         self.written_remembering = False
         self.written_keeping = False
+        self.written_chaptering = False
         FakeDisc.instances.append(self)
 
     def add_title(self, clip: str, **kwargs: Any) -> int:
@@ -100,6 +102,7 @@ class FakeDisc:
         self.write_call = {"out_dir": out_dir, **kwargs}
         self.written_remembering = FakeDisc.remembering
         self.written_keeping = FakeDisc.keeping
+        self.written_chaptering = FakeDisc.chaptering
         if FakeDisc.fail_on_write:
             raise FakeBdmvError("un flux est introuvable")
         stream = Path(out_dir) / "BDMV" / "STREAM"
@@ -269,6 +272,16 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         finally:
             FakeDisc.keeping = False
 
+    @contextmanager
+    def chapters_in_their_title() -> Iterator[None]:
+        """The real one completes what remembered_streams writes (test_chapter_jumps.py)."""
+        assert FakeDisc.remembering
+        FakeDisc.chaptering = True
+        try:
+            yield
+        finally:
+            FakeDisc.chaptering = False
+
     monkeypatch.setitem(sys.modules, "bdmvkit", kit)
     monkeypatch.setitem(sys.modules, "bdmvkit.encode", encode)
     monkeypatch.setitem(sys.modules, "bdmvkit.formats", formats)
@@ -276,6 +289,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(bdmvkit_writer, "kept_selection", kept_selection)
     # the real one completes bdmvkit's reading of the clips (test_program_map.py)
     monkeypatch.setattr(bdmvkit_writer, "whole_program_maps", nullcontext)
+    monkeypatch.setattr(bdmvkit_writer, "chapters_in_their_title", chapters_in_their_title)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)

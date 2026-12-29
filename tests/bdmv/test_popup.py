@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.bdmvkit_writer import _action, _button_arguments
+from bdstyler.bdmv.chapter_jumps import CHAPTER_REGISTER, chapters_in_their_title
 from bdstyler.bdmv.plan import (
     STOP,
     AudioPlan,
@@ -64,6 +65,7 @@ from .popup_support import (
 )
 
 kit_nav = pytest.importorskip("bdmvkit.nav")
+kit_hdmv = pytest.importorskip("bdmvkit.hdmv")
 kit_program = pytest.importorskip("bdmvkit.program")
 kit_playlist = pytest.importorskip("bdmvkit.playlist")
 
@@ -272,7 +274,7 @@ def made(plan: DiscPlan, root: Path, *, pages: dict[int, PopupPage] | None = Non
     pages = read_popups(plan, Path("assets"), paint) if pages is None else pages
     disc = SimpleNamespace(program=lambda *_arguments, **_options: program_of(plan))
     declare_buttons(disc, plan.titles, action_of(plan))
-    with remembered_streams(folder) as relisted:
+    with remembered_streams(folder) as relisted, chapters_in_their_title():
         navigation = kit_nav.Navigation(disc.program())
         links = {
             each.id: navigation.button(each)
@@ -520,11 +522,20 @@ class TestWhereItLeads:
         disc = made(disc_of(movie(1, *away), movie(2), menu=menu), tmp_path)
         assert disc.press(1, "other").went == ("title", 2)
         assert disc.press(1, "its first chapter").went == ("title", 2)
-        assert disc.press(1, "its last chapter").went == ("object", disc.numbers["chapter:2:3"])
+        # through the title of the movie, which goes on to the chapter the register names
+        last_chapter = disc.press(1, "its last chapter")
+        assert last_chapter.went == ("title", 2)
+        assert last_chapter.registers[CHAPTER_REGISTER] == 3
         assert disc.press(1, "menu").went == ("title", 3)  # the menus come after the movies
         # nothing is left to do once the movie has ended: none has a relay
         assert [len(disc.group(1, each.id).buttons) for each in away] == [1] * 4
-        # the object of that chapter plays the PlayList 2 from its third mark
+        # the object of that chapter, to which the title goes, plays the PlayList 2 from its third
+        # mark
+        title_object = disc.objects[disc.numbers["title:2"] - 1]
+        assert title_object[:2] == [
+            kit_hdmv.if_equal(CHAPTER_REGISTER, 3),
+            kit_hdmv.jump_object(disc.numbers["chapter:2:3"]),
+        ]
         last = disc.objects[disc.numbers["chapter:2:3"]]
         assert bytes.fromhex("42C20000 00000002 00000002") in last
 
@@ -557,11 +568,12 @@ class TestWhereItLeads:
         film = movie(1, *buttons, sounds=2, subtitles=2)
         disc = made(disc_of(film, movie(2, sounds=2, subtitles=2, shown=2)), tmp_path)
         chose = {kit_nav.STREAMS_REG: 1}
+        kept = {CHAPTER_REGISTER: 2} if chapter == 2 else {}  # the chapter to start the movie at
         for playlist in disc.playlists_of(1):
-            assert disc.press(playlist, "sound").registers == {AUDIO_REGISTER: 2}
+            assert disc.press(playlist, "sound").registers == {AUDIO_REGISTER: 2} | kept
             both = {AUDIO_REGISTER: 2, SUBTITLE_REGISTER: 2}
-            assert disc.press(playlist, "both").registers == both | chose
-            assert disc.press(playlist, "neither").registers == {}
+            assert disc.press(playlist, "both").registers == both | chose | kept
+            assert disc.press(playlist, "neither").registers == kept
             assert disc.press(playlist, "sound").went == disc.press(playlist, "neither").went
 
     def test_a_jump_that_leads_nowhere_only_closes(self, tmp_path: Path) -> None:
