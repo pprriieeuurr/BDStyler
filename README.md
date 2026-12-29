@@ -18,7 +18,9 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.9.0.** The interface of the computer application was looked over: the mouse wheel no longer
+> **Version 2.9.1.** It fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
+> be: its last moment was missing from the disc and its chapters came early. Compile such a disc again. 2.9.0
+> looked over the interface of the computer application: the mouse wheel no longer
 > changes a value that you scroll past, Tab leaves the tables and the text box, a line shows where the keyboard
 > is, both themes are easier to read, and several selected items are aligned, grouped or deleted from the
 > **Properties** tab ([CHANGELOG](CHANGELOG.md)). The project file does not change.
