@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.8, of the 2.2 line**, which only receives the fixes of the later versions, until
+> **Version 2.2.9, of the 2.2 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.2.9 fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
+> be: its last moment was missing from the disc and its chapters came early. Compile such a disc again
+> ([CHANGELOG](CHANGELOG.md)).
 > 2.2.8 fixes PGS subtitles of a `.ts`, `.m2ts` or `.mts` video that could show a few seconds early, a
 > movie with many sound and subtitle tracks (7 sounds and 10 subtitles could be enough) that failed after
 > all its encoding, and the console windows that opened during a compilation on Windows
