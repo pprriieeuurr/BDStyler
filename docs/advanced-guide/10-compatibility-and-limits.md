@@ -523,11 +523,10 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 14**: the macOS applications are built for macOS 13 and newer since 1.2.0. BDStyler was
   reported to work on macOS 13; no Mac with macOS 14 has started it yet ([Systems](#systems)).
-* **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture
-  can be): the build counts the chapters and the end of the video from the start of the sound. With a
-  sound 0.7 s ahead, each chapter started 0.7 s before the picture that the chapter editor showed, and
-  the last 0.7 s of the picture was not on the disc. An MP4 file with such a sound loses the end of its
-  picture in the same way; its chapters are right. A Matroska file is not concerned.
+* **A video whose sound starts before its picture** (an MPEG-TS file, as a television capture can be): the
+  film starts with its first picture held while that sound plays, longer for a capture cut in the middle of a
+  group of pictures, until the first picture that can be decoded. Subtitles are still cut at the length of
+  the picture, so one in the last moments, as long as the sound's lead, is missing.
 * **A PGS track of a video is judged by the size of the video**, not by the size that the track was
   drawn for: the track of a film cropped to 1920 × 800 is refused although it was drawn for 1920 × 1080,
   and a track drawn for 1280 × 720 in a 1920 × 1080 video is written as it is
