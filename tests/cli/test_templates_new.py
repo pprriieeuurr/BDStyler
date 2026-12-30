@@ -556,6 +556,15 @@ class TestNew:
         assert "Episode 2.mkv : 2 chapitres importés du fichier" in out
         assert "laissé de côté" in out
 
+    def test_what_a_file_of_chapters_leaves_out_is_said_in_the_language_asked(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "frames.txt").write_text("0\n999999\n", encoding="utf-8")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", "--language", "en"]
+        assert new(run_cli, *args, "--chapters", "Episode 1.mkv=frames.txt") == cli.SUCCESS
+        # no space before the colon, as the French has one
+        assert "Episode 1.mkv: 1 chapter imported from the file" in capsys.readouterr().out
+
     @pytest.mark.parametrize(
         ("content", "values", "message"),
         [

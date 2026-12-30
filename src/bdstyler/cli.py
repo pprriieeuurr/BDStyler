@@ -1623,7 +1623,9 @@ def _chapters(
         imported = import_chapters(path, analysis.info, analysis.path.name)
         chapters[analysis.path] = imported.chapters
         if imported.beyond or imported.repeated:
-            notes.append(f"{analysis.path.name} : {summary(imported)}")
+            notes.append(
+                tr("{what} : {value}").format(what=analysis.path.name, value=summary(imported))
+            )
     return chapters, notes
 
 
