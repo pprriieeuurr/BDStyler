@@ -28,7 +28,11 @@ interactive page in a clip of its own.
   right (``Button.label_rect``): the two fill the cell. The name wraps on the lines that the
   plate holds, and the letters of the names of all the pages of the title are made smaller, down
   to a floor, until the names are whole; a name that even the floor would cut does not make the
-  others smaller. An update keeps the letters as they are.
+  others smaller. Where a plate would cut a word of a name that BDStyler writes, such as
+  "Chapitre" (a grid of five columns of a 720p disc), the pictures of all the pages are
+  narrower and the plates as much wider. This is decided when the pages are made: an update
+  keeps the letters and the boxes of the buttons as they are, so that a name that it writes may
+  be cut there.
 
 A page with a "Retour" button cannot be the first menu of a project (it would become its main
 menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
@@ -40,8 +44,9 @@ are joined into one series, which :mod:`bdstyler.core.chapter_series` plans.
 from __future__ import annotations
 
 import copy
+import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
@@ -51,6 +56,8 @@ from bdstyler.core.thumbnail_area import (
     fits_lines,
     fitting_size,
     label_room,
+    layout_of,
+    plate_pieces,
     plate_text_area,
     thumbnail_layout,
 )
@@ -75,6 +82,7 @@ from bdstyler.models import (
     TextElement,
     Title,
     chapter_labels,
+    is_numbered_label,
     needs_from_start,
     pages_of,
     written_as,
@@ -145,6 +153,10 @@ _LEAST_BESIDE_SIZE = 16
 #: of a 1080 menu): those of the names under the pictures of a grid of 5 by 4, that a TV shows
 #: still. A name that they would cut does not make the others smaller.
 _LEAST_WHOLE_SIZE = 22
+#: A picture narrowed so that a plate holds the words of BDStyler keeps at least this many
+#: pixels, and this share of the height that it has with the name inside the button.
+_LEAST_PICTURE = 16
+_LEAST_PICTURE_SHARE = 0.5
 #: What a character is wide, in ems, in the estimate that stands for a measure: more than the
 #: average letter of the usual sans-serif fonts (0.5), less than the widest capitals.
 _ESTIMATED_EM = 0.62
@@ -272,6 +284,37 @@ def _beside(cell: Rect) -> tuple[Rect, Rect]:
     return (
         Rect(cell.x, cell.y + top, width, height),
         Rect(cell.width - plate, -top, plate, cell.height),
+    )
+
+
+def _narrower_picture(button: Button, by: int) -> Button:
+    """A copy of ``button``, whose name is beside its picture, its picture ``by`` pixels narrower,
+    still 16:9 to a pixel and in the middle of its own height, and its plate as much wider: the
+    two cover the same cell, the same distance apart.
+    """
+    cell, picture, label = button.footprint(), button.rect, button.active_label()
+    assert label is not None
+    width = max(1, picture.width - by)
+    # from the height that it had, not from its width, which the rounding of the cells makes a
+    # pixel more or less from one column to the next: the pictures of a row stay level
+    height = max(1, picture.height - (picture.width - width) * 9 // 16)
+    narrowed = Rect(cell.x, picture.y + (picture.height - height) // 2, width, height)
+    gap = label.x - picture.right
+    plate = Rect(narrowed.right + gap, cell.y, cell.right - narrowed.right - gap, cell.height)
+    return replace(button, rect=narrowed, label_rect=plate.moved(-narrowed.x, -narrowed.y))
+
+
+def _keeps_a_picture(button: Button, cell: Rect) -> bool:
+    """Whether the picture of ``button``, whose name is beside it in ``cell``, is no sliver beside
+    the one that the button would show with its name inside.
+    """
+    layout = layout_of(button)
+    if layout is None or layout.size is None:
+        return False
+    inside = thumbnail_layout(cell.width, cell.height, button.style).size
+    width, height = layout.size
+    return width >= _LEAST_PICTURE and height >= max(
+        _LEAST_PICTURE, _LEAST_PICTURE_SHARE * (inside[1] if inside else 0)
     )
 
 
@@ -597,6 +640,71 @@ def _page(
     return built
 
 
+def _least_size(top: int, resolution: MenuResolution) -> int:
+    """The smallest letters that the names beside their pictures take so that they stay whole, on
+    menus of the size ``resolution``: ``top``: those of the pages as they are made.
+    """
+    return min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+
+
+def _own_words(item: Item) -> set[str]:
+    """The words of the name of ``item``, as the lines of a plate take them, if it is a name that
+    BDStyler writes itself ("Chapitre 3", "Depuis le début"); none for a name of the user's.
+    """
+    if item.action.kind is not ActionKind.JUMP_TITLE and not is_numbered_label(item.label):
+        return set()
+    return {piece.rstrip() for piece in plate_pieces(item.label)}
+
+
+def _hold_own_words(
+    built: list[_Built],
+    pages: list[Menu],
+    options: ChapterMenuOptions,
+    measure: TextMeasure,
+    resolution: MenuResolution,
+) -> None:
+    """With the names beside their pictures: where a plate would cut a word of a name that
+    BDStyler writes itself ("Chapitre 3", "Depuis le début"), in the smallest letters that the
+    names take (the share of the cell that the picture leaves it being less, as on a grid of five
+    columns of a 720p disc, whose letters do not shrink), narrows the pictures of all the pages
+    until every plate holds every such word, unless one of them would then be a sliver
+    (:func:`_keeps_a_picture`). Where no name of BDStyler's is cut, the pictures stay as they are.
+    ``pages``: those of ``built``, taken to the size ``resolution``.
+    """
+    held: list[tuple[Button, Item]] = []
+    for page, menu in zip(built, pages, strict=True):
+        for stand, item in zip(page.grid, page.items, strict=True):
+            button = menu.get_button(stand.id)
+            assert button is not None
+            held.append((button, item))
+    own = [_own_words(item) for _button, item in held]
+    words = {word for mine in own for word in mine}
+    if not words:
+        return
+    least = _least_size(held[0][0].font.size, resolution)
+    cut, short = False, 0.0
+    for (button, _item), mine in zip(held, own, strict=True):
+        area = plate_text_area(button)
+        if area is None:
+            return
+        font = replace(button.font, size=least)
+        for word in words:
+            needed = max(measure(word, font) + _MARGIN, estimated_plate_width(word, least))
+            short = max(short, needed - area.width)
+            cut = cut or (word in mine and needed > area.width)
+    if not cut:
+        return
+    narrowed = [_narrower_picture(button, math.ceil(short)) for button, _item in held]
+    factor = ratio(MenuResolution.HD_1080, resolution)
+    cells = [scale_rect_by_edges(cell, factor) for cell in _cells(options.columns, options.rows)]
+    if not all(  # the pages are full but the last
+        _keeps_a_picture(button, cells[index % len(cells)]) for index, button in enumerate(narrowed)
+    ):
+        return
+    for (button, _item), made in zip(held, narrowed, strict=True):
+        button.rect, button.label_rect = made.rect, made.label_rect
+
+
 def _keep_names_whole(
     built: list[_Built], pages: list[Menu], measure: TextMeasure, resolution: MenuResolution
 ) -> None:
@@ -613,7 +721,7 @@ def _keep_names_whole(
             assert button is not None
             named.append((button, item.label))
     top = named[0][0].font.size
-    least = min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+    least = _least_size(top, resolution)
 
     def whole(button: Button, name: str, size: int) -> bool:
         button.font.size = size
@@ -684,6 +792,7 @@ def draft_pages(
             page.following.actions[0].menu_id = later.menu.id if later is not None else after
     menus = [scaled_menu(page.menu, resolution) for page in built]
     if options.thumbnails and options.labels_beside:
+        _hold_own_words(built, menus, options, measure, resolution)
         _keep_names_whole(built, menus, measure, resolution)
     drafts = []
     for page, menu in zip(built, menus, strict=True):

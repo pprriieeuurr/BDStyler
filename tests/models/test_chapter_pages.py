@@ -30,6 +30,7 @@ from bdstyler.models import (
     button_role,
     chapter_label,
     is_elision,
+    is_numbered_label,
     label_matches,
     needs_from_start,
     pages_of,
@@ -337,6 +338,15 @@ class TestWhatALabelMayShow:
         title = self.title("Chapitre 5", "")
         assert label_matches(title, 1, "Chapitre 5")
         assert not label_matches(title, 1, "Chapitre 1")  # the chapter has a name
+
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("language_name", ["fr", "en", "it"])
+    def test_the_numbered_names_of_bdstyler_in_any_language(self, language_name: str) -> None:
+        assert i18n.install(language_name) == language_name
+        texts = ("Chapitre 2", "Chapter 01", "Kapitel 12", "Capítulo 3", "Capitolo 4")
+        assert all(is_numbered_label(text) for text in texts)
+        others = ("Chapitre", "Chapitre deux", "Chapitre 2 bis", "Le duel", "", "2")
+        assert not any(is_numbered_label(text) for text in others)
 
 
 class TestHowFarThePagesAreFromTheChapters:

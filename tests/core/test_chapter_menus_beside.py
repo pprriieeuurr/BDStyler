@@ -11,14 +11,17 @@ from typing import Any
 import pytest
 
 from bdstyler.core.chapter_menu_update import plan_update
-from bdstyler.core.chapter_menus import ChapterMenuOptions, fitted_label
+from bdstyler.core.chapter_menus import ChapterMenuOptions, TextMeasure, fitted_label
 from bdstyler.core.chapter_series import apply_generation, plan_generation
-from bdstyler.core.label_placement import placed_label
+from bdstyler.core.label_placement import GAP, placed_label
+from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges, scaled_menu
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.thumbnail_area import label_font, plate_text_area
+from bdstyler.i18n import in_language
 from bdstyler.models import (
     Button,
     Chapter,
+    FontStyle,
     MenuResolution,
     Project,
     Rect,
@@ -320,3 +323,127 @@ def test_pages_without_pictures_made_again_keep_no_label_apart() -> None:
     title.chapters.append(Chapter(time_ms=100_000))
     updated(project, title)
     assert all(button.active_label() is None for button in buttons(project, title))
+
+
+#: The names of BDStyler on a 720p disc of five columns, whose letters (11 pixels) do not shrink.
+NARROW_GRIDS = [(5, 1), (5, 2), (5, 3)]
+
+
+def beside_pictures(
+    names: tuple[str, ...] = (),
+    *,
+    columns: int = 5,
+    rows: int = 2,
+    resolution: MenuResolution = MenuResolution.HD_720,
+    first_ms: int = 0,
+    measure: TextMeasure | None = None,
+) -> tuple[Project, Title]:
+    """A film of twelve chapters, the first ``names`` of them named, on a disc of ``resolution``,
+    whose pages have their names beside their pictures.
+    """
+    title = film(12, names=names, first_ms=first_ms, duration_ms=3_600_000)
+    project = project_of(title)
+    if resolution is MenuResolution.HD_720:
+        project.disc.video_format = VideoFormat.HD_720
+        project.menus = [scaled_menu(menu, resolution) for menu in project.menus]
+    options = ChapterMenuOptions(thumbnails=True, labels_beside=True, columns=columns, rows=rows)
+    pages_for(project, title, options, measure=measure)
+    return project, title
+
+
+@pytest.mark.parametrize("language", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("columns, rows", NARROW_GRIDS)
+def test_the_names_that_bdstyler_writes_stay_whole_beside_the_pictures(
+    columns: int, rows: int, language: str
+) -> None:
+    with in_language(language):
+        # a first chapter after the start: a button "Depuis le début" comes first
+        project, title = beside_pictures(columns=columns, rows=rows, first_ms=5_000)
+        found = buttons(project, title)
+        assert [b.label for b in found if b.label.endswith("…")] == []
+        assert [label_font(b).size for b in found] == [b.font.size for b in found]
+        assert errors(project) == []
+        assert plan_update(project, title.id).is_empty
+
+
+@pytest.mark.parametrize("columns, rows", [(3, 2), (4, 3), (5, 4)])
+def test_where_the_plates_hold_the_names_the_pictures_keep_their_size(
+    columns: int, rows: int
+) -> None:
+    grid = {"columns": columns, "rows": rows}
+    wide = buttons(*beside_pictures(resolution=MenuResolution.HD_1080, **grid))
+    small = buttons(*beside_pictures(**grid))
+    factor = ratio(MenuResolution.HD_1080, MenuResolution.HD_720)
+    assert [b.rect for b in small] == [scale_rect_by_edges(b.rect, factor) for b in wide]
+
+
+def test_the_names_of_the_user_leave_the_pictures_their_size() -> None:
+    mine = ("Interview",) * 12  # a word too long for the plates, cut as before
+    wide = buttons(*beside_pictures(mine, resolution=MenuResolution.HD_1080))
+    named = buttons(*beside_pictures(mine))
+    factor = ratio(MenuResolution.HD_1080, MenuResolution.HD_720)
+    assert [b.rect for b in named] == [scale_rect_by_edges(b.rect, factor) for b in wide]
+    default = buttons(*beside_pictures())
+    assert all(d.rect.width < n.rect.width for d, n in zip(default, named, strict=True))
+    assert [b.footprint() for b in default] == [b.footprint() for b in named]
+
+
+def test_a_font_too_wide_for_any_picture_leaves_the_pictures_their_size() -> None:
+    def huge(text: str, font: FontStyle) -> float:
+        return 5.0 * font.size * len(text)
+
+    named = buttons(*beside_pictures(("Le départ",) * 12, measure=huge))
+    default = buttons(*beside_pictures(measure=huge))
+    assert [b.rect for b in default] == [b.rect for b in named]
+    assert all(b.label.endswith("…") for b in default)
+
+
+def slim(text: str, font: FontStyle) -> float:
+    """A measure narrower than the estimate of a plate, as that of Arial in Qt is."""
+    return 0.4 * font.size * len(text)
+
+
+@pytest.mark.parametrize("columns, rows", NARROW_GRIDS)
+def test_a_font_narrower_than_the_estimate_gets_the_names_whole(columns: int, rows: int) -> None:
+    found = buttons(*beside_pictures(columns=columns, rows=rows, measure=slim))
+    assert [b.label for b in found if b.label.endswith("…")] == []
+
+
+def test_the_pictures_are_narrower_by_no_more_than_the_names_need() -> None:
+    # "Chapitre" needs 55.66 pixels by the estimate, and the narrowest plate has 55
+    wide = buttons(*beside_pictures(("Le départ",) * 12, measure=slim))
+    found = buttons(*beside_pictures(measure=slim))
+    assert [w.rect.width - f.rect.width for w, f in zip(wide, found, strict=True)] == [1] * 12
+
+
+def test_a_name_cut_nowhere_moves_no_picture() -> None:
+    def half(text: str, font: FontStyle) -> float:
+        return 0.5 * font.size * len(text)
+
+    # "Chapitre" is in columns whose plates hold it, the others have a pixel less
+    mine = tuple("" if index in (0, 3, 5, 8, 10) else "Fin" for index in range(12))
+    wide = buttons(*beside_pictures(mine, resolution=MenuResolution.HD_1080, rows=1, measure=half))
+    found = buttons(*beside_pictures(mine, rows=1, measure=half))
+    factor = ratio(MenuResolution.HD_1080, MenuResolution.HD_720)
+    assert [b.rect for b in found] == [scale_rect_by_edges(b.rect, factor) for b in wide]
+    assert [b.label for b in found if b.label.endswith("…")] == []
+
+
+@pytest.mark.parametrize("language", ["es", "it"])
+def test_the_narrowed_pictures_stay_alike_level_and_in_the_middle_of_their_cells(
+    language: str,
+) -> None:
+    with in_language(language):
+        found = buttons(*beside_pictures(("Le départ",), first_ms=5_000))
+    gap = scale_length(GAP, ratio(MenuResolution.HD_1080, MenuResolution.HD_720))
+    rows: dict[int, set[tuple[int, int]]] = {}
+    for button in found:
+        cell, picture, label = button.footprint(), button.rect, button.active_label()
+        assert label is not None
+        rows.setdefault(cell.y, set()).add((picture.y, picture.height))
+        assert abs(picture.height - picture.width * 9 / 16) <= 1.5
+        assert abs(picture.y + picture.bottom - cell.y - cell.bottom) <= 1
+        assert abs(label.x - picture.right - gap) <= 1
+    assert all(len(boxes) == 1 for boxes in rows.values())
+    widths = [button.rect.width for button in found]
+    assert max(widths) - min(widths) <= 1  # as the cells, which the rounding makes a pixel apart
