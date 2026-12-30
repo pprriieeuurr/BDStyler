@@ -559,6 +559,26 @@ def test_a_number_typed_and_left_with_the_selection_is_written_once(
     assert window.document.undo_stack.count() == 1
 
 
+@pytest.mark.parametrize("end", ["selection", "save"])
+def test_one_digit_typed_over_the_whole_text_is_written(window: MainWindow, end: str) -> None:
+    """With the unit selected too (a triple click), Qt puts it back and forgets that the line was
+    changed: the number is typed all the same.
+    """
+    panel = style(window, *TEXTS)
+    spin = field(panel, "Ombre", "Flou")  # "6 px" for both
+    assert isinstance(spin, QSpinBox)
+    spin.setFocus()
+    spin.lineEdit().selectAll()  # the unit too
+    QTest.keyClicks(spin, "9")
+    if end == "save":
+        enter_typed_field(window)
+    else:
+        select(window, "image-a")
+    QApplication.processEvents()
+    assert [e.shadow_blur for e in elements_of(window, *TEXTS)] == [9, 9]
+    assert window.document.undo_stack.count() == 1
+
+
 def test_a_family_typed_and_left_with_the_selection_is_written(
     window: MainWindow, added_family: str
 ) -> None:

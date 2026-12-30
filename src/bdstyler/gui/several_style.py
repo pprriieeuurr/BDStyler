@@ -132,8 +132,7 @@ class _SeveralSpin(QSpinBox):
         not changed.
         """
         shown = tuple(values)
-        line = self.lineEdit()
-        if shown == self._shown and self.hasFocus() and line.isModified():
+        if shown == self._shown and self.hasFocus() and self._typing():
             return
         self._shown = shown
         self._several = len(set(shown)) > 1
@@ -144,9 +143,8 @@ class _SeveralSpin(QSpinBox):
             if (self.minimum(), self.maximum()) != admitted:
                 self.setRange(*admitted)
             self.setSuffix("" if self._several else self._suffix)
-            line.setPlaceholderText(_several_text() if self._several else "")
+            self.lineEdit().setPlaceholderText(_several_text() if self._several else "")
             self.setValue(value)
-            line.setModified(False)
         self.setAccessibleDescription(_several_text() if self._several else "")
         self.setToolTip(
             tr(
@@ -170,10 +168,22 @@ class _SeveralSpin(QSpinBox):
 
     def typed_number(self) -> int | None:
         """The number typed and not entered yet; ``None`` when there is none."""
-        line = self.lineEdit()
-        if not line.isModified() or not self.hasAcceptableInput():
+        if not self._typing() or not self.hasAcceptableInput():
             return None
-        return self.valueFromText(line.text())
+        return self.valueFromText(self.lineEdit().text())
+
+    def drop_typed(self) -> None:
+        """Forgets what is typed and not entered yet: the field shows its value again."""
+        if self._typing():
+            with QSignalBlocker(self):
+                self.setValue(self.value())  # Qt would else enter it when the field is left
+
+    def _typing(self) -> bool:
+        """Whether the field holds something else than the text of its value. Not
+        ``QLineEdit.isModified``: Qt clears it when it puts the suffix back after the whole text
+        was typed over.
+        """
+        return self.lineEdit().text() != self.textFromValue(self.value()) + self.suffix()
 
     def enter_in_place(self) -> None:
         """Writes the number typed without leaving the field, as
@@ -214,7 +224,7 @@ class _SeveralSpin(QSpinBox):
     def stepEnabled(self) -> QAbstractSpinBox.StepEnabledFlag:
         # Qt looks at the number that the field holds, which is not shown when they differ, and
         # not yet entered when one is typed: an arrow would be refused at an end of the range.
-        if self._several or self.lineEdit().isModified():
+        if self._several or self._typing():
             step = QAbstractSpinBox.StepEnabledFlag
             return step.StepUpEnabled | step.StepDownEnabled
         return super().stepEnabled()
@@ -602,7 +612,7 @@ class SeveralStyle:
             number = spin.typed_number()
             if number is None or self._doc.undo_stack.redo_remains:
                 return
-            spin.lineEdit().setModified(False)  # written once: not by the focus that it loses
+            spin.drop_typed()  # written once: not by the focus that it loses
             write = partial(panel._write_left_entry, self._doc, entry_step, str(number))
             QTimer.singleShot(0, panel, write)
 
