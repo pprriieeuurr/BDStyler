@@ -155,6 +155,7 @@ from .output_parts import (
 from .qt_utils import installed_fonts as machine_fonts
 from .qt_utils import picture_readable, plain_tooltip, tone
 from .screen_fit import FitScrollArea, too_high
+from .start_folders import VIDEOS, dialog_start
 from .subtitle_look_box import SubtitleLookBox
 from .subtitle_raster import render_screen
 
@@ -1184,7 +1185,9 @@ class CompileDialog(ShellDialog):
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(
-            self, tr("Dossier du disque (vide ou nouveau)"), str(start.parent)
+            self,
+            tr("Dossier du disque (vide ou nouveau)"),
+            dialog_start(VIDEOS, current=str(start.parent)),
         )
         if not chosen:
             return None
@@ -1196,7 +1199,10 @@ class CompileDialog(ShellDialog):
 
     def _choose_iso_box(self, start: Path) -> Path | None:
         chosen, _ = QFileDialog.getSaveFileName(
-            self, tr("Image ISO"), str(start), tr("Images ISO (*.iso);;Tous les fichiers (*)")
+            self,
+            tr("Image ISO"),
+            dialog_start(VIDEOS, current=str(start)),
+            tr("Images ISO (*.iso);;Tous les fichiers (*)"),
         )
         if not chosen:
             return None

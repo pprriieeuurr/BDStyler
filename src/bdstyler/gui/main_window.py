@@ -122,6 +122,13 @@ from .shell.status_bar import ViewButton, ZoomControls, editing_hint
 from .shell.title_bar import TitleBar, saved_state
 from .shell.toolbar import Tool, Toolbar
 from .size_gauge import SizeGauge, StatusRoom
+from .start_folders import (
+    PICTURES,
+    VIDEOS,
+    dialog_start,
+    last_folder,
+    remember_folder,
+)
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
 from .template_gallery import StartChoice
@@ -1602,7 +1609,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen, _ = QFileDialog.getOpenFileName(
             self,
             tr("Image ISO à graver"),
-            str(default_output_base(self.document.path)),
+            dialog_start(VIDEOS, default_output_base(self.document.path)),
             tr("Images ISO (*.iso);;Tous les fichiers (*)"),
         )
         return Path(chosen) if chosen else None
@@ -1611,7 +1618,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         chosen = QFileDialog.getExistingDirectory(
             self,
             tr("Dossier du disque à graver (celui qui contient BDMV)"),
-            str(default_output_base(self.document.path)),
+            dialog_start(VIDEOS, default_output_base(self.document.path)),
         )
         return Path(chosen) if chosen else None
 
@@ -1664,9 +1671,17 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         return element_id
 
     def add_image(self) -> None:
-        chosen, _ = QFileDialog.getOpenFileName(self, tr("Ajouter une image"), "", tr(IMAGE_FILTER))
-        if chosen:
-            self.add_element(ElementKind.IMAGE, Path(chosen))
+        chosen = self._choose_picture_box(tr("Ajouter une image"))
+        if chosen is not None:
+            self.add_element(ElementKind.IMAGE, chosen)
+
+    def _choose_picture_box(self, caption: str) -> Path | None:
+        start = dialog_start(PICTURES, last_folder(PICTURES), self._project_folder())
+        chosen, _ = QFileDialog.getOpenFileName(self, caption, start, tr(IMAGE_FILTER))
+        if not chosen:
+            return None
+        remember_folder(PICTURES, chosen)
+        return Path(chosen)
 
     def _on_files_dropped(self, paths: list[Path], position: QPointF) -> None:
         if self._view_settings.simulation:
@@ -1860,9 +1875,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
     def choose_background_image(self) -> None:
         if self._popup_shown() is not None:
             return
-        chosen, _ = QFileDialog.getOpenFileName(self, tr("Image de fond"), "", tr(IMAGE_FILTER))
-        if chosen:
-            self.set_background(image_path=Path(chosen))
+        chosen = self._choose_picture_box(tr("Image de fond"))
+        if chosen is not None:
+            self.set_background(image_path=chosen)
 
     def _on_palette_requested(self) -> None:
         """The Style tab asks for the palette: the command, which does nothing when disabled."""
@@ -2054,9 +2069,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         ops.set_disc_start(self.document, title_id, on)
 
     def add_titles(self) -> None:
+        start = dialog_start(VIDEOS, last_folder(VIDEOS), self._project_folder())
         chosen, _ = QFileDialog.getOpenFileNames(
-            self, tr("Ajouter des vidéos"), "", tr(VIDEO_FILTER)
+            self, tr("Ajouter des vidéos"), start, tr(VIDEO_FILTER)
         )
+        if chosen:
+            remember_folder(VIDEOS, chosen[0])
         self.add_title_paths([Path(p) for p in chosen])
 
     def add_title_paths(self, paths: list[Path]) -> None:
@@ -2111,10 +2129,14 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.show_title(title_id)
 
     def _choose_video_box(self, name: str) -> Path | None:
+        start = dialog_start(VIDEOS, last_folder(VIDEOS), self._project_folder())
         chosen, _ = QFileDialog.getOpenFileName(
-            self, tr("Vidéo de « {name} »").format(name=name), "", tr(VIDEO_FILTER)
+            self, tr("Vidéo de « {name} »").format(name=name), start, tr(VIDEO_FILTER)
         )
-        return Path(chosen) if chosen else None
+        if not chosen:
+            return None
+        remember_folder(VIDEOS, chosen)
+        return Path(chosen)
 
     def remove_empty_slots(self) -> None:
         """Removes the titles without a video and the buttons that lead to them (undoable)."""
