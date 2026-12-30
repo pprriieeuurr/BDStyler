@@ -133,6 +133,10 @@ AVCHD disc on a DVD, EXPERIMENTAL). A project of schema 11 or before has neither
 migration changes nothing. Every earlier version refuses a schema 12 file, as it does not know
 these discs.
 
+The analysis of a video whose picture comes after the start of the file also says where it ends
+(``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
+that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """

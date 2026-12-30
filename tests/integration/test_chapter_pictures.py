@@ -17,6 +17,7 @@ import pytest
 
 from bdstyler.bdmv import WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.core.frames import FrameSource, frame_source
 from bdstyler.diagnostics import bdparse
 from bdstyler.models import (
     FPS_23_976,
@@ -133,6 +134,26 @@ def test_a_chapter_just_after_a_picture_opens_on_the_next_one(
     source = with_sound(picture, tmp_path / "film.mkv", late=0)
 
     check(source, rate, at(source_fps, *pictures, after_ms=1), tmp_path)
+
+
+@pytest.mark.parametrize("container", ["mp4", "mkv", "ts"])
+def test_a_chapter_in_the_last_second_of_a_picture_that_starts_late(
+    tmp_path: Path, numbered_clip: Callable[..., Path], container: str
+) -> None:
+    """The picture starts a second after the sound and so ends a second later than it lasts: the
+    editor reaches it and the disc makes its chapter.
+    """
+    picture = numbered_clip("mp4", seconds=6, fps="25", gop=25)
+    source = with_sound(picture, tmp_path / f"film.{container}", late=1.0)
+    project = project_of({"Film": (source, Deinterlace.AUTO)}, FPS_25)
+    frames = frame_source(project.titles[0])
+    assert isinstance(frames, FrameSource)
+    # a transport stream is counted from its first picture: 6 s; the others from the start,
+    # which the AC-3 sound of ffmpeg 6 puts 5 ms before 0 in Matroska
+    end = 6000 if container == "ts" else 7000
+    assert end <= frames.duration_ms <= end + 10
+
+    check(source, FPS_25, (0, end - 500), tmp_path)
 
 
 @pytest.mark.parametrize("late_ms", [0, 500])

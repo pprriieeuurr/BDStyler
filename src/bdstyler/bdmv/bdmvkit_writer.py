@@ -1589,7 +1589,8 @@ class BdmvkitWriter:
                         title=title.name, file=title.source.name
                     )
                 )
-            _check_chapters(title, duration_ms / 1000)
+            # a picture that comes late ends that much later on the clock of the editor
+            _check_chapters(title, (info.video.end_ms or duration_ms) / 1000)
             _check_sound(title, info, plan.disc_type.avchd)
             # a copy cannot turn pictures, and a phone often records its video turned: a forced
             # copy of it stops here, before anything is made; any other is not made, and the
@@ -2545,8 +2546,8 @@ class BdmvkitWriter:
         pick = job.title.frame_pick
         first: Fraction | None = None  # the first picture of the video, when it is needed
         if job.late or pick > 1:
-            found = self._picture_times(job, 0.0, 1, ffmpeg, context)
-            first = found.first if found.first is not None else next(iter(found.shown), None)
+            opening = self._picture_times(job, 0.0, 1, ffmpeg, context)
+            first = opening.first if opening.first is not None else next(iter(opening.shown), None)
             if first is None:
                 return timed
         nearby = max(_NEARBY_S, 1.5 / float(job.source_rate)) if job.source_rate else _NEARBY_S
