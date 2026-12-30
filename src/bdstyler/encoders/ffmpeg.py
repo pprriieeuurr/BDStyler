@@ -23,12 +23,14 @@ import re
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
+from fractions import Fraction
 from pathlib import Path
 from typing import Final
 
 from bdstyler.encoders.runner import (
+    CaptureResult,
     ProcessTimeout,
     StderrSink,
     run_capture,
@@ -48,6 +50,7 @@ __all__ = [
     "Frame",
     "FrameFit",
     "NoFrameError",
+    "PictureTimes",
     "ProgressReader",
     "extract_frame",
     "extract_text_subtitles",
@@ -55,7 +58,9 @@ __all__ = [
     "find_ffmpeg",
     "frame_command",
     "pgs_extraction_command",
+    "picture_times",
     "run_ffmpeg",
+    "times_command",
 ]
 
 #: Global options added to each command: report on the standard output, without the usual
@@ -84,12 +89,23 @@ _AT_THE_INSTANT_S: Final = 0.002
 #: Factor of the margin when a seek missed and the picture is looked for again (see
 #: :func:`extract_frame`).
 _MARGIN_GROWTH: Final = 4.0
-#: Lines of the error output that are kept: ``showinfo`` writes its line early, a decoder that
-#: complains afterwards must not push it out.
-_REPORT_LINES = 200
+#: Lines of the error output that are kept: ``showinfo`` writes its lines early, what follows (a
+#: decoder that complains, more pictures than asked, each with the lines of its side data, such as
+#: captions or HDR) must not push them out.
+_REPORT_LINES = 2000
+#: The ``showinfo`` of the first picture that came after the skip, and that of the pictures of the
+#: instant asked (see :func:`frame_command`): named, so that their lines can be told apart.
+_FIRST_REPORT: Final = "showinfo@first"
+_SHOWN_REPORT: Final = "showinfo@shown"
 _TIME_BASE = re.compile(r"config in time_base: (\d+)/(\d+)")
 _FIRST_PICTURE = re.compile(r"\bn:\s*0 pts:\s*(-?\d+) pts_time:(\S+)")
+#: A picture in the lines of ``showinfo``: its timestamp.
+_PICTURE_PTS = re.compile(r"^\[[^\]]*\] n:\s*\d+ pts:\s*(-?\d+) ", re.MULTILINE)
 _OUT_TIME = re.compile(r"^(-)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
+
+
+#: The colors that ``AV_LOG_FORCE_COLOR`` puts in the lines of ffmpeg.
+_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class FfmpegError(ToolError):
@@ -98,6 +114,20 @@ class FfmpegError(ToolError):
 
 class NoFrameError(FfmpegError):
     """ffmpeg ended without error but wrote no picture (an instant past the end, for instance)."""
+
+
+@dataclass(frozen=True, slots=True)
+class PictureTimes:
+    """When pictures of a video show, in seconds on the clock of :func:`frame_command` (exact:
+    from their timestamps and their time base).
+    """
+
+    #: The first picture that the decoder gave after the skip ahead: the first of the video when
+    #: the run started at the beginning of the file. ``None``: it gave none.
+    first: Fraction | None
+    #: The picture of the instant and the ones after it, as many as were asked for; fewer at the
+    #: end of the video, none past it.
+    shown: tuple[Fraction, ...]
 
 
 class FrameFit(StrEnum):
@@ -117,6 +147,9 @@ class Frame:
     width: int
     height: int
     rgba: bytes
+    #: When the picture shows, in seconds, on the clock of the instant asked
+    #: (:func:`extract_frame`); ``None``: not told. Two pictures of the same bytes are equal.
+    time: Fraction | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         if self.width < 1 or self.height < 1 or len(self.rgba) != self.width * self.height * 4:
@@ -328,7 +361,8 @@ def frame_command(
     instant. The command therefore also reports (``showinfo``, hence the ``info`` log level) the
     time of the first picture that the decoder gave after the skip: when it is before the
     instant, the pictures from there to the instant were all seen and the choice is the right
-    one; :func:`extract_frame` repeats the run from further back when it is not.
+    one; :func:`extract_frame` repeats the run from further back when it is not. The time of the
+    picture chosen is reported too, after the ``select``.
 
     ``select`` compares the time of a picture, a double worked out from its timestamp and the
     time base, with the instant. When the instant is exactly the time of a picture (24000/1001
@@ -339,8 +373,7 @@ def frame_command(
     """
     if width < 2:
         raise ValueError("a picture is at least 2 pixels wide")
-    if not all(math.isfinite(seconds) and seconds >= 0 for seconds in (time_s, seek_margin_s)):
-        raise ValueError("an instant and a margin are finite and not negative")
+    _check_instant(time_s, seek_margin_s)
     if fit is FrameFit.COVER:
         if height is None or height < 1:
             raise ValueError("a cover fit needs the height")
@@ -350,24 +383,73 @@ def frame_command(
     else:
         size = f"scale={width}:-2"
 
-    filters = [f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"]
+    filters = [_from_the_instant(time_s), _SHOWN_REPORT]
     if deinterlace:
         filters.append(DEINTERLACE_FILTER)
     # the width of the display aspect (a no-op on square pixels), then the size asked
     filters += ["scale=trunc(iw*sar/2)*2:ih,setsar=1", size]
-    # one branch gives the picture, the other only reports the first picture that came
+    command = _seeking_command(ffmpeg, source, time_s, stream, ",".join(filters), seek_margin_s)
+    return [*command, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"]
+
+
+def _check_instant(time_s: float, seek_margin_s: float) -> None:
+    if not all(math.isfinite(seconds) and seconds >= 0 for seconds in (time_s, seek_margin_s)):
+        raise ValueError("an instant and a margin are finite and not negative")
+
+
+def _from_the_instant(time_s: float) -> str:
+    """The filter that keeps the pictures of the instant ``time_s`` and after (see
+    :func:`frame_command`).
+    """
+    return f"select=gte(t\\,{_time_argument(time_s - _SELECT_TOLERANCE_S)})"
+
+
+def _seeking_command(
+    ffmpeg: str,
+    source: Path,
+    time_s: float,
+    stream: int | str | None,
+    chain: str,
+    seek_margin_s: float,
+) -> list[str]:
+    """The start of a command that reads the pictures of ``source`` from ``time_s`` on: one branch
+    of its graph reports the first picture that the decoder gave, the other one, ``chain``, is the
+    output ``[picture]``.
+    """
     graph = (
         f"[0:{'v:0' if stream is None else stream}]split=2[first][main];"
-        "[first]select=eq(n\\,0),showinfo,nullsink;"
-        f"[main]{','.join(filters)}[picture]"
+        f"[first]select=eq(n\\,0),{_FIRST_REPORT},nullsink;"
+        f"[main]{chain}[picture]"
     )
-
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "info", "-nostats"]
     command += ["-copyts", "-start_at_zero"]
     if time_s - seek_margin_s > 0:
         command += ["-ss", _time_argument(time_s - seek_margin_s)]
-    command += ["-i", str(source), "-filter_complex", graph, "-map", "[picture]"]
-    return [*command, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"]
+    command += ["-i", str(source), "-filter_complex", graph]
+    return [*command, "-map", "[picture]"]
+
+
+def times_command(
+    ffmpeg: str,
+    source: Path,
+    time_s: float,
+    *,
+    stream: int | str | None = None,
+    count: int = 1,
+    seek_margin_s: float = SEEK_MARGIN_S,
+) -> list[str]:
+    """Command that reports, without writing any picture, when the picture that
+    :func:`frame_command` gives for ``time_s`` shows, and the ``count - 1`` that follow it: the
+    same seek and the same ``select``, then ``showinfo`` (on the error output).
+    """
+    _check_instant(time_s, seek_margin_s)
+    if count < 1:
+        raise ValueError("at least one picture is asked for")
+    chain = f"{_from_the_instant(time_s)},{_SHOWN_REPORT}"
+    command = _seeking_command(ffmpeg, source, time_s, stream, chain, seek_margin_s)
+    # nothing is kept of the pictures: what follows would only repeat the chapters of the file
+    command += ["-map_metadata", "-1", "-map_chapters", "-1"]
+    return [*command, "-frames:v", str(count), "-f", "null", "-"]
 
 
 def extract_frame(
@@ -403,10 +485,8 @@ def extract_frame(
     killed).
     """
     executable = find_ffmpeg(ffmpeg)
-    deadline = time.monotonic() + timeout
-    margin = seek_margin_s
-    while True:
-        command = frame_command(
+    result = _from_far_enough(
+        lambda margin: frame_command(
             executable,
             source,
             time_s,
@@ -416,23 +496,13 @@ def extract_frame(
             fit=fit,
             deinterlace=deinterlace,
             seek_margin_s=margin,
-        )
-        # never more than the whole: on a clock that has not moved, the rounding of the sum
-        # and of the difference can give back a hair more than ``timeout``
-        remaining = min(timeout, deadline - time.monotonic())
-        if remaining <= 0:
-            raise timed_out(executable, timeout)
-        try:
-            result = run_capture(
-                command, timeout=remaining, cancel=cancel, tail_lines=_REPORT_LINES
-            )
-        except ProcessTimeout:
-            raise timed_out(executable, timeout) from None
-        if result.returncode != 0:
-            raise _failure(result.returncode, result.stderr_tail)
-        if _seek_was_sure(time_s, margin, result.stderr_tail):
-            break
-        margin = max(margin * _MARGIN_GROWTH, SEEK_MARGIN_S)
+        ),
+        time_s,
+        executable=executable,
+        seek_margin_s=seek_margin_s,
+        timeout=timeout,
+        cancel=cancel,
+    )
     if not result.stdout:
         raise NoFrameError(
             tr("ffmpeg n'a produit aucune image à l'instant {seconds:.3f} s.").format(
@@ -446,7 +516,111 @@ def extract_frame(
                 count=len(result.stdout)
             )
         )
-    return Frame(width, rows, result.stdout)
+    shown = _first_exact_time(_lines_of(result.stderr_tail, "shown"))
+    return Frame(width, rows, result.stdout, shown)
+
+
+def picture_times(
+    source: Path,
+    time_s: float,
+    *,
+    stream: int | str | None = None,
+    count: int = 1,
+    ffmpeg: str | None = None,
+    timeout: float = FRAME_TIMEOUT_S,
+    cancel: CancelCheck | None = None,
+    seek_margin_s: float = SEEK_MARGIN_S,
+) -> PictureTimes:
+    """When the picture that :func:`extract_frame` gives for ``time_s`` shows, and the ``count - 1``
+    that follow it, on the same clock, with no picture written (see :func:`times_command`): the
+    skip ahead is checked and repeated from further back as there, and the errors are the same,
+    but for an instant past the last picture, which gives no time at all.
+    """
+    executable = find_ffmpeg(ffmpeg)
+    result = _from_far_enough(
+        lambda margin: times_command(
+            executable,
+            source,
+            time_s,
+            stream=stream,
+            count=count,
+            seek_margin_s=margin,
+        ),
+        time_s,
+        executable=executable,
+        seek_margin_s=seek_margin_s,
+        timeout=timeout,
+        cancel=cancel,
+    )
+    return PictureTimes(
+        first=_first_exact_time(_lines_of(result.stderr_tail, "first")),
+        shown=_exact_times(_lines_of(result.stderr_tail, "shown"))[:count],
+    )
+
+
+def _from_far_enough(
+    command_for: Callable[[float], list[str]],
+    time_s: float,
+    *,
+    executable: str,
+    seek_margin_s: float,
+    timeout: float,
+    cancel: CancelCheck | None,
+) -> CaptureResult:
+    """The run of ``command_for(margin)``, from the margin ``seek_margin_s`` and then from further
+    back while the skip ahead cannot be trusted (:func:`_seek_was_sure`). ``timeout`` is for all
+    the runs together.
+    """
+    deadline = time.monotonic() + timeout
+    margin = seek_margin_s
+    while True:
+        command = command_for(margin)
+        # never more than the whole: on a clock that has not moved, the rounding of the sum
+        # and of the difference can give back a hair more than ``timeout``
+        remaining = min(timeout, deadline - time.monotonic())
+        if remaining <= 0:
+            raise timed_out(executable, timeout)
+        try:
+            result = run_capture(
+                command, timeout=remaining, cancel=cancel, tail_lines=_REPORT_LINES
+            )
+        except ProcessTimeout:
+            raise timed_out(executable, timeout) from None
+        if result.returncode != 0:
+            raise _failure(result.returncode, result.stderr_tail)
+        if _seek_was_sure(time_s, margin, _lines_of(result.stderr_tail, "first")):
+            return result
+        margin = max(margin * _MARGIN_GROWTH, SEEK_MARGIN_S)
+
+
+def _lines_of(report: str, instance: str) -> str:
+    """The lines of the ``showinfo@<instance>`` filter in ``report``. A line of the metadata of
+    the file, indented, is not one of them.
+    """
+    prefix = f"[showinfo@{instance} @"
+    return "\n".join(
+        line
+        for line in (_COLOR.sub("", line) for line in report.splitlines())
+        if line.startswith(prefix)
+    )
+
+
+def _exact_times(report: str) -> tuple[Fraction, ...]:
+    """The times of the pictures of the ``showinfo`` lines of ``report``, from their timestamps
+    and the time base: the printed time has six digits only, a hundredth of a second after a
+    quarter of an hour.
+    """
+    base = _TIME_BASE.search(report)
+    if base is None or int(base[1]) <= 0 or int(base[2]) <= 0:
+        return ()
+    unit = Fraction(int(base[1]), int(base[2]))
+    return tuple(int(pts) * unit for pts in _PICTURE_PTS.findall(report))
+
+
+def _first_exact_time(report: str) -> Fraction | None:
+    """The first of :func:`_exact_times`, or ``None``."""
+    times = _exact_times(report)
+    return times[0] if times else None
 
 
 def _seek_was_sure(time_s: float, margin_s: float, report: str) -> bool:
