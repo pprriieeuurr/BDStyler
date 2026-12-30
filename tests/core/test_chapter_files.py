@@ -603,7 +603,11 @@ class TestImport:
         listed = tmp_path / "frames.txt"
         listed.write_text("0\n1\n25\n74\n", encoding="utf-8")
         chapters = import_chapters(listed, probe_media(source), "Film").chapters
-        assert times(chapters) == expected
+        # the AC-3 encoder puts 256 samples, 5 ms, before the sound: an ffmpeg that shifts an MKV
+        # to keep its time stamps positive (that of the Linux CI) makes the picture that much later
+        shift = times(chapters)[1] - expected[1]
+        assert shift in ((0, 5) if container == "mkv" else (0,))
+        assert times(chapters) == [0] + [time + shift for time in expected[1:]]
         pictures = reference_frames(picture, 64)
         assert [
             pictures.index(extract_frame(source, time / 1000, stream="V:0", width=64).rgba)
