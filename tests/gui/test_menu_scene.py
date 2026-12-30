@@ -17,6 +17,7 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.design import tokens
 from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.menu_editor import scene as scene_module
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
 from bdstyler.gui.menu_editor.items import ButtonItem
 from bdstyler.gui.menu_editor.scene import MenuScene
@@ -669,6 +670,33 @@ class TestRendering:
         image = self.render(scene)
         assert not image.isNull()
         assert image.pixelColor(480, 270).alpha() == 255  # the background covers the whole frame
+
+    def test_the_navigation_arrows_go_around_a_name_apart(
+        self, doc: ProjectDocument, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        menu = doc.project.menus[0]
+        button = menu.get_button("btn-play")
+        assert button is not None
+        button.thumbnail_title_id = doc.project.titles[0].id
+        button.label_rect = Rect(button.rect.width + 10, 0, 300, button.rect.height)
+        scene = MenuScene(doc, menu.id)
+        whole = button.footprint()
+        boxes: list[QRectF] = []
+        for name in ("_edge_midpoint", "_boundary_entry"):
+            real = getattr(scene_module, name)
+
+            def seen(first: object, second: object, real: object = real) -> object:
+                boxes.extend(each for each in (first, second) if isinstance(each, QRectF))
+                return real(first, second)
+
+            monkeypatch.setattr(scene_module, name, seen)
+        scene.set_show_navigation(True)
+        self.render(scene)
+        expected = QRectF(whole.x, whole.y, whole.width, whole.height)
+        assert expected in boxes
+        assert (
+            QRectF(button.rect.x, button.rect.y, button.rect.width, button.rect.height) not in boxes
+        )
 
     def test_the_safe_areas_are_drawn_where_elements_snap_to(self, qapp: QApplication) -> None:
         document = ProjectDocument(Project.new())
