@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -493,18 +493,29 @@ def chapter_limit_ms(media: MediaInfo | None) -> int | None:
     return min(known) if known else None
 
 
-def import_chapters(path: Path, media: MediaInfo | None, name: str) -> ImportedChapters:
+def _now(read: Callable[[], int]) -> int:
+    return read()
+
+
+def import_chapters(
+    path: Path,
+    media: MediaInfo | None,
+    name: str,
+    *,
+    run_probe: Callable[[Callable[[], int]], int] = _now,
+) -> ImportedChapters:
     """The chapters that the file ``path`` gives to the video analysed as ``media`` (``None``:
     not analysed); ``name``: of the title, for messages. :class:`ChapterFileError` when nothing
     can be taken from the file. For picture numbers, ffprobe reads again where the first picture
-    of the video comes.
+    of the video comes: ``run_probe`` runs that read (the interface runs it outside its thread).
     """
     found = read_chapter_file(path)
     rate, offset_ms = None, 0
     if found.format is ChapterFileFormat.PICTURES:
         rate = picture_rate(None if media is None else media.video, name)
         assert media is not None  # picture_rate refuses a video that was not analysed
-        offset_ms = _first_picture_ms(media.path)
+        video = media.path
+        offset_ms = run_probe(lambda: _first_picture_ms(video))
     return chapters_from_file(
         found, name=path.name, duration_ms=chapter_limit_ms(media), rate=rate, offset_ms=offset_ms
     )

@@ -715,8 +715,23 @@ class ChapterEditor(QWidget):
         path = self.choose_chapter_file()
         if path is None or not self._shows(doc, title_id):
             return  # cancelled, or the editor went elsewhere while the dialog was open
+
+        def run_probe(read: Callable[[], int]) -> int:
+            title = self._title()
+            assert title is not None and title.media is not None  # asked for an analysed video
+            value = run_task(
+                self.window(),
+                tr("Analyse de « {name} »…").format(name=title.media.path.name),
+                lambda _context: read(),
+            )
+            if not self._shows(doc, title_id):
+                raise OperationCancelled  # the editor went elsewhere (or away) meanwhile
+            return value
+
         try:
-            imported = ops.import_chapter_file(doc, title_id, path)
+            imported = ops.import_chapter_file(doc, title_id, path, run_probe=run_probe)
+        except OperationCancelled:
+            return
         except ValueError as exc:
             self._show(str(exc), error=True)
             # under the fold and the detection, it may be out of view: once it is laid out

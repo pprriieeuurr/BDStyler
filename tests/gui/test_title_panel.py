@@ -15,10 +15,13 @@ from PySide6.QtWidgets import QApplication, QFormLayout, QLabel, QWidget
 
 from bdstyler import i18n
 from bdstyler.bdmv.plan import MAX_AUDIO_TRACKS, MAX_SUBTITLE_TRACKS
-from bdstyler.core import media_import
+from bdstyler.core import chapter_files, media_import
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.tracks import TrackError
+from bdstyler.encoders.ffprobe import PictureDelay
+from bdstyler.gui import chapter_editor
 from bdstyler.gui import operations as ops
+from bdstyler.gui.background import run_task
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -41,6 +44,7 @@ from bdstyler.models import (
     Title,
     VideoStreamInfo,
 )
+from bdstyler.tasks import OperationCancelled, TaskContext
 
 from .title_subtitle_support import analysed_film, written_srt
 
@@ -466,6 +470,41 @@ class TestChapterFiles:
         panel.chapters.file_button.click()
         assert doc.undo_stack.count() == steps
         assert panel.chapters.message_label.text() == ""
+
+    @pytest.mark.parametrize("cancelled", [False, True])
+    def test_the_video_is_read_in_a_task_for_picture_numbers(
+        self,
+        cancelled: bool,
+        panel: TitlePanel,
+        doc: ProjectDocument,
+        film: Title,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        delay = PictureDelay(picture_s=0.5, editor_s=0.0)
+        monkeypatch.setattr(chapter_files, "probe_delay", lambda video: delay)
+        tasks = []
+
+        def run(parent: QWidget, text: str, task: Callable[[TaskContext], int]) -> int:
+            tasks.append(text)
+            if cancelled:
+                raise OperationCancelled
+            return run_task(parent, text, task)
+
+        monkeypatch.setattr(chapter_editor, "run_task", run)
+        chosen = tmp_path / "frames.txt"
+        chosen.write_text("0\n25000\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        before, steps = chapter_rows(panel), doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert len(tasks) == 1 and "demo.mkv" in tasks[0]
+        if cancelled:
+            assert (chapter_rows(panel), doc.undo_stack.count()) == (before, steps)
+            assert panel.chapters.message_label.text() == ""
+        else:
+            assert doc.undo_stack.count() == steps + 1
+            # picture 25000 at 23.976, and the half second before the first picture
+            assert [time for time, _name in chapter_rows(panel)] == ["00:00:00.000", "00:17:23.208"]
 
     def test_a_title_left_while_the_file_was_chosen_is_not_changed(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path

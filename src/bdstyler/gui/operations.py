@@ -7,7 +7,7 @@ scene and the panels. They depend on no widget, hence are testable as they are.
 from __future__ import annotations
 
 import copy
-from collections.abc import Collection, Hashable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -1102,14 +1102,22 @@ def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     return len(chapters)
 
 
-def import_chapter_file(doc: ProjectDocument, title_id: str, path: Path) -> ImportedChapters:
+def import_chapter_file(
+    doc: ProjectDocument,
+    title_id: str,
+    path: Path,
+    *,
+    run_probe: Callable[[Callable[[], int]], int] | None = None,
+) -> ImportedChapters:
     """Replaces the chapters with those of a file (frame numbers, OGM text, Matroska XML,
     ffmetadata or a list of instants, see :mod:`bdstyler.core.chapter_files`), in one undo step;
     nothing is pushed when they are the title's already. ``ChapterError`` (and nothing changed)
-    when the file gives no chapter to this video.
+    when the file gives no chapter to this video. ``run_probe``: see ``import_chapters``.
     """
     title = doc.require_title(title_id)
-    imported = import_chapters(path, title.media, title.name)
+    probing = {} if run_probe is None else {"run_probe": run_probe}
+    imported = import_chapters(path, title.media, title.name, **probing)
+    title = doc.require_title(title_id)  # (read again: the probe may have run the event loop)
     chapters = validate_chapters(imported.chapters, _duration(title))
     if chapters != title.sorted_chapters():
         _push_title(doc, title_id, "chapters", chapters, tr("Importer des chapitres"))
