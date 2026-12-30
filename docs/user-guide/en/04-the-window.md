@@ -99,8 +99,8 @@ The pane on the right shows what you are working on, in four tabs:
 * **Title**: the title selected in the left pane ([Videos and titles](05-videos-and-titles.md#the-title-tab)).
 * **Navigation**: where the arrows of the remote lead from the selected button
   ([Buttons](07-buttons.md#moving-between-buttons-navigation)).
-* **Style**: fonts, colors and outlines, and the look of a button; with nothing selected, the colors of the
-  project.
+* **Style**: fonts, colors and outlines, and the look of a button; with several items selected, [those of all
+  of them](06-menus.md#the-style-of-several-items-at-once); with nothing selected, the colors of the project.
 
 Each tab is made of sections: click the heading of one to fold it away, and again to open it. Clicking a
 title in the left pane opens the **Title** tab; selecting an item on the menu brings back its

@@ -239,6 +239,21 @@ them from the top left corner. Two boxes decide how, for the fields and for the 
 
 BDStyler does not keep the two boxes once you close the window.
 
+### The style of several items at once
+
+With several items selected, the **Style** tab sets them together. It has the sections of each kind of item
+among them: **Font** for texts and buttons, **Appearance (3 states)** for buttons, **Outline** for texts,
+**Fill and outline** and **Gradient** for shapes, **Shadow** for texts and shapes, **Opacity** for images. Where
+only some of the items are concerned, an **Applies to:** line says which.
+
+* Where the items differ, a field says **(mixed)**, a color shows theirs side by side and a box is half
+  checked. Nothing changes until you change a field yourself.
+* A value you give goes to every item that has that setting, locked and hidden ones included; one **Ctrl+Z**
+  undoes it.
+* In a number box that says **(mixed)**, the arrows raise or lower each item from its own number, and a number
+  you type is given to all of them.
+* A picture chosen for a button is given to all the buttons selected; **×** removes it from all of them.
+
 ### Visible and locked
 
 * **Visible**: untick it to hide an item. A hidden item is not shown in the editor and is not burned.

@@ -264,6 +264,21 @@ decidono come, per i campi e per le maniglie:
 
 Le due caselle non vengono ricordate dopo la chiusura della finestra.
 
+### Lo stile di più elementi insieme
+
+Con più elementi selezionati, la scheda **Stile** li regola insieme. Ha le sezioni di ogni tipo di elemento
+della selezione: **Carattere** per i testi e i pulsanti, **Aspetto (3 stati)** per i pulsanti, **Contorno** per
+i testi, **Riempimento e contorno** e **Sfumatura** per le forme, **Ombra** per i testi e le forme, **Opacità**
+per le immagini. Quando qualcosa riguarda solo una parte degli elementi, una riga **Si applica a:** dice quali.
+
+* Dove gli elementi sono diversi, un campo mostra **(vari)**, un colore mostra i loro affiancati e una casella è
+  spuntata a metà. Niente cambia finché non cambi tu un campo.
+* Il valore che dai va a tutti gli elementi che hanno quell'impostazione, anche quelli bloccati e nascosti; un
+  solo **Ctrl+Z** lo annulla.
+* In un campo numerico con **(vari)**, le frecce aumentano o diminuiscono ogni elemento a partire dal suo
+  numero, e un numero che digiti viene dato a tutti.
+* L'immagine scelta per un pulsante viene data a tutti i pulsanti selezionati; **×** la toglie a tutti.
+
 ### Visibile e bloccato
 
 * **Visibile**: deselezionalo per nascondere un elemento. Un elemento nascosto non viene mostrato

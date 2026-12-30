@@ -259,6 +259,22 @@ comment, pour les champs comme pour les poignées :
 
 BDStyler ne retient pas les deux cases une fois la fenêtre fermée.
 
+### Le style de plusieurs éléments à la fois
+
+Quand plusieurs éléments sont sélectionnés, l'onglet **Style** les règle ensemble. Il porte les sections de
+chaque sorte d'élément de la sélection : **Police** pour les textes et les boutons, **Apparence (3 états)** pour
+les boutons, **Contour** pour les textes, **Remplissage et contour** et **Dégradé** pour les formes, **Ombre**
+pour les textes et les formes, **Opacité** pour les images. Quand une partie seulement des éléments est
+concernée, une ligne **Appliqué à :** dit lesquels.
+
+* Là où les éléments diffèrent, un champ affiche **(plusieurs)**, une couleur montre les leurs côte à côte et
+  une case est à moitié cochée. Rien ne change tant que vous ne changez pas vous-même un champ.
+* La valeur que vous donnez va à tous les éléments qui ont ce réglage, verrouillés et cachés compris ; un seul
+  **Ctrl+Z** l'annule.
+* Dans un champ numérique qui affiche **(plusieurs)**, les flèches augmentent ou diminuent chaque élément à
+  partir de son propre nombre, et un nombre saisi est donné à tous.
+* L'image choisie pour un bouton est donnée à tous les boutons sélectionnés ; **×** la retire à tous.
+
 ### Visible et verrouillé
 
 * **Visible** : décochez-le pour cacher un élément. Un élément caché n'est pas montré dans l'éditeur et

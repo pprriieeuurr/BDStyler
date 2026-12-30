@@ -278,6 +278,23 @@ zu ändern. Zwei Kästchen legen fest, wie das geschieht, für die Felder und f�
 
 BDStyler merkt sich die beiden Kästchen nicht, wenn Sie das Fenster schließen.
 
+### Der Stil mehrerer Elemente auf einmal
+
+Sind mehrere Elemente ausgewählt, stellt die Registerkarte **Stil** sie gemeinsam ein. Sie enthält die
+Abschnitte jeder Art von Element in der Auswahl: **Schriftart** für Texte und Schaltflächen, **Aussehen
+(3 Zustände)** für Schaltflächen, **Kontur** für Texte, **Füllung und Kontur** und **Farbverlauf** für Formen,
+**Schatten** für Texte und Formen, **Deckkraft** für Bilder. Betrifft etwas nur einen Teil der Elemente, sagt
+eine Zeile **Gilt für:**, welche.
+
+* Unterscheiden sich die Elemente, zeigt ein Feld **(verschieden)**, eine Farbe zeigt ihre Farben
+  nebeneinander, und ein Kästchen ist halb angehakt. Nichts ändert sich, solange Sie selbst kein Feld ändern.
+* Ein Wert, den Sie angeben, gilt für alle Elemente, die diese Einstellung haben, auch für gesperrte und
+  ausgeblendete; ein einziges **Strg+Z** nimmt ihn zurück.
+* In einem Zahlenfeld mit **(verschieden)** erhöhen oder verringern die Pfeile jedes Element von seiner eigenen
+  Zahl aus; eine eingegebene Zahl gilt für alle.
+* Ein Bild, das Sie für eine Schaltfläche wählen, erhalten alle ausgewählten Schaltflächen; **×** entfernt es
+  bei allen.
+
 ### Sichtbar und gesperrt
 
 * **Sichtbar**: Entfernen Sie das Häkchen, um ein Element auszublenden. Ein ausgeblendetes Element wird im

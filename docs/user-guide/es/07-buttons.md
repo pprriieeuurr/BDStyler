@@ -31,6 +31,9 @@ La sección **Apariencia (3 estados)** de la pestaña **Estilo** tiene una pesta
 (consulta [La forma de un botón](#la-forma-de-un-botón)). Para ver todos los botones del menú en un estado,
 usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado activado**.
 
+Para dar a la vez la misma fuente y el mismo aspecto a varios botones, selecciónalos todos
+([el estilo de varios elementos](06-menus.md#el-estilo-de-varios-elementos-a-la-vez)).
+
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
 > televisor visto desde el sofá, un cambio sutil pasa desapercibido.

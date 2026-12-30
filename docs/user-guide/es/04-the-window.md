@@ -105,8 +105,9 @@ El panel de la derecha muestra aquello en lo que estás trabajando, en cuatro pe
   títulos](05-videos-and-titles.md#la-pestaña-título)).
 * **Navegación**: adónde llevan las flechas del mando desde el botón seleccionado
   ([Los botones](07-buttons.md#pasar-de-un-botón-a-otro-la-navegación)).
-* **Estilo**: las fuentes, los colores y los contornos, y el aspecto de un botón; sin nada seleccionado, los
-  colores del proyecto.
+* **Estilo**: las fuentes, los colores y los contornos, y el aspecto de un botón; con varios elementos
+  seleccionados, [los de todos a la vez](06-menus.md#el-estilo-de-varios-elementos-a-la-vez); sin nada
+  seleccionado, los colores del proyecto.
 
 Cada pestaña está formada por secciones: haz clic en el encabezado de una para plegarla, y otra vez para
 abrirla. Al hacer clic en un título del panel izquierdo se abre la pestaña **Título**; al seleccionar un

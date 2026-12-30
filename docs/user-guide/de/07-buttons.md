@@ -37,6 +37,9 @@ mit:
 Zustand zu sehen, verwenden Sie **Ansicht** unten im Fenster: **Normalzustand**, **Ausgewählter Zustand**
 oder **Aktivierter Zustand**.
 
+Um mehreren Schaltflächen auf einmal dieselbe Schrift und dasselbe Aussehen zu geben, wählen Sie alle aus
+([der Stil mehrerer Elemente](06-menus.md#der-stil-mehrerer-elemente-auf-einmal)).
+
 > [!TIP]
 > Lassen Sie den Zustand **Ausgewählt** deutlich hervortreten: eine andere Hintergrundfarbe oder ein
 > dicker Rahmen. Auf einem Fernseher, vom Sofa aus gesehen, fällt eine dezente Änderung nicht auf.

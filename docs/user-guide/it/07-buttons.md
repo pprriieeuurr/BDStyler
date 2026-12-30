@@ -32,6 +32,9 @@ La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni s
 [La forma di un pulsante](#la-forma-di-un-pulsante)). Per vedere tutti i pulsanti del menu in uno stato, usa
 **Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato attivato**.
 
+Per dare in una volta lo stesso carattere e lo stesso aspetto a più pulsanti, selezionali tutti
+([lo stile di più elementi](06-menus.md#lo-stile-di-più-elementi-insieme)).
+
 > [!TIP]
 > Fai in modo che lo stato **Selezionato** si distingua chiaramente: un altro colore di sfondo, o un bordo
 > spesso. Su un televisore visto dal divano, un cambiamento sottile passa inosservato.

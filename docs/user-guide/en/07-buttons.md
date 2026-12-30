@@ -30,6 +30,9 @@ The **Appearance (3 states)** section of the **Style** tab has a tab for each st
 [The shape of a button](#the-shape-of-a-button)). To see every button of the menu in a state, use **View**, at
 the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
 
+To give several buttons the same font and look at once, select them all
+([the style of several items](06-menus.md#the-style-of-several-items-at-once)).
+
 > [!TIP]
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
 > television seen from a sofa, a subtle change goes unnoticed.

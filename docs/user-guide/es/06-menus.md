@@ -260,6 +260,22 @@ y para los tiradores:
 
 BDStyler no conserva las dos casillas una vez cerrada la ventana.
 
+### El estilo de varios elementos a la vez
+
+Con varios elementos seleccionados, la pestaña **Estilo** los ajusta juntos. Tiene las secciones de cada tipo
+de elemento de la selección: **Fuente** para los textos y los botones, **Apariencia (3 estados)** para los
+botones, **Contorno** para los textos, **Relleno y contorno** y **Degradado** para las formas, **Sombra** para
+los textos y las formas, **Opacidad** para las imágenes. Cuando algo solo afecta a una parte de los elementos,
+una línea **Se aplica a:** dice cuáles.
+
+* Donde los elementos difieren, un campo muestra **(varios)**, un color enseña los suyos uno al lado del otro y
+  una casilla queda marcada a medias. Nada cambia mientras no cambies tú un campo.
+* El valor que das se aplica a todos los elementos que tienen ese ajuste, también los bloqueados y los ocultos;
+  un solo **Ctrl+Z** lo deshace.
+* En un campo numérico con **(varios)**, las flechas suben o bajan cada elemento desde su propio número, y un
+  número que escribas se da a todos.
+* La imagen que eliges para un botón se da a todos los botones seleccionados; **×** la quita de todos.
+
 ### Visible y bloqueado
 
 * **Visible**: desmárcalo para ocultar un elemento. Un elemento oculto no se muestra en el editor ni se
