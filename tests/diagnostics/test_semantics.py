@@ -2224,9 +2224,12 @@ class TestThroughTitles:
 
     def test_a_chapter_that_loses_the_choice_of_another_button(self) -> None:
         """The jumps of its object did not move with what was put before them: only a chapter
-        chosen after subtitles shows it.
+        chosen after subtitles shows it, which plays the movie again from the chapter.
         """
-        assert judged(copied(relocated=False)) == [self.OTHERWISE]
+        assert judged(copied(relocated=False)) == [
+            "menu Main / 'Scene 2': started at a chapter, the movie ends and leaves the "
+            "registers as usual"
+        ]
 
     def test_a_jump_behind_a_comparison_in_a_button_is_a_jump(self) -> None:
         disc = through_titles(coherent_disc())
@@ -2270,12 +2273,16 @@ class TestThroughTitles:
         ]  # fmt: skip
         assert judged(disc) == [self.OTHERWISE]
 
-    @pytest.mark.parametrize("ending", ["plays again", "goes to the movie", "keeps the choice"])
+    @pytest.mark.parametrize(
+        "ending", ["plays again", "plays twice", "goes to the movie", "keeps the choice"]
+    )
     def test_a_chapter_that_ends_unlike_the_movie(self, ending: str) -> None:
         disc = through_titles(coherent_disc())
         commands = disc["mobj"]["objects"][4]["commands"]
         if ending == "plays again":
             commands[-1] = goto(commands.index(play_pl_mark(1, 1)))
+        elif ending == "plays twice":  # and then goes where the movie goes
+            commands.insert(-1, play_pl_mark(1, 1))
         elif ending == "goes to the movie":
             commands[-1] = jump_title(1)
         else:  # the register that says that the button chose the tracks

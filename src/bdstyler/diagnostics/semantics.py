@@ -234,7 +234,8 @@ class _Machine:
     button: int = -1  # the one that its group shows: itself, then the last one enabled
     mark: int | None = None  # of the PlayList that plays: the last one the movie was sent to
     closed: bool = False  # a command closed the menu
-    through: bool = False  # goes on past the PlayList that it plays, to the end of its object
+    #: Goes on past the first PlayList that it plays, to the end of its object or a second one.
+    through: bool = False
     #: Going through: what had happened when it came to the first PlayList, as ``run`` says it,
     #: and the sound, the subtitles and the registers then.
     passed: tuple[Any, ...] | None = None
@@ -284,10 +285,9 @@ class _Machine:
                 position += 1 if compare(first, second) else 2
                 continue
             name = instruction.name
-            if self.through and name in ("PLAY_PL", "PLAY_PL_PM"):
-                if self.passed is None:
-                    tracks = (self.audio, self.subtitle, self.shown)
-                    self.passed = (name, first, second), tracks, dict(self.registers)
+            if self.through and self.passed is None and name in ("PLAY_PL", "PLAY_PL_PM"):
+                tracks = (self.audio, self.subtitle, self.shown)
+                self.passed = (name, first, second), tracks, dict(self.registers)
                 position += 1
                 continue
             if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE", "BREAK"):
