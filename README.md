@@ -18,7 +18,10 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.9.3.** It fixes a video whose picture starts after its sound, as a television capture or an
+> **Version 2.10.0.** **Generate the chapter menu…** can put the chapter names below, right, left or above
+> the pictures, and the **Style** tab sets several selected items at once, in the applications for
+> computers ([CHANGELOG](CHANGELOG.md)). The project file does not change.
+> 2.9.3 fixed a video whose picture starts after its sound, as a television capture or an
 > MKV can be: pictures could be lost and doubled all along the film, and some chapters landed a picture
 > away. Compile such a disc again.
 > 2.9.2 fixed saving a new project: it was proposed in the folder of BDStyler, where Windows refuses

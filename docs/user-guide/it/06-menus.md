@@ -69,7 +69,7 @@ come vuoi. Che cosa sapere su di essi (non ancora provati su un lettore):
   crei da un progetto conserva le sue pagine: quando in ogni slot c'è un video, aggiornale con **Aggiorna il menu
   dei capitoli**.
 * Le immagini del video sui pulsanti sono un esperimento (la finestra **Genera** ha una casella per esse). Con esse, il
-  suo elenco **Testo dei pulsanti** dice dove va il nome di ogni capitolo: **Nel pulsante**, sotto l'immagine, per
+  suo elenco **Testo dei pulsanti** (dalla 2.10.0) dice dove va il nome di ogni capitolo: **Nel pulsante**, sotto l'immagine, per
   cominciare, oppure **Sotto**, **A destra**, **A sinistra** o **Sopra** l'immagine, su una targhetta a parte
   ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). L'immagine e la sua targhetta
   riempiono lo spazio del pulsante: con il nome a destra o a sinistra, l'immagine è più piccola e mantiene le sue
@@ -266,7 +266,7 @@ Le due caselle non vengono ricordate dopo la chiusura della finestra.
 
 ### Lo stile di più elementi insieme
 
-Con più elementi selezionati, la scheda **Stile** li regola insieme. Ha le sezioni di ogni tipo di elemento
+Dalla 2.10.0, con più elementi selezionati, la scheda **Stile** li regola insieme. Ha le sezioni di ogni tipo di elemento
 della selezione: **Carattere** per i testi e i pulsanti, **Aspetto (3 stati)** per i pulsanti, **Contorno** per
 i testi, **Riempimento e contorno** e **Sfumatura** per le forme, **Ombra** per i testi e le forme, **Opacità**
 per le immagini. Quando qualcosa riguarda solo una parte degli elementi, una riga **Si applica a:** dice quali.

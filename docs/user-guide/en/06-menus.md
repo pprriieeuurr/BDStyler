@@ -63,7 +63,7 @@ others, and you can open and change them as you like. What to know about them (n
   button that leads elsewhere stays). A template that you make from a project keeps its pages: once a video is in each
   slot, bring them up to date with **Update the chapter menu**.
 * Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them). With them, its
-  **Button text** list says where the name of each chapter goes: **Inside the button**, under the picture, to start
+  **Button text** list (since 2.10.0) says where the name of each chapter goes: **Inside the button**, under the picture, to start
   with, or **Below**, **Right**, **Left** or **Above** the picture, on a plate of its own
   ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). The picture and its plate fill the room
   of the button: with the name at the right or at the left, the picture is smaller and keeps its shape, and the name
@@ -241,7 +241,7 @@ BDStyler does not keep the two boxes once you close the window.
 
 ### The style of several items at once
 
-With several items selected, the **Style** tab sets them together. It has the sections of each kind of item
+Since 2.10.0, with several items selected, the **Style** tab sets them together. It has the sections of each kind of item
 among them: **Font** for texts and buttons, **Appearance (3 states)** for buttons, **Outline** for texts,
 **Fill and outline** and **Gradient** for shapes, **Shadow** for texts and shapes, **Opacity** for images. Where
 only some of the items are concerned, an **Applies to:** line says which.

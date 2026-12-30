@@ -69,7 +69,7 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   d'un projet garde ses pages : une fois une vidéo dans chaque emplacement, remettez-les à jour avec **Mettre à jour
   le menu de chapitres**.
 * Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles). Avec elles,
-  sa liste **Texte des boutons** dit où va le nom de chaque chapitre : **Dans le bouton**, sous l'image, pour
+  sa liste **Texte des boutons** (depuis la 2.10.0) dit où va le nom de chaque chapitre : **Dans le bouton**, sous l'image, pour
   commencer, ou **Dessous**, **À droite**, **À gauche** ou **Au-dessus** de l'image, sur une plaque à part
   ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). L'image et sa plaque remplissent la place du
   bouton : avec le nom à droite ou à gauche, l'image est plus petite et garde ses proportions, et le nom passe sur
@@ -261,7 +261,7 @@ BDStyler ne retient pas les deux cases une fois la fenêtre fermée.
 
 ### Le style de plusieurs éléments à la fois
 
-Quand plusieurs éléments sont sélectionnés, l'onglet **Style** les règle ensemble. Il porte les sections de
+Depuis la 2.10.0, quand plusieurs éléments sont sélectionnés, l'onglet **Style** les règle ensemble. Il porte les sections de
 chaque sorte d'élément de la sélection : **Police** pour les textes et les boutons, **Apparence (3 états)** pour
 les boutons, **Contour** pour les textes, **Remplissage et contour** et **Dégradé** pour les formes, **Ombre**
 pour les textes et les formes, **Opacité** pour les images. Quand une partie seulement des éléments est

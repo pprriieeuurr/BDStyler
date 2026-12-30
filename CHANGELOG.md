@@ -11,6 +11,26 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.10.0 — 2026-12-30
+
+**Two additions to the menus, asked for on the forum**: a chapter menu can put the name of each chapter
+beside, below or above its picture, and the **Style** tab sets several selected items at once. Both are in the
+applications for computers only; the Android application has neither. The project file and the `.bdtemplate`
+file do not change.
+
+### Added
+
+* **Where the chapter names go.** In **Generate the chapter menu…**, with the pictures of the video on the
+  buttons, the **Button text** list puts each name **Inside the button** (as before), or **Below**, **Right**,
+  **Left** or **Above** its picture, on a plate of its own; it replaces the box **The text beside the picture**,
+  whose layout **Right** gives. **Update the chapter menu** keeps the place of each name. Where a dense grid or
+  a wide border of the buttons leaves no room for the picture and the plate, the names stay inside the buttons,
+  and the window says so.
+* **The Style tab for several items.** With several items selected, it sets the font, the three states of the
+  buttons, outlines, fills and gradients, shadows and opacity of all of them at once, and one **Ctrl+Z** undoes a
+  change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
+  its own number.
+
 ## 2.9.3 — 2026-12-30
 
 Fixes for videos whose picture starts after their sound (television captures, MKV and MP4 files): some
@@ -56,8 +76,8 @@ change.
   (“must be a full path”).
 * **Arrows of a chapter menu with the text beside the picture**: they were computed from the pictures alone,
   so that Left from the first chapter of a page did not reach **Previous**. They are computed from the whole
-  buttons. For a menu already made: **Compute the menu navigation** (the menu's Navigation tab), or generate
-  the chapter menu again, then compile again. The arrows that the editor draws for them
+  buttons. For a menu already made: **Compute the menu navigation** (the menu's Navigation tab) on each of its
+  pages, then compile again. The arrows that the editor draws for them
   (**View → Navigation links**) no longer cross the names.
 
 ## 2.9.1 — 2026-12-29

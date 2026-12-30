@@ -68,7 +68,7 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en cada hueco, ponlas al día con
   **Actualizar el menú de capítulos**.
 * Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla para
-  ellas). Con ellas, su lista **Texto de los botones** dice dónde va el nombre de cada capítulo: **Dentro del botón**,
+  ellas). Con ellas, su lista **Texto de los botones** (desde la 2.10.0) dice dónde va el nombre de cada capítulo: **Dentro del botón**,
   debajo de la imagen, para empezar, o **Debajo**, **A la derecha**, **A la izquierda** o **Encima** de la imagen, en
   una placa aparte ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). La imagen y su
   placa llenan el sitio del botón: con el nombre a la derecha o a la izquierda, la imagen es más pequeña y conserva sus
@@ -262,7 +262,7 @@ BDStyler no conserva las dos casillas una vez cerrada la ventana.
 
 ### El estilo de varios elementos a la vez
 
-Con varios elementos seleccionados, la pestaña **Estilo** los ajusta juntos. Tiene las secciones de cada tipo
+Desde la 2.10.0, con varios elementos seleccionados, la pestaña **Estilo** los ajusta juntos. Tiene las secciones de cada tipo
 de elemento de la selección: **Fuente** para los textos y los botones, **Apariencia (3 estados)** para los
 botones, **Contorno** para los textos, **Relleno y contorno** y **Degradado** para las formas, **Sombra** para
 los textos y las formas, **Opacidad** para las imágenes. Cuando algo solo afecta a una parte de los elementos,

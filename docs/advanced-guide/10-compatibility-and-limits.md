@@ -12,7 +12,7 @@ pre-releases included, only two test discs of the pop-up menu have been played, 
 (below), and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 to 2.9 write them in the same way, but for the menus with music (last line;
+BDStyler 1.6.0 and 2.0 to 2.10 write them in the same way, but for the menus with music (last line;
 since 2.8.0 their length can be chosen), those with a video behind them (since 2.8.0), the PGS tracks
 that come from a video (see the Panasonic) and, since 2.5.0, what Kodi needs (the menu clips, large button
 pictures, the first milliseconds of a sound), tried on no set-top player:
@@ -508,7 +508,7 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 to 2.9 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
+BDStyler 2.0 to 2.10 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
 the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs (the menu clips, large button
 pictures, the first milliseconds of a sound), since 2.6.0, the discs on DVD, and, since 2.8.0, the videos
 behind a menu and the chosen menu lengths; and their **Compile disc** and **Burn the disc** windows, drawn
@@ -556,6 +556,11 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.10.0
+
+* **The places of the chapter names and the Style tab of several items were tried by automated tests only**, and
+  rendered without a display: not by hand, on a player, on macOS or Linux, or with a screen reader.
 
 ## Known limits of 2.9.0
 

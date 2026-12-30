@@ -75,7 +75,7 @@ auf keinem Player ausprobiert):
   bleibt). Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem Platz ein Video
   ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
 * Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein Kästchen
-  dafür). Mit ihnen legt seine Liste **Text der Schaltflächen** fest, wo der Name jedes Kapitels steht: zum Einstieg
+  dafür). Mit ihnen legt seine Liste **Text der Schaltflächen** (seit 2.10.0) fest, wo der Name jedes Kapitels steht: zum Einstieg
   **In der Schaltfläche**, unter dem Bild, oder **Darunter**, **Rechts**, **Links** oder **Darüber** auf einem eigenen
   Feld ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Bild und Feld füllen den Platz der
   Schaltfläche: Steht der Name rechts oder links, ist das Bild kleiner und behält seine Proportionen, und der Name
@@ -280,7 +280,7 @@ BDStyler merkt sich die beiden Kästchen nicht, wenn Sie das Fenster schließen.
 
 ### Der Stil mehrerer Elemente auf einmal
 
-Sind mehrere Elemente ausgewählt, stellt die Registerkarte **Stil** sie gemeinsam ein. Sie enthält die
+Seit 2.10.0 stellt die Registerkarte **Stil** mehrere ausgewählte Elemente gemeinsam ein. Sie enthält die
 Abschnitte jeder Art von Element in der Auswahl: **Schriftart** für Texte und Schaltflächen, **Aussehen
 (3 Zustände)** für Schaltflächen, **Kontur** für Texte, **Füllung und Kontur** und **Farbverlauf** für Formen,
 **Schatten** für Texte und Formen, **Deckkraft** für Bilder. Betrifft etwas nur einen Teil der Elemente, sagt
