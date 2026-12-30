@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.gui import operations as ops
-from bdstyler.gui.commands import SetElementsFieldCommand
+from bdstyler.gui.commands import SetElementsFieldCommand, SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.pending_entry import enter_typed_field
@@ -606,6 +606,100 @@ def test_a_family_chosen_in_the_list_is_given_to_all(window: MainWindow, added_f
     assert shown(family) is None and family.lineEdit().text() == ""
     stack.redo()
     assert family.lineEdit().text() == ADDED  # also after showing none
+
+
+# --------------------------------------------------------------------------- #
+# A number typed and not entered, at an undo or a redo
+# --------------------------------------------------------------------------- #
+def type_over(spin: QWidget, text: str) -> None:
+    """Types ``text`` over the number of a box, without entering it."""
+    assert isinstance(spin, QSpinBox)
+    spin.setFocus()
+    spin.selectAll()
+    QTest.keyClicks(spin, text)
+
+
+@pytest.mark.parametrize(
+    ("ids", "switch", "chosen", "number"),
+    [
+        (("text-a", "shape-a"), ("Ombre", "Ombre"), True, ("Ombre", "Flou")),
+        (
+            BUTTONS,
+            ("Apparence (3 états)", "Forme"),
+            "Rectangle",
+            ("Apparence (3 états)", "Rayon des coins"),
+        ),
+    ],
+    ids=["shadow", "radius"],
+)
+def test_an_undo_that_greys_a_row_writes_nothing_typed_in_it(
+    window: MainWindow,
+    ids: tuple[str, ...],
+    switch: tuple[str, str],
+    chosen: Any,
+    number: tuple[str, str],
+) -> None:
+    """The box loses the focus while the step is undone: entering what it holds then would drop
+    the steps to redo.
+    """
+    if ids == BUTTONS:  # two ellipses, which have no corners
+        [play] = elements_of(window, "btn-play")
+        assert isinstance(play, Button)
+        play.style.shape = ShapeKind.ELLIPSE
+    panel = style(window, *ids)
+    before = snapshot(window)
+    give(field(panel, *switch), chosen)
+    type_over(field(panel, *number), "20")
+    window.act_undo.trigger()
+    QApplication.processEvents()
+    assert not field(panel, *number).isEnabled()
+    assert snapshot(window) == before
+    stack = window.document.undo_stack
+    assert stack.count() == 1 and stack.canRedo()
+
+
+def test_a_redo_that_greys_a_row_writes_nothing_typed_in_it(window: MainWindow) -> None:
+    panel = style(window, "text-a", "shape-a")
+    shadow = field(panel, "Ombre", "Ombre")
+    give(shadow, True)
+    give(shadow, False)
+    window.act_undo.trigger()
+    QApplication.processEvents()
+    type_over(field(panel, "Ombre", "Flou"), "20")
+    window.act_redo.trigger()  # the last step: nothing left to redo, but the row is greyed
+    QApplication.processEvents()
+    assert [e.shadow_blur for e in elements_of(window, "text-a", "shape-a")] == [6, 6]
+    stack = window.document.undo_stack
+    assert stack.count() == 2 and stack.index() == 2
+
+
+@pytest.mark.parametrize("elsewhere", [False, True], ids=["of the elements", "of another menu"])
+def test_an_undo_forgets_a_number_typed_and_not_entered(
+    window: MainWindow, elsewhere: bool
+) -> None:
+    """Entered once the box is left, it would drop the steps to redo."""
+    panel = style(window, *TEXTS)
+    doc = window.document
+    if elsewhere:  # a step that the form does not show
+        other = doc.project.menus[1]
+        button_id = other.elements[0].id
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, other.id, button_id, "label", "X", "Libellé")
+        )
+    else:
+        give(field(panel, "Police", "Italique"), True)
+    size = field(panel, "Police", "Taille")
+    type_over(size, "22")
+    window.act_undo.trigger()
+    QApplication.processEvents()
+    after_undo = shown(size)
+    view = window.current_view()
+    assert view is not None
+    view.setFocus()
+    QApplication.processEvents()
+    assert [e.font.size for e in elements_of(window, *TEXTS)] == [48, 30]
+    assert doc.undo_stack.count() == 1 and doc.undo_stack.canRedo()
+    assert after_undo is None  # "(plusieurs)" again at once
 
 
 # --------------------------------------------------------------------------- #

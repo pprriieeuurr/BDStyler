@@ -64,6 +64,7 @@ from .qt_utils import to_qcolor
 from .start_folders import PICTURES
 
 if TYPE_CHECKING:
+    from .document import _UndoStack
     from .properties_panel import PropertiesPanel
 
 #: The kinds of elements that have each group of rows.
@@ -111,7 +112,9 @@ def _muted(text: str) -> QLabel:
 class _SeveralSpin(QSpinBox):
     """A number of the elements selected, blank with "(plusieurs)" when they differ. A number typed
     is given to all of them; the arrows, when they differ, add to or take from each one's own. A
-    number is taken once entered, as one step (keyboard tracking off).
+    number is taken once entered, as one step (keyboard tracking off). One typed and not entered
+    yet is forgotten by an undo or a redo that leaves steps to redo, which writing it would drop,
+    and when its row is greyed.
     """
 
     #: The arrows, while the values differ: how many steps, up (positive) or down.
@@ -119,13 +122,19 @@ class _SeveralSpin(QSpinBox):
 
     _several = False  # whether the values differ, also asked by Qt before __init__ is over
 
-    def __init__(self, low: int, high: int, suffix: str) -> None:
+    def __init__(self, low: int, high: int, suffix: str, stack: _UndoStack) -> None:
         super().__init__()
         self._offered = (low, high)
         self._suffix = suffix
+        self._stack = stack
         self._shown: tuple[int, ...] | None = None  # the values as last given
         self.setKeyboardTracking(False)
         self.setRange(low, high)
+        stack.indexChanged.connect(self._on_history_moved)
+
+    def _on_history_moved(self, _index: int) -> None:
+        if self._stack.redo_remains:  # an undo or a redo, not a new step
+            self.drop_typed()
 
     def show_values(self, values: Sequence[int]) -> None:
         """Shows the values of the elements. A number being typed is left there while they have
@@ -596,7 +605,7 @@ class SeveralStyle:
         suffix: str = " px",
     ) -> _SeveralSpin:
         kinds, panel = self._kinds, self._panel
-        spin = _SeveralSpin(low, high, suffix)
+        spin = _SeveralSpin(low, high, suffix, self._doc.undo_stack)
 
         def step(steps: int) -> None:
             def moved(element: MenuElement) -> int:
@@ -662,6 +671,8 @@ class SeveralStyle:
         def follow(values: list[Any]) -> None:
             enabled = any(turns_on(value) for value in values)
             for field in fields:
+                if not enabled and isinstance(field, _SeveralSpin):
+                    field.drop_typed()  # it would be entered by the focus that it loses
                 field.setEnabled(enabled)
 
         self._follow(path, follow)
