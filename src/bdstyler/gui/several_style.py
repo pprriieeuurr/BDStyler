@@ -140,7 +140,7 @@ class _SeveralSpin(QSpinBox):
         """Shows the values of the elements. A number being typed is left there while they have
         not changed.
         """
-        shown = tuple(values)
+        shown = tuple(sorted(values))  # they come in the order of the menu, which may change
         if shown == self._shown and self.hasFocus() and self._typing():
             return
         self._shown = shown
@@ -225,10 +225,14 @@ class _SeveralSpin(QSpinBox):
         self._entered(typed, before)
 
     def stepBy(self, steps: int) -> None:
-        if self._several and self.typed_number() is None:
+        typed = self.typed_number() if self._several else None
+        if self._several and typed is None:
             self.stepped.emit(steps)  # each element from its own value
-        else:
-            super().stepBy(steps)
+            return
+        before = self.value()
+        super().stepBy(steps)
+        if self.value() == before:
+            self._entered(typed, before)  # a step that ends where the field already was
 
     def stepEnabled(self) -> QAbstractSpinBox.StepEnabledFlag:
         # Qt looks at the number that the field holds, which is not shown when they differ, and

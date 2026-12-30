@@ -246,6 +246,14 @@ def notes(panel: PropertiesPanel, title: str) -> list[str]:
     return [label.text() for label in found if label.text().startswith("Appliqué à")]
 
 
+def type_over(spin: QWidget, text: str) -> None:
+    """Types ``text`` over the number of a box, without entering it."""
+    assert isinstance(spin, QSpinBox)
+    spin.setFocus()
+    spin.selectAll()
+    QTest.keyClicks(spin, text)
+
+
 # --------------------------------------------------------------------------- #
 # The sections and rows
 # --------------------------------------------------------------------------- #
@@ -579,6 +587,35 @@ def test_one_digit_typed_over_the_whole_text_is_written(window: MainWindow, end:
     assert window.document.undo_stack.count() == 1
 
 
+def test_a_number_being_typed_stays_while_the_menu_is_reordered(window: MainWindow) -> None:
+    """The values then come in another order, but they have not changed."""
+    panel = style(window, *TEXTS)
+    size = field(panel, "Police", "Taille")
+    type_over(size, "25")
+    scene = window.current_scene()
+    assert scene is not None
+    assert ops.reorder_elements(window.document, scene.menu_id, ["text-a"], "front")
+    QApplication.processEvents()
+    QTest.keyClick(size, Qt.Key.Key_Return)
+    assert [e.font.size for e in elements_of(window, *TEXTS)] == [25, 25]
+
+
+def test_a_typed_number_that_an_arrow_leaves_as_it_is_is_given_to_all(window: MainWindow) -> None:
+    """The blank box holds one of the values: at an end of the range, a step from that one
+    changes nothing for Qt.
+    """
+    ids = ("text-a", "text-b", "shape-a")
+    for element, blur in zip(elements_of(window, *ids), (0, 0, 7), strict=True):
+        assert isinstance(element, (TextElement, ShapeElement))
+        element.shadow, element.shadow_blur = True, blur
+    panel = style(window, *ids)
+    spin = field(panel, "Ombre", "Flou")
+    type_over(spin, "0")
+    QTest.keyClick(spin, Qt.Key.Key_Down)
+    assert [e.shadow_blur for e in elements_of(window, *ids)] == [0, 0, 0]
+    assert window.document.undo_stack.count() == 1
+
+
 def test_a_family_typed_and_left_with_the_selection_is_written(
     window: MainWindow, added_family: str
 ) -> None:
@@ -611,14 +648,6 @@ def test_a_family_chosen_in_the_list_is_given_to_all(window: MainWindow, added_f
 # --------------------------------------------------------------------------- #
 # A number typed and not entered, at an undo or a redo
 # --------------------------------------------------------------------------- #
-def type_over(spin: QWidget, text: str) -> None:
-    """Types ``text`` over the number of a box, without entering it."""
-    assert isinstance(spin, QSpinBox)
-    spin.setFocus()
-    spin.selectAll()
-    QTest.keyClicks(spin, text)
-
-
 @pytest.mark.parametrize(
     ("ids", "switch", "chosen", "number"),
     [
