@@ -74,11 +74,14 @@ come vuoi. Che cosa sapere su di essi (non ancora provati su un lettore):
   ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). L'immagine e la sua targhetta
   riempiono lo spazio del pulsante: con il nome a destra o a sinistra, l'immagine è più piccola e mantiene le sue
   proporzioni, e il nome va su più righe se necessario; con il nome sotto o sopra, l'immagine mantiene la larghezza del
-  pulsante e mostra una larga striscia del video, come nel pulsante. Quando ci sono nomi lunghi, i caratteri dei nomi
-  dei capitoli si rimpiccioliscono, allo stesso modo su tutte le pagine, perché stiano nelle targhette (sotto e sopra,
-  al massimo di un quinto); un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con
-  «…». Un successivo aggiornamento del menu mantiene questa dimensione. Un pulsante di una pagina è come gli altri per
-  la **Tavolozza dei colori**, che ne cambia i colori insieme a quelli degli altri menu.
+  pulsante e mostra una larga striscia del video, come nel pulsante. Quando una griglia fitta o un bordo spesso dei
+  pulsanti non lasciano spazio per questo (l'immagine si ridurrebbe a una strisciolina, o la targhetta sarebbe troppo
+  stretta), i nomi restano nei pulsanti, e la finestra lo dice. Quando ci sono nomi lunghi, i caratteri dei nomi dei
+  capitoli si rimpiccioliscono, allo stesso modo su tutte le pagine, perché stiano nelle targhette (sotto e sopra, al
+  massimo di un quinto); un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con «…»,
+  a volte più corto su una targhetta che nel pulsante. Un successivo aggiornamento del menu mantiene questa dimensione.
+  Un pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme a quelli
+  degli altri menu.
 
 ## Le proprietà di un menu
 

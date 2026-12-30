@@ -80,11 +80,13 @@ auf keinem Player ausprobiert):
   Feld ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Bild und Feld füllen den Platz der
   Schaltfläche: Steht der Name rechts oder links, ist das Bild kleiner und behält seine Proportionen, und der Name
   läuft bei Bedarf über mehrere Zeilen; steht er darunter oder darüber, behält das Bild die Breite der Schaltfläche und
-  zeigt einen breiten Streifen des Videos, wie in der Schaltfläche. Sind Namen lang, wird die Schrift der Kapitelnamen
-  auf allen Seiten gleich kleiner, damit sie auf die Felder passen (darunter und darüber höchstens um ein Fünftel); ein
-  sehr langer Name, oder ein langer bei 4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden. Eine spätere
-  Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer Seite ist für die **Farbpalette** wie jede
-  andere und ändert ihre Farben mit denen der anderen Menüs.
+  zeigt einen breiten Streifen des Videos, wie in der Schaltfläche. Lässt ein dichtes Raster oder ein breiter Rahmen
+  der Schaltflächen dafür keinen Platz (das Bild wäre nur noch ein schmaler Strich oder das Feld zu schmal), bleiben die
+  Namen in den Schaltflächen, und das Fenster sagt es. Sind Namen lang, wird die Schrift der Kapitelnamen auf allen
+  Seiten gleich kleiner, damit sie auf die Felder passen (darunter und darüber höchstens um ein Fünftel); ein sehr
+  langer Name, oder ein langer bei 4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden, auf einem Feld manchmal
+  kürzer als in der Schaltfläche. Eine spätere Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer
+  Seite ist für die **Farbpalette** wie jede andere und ändert ihre Farben mit denen der anderen Menüs.
 
 ## Die Eigenschaften eines Menüs
 

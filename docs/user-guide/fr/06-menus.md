@@ -74,11 +74,13 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). L'image et sa plaque remplissent la place du
   bouton : avec le nom à droite ou à gauche, l'image est plus petite et garde ses proportions, et le nom passe sur
   plusieurs lignes s'il le faut ; avec le nom dessous ou au-dessus, l'image garde la largeur du bouton et montre une
-  large bande de la vidéo, comme dans le bouton. Quand des noms sont longs, les lettres des noms de chapitres
-  rapetissent, de la même façon sur toutes les pages, pour qu'ils tiennent sur les plaques (dessous et au-dessus, d'un
-  cinquième au plus) ; un nom très long, ou un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … ». Une mise à
-  jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un autre pour la
-  **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
+  large bande de la vidéo, comme dans le bouton. Quand une grille serrée ou une bordure épaisse des boutons ne laisse
+  pas la place pour cela (l'image serait réduite à un mince filet, ou la plaque trop étroite), les noms restent dans les
+  boutons, et la boîte le dit. Quand des noms sont longs, les lettres des noms de chapitres rapetissent, de la même
+  façon sur toutes les pages, pour qu'ils tiennent sur les plaques (dessous et au-dessus, d'un cinquième au plus) ; un
+  nom très long, ou un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … », parfois plus court sur une plaque
+  que dans le bouton. Une mise à jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un
+  autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
 
 ## Les propriétés d'un menu
 

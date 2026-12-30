@@ -447,14 +447,19 @@ and says why ([Commands](../reference/commands.md)).
   The picture and its plate fill the cell of the grid that the button would have filled. With **Right**
   or **Left**, the picture is 16:9 and at most 60 % of the cell wide, and the name is beside it, on as many lines as
   its plate holds. With **Below** or **Above**, both keep the width of the cell: the plate holds one line and the
-  picture takes what is left of the height, a wide band of the video, as inside the button. A narrow plate gets smaller
-  letters from the start; when names are longer than the plates hold, the letters of the chapter names of all the pages
-  of the title get smaller still, the same on each, until the names are whole: down to 22 pixels of a 1080 menu beside
-  the picture (with 5 columns, or 4 columns of at most 3 rows, the letters start smaller than that, and long names are
-  cut), and to four fifths of their size below or above it. A name that even those letters would cut does not make the
-  others smaller: it is cut, with “…”, in the letters that they take. An update keeps the size of the letters, and cuts
-  a longer name to it (delete the pages and generate them again to fit it); it keeps the arrangement of each button,
-  and gives the new buttons that of the first chapter button.
+  picture takes what is left of the height, a wide band of the video, as inside the button. A name goes on a plate only
+  where there is room for both: a picture at least half as high as with the name inside (and 16 pixels each way), and a
+  plate with room for a line of the letters and, beside the picture, for a text five times as wide as their size. Where
+  a cell leaves less, as with a wide border on a grid of 5 by 4, the names stay inside the buttons on all the pages, and
+  the dialog says so. A narrow plate gets smaller letters from the start; when names are longer than the plates hold,
+  the letters of the chapter names of all the pages of the title get smaller still, the same on each, until the names
+  are whole: down to 22 pixels of a 1080 menu beside the picture (with 5 columns, or 4 columns of at most 3 rows, the
+  letters start smaller than that, and long names are cut), and to four fifths of their size below or above it. A name
+  that even those letters would cut does not make the others smaller: it is cut, with “…”, in the letters that they
+  take. A plate counts its letters a little wider than Arial draws them, to be on the safe side, so a name may be cut a
+  little sooner there than inside a button of the same width. An update keeps the size of the letters, and cuts a longer
+  name to it (delete the pages and generate them again to fit it); it keeps the arrangement of each button, and gives
+  the new buttons that of the first chapter button.
 * **With a Back button, nothing leads to the first page** until you add it: a **Go to a menu** button toward it
   is still to be placed on the menu you want, and the dialog says so, then the status bar names the page to aim at.
   The pages go after the last menu of the project, never first, so that they cannot become the main menu by their

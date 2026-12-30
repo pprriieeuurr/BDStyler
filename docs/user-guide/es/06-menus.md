@@ -73,11 +73,14 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   una placa aparte ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). La imagen y su
   placa llenan el sitio del botón: con el nombre a la derecha o a la izquierda, la imagen es más pequeña y conserva sus
   proporciones, y el nombre ocupa varias líneas si hace falta; con el nombre debajo o encima, la imagen conserva la
-  anchura del botón y muestra una franja ancha del vídeo, como dentro del botón. Cuando hay nombres largos, las letras
-  de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para que quepan en las placas (debajo y
-  encima, como mucho en una quinta parte); un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar cortado
-  igualmente, con «…». Si después actualizas el menú, se conserva ese tamaño. Un botón de una página es como cualquier
-  otro para la **Paleta de colores**, que cambia sus colores junto con los de los demás menús.
+  anchura del botón y muestra una franja ancha del vídeo, como dentro del botón. Cuando una cuadrícula densa o un borde
+  ancho de los botones no dejan sitio para ello (la imagen quedaría reducida a una fina tira, o la placa sería demasiado
+  estrecha), los nombres se quedan dentro de los botones, y el cuadro de diálogo lo indica. Cuando hay nombres largos,
+  las letras de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para que quepan en las placas
+  (debajo y encima, como mucho en una quinta parte); un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar
+  cortado igualmente, con «…», a veces más corto en una placa que dentro del botón. Si después actualizas el menú, se
+  conserva ese tamaño. Un botón de una página es como cualquier otro para la **Paleta de colores**, que cambia sus
+  colores junto con los de los demás menús.
 
 ## Las propiedades de un menú
 
