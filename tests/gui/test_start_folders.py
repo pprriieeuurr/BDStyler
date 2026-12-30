@@ -205,6 +205,7 @@ CHOOSERS: dict[str, tuple[Callable[[MainWindow], object], object]] = {
         PICTURES,
     ),
     "subtitles": (lambda w: w._title_panel._choose_subtitle_files_box(), VIDEOS),
+    "chapter file": (lambda w: w._title_panel.chapters._choose_chapter_file_box(), VIDEOS),
 }
 
 

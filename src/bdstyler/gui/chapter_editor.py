@@ -95,6 +95,7 @@ from .pending_entry import (
 )
 from .properties_panel import ValueCombo
 from .qt_utils import NamedEditorDelegate, breakable, literal_tooltip
+from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 #: Selects a row too, keeping those selected already.
@@ -750,7 +751,11 @@ class ChapterEditor(QWidget):
 
     def _choose_chapter_file_box(self) -> Path | None:
         title = self._title()
-        start = str(title.source_path.parent) if title and title.source_path else ""
+        video = title.source_path.parent if title and title.source_path else None
+        project = self._doc.path if self._doc else None
+        start = dialog_start(
+            VIDEOS, video, last_folder(VIDEOS), project.parent if project else None
+        )
         chosen, _ = QFileDialog.getOpenFileName(
             self,
             tr("Importer un fichier de chapitres"),
@@ -759,7 +764,10 @@ class ChapterEditor(QWidget):
                 patterns=" ".join(CHAPTER_FILE_PATTERNS)
             ),
         )
-        return Path(chosen) if chosen else None
+        if not chosen:
+            return None
+        remember_folder(VIDEOS, chosen)
+        return Path(chosen)
 
     def _detect(self) -> None:
         """Looks for the chapters in the video and replaces the list with them.
