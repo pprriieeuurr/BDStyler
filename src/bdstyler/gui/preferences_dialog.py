@@ -67,6 +67,7 @@ from .design.style_dialogs import (
 from .design.tokens import current
 from .design.widgets import label, separator
 from .screen_fit import FitScrollArea
+from .start_folders import DOCUMENTS, VIDEOS, dialog_start
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -305,14 +306,16 @@ class PreferencesDialog(ShellDialog):
         )
 
     def browse(self) -> None:
-        start = self.folder_edit.text().strip() or str(Path.home())
+        typed = os.path.expanduser(self.folder_edit.text().strip())
+        start = dialog_start(DOCUMENTS, Path.home(), current=typed)
         chosen = self.choose_folder(start)
         if chosen:
             self.folder_edit.setText(str(locate_tools_dir(Path(chosen))))
             self.refresh()
 
     def browse_output(self) -> None:
-        start = self.output_edit.text().strip() or str(Path.home())
+        typed = os.path.expanduser(self.output_edit.text().strip())
+        start = dialog_start(VIDEOS, Path.home(), current=typed)
         chosen = self.choose_output(start)
         if chosen:
             self.output_edit.setText(str(Path(chosen)))
