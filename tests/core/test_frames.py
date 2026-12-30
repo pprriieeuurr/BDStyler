@@ -381,6 +381,51 @@ def test_a_step_from_an_instant_between_two_pictures_keeps_its_offset() -> None:
     assert keep_offset(source, last - 1, step_frames(source, last - 1, 10)) == last - 1  # there
 
 
+def picture_shown(pictures: list[Fraction], time_ms: int) -> int:
+    """The picture that shows at ``time_ms``: the first at or after it, within half a
+    millisecond (``frame_command``).
+    """
+    return next(n for n, time in enumerate(pictures) if time * 1000 >= time_ms - Fraction(1, 2))
+
+
+@pytest.mark.parametrize("rate", [Fraction(24_000, 1001), Fraction(30_000, 1001), Fraction(50)])
+# 10 ms and half a second: a picture that starts after its sound, the grid then not being that of
+# the pictures
+@pytest.mark.parametrize("late_ms", [0, 10, 500])
+@pytest.mark.parametrize("rounded", [False, True], ids=["exact times", "milliseconds"])
+def test_a_step_from_the_picture_that_shows_goes_to_each_picture_once(
+    rate: Fraction, late_ms: int, rounded: bool
+) -> None:
+    source = source_at(rate, duration_ms=30_000)
+    pictures = [Fraction(late_ms, 1000) + n / rate for n in range(int(30 * rate))]
+    if rounded:  # a Matroska file keeps its times in whole milliseconds
+        pictures = [Fraction(math.floor(time * 1000 + Fraction(1, 2)), 1000) for time in pictures]
+    for picture in (25, 100, 101, 143, 250):
+        # an instant at its picture, just after it (the next one then shows), between two
+        at = math.floor(pictures[picture] * 1000)
+        for offset in (-20, -1, 0, 1, 2, 10):
+            here = at + offset
+            start = picture_shown(pictures, here)
+            for step in (1, -1, 24, -24):
+                target = step_frames(source, here, step)
+                there = keep_offset(source, here, target, pictures[start])
+                assert picture_shown(pictures, there) == start + step, (picture, offset, step)
+            # one picture after another, forward then back
+            instant, shown = here, start
+            for step in (1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1):
+                target = step_frames(source, instant, step)
+                instant = keep_offset(source, instant, target, pictures[shown])
+                shown += step
+                assert picture_shown(pictures, instant) == shown, (picture, offset)
+
+
+def test_a_step_before_the_first_picture_goes_back_in_time() -> None:
+    source = source_at()
+    first = Fraction(1)  # the picture starts one second after the sound
+    assert keep_offset(source, 200, step_frames(source, 200, -1), first) == 158
+    assert keep_offset(source, 200, step_frames(source, 200, 1), first) == 1040
+
+
 def test_a_step_starts_from_the_picture_that_is_shown() -> None:
     source = source_at()
     assert step_frames(source, 10_000, 0) == 10_010  # 10 000 ms shows picture 240
