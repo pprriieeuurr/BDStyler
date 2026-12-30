@@ -46,6 +46,7 @@ from .output_parts import (
     settings_form,
 )
 from .qt_utils import tone
+from .start_folders import VIDEOS, dialog_start
 
 __all__ = ["DiagnosisDialog"]
 
@@ -242,13 +243,18 @@ class DiagnosisDialog(ShellDialog):
 
     def _choose_folder_box(self, start: Path) -> Path | None:
         chosen = QFileDialog.getExistingDirectory(
-            self, tr("Dossier du disque à diagnostiquer"), str(start)
+            self,
+            tr("Dossier du disque à diagnostiquer"),
+            dialog_start(VIDEOS, current=str(start)),
         )
         return Path(chosen) if chosen else None
 
     def _choose_image_box(self, start: Path) -> Path | None:
         chosen, _ = QFileDialog.getOpenFileName(
-            self, tr("Image ISO"), str(start), tr("Images ISO (*.iso);;Tous les fichiers (*)")
+            self,
+            tr("Image ISO"),
+            dialog_start(VIDEOS, current=str(start)),
+            tr("Images ISO (*.iso);;Tous les fichiers (*)"),
         )
         return Path(chosen) if chosen else None
 
