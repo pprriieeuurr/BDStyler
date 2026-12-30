@@ -183,6 +183,28 @@ class TestMatroska:
         with pytest.raises(ChapterFileError, match=f"ligne {line} : « {text} »"):
             parsed(content)
 
+    @pytest.mark.parametrize(
+        ("atoms_before", "atoms_after", "shown"),
+        [
+            (40, 0, "A & B</ChapterString>"),  # far in the line: shown from just before
+            (0, 40, "<Chapters><EditionEntry><ChapterString>A & B"),  # near: from the start
+        ],
+    )
+    def test_a_long_line_of_xml_shows_the_fault(
+        self, atoms_before: int, atoms_after: int, shown: str
+    ) -> None:
+        atom = "<ChapterAtom><ChapterString>Séquence d'été</ChapterString></ChapterAtom>"
+        content = (
+            f"<Chapters><EditionEntry>{atom * atoms_before}<ChapterString>A & B</ChapterString>"
+            f"{atom * atoms_after}</EditionEntry></Chapters>"
+        )
+        with pytest.raises(ChapterFileError) as refused:
+            parsed(content)
+        message = str(refused.value)
+        assert "ligne 1 : « " in message
+        assert shown in message
+        assert len(message) < 130  # a part of the line, not the whole
+
     #: One chapter at 0: with it, only what a refusal looks for can refuse a file.
     EDITION = (
         "<EditionEntry><ChapterAtom><ChapterTimeStart>00:00:00.000</ChapterTimeStart>"

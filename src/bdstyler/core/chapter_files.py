@@ -289,10 +289,15 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     try:
         root = ElementTree.fromstring(data)  # bytes: the parser follows the declared encoding
     except ElementTree.ParseError as exc:
-        number, lines = exc.position[0], re.split(r"\r\n|\r|\n", text)
+        (number, column), lines = exc.position, re.split(r"\r\n|\r|\n", text)
         # (none to name when the file is cut short right after a line)
         if number <= len(lines) and lines[number - 1].strip():
-            raise _bad_line(name, number, lines[number - 1]) from exc
+            line = lines[number - 1]
+            # a long line (an XML written on one line) is shown from just before the fault,
+            # which its start would not reach
+            if len(line.strip()) > 60 and column - (len(line) - len(line.lstrip())) > 50:
+                line = "…" + line[column - 30 :]
+            raise _bad_line(name, number, line) from exc
         raise unreadable from exc
     except (ValueError, LookupError) as exc:
         raise unreadable from exc
