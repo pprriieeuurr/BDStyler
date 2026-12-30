@@ -3,7 +3,8 @@
 The form is made of sections that fold (:class:`FormSection`), each on one of the tabs of the
 inspector (:meth:`PropertiesPanel.set_tab`): "properties" (content, position, actions and video
 thumbnail of an element; the settings of a menu), "navigation" (the neighbors of a button) and
-"style" (fonts, colors, the three looks of a button, the palette of a menu).
+"style" (fonts, colors, the three looks of a button, the palette of a menu). With several
+elements selected, the "style" tab has the fields of their kinds (:mod:`.several_style`).
 
 Every change goes through an undoable command (:class:`SetFieldCommand`). The panel is never
 the source of truth: it *refreshes* itself from the model (:meth:`refresh`) when the model
@@ -124,7 +125,13 @@ from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .button_picture_rows import add_shared_rows, add_state_row, fit_options
-from .commands import ResizeElementsCommand, SetFieldCommand, SetPlaceCommand, Target
+from .commands import (
+    ResizeElementsCommand,
+    SetElementsFieldCommand,
+    SetFieldCommand,
+    SetPlaceCommand,
+    Target,
+)
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
@@ -689,12 +696,15 @@ class ColorButton(QPushButton):
                         swatch.left() + column * step, swatch.top() + row * step, step, step
                     )
                     painter.fillRect(square, QColor("#c4c4c4"))
-        painter.fillRect(swatch, to_qcolor(self._color))
+        self._fill_swatch(painter, swatch)
         painter.restore()
         painter.setPen(edge)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(swatch, 7, 7)
         painter.end()
+
+    def _fill_swatch(self, painter: QPainter, swatch: QRectF) -> None:
+        painter.fillRect(swatch, to_qcolor(self._color))
 
     def _update_look(self) -> None:
         self.setText(self._color)
@@ -1177,7 +1187,7 @@ def _goes_on(doc: ProjectDocument, edit: _GroupEdit) -> bool:
 
 class PropertiesPanel(QScrollArea):
     """Inspector: menu (no selection), element (one selection), or (several) where their commands
-    are and the box of those that can be moved and resized as one block.
+    are and the box of those that can be moved and resized as one block, or their style.
     """
 
     #: "Details" of the check of the disc was clicked.
@@ -1213,6 +1223,9 @@ class PropertiesPanel(QScrollArea):
         self._sections: list[FormSection] = []
         self._folded: set[str] = set()  # the sections folded, kept from a form to the next
         self._nothing: QLabel | None = None  # what a tab with no section says
+        # With several elements selected: what the other tabs show, and the top of their style
+        self._commands_of_several: QWidget | None = None
+        self._style_header: QWidget | None = None
         # the commands offered under the message of several elements
         self._selection_tools: Sequence[Sequence[Sequence[tuple[QAction, str]]]] = ()
         self._disc_problem = ""
@@ -1232,7 +1245,11 @@ class PropertiesPanel(QScrollArea):
         if tab == self._tab:
             return
         self._tab = tab
-        if self._sections:
+        if tab == "style" and self._commands_of_several is not None and not self._sections:
+            self._build_style_of_several()  # when first shown: it takes a moment to build
+            align_names(*self._sections)
+            self._wheel.protect(self._host)
+        elif self._sections:
             self.refresh()  # a tab shown again reads the model again
         self._show_tab()
         self.verticalScrollBar().setValue(0)
@@ -1264,16 +1281,20 @@ class PropertiesPanel(QScrollArea):
             self._build_selection_tools()
             self._build_group_of_several(menu)
             self._build_labels_of_several(menu)
+            self._wrap_commands_of_several()
+            if self._tab == "style":
+                self._build_style_of_several()
         if self._sections:
             # Each tab on its own: a long name on one would narrow the fields of the others.
             for tab in {section.tab for section in self._sections}:
                 align_names(*(section for section in self._sections if section.tab == tab))
-            nothing = QLabel()
-            nothing.setWordWrap(True)
-            nothing.setProperty("role", "muted")
-            nothing.setContentsMargins(16, 16, 16, 16)
-            self._layout.insertWidget(0, nothing)
-            self._nothing = nothing
+            if self._commands_of_several is None:  # else its commands are shown on other tabs
+                nothing = QLabel()
+                nothing.setWordWrap(True)
+                nothing.setProperty("role", "muted")
+                nothing.setContentsMargins(16, 16, 16, 16)
+                self._layout.insertWidget(0, nothing)
+                self._nothing = nothing
             self._show_tab()
         self._wheel.protect(self._host)
         if command is not None:
@@ -1324,6 +1345,29 @@ class PropertiesPanel(QScrollArea):
             row.addStretch(1)
             rows.addLayout(row)
         self._layout.insertWidget(self._layout.count() - 1, host)  # before the stretch
+
+    def _wrap_commands_of_several(self) -> None:
+        """Puts what several elements selected show (the message, their commands) into one
+        widget, which the Style tab hides to show their style instead.
+        """
+        host = QWidget()
+        rows = QVBoxLayout(host)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(0)
+        while self._layout.count():
+            item = self._layout.takeAt(0)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                rows.addWidget(widget)
+        rows.addStretch(1)
+        self._layout.addWidget(host)
+        self._commands_of_several = host
+
+    def _build_style_of_several(self) -> None:
+        """The Style tab of several elements selected, under what the other tabs show."""
+        from .several_style import SeveralStyle  # it imports this module
+
+        SeveralStyle(self).build()
 
     def restyle(self) -> None:
         """The colors changed: what the form drew with them itself (the dot of the check of the
@@ -1464,7 +1508,7 @@ class PropertiesPanel(QScrollArea):
             )
         )
 
-    def _push(self, command: SetFieldCommand | SetPlaceCommand) -> None:
+    def _push(self, command: SetFieldCommand | SetElementsFieldCommand | SetPlaceCommand) -> None:
         assert self._doc is not None
         if command.changes_nothing:
             return  # the entry a list already shows, chosen again: not an undo step
@@ -1502,6 +1546,8 @@ class PropertiesPanel(QScrollArea):
         self._group_edit = None
         self._sections.clear()
         self._nothing = None
+        self._commands_of_several = None
+        self._style_header = None
         self._show_check = None
         self._background = None
 
@@ -1534,6 +1580,10 @@ class PropertiesPanel(QScrollArea):
         for section in self._sections:
             section.setVisible(section in shown)
             section.rule.setVisible(bool(shown) and section is not shown[-1])
+        if self._commands_of_several is not None:
+            self._commands_of_several.setVisible(self._tab != "style")
+        if self._style_header is not None:
+            self._style_header.setVisible(self._tab == "style")
         if self._nothing is not None:
             self._nothing.setText("" if shown else self._nothing_on_the_tab())
             self._nothing.setVisible(not shown)
@@ -1547,7 +1597,7 @@ class PropertiesPanel(QScrollArea):
     def _bind_entry(
         self,
         edit: _ValueEdit | _FamilyCombo,
-        step: Callable[[str], SetFieldCommand | None],
+        step: Callable[[str], SetFieldCommand | SetElementsFieldCommand | None],
         entered: Callable[[], None] | None = None,
     ) -> Callable[[], None]:
         """Writes what is entered in ``edit`` when its entry ends: Enter, the focus leaving it,
@@ -1592,7 +1642,7 @@ class PropertiesPanel(QScrollArea):
     def _write_left_entry(
         self,
         doc: ProjectDocument | None,
-        step: Callable[[str], SetFieldCommand | None],
+        step: Callable[[str], SetFieldCommand | SetElementsFieldCommand | None],
         entry: str,
     ) -> None:
         """Writes what was entered in a field whose form was taken down before the entry ended."""

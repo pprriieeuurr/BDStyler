@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QSpinBox,
     QStyle,
     QStyleOptionComboBox,
 )
@@ -23,7 +24,17 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import PropertiesPanel, ValueCombo, _hold_its_texts
 from bdstyler.i18n import tr
-from bdstyler.models import Background, BackgroundKind, Project, Rect, Title
+from bdstyler.models import (
+    Background,
+    BackgroundKind,
+    FitMode,
+    Project,
+    Rect,
+    ShapeKind,
+    TextAlign,
+    TextElement,
+    Title,
+)
 
 from .test_title_panel import film_media
 
@@ -102,6 +113,50 @@ def test_the_forms_of_a_selection_and_of_a_text_apart_do_not_scroll_sideways(
         video.label_rect = Rect(0, 600, 640, 60)
         panel = narrow_form(video.id)
     assert panel.horizontalScrollBar().maximum() == 0
+
+
+@pytest.mark.parametrize("language_name", i18n.available_languages())
+def test_the_style_of_several_elements_fits_the_panel_at_its_narrowest(
+    doc: ProjectDocument,
+    narrow_form: MakeProperties,
+    language: None,
+    language_name: str,
+    qapp: QApplication,
+) -> None:
+    """Every kind at once, with values that differ: their fields read "(plusieurs)"."""
+    assert i18n.install(language_name) == language_name
+    menu = doc.project.menus[0]
+    scenes = menu.get_button("btn-scenes")
+    scenes.style.shape, scenes.style.image_fit = ShapeKind.ELLIPSE, FitMode.STRETCH
+    menu.elements.append(
+        TextElement(id="note", rect=Rect(100, 100, 400, 80), text="Note", align=TextAlign.RIGHT)
+    )
+    panel = narrow_form("titre", "note", "bandeau", "logo", "btn-play", "btn-scenes")
+    panel.set_tab("style")
+    qapp.processEvents()
+    assert panel.horizontalScrollBar().maximum() == 0
+    for box in panel.findChildren(QCheckBox):
+        if box.isVisible():
+            assert box.width() >= box.sizeHint().width(), box.text()
+    mixed = 0
+    for spin in panel.findChildren(QSpinBox):
+        line = spin.lineEdit()
+        if spin.isVisible() and line.placeholderText():
+            mixed += 1
+            assert line.width() > line.fontMetrics().horizontalAdvance(line.placeholderText())
+    for combo in panel.findChildren(ValueCombo):
+        if combo.isVisible() and combo.currentIndex() < 0:
+            mixed += 1
+            option = QStyleOptionComboBox()
+            combo.initStyleOption(option)
+            room = combo.style().subControlRect(
+                QStyle.ComplexControl.CC_ComboBox,
+                option,
+                QStyle.SubControl.SC_ComboBoxEditField,
+                combo,
+            )
+            assert room.width() >= combo.fontMetrics().horizontalAdvance(combo.placeholderText())
+    assert mixed >= 4  # the size, the alignment, the shape and the fit at least
 
 
 @pytest.mark.parametrize("language_name", i18n.available_languages())

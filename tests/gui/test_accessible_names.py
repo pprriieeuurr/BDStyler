@@ -256,12 +256,13 @@ def test_a_name_or_a_value_typed_in_place_has_a_name(
 def test_no_list_or_field_of_the_window_is_left_without_a_name(
     window: MainWindow, sample_project: Project
 ) -> None:
-    """Every view: the editor with each element selected, on each page of the inspector, the
-    Title tab and the pages of the File view."""
+    """Every view: the editor with each element selected, and all of them, on each page of the
+    inspector, the Title tab and the pages of the File view."""
     scene = window.current_scene()
     assert scene is not None
     found: list[str] = []
-    selections = [[], *([element.id] for element in scene.menu().elements)]
+    every = [element.id for element in scene.menu().elements]
+    selections = [[], *([element_id] for element_id in every), every]
     for selection in selections:
         scene.select_ids(selection)
         for page in ("properties", "style", "navigation"):

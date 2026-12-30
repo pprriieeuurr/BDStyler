@@ -96,6 +96,8 @@ def palette(colors: Theme) -> QPalette:
 _MARKS = (
     ("check", "check", "accent_text", 14),
     ("check-disabled", "check", "disabled", 14),
+    ("check-mixed", "minus", "accent_text", 14),  # a box of values that differ
+    ("check-mixed-disabled", "minus", "disabled", 14),
     ("menu-check", "check", "text", 14),
     ("down", "chevron_down", "muted", 14),
     ("down-disabled", "chevron_down", "disabled", 14),
@@ -434,6 +436,13 @@ QTableView::indicator:disabled {{
 QCheckBox::indicator:checked:disabled, QTableView::indicator:checked:disabled {{
     image: url("{check_disabled}");
 }}
+/* Half checked: a switch of several elements that differ. */
+QCheckBox::indicator:indeterminate {{
+    background: {accent_strong}; border-color: {accent_strong}; image: url("{check_mixed}");
+}}
+QCheckBox::indicator:indeterminate:disabled {{
+    background: {panel}; border-color: {border}; image: url("{check_mixed_disabled}");
+}}
 /* Settings shown while a disc is made (property "locked"): they cannot be changed, what they
    say stays readable. */
 [locked="true"] QLabel:disabled, [locked="true"] QCheckBox:disabled,
@@ -457,7 +466,9 @@ QRadioButton::indicator:checked {{
 QCheckBox::indicator:focus, QRadioButton::indicator:focus {{
     width: 14px; height: 14px; border: 2px solid {accent};
 }}
-QCheckBox::indicator:checked:focus {{ border-color: {text}; }}
+QCheckBox::indicator:checked:focus, QCheckBox::indicator:indeterminate:focus {{
+    border-color: {text};
+}}
 QRadioButton::indicator:checked:focus {{
     width: 8px; height: 8px; background: {accent_strong}; border: 5px solid {text};
 }}
