@@ -52,13 +52,13 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
 * **Con Volver, nada lleva a la primera página**: coloca un botón con la acción **Ir a un menú** hacia ella en el
   menú donde la quieras ([Los botones](07-buttons.md)). Con páginas que son el menú del disco no hay nada que
   colocar: la primera es el menú principal ([Vídeos y títulos](05-videos-and-titles.md#capítulos)).
-* Cuando los capítulos cambian, **Actualizar el menú de capítulos** pone al día los botones que hizo BDStyler,
-  añade o quita páginas al final, y respeta tus cambios: decoraciones, textos, fondos, los botones que hiciste y
-  el menú al que lleva **Volver**. Un botón que reproduce un capítulo del título, o que va a la página anterior o
-  a la siguiente, cuenta como hecho por BDStyler aunque lo hayas hecho tú, y uno cuya etiqueta cambiaste recupera
-  el nombre de su capítulo. Cada botón conserva el sitio de su nombre (debajo de la imagen o a su lado), y un botón
-  nuevo toma el del primer botón de capítulo. El número de columnas y de filas no puede cambiar al actualizar:
-  elimina las páginas y genéralas de nuevo.
+* Cuando los capítulos cambian, **Actualizar el menú de capítulos** pone al día los botones que hizo BDStyler, añade o
+  quita páginas al final, y respeta tus cambios: decoraciones, textos, fondos, los botones que hiciste y el menú al que
+  lleva **Volver**. Un botón que reproduce un capítulo del título, o que va a la página anterior o a la siguiente,
+  cuenta como hecho por BDStyler aunque lo hayas hecho tú, y uno cuya etiqueta cambiaste recupera el nombre de su
+  capítulo. Cada botón conserva el sitio de su nombre (dentro del botón, o aparte: debajo, a la derecha, a la izquierda
+  o encima de la imagen), y un botón nuevo toma el del primer botón de capítulo. El número de columnas y de filas no
+  puede cambiar al actualizar: elimina las páginas y genéralas de nuevo.
 * Si eliminas una página a mano, **Actualizar el menú de capítulos** la rehace, y los botones que llevaban a ella
   apuntan a las páginas que quedan. Un botón tuyo que llevaba a una página que una actualización quita no apunta
   después a nada: apúntalo a otra página.
@@ -67,15 +67,17 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   alrededor se unen (una página a la que añadiste un botón que lleva a otro sitio se queda). Una plantilla que
   haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en cada hueco, ponlas al día con
   **Actualizar el menú de capítulos**.
-* Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla
-  para ellas). Desde la 2.8.0, una segunda casilla, **El texto junto a la imagen**, que se puede marcar después de
-  esa, pone la imagen a la izquierda de cada botón y el nombre del capítulo a su derecha, en varias líneas si hace
-  falta, en lugar de debajo ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Cuando
-  hay nombres largos, las letras de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para
-  que quepan; un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar cortado igualmente, con «…». Si después
-  actualizas el menú, se conserva ese tamaño. Un botón
-  de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores junto con los de los
-  demás menús.
+* Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla para
+  ellas). Con ellas, su lista **Texto de los botones** dice dónde va el nombre de cada capítulo: **Dentro del botón**,
+  debajo de la imagen, para empezar, o **Debajo**, **A la derecha**, **A la izquierda** o **Encima** de la imagen, en
+  una placa aparte ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). La imagen y su
+  placa llenan el sitio del botón: con el nombre a la derecha o a la izquierda, la imagen es más pequeña y conserva sus
+  proporciones, y el nombre ocupa varias líneas si hace falta; con el nombre debajo o encima, la imagen conserva la
+  anchura del botón y muestra una franja ancha del vídeo, como dentro del botón. Cuando hay nombres largos, las letras
+  de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para que quepan en las placas (debajo y
+  encima, como mucho en una quinta parte); un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar cortado
+  igualmente, con «…». Si después actualizas el menú, se conserva ese tamaño. Un botón de una página es como cualquier
+  otro para la **Paleta de colores**, que cambia sus colores junto con los de los demás menús.
 
 ## Las propiedades de un menú
 

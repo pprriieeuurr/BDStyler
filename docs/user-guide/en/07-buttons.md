@@ -257,8 +257,8 @@ otherwise it goes next to the picture, outside it.
 * **On the disc**, the area of the button covers **both** its picture and its text. BDStyler refuses to make the
   disc if that area overlaps another button: move them apart.
 
-**Generate the chapter menu…** can make its buttons this way: tick **The text beside the picture**
-([chapters](05-videos-and-titles.md#chapters)).
+**Generate the chapter menu…** can make its buttons this way: with pictures of the video on the buttons, choose
+**Below**, **Right**, **Left** or **Above** in its **Button text** list ([chapters](05-videos-and-titles.md#chapters)).
 
 ## Hidden buttons
 

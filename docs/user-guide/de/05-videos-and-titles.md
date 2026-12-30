@@ -332,7 +332,7 @@ Seiten, damit Sie bei einem Titel mit vielen Kapiteln die Schaltflächen nicht e
 fragt, wie viele Spalten und Zeilen eine Seite hat (zum Einstieg 3 mal 2, höchstens 5 mal 4), zu welchem
 Menü **Zurück** führt (oder zu keinem: siehe gleich unten) und, als Experiment, ob jede Schaltfläche ein Bild
 des Videos zeigt (seit 2.8.0 auf Wunsch mit dem Namen des Kapitels
-[neben dem Bild](07-buttons.md#text-getrennt-vom-bild)); die Seiten werden nach Ihrem letzten Menü
+[getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)); die Seiten werden nach Ihrem letzten Menü
 hinzugefügt, in einem Schritt zum Rückgängigmachen, im Aussehen Ihres Hauptmenüs (ein
 [Video dahinter](06-menus.md#ein-video-hinter-einem-menü) eingeschlossen). **Mit Zurück führt noch nichts zu
 ihnen**: Fügen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu einem Menü wechseln** zur

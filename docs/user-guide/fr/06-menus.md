@@ -55,11 +55,11 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   première est le menu principal ([Vidéos et titres](05-videos-and-titles.md#chapitres)).
 * Quand les chapitres changent, **Mettre à jour le menu de chapitres** remet à jour les boutons que BDStyler a faits,
   ajoute ou retire des pages à la fin, et laisse vos changements : décorations, textes, fonds, boutons que vous avez
-  faits et menu vers lequel **Retour** ramène. Un bouton qui lit un chapitre du titre, ou va à la page d'avant ou d'après,
-  compte comme fait par BDStyler même si vous l'avez fait vous-même, et celui dont vous avez changé le texte reprend le
-  nom de son chapitre. Chaque bouton garde la place de son nom (sous l'image ou à côté), et un nouveau bouton prend
-  celle du premier bouton de chapitre. Le nombre de colonnes et de lignes ne peut pas changer à la mise à jour :
-  supprimez les pages et générez-les de nouveau.
+  faits et menu vers lequel **Retour** ramène. Un bouton qui lit un chapitre du titre, ou va à la page d'avant ou
+  d'après, compte comme fait par BDStyler même si vous l'avez fait vous-même, et celui dont vous avez changé le texte
+  reprend le nom de son chapitre. Chaque bouton garde la place de son nom (dans le bouton, ou à part : dessous, à
+  droite, à gauche ou au-dessus de l'image), et un nouveau bouton prend celle du premier bouton de chapitre. Le nombre
+  de colonnes et de lignes ne peut pas changer à la mise à jour : supprimez les pages et générez-les de nouveau.
 * Si vous supprimez une page à la main, **Mettre à jour le menu de chapitres** la refait, et les boutons qui menaient
   à elle sont dirigés vers les pages qui restent. Un bouton à vous qui menait à une page qu'une mise à jour retire ne
   mène ensuite à rien : dirigez-le vers une autre page.
@@ -68,13 +68,17 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   sont raccordées (une page où vous avez ajouté un bouton qui mène ailleurs reste). Un modèle que vous faites à partir
   d'un projet garde ses pages : une fois une vidéo dans chaque emplacement, remettez-les à jour avec **Mettre à jour
   le menu de chapitres**.
-* Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles). Depuis la
-  2.8.0, une seconde case, **Le texte à côté de l'image**, à cocher après elle, met l'image à gauche de chaque bouton
-  et le nom du chapitre à sa droite, sur plusieurs lignes s'il le faut, au lieu de le mettre sous elle
-  ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Quand des noms sont longs, les lettres des
-  noms de chapitres rapetissent, de la même façon sur toutes les pages, pour qu'ils tiennent ; un nom très long, ou
-  un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … ». Une mise à jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un
-  autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
+* Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles). Avec elles,
+  sa liste **Texte des boutons** dit où va le nom de chaque chapitre : **Dans le bouton**, sous l'image, pour
+  commencer, ou **Dessous**, **À droite**, **À gauche** ou **Au-dessus** de l'image, sur une plaque à part
+  ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). L'image et sa plaque remplissent la place du
+  bouton : avec le nom à droite ou à gauche, l'image est plus petite et garde ses proportions, et le nom passe sur
+  plusieurs lignes s'il le faut ; avec le nom dessous ou au-dessus, l'image garde la largeur du bouton et montre une
+  large bande de la vidéo, comme dans le bouton. Quand des noms sont longs, les lettres des noms de chapitres
+  rapetissent, de la même façon sur toutes les pages, pour qu'ils tiennent sur les plaques (dessous et au-dessus, d'un
+  cinquième au plus) ; un nom très long, ou un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … ». Une mise à
+  jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un autre pour la
+  **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.
 
 ## Les propriétés d'un menu
 

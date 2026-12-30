@@ -267,7 +267,8 @@ del botón cuando hay espacio suficiente; si no, va junto a la imagen, fuera de 
 * **En el disco**, la zona del botón cubre **a la vez** su imagen y su texto. BDStyler se niega a crear el disco
   si esa zona se solapa con otro botón: sepáralos.
 
-**Generar el menú de capítulos…** puede crear sus botones así: marca **El texto junto a la imagen**
+**Generar el menú de capítulos…** puede crear sus botones así: con imágenes del vídeo en los botones, elige **Debajo**,
+**A la derecha**, **A la izquierda** o **Encima** en su lista **Texto de los botones**
 ([capítulos](05-videos-and-titles.md#capítulos)).
 
 ## Los botones ocultos

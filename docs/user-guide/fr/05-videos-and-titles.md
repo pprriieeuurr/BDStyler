@@ -325,7 +325,7 @@ pour chaque chapitre, et des boutons **Précédent**, **Suivant** et **Retour** 
 n'ayez pas à placer les boutons un par un quand un titre a beaucoup de chapitres. Il demande combien de colonnes
 et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène (ou aucun :
 voir juste après), et, à titre d'expérience, si chaque bouton montre une image de la vidéo (depuis la 2.8.0, avec le
-nom du chapitre [à côté de l'image](07-buttons.md#le-texte-séparé-de-limage) si vous le voulez) ; les pages sont
+nom du chapitre [séparé de l'image](07-buttons.md#le-texte-séparé-de-limage) si vous le voulez) ; les pages sont
 ajoutées après votre dernier menu, en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal (une
 [vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) comprise). **Avec un Retour, rien ne mène encore à
 elles** : ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où

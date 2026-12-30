@@ -271,8 +271,9 @@ pulsante.
 * **Sul disco**, l'area del pulsante copre **sia** la sua immagine **sia** il suo testo. BDStyler si rifiuta
   di creare il disco se quell'area si sovrappone a un altro pulsante: allontanali.
 
-**Genera il menu dei capitoli…** può creare i suoi pulsanti in questo modo: spunta **Il testo accanto
-all'immagine** ([capitoli](05-videos-and-titles.md#capitoli)).
+**Genera il menu dei capitoli…** può creare i suoi pulsanti in questo modo: con le immagini del video sui pulsanti,
+scegli **Sotto**, **A destra**, **A sinistra** o **Sopra** nel suo elenco **Testo dei pulsanti**
+([capitoli](05-videos-and-titles.md#capitoli)).
 
 ## I pulsanti nascosti
 

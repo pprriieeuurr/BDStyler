@@ -271,7 +271,8 @@ quand la place suffit ; sinon, elle va à côté de l'image, en dehors du bouton
 * **Sur le disque**, la zone du bouton couvre **à la fois** son image et son texte. BDStyler refuse de fabriquer le
   disque si cette zone chevauche un autre bouton : écartez-les.
 
-**Générer le menu de chapitres…** peut faire ses boutons ainsi : cochez **Le texte à côté de l'image**
+**Générer le menu de chapitres…** peut faire ses boutons ainsi : avec des images de la vidéo sur les boutons,
+choisissez **Dessous**, **À droite**, **À gauche** ou **Au-dessus** dans sa liste **Texte des boutons**
 ([chapitres](05-videos-and-titles.md#chapitres)).
 
 ## Les boutons cachés
