@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import codecs
 import subprocess
-import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -177,6 +176,12 @@ class TestMatroska:
             ("<Chapters><EditionEntry>", 1, "<Chapters><EditionEntry>"),
             ("<Chapters>\r\n<EditionEntry>\r\n</EditionEntri>\r\n", 3, "</EditionEntri>"),
             ("<Chapters>\n<EditionEntry>\n<ChapterAt", 3, "<ChapterAt"),
+            # an entity of a DTD that is not read, whose text would be lost without a word
+            (
+                '<!DOCTYPE Chapters SYSTEM "x.dtd">\n<Chapters>a&b;c</Chapters>',
+                2,
+                "<Chapters>a&b;c</Chapters>",
+            ),
         ],
     )
     def test_xml_that_does_not_parse_names_the_line_of_the_fault(
@@ -314,54 +319,19 @@ class TestMatroska:
         "</ChapterAtom></EditionEntry>"
     )
 
-    @pytest.mark.parametrize(
-        "content",
-        [
-            # copied into each of the elements "a"
+    def test_an_attribute_default_that_every_element_would_copy_is_refused(self) -> None:
+        content = (
             f'<!DOCTYPE Chapters [<!ATTLIST a d CDATA "{"x" * 1000}">]>'
-            f"<Chapters>{EDITION}{'<a/>' * 100}</Chapters>",
-            # written into the name of each of the elements of its prefix, or of its default
-            f'<Chapters xmlns:n="{"u" * 65}">{EDITION}<n:a/></Chapters>',
-            f"<Chapters xmlns:n = '{'u' * 65}'>{EDITION}<n:a/></Chapters>",
-            f'<Chapters>{EDITION}<a xmlns="{"u" * 65}"><b/></a></Chapters>',
-        ],
-        ids=["default value", "namespace", "namespace, single quotes", "default namespace"],
-    )
-    def test_xml_that_costs_much_more_than_its_size_is_refused(self, content: str) -> None:
+            f"<Chapters>{self.EDITION}{'<a/>' * 100}</Chapters>"
+        )
         with pytest.raises(ChapterFileError, match="Matroska"):
             parsed(content)
 
-    @pytest.mark.parametrize(
-        "content",
-        [
-            # 0xA0 is a no-break space to the reading of the application, and a letter of the
-            # name to a parser told that the file is in cp850
-            b'<?xml version="1.0" encoding="cp850"?><Chapters xmlns:a\xa0b="'
-            + b"u" * 65
-            + b'">'
-            + EDITION.encode()
-            + b"</Chapters>",
-            # not UTF-8 at its end: the application reads it all as cp1252, the parser as UTF-8
-            f'<Chapters xmlns:a\u00e0b="{"u" * 65}">{EDITION}</Chapters><!--'.encode() + b"\xff-->",
-        ],
-        ids=["a name letter read as a space", "two readings of the bytes"],
-    )
-    def test_a_long_namespace_is_refused_whatever_the_reading(self, content: bytes) -> None:
-        with pytest.raises(ChapterFileError, match="Matroska"):
-            parse_chapter_file(content, "c.xml")
-
-    def test_a_long_namespace_is_refused_before_the_tree_is_read(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # The parser of the tree goes on after a refusal, and copies the address into the name
-        # of every attribute of its prefix: minutes for a file of 1 MiB
-        def read(*args: object, **kwargs: object) -> None:
-            pytest.fail("the tree was read")
-
-        monkeypatch.setattr(ElementTree, "fromstring", read)
-        content = f'<Chapters xmlns:p="{"u" * 65}">{self.EDITION}<x p:a=""/></Chapters>'
-        with pytest.raises(ChapterFileError, match="Matroska"):
-            parsed(content)
+    def test_the_namespaces_of_an_xml_are_not_processed(self) -> None:
+        # Processed, an address is copied into the name of every element and attribute of its
+        # prefix, minutes for a file of 1 MiB; and the root here would be "{uuu…}Chapters"
+        head = f'<Chapters xmlns="{"u" * 100_000}" xmlns:p="{"v" * 100_000}">'
+        assert entries(f'{head}{self.EDITION}<p:x p:a=""/></Chapters>') == [(0, "")]
 
     @pytest.mark.parametrize(
         "head",
@@ -370,9 +340,8 @@ class TestMatroska:
             '<?xml version="1.0"?>\n'
             '<!-- <!DOCTYPE Chapters SYSTEM "matroskachapters.dtd"> -->\n<Chapters>',
             '<Chapters xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
-            f'<Chapters xmlns:n="{"u" * 64}">',
         ],
-        ids=["mkvextract", "namespace", "the longest namespace"],
+        ids=["mkvextract", "namespace"],
     )
     def test_what_tools_write_around_the_chapters_is_read(self, head: str) -> None:
         assert entries(f"{head}{self.EDITION}</Chapters>") == [(0, "")]

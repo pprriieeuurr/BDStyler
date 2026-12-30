@@ -24,7 +24,6 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable, Iterator
-from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -131,11 +130,6 @@ _NUMBERS_ONLY = re.compile(r"^[\d\s,;.:-]+$")
 _QP_TYPE = re.compile(r"^[IiKkPpBb](?:\s+-?\d+)?$")
 _DASH = re.compile(r"^[-–—]\s+")
 _COMMENTS = ("#", ";", "//")
-#: The longest address of a namespace that a chapter XML may declare: Matroska declares none, the
-#: address of XML Schema instances has 41 characters. The parser writes it into the name of every
-#: element and attribute of its prefix, so a long one makes a small file cost what a huge one
-#: would.
-_LONGEST_NAMESPACE: Final = 64
 #: The encoding that an XML declares, in the bytes of its declaration.
 _XML_ENCODING = re.compile(rb"""<\?xml\s[^>]*?\sencoding\s*=\s*["']([A-Za-z0-9._-]+)""")
 
@@ -333,37 +327,29 @@ def _as_parsed(data: bytes, text: str) -> tuple[str, int]:
     return body.translate(table), len(codecs.BOM_UTF8) if mark else 0
 
 
-def _refuse_long_namespaces(source: bytes, encoding: str | None) -> None:
-    """:class:`ValueError` if a start tag of ``source`` declares a namespace whose address is
-    longer than :data:`_LONGEST_NAMESPACE`. Read without the processing of namespaces, which
-    copies that address into the name of every attribute of its prefix, and which the parser of
-    the tree goes on doing after a handler has refused the file: minutes, or gigabytes, for a
-    file of 1 MiB.
+def _tree(source: bytes, encoding: str | None) -> ElementTree.Element:
+    """The elements of the XML ``source``, read without the processing of namespaces, which a
+    Matroska chapter XML declares none of. Processing them, the parser copies the address of a
+    namespace into the name of every element and attribute of its prefix, and walks all the open
+    elements each time such a name outgrows its room: a file of 1 MiB could cost minutes, or
+    gigabytes. Comments and processing instructions are not given to the tree, which does not keep
+    them: many of them in one text would cost a time that grows with the square of their number.
     """
+    builder = ElementTree.TreeBuilder()
 
-    def start(_tag: str, attributes: dict[str, str]) -> None:
-        for key, value in attributes.items():
-            if (key == "xmlns" or key.startswith("xmlns:")) and len(value) > _LONGEST_NAMESPACE:
-                raise ValueError("namespace address too long")
+    def skipped(entity: str, parameter: bool) -> None:
+        # of an external DTD, which is not read: its text would be lost without a word
+        error = expat.ExpatError(f"undefined entity &{entity};")
+        error.lineno, error.offset = parser.CurrentLineNumber, parser.CurrentColumnNumber
+        raise error
 
     parser = expat.ParserCreate(encoding)
-    parser.StartElementHandler = start
-    # on a fault, the parser of the tree stops there too, and gives its line
-    with suppress(expat.ExpatError):
-        parser.Parse(source, True)
-
-
-class _ChapterTree(ElementTree.TreeBuilder):
-    """The tree of a chapter XML, without its comments and processing instructions: it does not
-    keep them, and many of them in one text would cost a time that grows with the square of
-    their number.
-    """
-
-    def comment(self, text: str | None) -> None:  # type: ignore[override]
-        pass
-
-    def pi(self, target: str, text: str | None = None) -> None:  # type: ignore[override]
-        pass
+    parser.StartElementHandler = builder.start
+    parser.EndElementHandler = builder.end
+    parser.CharacterDataHandler = builder.data
+    parser.SkippedEntityHandler = skipped
+    parser.Parse(source, True)
+    return builder.close()
 
 
 def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
@@ -375,7 +361,7 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     )
     # Refused before anything is expanded, as a chapter file holds none and each makes a small
     # file cost what a huge one would: an entity, a default value of an attribute (copied into
-    # every element of its name). A long namespace too, found by a first reading.
+    # every element of its name).
     if "<!ENTITY" in text or "<!ATTLIST" in text:
         raise unreadable
     wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
@@ -387,14 +373,11 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
         # The parser knows "UTF-8" and not its other names (UTF8, utf_8): it is told which.
         declared = _declared_encoding(data)
         source, utf8 = data, declared is not None and _codec_name(declared) in _UTF8_CODECS
-    encoding = "utf-8" if utf8 else None
     try:
-        _refuse_long_namespaces(source, encoding)
-        parser = ElementTree.XMLParser(target=_ChapterTree(), encoding=encoding)
         # bytes: the parser follows the declared encoding
-        root = ElementTree.fromstring(source, parser=parser)
-    except ElementTree.ParseError as exc:
-        number, column = exc.position
+        root = _tree(source, "utf-8" if utf8 else None)
+    except expat.ExpatError as exc:
+        number, column = exc.lineno, exc.offset
         parsed, mark = (text, 0) if wide else _as_parsed(data, text)
         if number == 1:
             column = max(0, column - mark)
