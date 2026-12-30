@@ -470,8 +470,9 @@ def _picture_end(
     """Where the picture ends, counted from ``start``. The ``duration`` of a stream is its
     length, from its first picture. The ``DURATION`` tag of Matroska is, as ffmpeg writes it,
     the time at which the stream ends; as mkvmerge writes it (with its statistics tags), its
-    length (never past the end that the file declares: ffmpeg can copy those tags into a file
-    whose ``DURATION`` it wrote itself).
+    length. ffmpeg copies those tags into a file whose ``DURATION`` it writes itself, so a file
+    that it wrote (its ``encoder`` starts with ``Lavf``) is read as its own; and the end is
+    never past the one that the file declares.
     """
     length = _float(video.get("duration"))
     if length is not None and length > 0:
@@ -480,7 +481,8 @@ def _picture_end(
     if milliseconds is None:
         return None
     seconds = milliseconds / 1000
-    if not any(key.startswith("_statistics") for key in _tags(video)):
+    by_ffmpeg = _tags(fmt).get("encoder", "").startswith("Lavf")
+    if by_ffmpeg or not any(key.startswith("_statistics") for key in _tags(video)):
         return seconds - start
     end = picture + seconds - start
     whole = _float(fmt.get("duration"))
@@ -501,7 +503,7 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
         container=_text(fmt.get("format_name")),
         duration_ms=_duration_ms(fmt, video),
         size_bytes=_int(fmt.get("size")),
-        video=_video(video) if video is not None else None,
+        video=_video(video, fmt) if video is not None else None,
         audio=[_audio(s) for s in streams if s.get("codec_type") == "audio"],
         subtitles=[_subtitle(s) for s in streams if s.get("codec_type") == "subtitle"],
         chapters=_chapters(payload.get("chapters")),
@@ -511,7 +513,32 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
 # --------------------------------------------------------------------------- #
 # Streams
 # --------------------------------------------------------------------------- #
-def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
+#: The containers of which :func:`_picture_end` reads the end of a picture right: an MP4 or
+#: QuickTime file and a Matroska one. In an ASF file (``.wmv``) the ``duration`` of a stream is
+#: the time at which it ends, not its length, and of the others nothing says which it is.
+_END_CONTAINERS = frozenset({"mov", "mp4", "matroska", "webm"})
+
+
+def _late_end_ms(fmt: Mapping[str, Any], video: Mapping[str, Any]) -> int | None:
+    """Where the picture ends (ms) on the clock of the chapter editor, when that is later than
+    its duration: it comes after the start of the file. ``None`` otherwise, in a container other
+    than :data:`_END_CONTAINERS` (the editor also starts the clock of a transport or program
+    stream at its first picture), or when the file does not say.
+    """
+    picture = _float(video.get("start_time"))
+    names = set((_text(fmt.get("format_name")) or "").split(","))
+    if picture is None or not names & _END_CONTAINERS:
+        return None
+    declared = _float(fmt.get("start_time"))
+    start = picture if declared is None else declared
+    end = _picture_end(fmt, video, picture, start, declared)
+    if end is None:
+        return None
+    milliseconds = round(end * 1000)
+    return milliseconds if milliseconds > (_stream_duration_ms(video) or 0) else None
+
+
+def _video(stream: Mapping[str, Any], fmt: Mapping[str, Any]) -> VideoStreamInfo:
     codec = _text(stream.get("codec_name")) or ""
     field_order = _FIELD_ORDERS.get(_text(stream.get("field_order")) or "")
     return VideoStreamInfo(
@@ -529,6 +556,7 @@ def _video(stream: Mapping[str, Any]) -> VideoStreamInfo:
         pixel_format=_text(stream.get("pix_fmt")),
         display_aspect_ratio=_text(stream.get("display_aspect_ratio")),
         duration_ms=_stream_duration_ms(stream),
+        end_ms=_late_end_ms(fmt, stream),
     )
 
 
