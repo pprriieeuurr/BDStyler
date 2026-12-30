@@ -126,6 +126,9 @@ _NUMBERS_ONLY = re.compile(r"^[\d\s,;.:-]+$")
 _QP_TYPE = re.compile(r"^[IiKkPpBb](?:\s+-?\d+)?$")
 _DASH = re.compile(r"^[-–—]\s+")
 _COMMENTS = ("#", ";", "//")
+#: A namespace of an XML whose address is longer than 1024 characters: the parser writes it into
+#: the name of every element of its prefix. Matroska declares none.
+_LONG_NAMESPACE = re.compile(r"""xmlns(?::[^\s=:]+)?\s*=\s*(?:"[^"<]{1025}|'[^'<]{1025})""")
 
 
 def read_chapter_file(path: Path) -> ChapterFile:
@@ -275,7 +278,10 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     unreadable = ChapterFileError(
         tr("« {name} » n'est pas un fichier de chapitres Matroska lisible.").format(name=name)
     )
-    if "<!ENTITY" in text:  # a chapter file declares none; refused before any expansion
+    # Refused before anything is expanded, as a chapter file holds none and each makes a small
+    # file cost what a huge one would: an entity, a default value of an attribute (copied into
+    # every element of its name), a long namespace.
+    if "<!ENTITY" in text or "<!ATTLIST" in text or _LONG_NAMESPACE.search(text):
         raise unreadable
     try:
         root = ElementTree.fromstring(data)  # bytes: the parser follows the declared encoding

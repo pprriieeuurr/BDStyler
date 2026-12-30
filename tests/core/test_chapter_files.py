@@ -150,6 +150,41 @@ class TestMatroska:
         with pytest.raises(ChapterFileError, match="Matroska"):
             parsed(content)
 
+    #: One chapter at 0: with it, only what a refusal looks for can refuse a file.
+    EDITION = (
+        "<EditionEntry><ChapterAtom><ChapterTimeStart>00:00:00.000</ChapterTimeStart>"
+        "</ChapterAtom></EditionEntry>"
+    )
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            # copied into each of the elements "a"
+            f'<!DOCTYPE Chapters [<!ATTLIST a d CDATA "{"x" * 1000}">]>'
+            f"<Chapters>{EDITION}{'<a/>' * 100}</Chapters>",
+            # written into the name of each of the elements "n:a"
+            f'<Chapters xmlns:n="{"u" * 1025}">{EDITION}<n:a/></Chapters>',
+            f"<Chapters xmlns:n = '{'u' * 1025}'>{EDITION}<n:a/></Chapters>",
+        ],
+        ids=["default value", "long namespace", "long namespace, single quotes"],
+    )
+    def test_xml_that_costs_much_more_than_its_size_is_refused(self, content: str) -> None:
+        with pytest.raises(ChapterFileError, match="Matroska"):
+            parsed(content)
+
+    @pytest.mark.parametrize(
+        "head",
+        [
+            # as mkvextract writes it, its DOCTYPE in a comment
+            '<?xml version="1.0"?>\n'
+            '<!-- <!DOCTYPE Chapters SYSTEM "matroskachapters.dtd"> -->\n<Chapters>',
+            '<Chapters xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+        ],
+        ids=["mkvextract", "namespace"],
+    )
+    def test_what_tools_write_around_the_chapters_is_read(self, head: str) -> None:
+        assert entries(f"{head}{self.EDITION}</Chapters>") == [(0, "")]
+
 
 class TestFfmetadata:
     def test_times_in_their_own_time_base_and_escaped_names(self) -> None:
