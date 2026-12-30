@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from enum import StrEnum
+from fractions import Fraction
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRectF, QSize, Qt, QTimer, Signal
@@ -57,6 +58,7 @@ from bdstyler.core.frames import (
     FrameSource,
     NoFrameError,
     Unavailable,
+    frame_index,
     frame_key,
     frame_source,
     keep_offset,
@@ -297,6 +299,11 @@ class FramePreview(QWidget):
         self._image: QImage | None = None
         #: The key of ``_image``; ``None`` when no picture is shown.
         self._shown: FrameKey | None = None
+        #: When the picture of ``_image`` shows (:attr:`~bdstyler.encoders.ffmpeg.Frame.time`).
+        self._shown_time: Fraction | None = None
+        #: The instant of the last step and when the picture there is expected to show, for a
+        #: step taken before that picture is read.
+        self._expected: tuple[int, Fraction] | None = None
         #: The key of the picture being extracted.
         self._wanted: FrameKey | None = None
 
@@ -502,6 +509,7 @@ class FramePreview(QWidget):
         self.stop()
         self._source, self._reason = source, reason
         self._image = self._shown = None
+        self._shown_time = self._expected = None
         self._sync_controls()
         if title is not None:
             self._picture.reserve(_display_aspect(title))
@@ -539,7 +547,22 @@ class FramePreview(QWidget):
             target = step_seconds(source, self._time_ms, seconds)
         else:
             return
-        self.seek(keep_offset(source, self._time_ms, target), exact=True)
+        shown = self._picture_time()
+        instant = keep_offset(source, self._time_ms, target, shown)
+        if shown is not None:
+            moved = frame_index(source, target) - frame_index(source, self._time_ms)
+            self._expected = (instant, shown + moved / source.fps)
+        self.seek(instant, exact=True)
+
+    def _picture_time(self) -> Fraction | None:
+        """When the picture of the current instant shows: as read, else as the step that came
+        here expects it; ``None``: not told.
+        """
+        if self._shown is not None and self._shown.time_ms == self._time_ms:
+            return self._shown_time
+        if self._expected is not None and self._expected[0] == self._time_ms:
+            return self._expected[1]
+        return None
 
     def _request(self) -> None:
         """Asks for the picture of the current instant, if it is seen and not there already."""
@@ -563,7 +586,7 @@ class FramePreview(QWidget):
             return  # the picture of an instant that is not the one wanted any more
         self._wanted = None
         image = QImage(frame.rgba, frame.width, frame.height, frame.width * 4, _RGBA).copy()
-        self._image, self._shown = image, key
+        self._image, self._shown, self._shown_time = image, key, frame.time
         self._picture.show_image(image)
         self._state = PreviewState.SHOWN
 
