@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from ..models.button import Button, Navigation
 from ..models.enums import Direction
+from ..models.geometry import Rect
 
 #: Weight of the lateral offset relative to the distance in the direction: a well-aligned
 #: button is preferred to a slightly closer but offset one.
@@ -27,6 +28,26 @@ def _decompose(direction: Direction, dx: float, dy: float) -> tuple[float, float
     if direction is Direction.DOWN:
         return dy, abs(dx)
     return -dy, abs(dx)  # UP
+
+
+def name_is_near(picture: Rect, label: Rect) -> bool:
+    """Whether a name apart from ``picture`` still counts as part of its button for the arrows: at
+    most as far from it, sideways and up or down, as the picture is wide and high. A name dragged
+    farther, across the menu, is left aside.
+    """
+    across = max(label.x - picture.right, picture.x - label.right)
+    down = max(label.y - picture.bottom, picture.y - label.bottom)
+    return across <= picture.width and down <= picture.height
+
+
+def navigation_box(button: Button) -> Rect:
+    """What the arrows go from and to: the whole of the button, or its picture alone when the name
+    apart from it is not :func:`name_is_near`.
+    """
+    label = button.active_label()
+    if label is None or name_is_near(button.rect, label):
+        return button.footprint()
+    return button.rect
 
 
 def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
@@ -64,7 +85,10 @@ def _neighbors(buttons: Sequence[Button], *, rows: bool) -> dict[str, Navigation
     """For each button, the nearest one that way; with ``rows``, left and right take one of the
     row first.
     """
-    centers = {button.id: button.rect.center for button in buttons}
+    # the name apart counts: with it beside the picture, the box of the picture alone put the
+    # button off the row of the others
+    boxes = {button.id: navigation_box(button) for button in buttons}
+    centers = {button_id: box.center for button_id, box in boxes.items()}
     result: dict[str, Navigation] = {}
     for source in buttons:
         navigation = Navigation()
@@ -80,7 +104,7 @@ def _neighbors(buttons: Sequence[Button], *, rows: bool) -> dict[str, Navigation
                 along, across = _decompose(direction, cx - sx, cy - sy)
                 if along <= 0:
                     continue
-                off_row = not sideways or across > source.rect.height / 2
+                off_row = not sideways or across > boxes[source.id].height / 2
                 score = (off_row, along + ACROSS_WEIGHT * across)
                 if score < best_score:
                     best_score = score

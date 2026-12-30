@@ -14,7 +14,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
-from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.navigation import auto_navigation, navigation_box
 from bdstyler.models import Button, Menu
 
 __all__ = ["FieldChange", "PageEdit", "apply_edit", "edit_of", "settle_arrows"]
@@ -122,8 +122,10 @@ def settle_arrows(
     for button in page.buttons():
         for button_id in gone:
             button.navigation.clear_target(button_id)
+    boxes = {button.id: navigation_box(button) for button in original.buttons()}
     moved = any(
-        button.id in before and before[button.id].rect != button.rect for button in page.buttons()
+        button.id in boxes and boxes[button.id] != navigation_box(button)
+        for button in page.buttons()
     )
     if gone or added or moved:
         arrows = auto_navigation(page.buttons())

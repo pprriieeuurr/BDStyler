@@ -167,6 +167,18 @@ class TestAutoNavigation:
         diagonal = _button("diag", 300, 150)
         assert auto_navigation([source, aligned, diagonal])["s"].right == "aligned"
 
+    @pytest.mark.parametrize("dx, dy", [(0, 600), (600, 0), (-600, -600), (0, 20), (25, 0)])
+    def test_a_name_far_from_its_picture_does_not_move_the_button_off_its_row(
+        self, dx: int, dy: int
+    ) -> None:
+        # three pictures on a row, the name of the middle one dragged away, or a little
+        left, middle = _button("left", 100, 200, 320, 180), _button("middle", 500, 200, 320, 180)
+        right = _button("right", 900, 200, 320, 180)
+        middle.thumbnail_title_id = "film"
+        middle.label_rect = Rect(dx, 188 + dy, 320, 60)
+        nav = auto_navigation([left, middle, right])
+        assert (nav["left"].right, nav["right"].left) == ("middle", "middle")
+
     def test_left_and_right_stay_on_the_row(self) -> None:
         # a chapter page without "Retour": "Suivant" at the other end of the row of "Précédent",
         # a chapter button nearer, above them

@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 
 from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
+from bdstyler.core.navigation import name_is_near
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
 from bdstyler.encoders.ffmpeg import Frame
@@ -44,7 +45,7 @@ from ..commands import SetPlaceCommand
 from ..design.tokens import current
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing, paint_movie_place
-from ..qt_utils import load_pixmap, to_qcolor
+from ..qt_utils import load_pixmap, to_qcolor, to_rect
 from ..thumbnail_loader import ThumbnailLoader
 from ..thumbnail_painting import frame_image
 from .drag import SNAP_PX, DragSession, Snapper, margins_of, menu_lines
@@ -1321,13 +1322,13 @@ class MenuScene(QGraphicsScene):
             source = self._items.get(button.id)
             if source is None or not source.isVisible():
                 continue
-            src = source.scene_rect()
+            src = _arrow_box(source)
             for direction in Direction:
                 target_id = button.navigation.get(direction)
                 target = self._items.get(target_id) if target_id else None
                 if target is None or not target.isVisible():
                     continue
-                dst = target.scene_rect()
+                dst = _arrow_box(target)
                 emphasised = button.id in selected or target_id in selected
                 color = QColor(_DIRECTION_COLORS[direction])
                 color.setAlpha(255 if emphasised or not selected else 90)
@@ -1389,6 +1390,17 @@ def popup_key() -> str:
 # ---------------------------------------------------------------------------
 # Small geometric functions for drawing the arrows
 # ---------------------------------------------------------------------------
+def _arrow_box(item: ElementItem) -> QRectF:
+    """What the arrows are drawn from and to: what a button covers, or its picture alone while the
+    arrows of the remote leave its name aside (:func:`~bdstyler.core.navigation.name_is_near`).
+    """
+    label = item.label_scene_box() if isinstance(item, ButtonItem) else None
+    picture = item.scene_rect()
+    if label is not None and not name_is_near(to_rect(picture), to_rect(label)):
+        return picture
+    return item.covered_rect()
+
+
 def _edge_midpoint(rect: QRectF, direction: Direction) -> QPointF:
     center = rect.center()
     if direction is Direction.UP:
