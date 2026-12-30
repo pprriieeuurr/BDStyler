@@ -160,11 +160,25 @@ class TestMatroska:
             "<Chapters><EditionEntry>&a;</EditionEntry></Chapters>",
             "<Chapters><EditionEntry><ChapterAtom><ChapterTimeStart>soon</ChapterTimeStart>"
             "</ChapterAtom></EditionEntry></Chapters>",
-            "<Chapters><EditionEntry>",
+            "<Chapters>\n<EditionEntry>\n",  # cut short right after a line: none to name
         ],
     )
     def test_other_xml_is_refused(self, content: str) -> None:
         with pytest.raises(ChapterFileError, match="Matroska"):
+            parsed(content)
+
+    @pytest.mark.parametrize(
+        ("content", "line", "text"),
+        [
+            ("<Chapters><EditionEntry>", 1, "<Chapters><EditionEntry>"),
+            ("<Chapters>\r\n<EditionEntry>\r\n</EditionEntri>\r\n", 3, "</EditionEntri>"),
+            ("<Chapters>\n<EditionEntry>\n<ChapterAt", 3, "<ChapterAt"),
+        ],
+    )
+    def test_xml_that_does_not_parse_names_the_line_of_the_fault(
+        self, content: str, line: int, text: str
+    ) -> None:
+        with pytest.raises(ChapterFileError, match=f"ligne {line} : « {text} »"):
             parsed(content)
 
     #: One chapter at 0: with it, only what a refusal looks for can refuse a file.
@@ -218,18 +232,20 @@ class TestFfmetadata:
         assert entries(content) == [(5000, "")]
 
     @pytest.mark.parametrize(
-        "start",
+        ("tags", "line"),
         [
-            "START=abc",
-            "TIMEBASE=1/0\nSTART=1",
-            "END=5",
-            "START=" + "9" * 5000,
-            "line=999\nSTART=x",
+            ("START=abc", 3),
+            ("TIMEBASE=1/0\nSTART=1", 3),
+            ("START=1\nTIMEBASE=x", 4),
+            ("END=5", 2),  # no START: the line of the section
+            ("START=" + "9" * 5000, 3),
+            ("line=999\nSTART=x", 4),
+            ("TIMEBASE=1/1\nSTART=99999999999", 4),  # past the last instant of a timecode
         ],
     )
-    def test_a_chapter_without_a_usable_start_is_refused(self, start: str) -> None:
-        with pytest.raises(ChapterFileError, match="ligne 2"):
-            parsed(f";FFMETADATA1\n[CHAPTER]\n{start}\n")
+    def test_a_chapter_without_a_usable_start_is_refused(self, tags: str, line: int) -> None:
+        with pytest.raises(ChapterFileError, match=f"ligne {line} :"):
+            parsed(f";FFMETADATA1\n[CHAPTER]\n{tags}\n")
 
 
 class TestInstants:

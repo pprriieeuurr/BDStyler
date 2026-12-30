@@ -287,7 +287,13 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
         raise unreadable
     try:
         root = ElementTree.fromstring(data)  # bytes: the parser follows the declared encoding
-    except (ElementTree.ParseError, ValueError, LookupError) as exc:
+    except ElementTree.ParseError as exc:
+        number, lines = exc.position[0], re.split(r"\r\n|\r|\n", text)
+        # (none to name when the file is cut short right after a line)
+        if number <= len(lines) and lines[number - 1].strip():
+            raise _bad_line(name, number, lines[number - 1]) from exc
+        raise unreadable from exc
+    except (ValueError, LookupError) as exc:
         raise unreadable from exc
     editions = root.findall("EditionEntry")
     if root.tag != "Chapters" or not editions:
@@ -328,8 +334,9 @@ def _ffmetadata_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
 
 def _ffmetadata(lines: list[str], name: str) -> tuple[ChapterEntry, ...]:
     """The ``[CHAPTER]`` sections: ``START`` in units of ``TIMEBASE`` (1 ns without one)."""
-    chapters: list[tuple[int, dict[str, str]]] = []  # the line of the section, its tags
-    current: dict[str, str] | None = None
+    # the line of the section, its tags and their lines
+    chapters: list[tuple[int, dict[str, tuple[str, int]]]] = []
+    current: dict[str, tuple[str, int]] | None = None
     for number, line in _ffmetadata_lines(lines):
         if not line.strip() or line.startswith((";", "#")):
             continue
@@ -344,19 +351,23 @@ def _ffmetadata(lines: list[str], name: str) -> tuple[ChapterEntry, ...]:
             continue
         key, sep, value = line.partition("=")
         if sep:
-            current[key.strip().lower()] = value
+            current[key.strip().lower()] = value, number
     entries: list[ChapterEntry] = []
     for number, chapter in chapters:
-        base = re.fullmatch(
-            r"\s*(\d{1,20})\s*/\s*(\d{1,20})\s*", chapter.get("timebase", "1/1000000000")
-        )
-        start = re.fullmatch(r"\s*(\d{1,20})\s*", chapter.get("start", ""))
-        if base is None or start is None or int(base[2]) == 0:
-            raise _bad_line(name, number, lines[number - 1])
+        # a tag is named by its own line; the section by its own without a START
+        written, base_line = chapter.get("timebase", ("1/1000000000", number))
+        base = re.fullmatch(r"\s*(\d{1,20})\s*/\s*(\d{1,20})\s*", written)
+        if base is None or int(base[2]) == 0:
+            raise _bad_line(name, base_line, lines[base_line - 1])
+        written, start_line = chapter.get("start", ("", number))
+        start = re.fullmatch(r"\s*(\d{1,20})\s*", written)
+        if start is None:
+            raise _bad_line(name, start_line, lines[start_line - 1])
         time_ms = int(start[1]) * int(base[1]) * 1000 // int(base[2])
         if time_ms > MAX_TIMECODE_MS:
-            raise _bad_line(name, number, lines[number - 1])
-        title = re.sub(r"\\(.)", r"\1", chapter.get("title", ""), flags=re.DOTALL)
+            raise _bad_line(name, start_line, lines[start_line - 1])
+        written, _ = chapter.get("title", ("", number))
+        title = re.sub(r"\\(.)", r"\1", written, flags=re.DOTALL)
         entries.append(ChapterEntry(at=time_ms, name=_cleaned(title)))
     return tuple(entries)
 
