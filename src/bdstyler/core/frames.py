@@ -20,6 +20,7 @@ Extracting a picture is :func:`bdstyler.encoders.ffmpeg.extract_frame`; its pict
 
 from __future__ import annotations
 
+import math
 import stat
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -259,17 +260,41 @@ def step_seconds(source: FrameSource, time_ms: int, seconds: int) -> int:
     return step_frames(source, time_ms, pictures if seconds > 0 else -pictures)
 
 
-def keep_offset(source: FrameSource, time_ms: int, target_ms: int) -> int:
-    """``target_ms``, an instant of the grid that a step from ``time_ms`` goes to. When ``time_ms``
-    is between two pictures (a chapter's own instant), the step keeps that offset from the grid:
-    on a video whose picture starts after its sound, the grid would jump two pictures, or show the
-    same one again.
+def keep_offset(
+    source: FrameSource, time_ms: int, target_ms: int, shown: Fraction | None = None
+) -> int:
+    """The instant that a step from ``time_ms`` goes to; ``target_ms`` is the one of the grid.
+
+    ``shown`` is when the picture shown at ``time_ms`` shows, in seconds
+    (:attr:`~bdstyler.encoders.ffmpeg.Frame.time`): the step goes to the picture that many
+    pictures from it, so that each picture shows once, also from an instant just after a picture
+    and on a video whose pictures are not those of the grid (a picture that starts after its
+    sound). The instant keeps its place between two pictures where that shows the right one, and
+    else is just before the picture. Without ``shown`` (no picture read yet), an instant between
+    two pictures (a chapter's own) keeps its offset from the grid.
     """
-    if time_ms == snap(source, time_ms):
-        return target_ms
     moved = frame_index(source, target_ms) - frame_index(source, time_ms)
-    offset = moved * 1000 * source.fps.denominator // source.fps.numerator
-    return min(max(time_ms + offset, 0), last_frame_ms(source))
+    if shown is None:
+        if time_ms == snap(source, time_ms):
+            return target_ms
+        offset = moved * 1000 * source.fps.denominator // source.fps.numerator
+        return min(max(time_ms + offset, 0), last_frame_ms(source))
+    if not moved:
+        return time_ms
+    period = 1000 / source.fps  # milliseconds from a picture to the next
+    # the grid shows the pictures of the video where it puts them (the times of a file are
+    # rounded, a millisecond in Matroska)
+    lead = shown * 1000 - frame_index(source, time_ms) * period
+    if time_ms == snap(source, time_ms) and Fraction(-1, 2) <= lead <= 1:
+        return target_ms
+    wanted = shown * 1000 + moved * period  # when the picture that the step goes to shows
+    instant = time_ms + moved * period
+    # (before the first picture, a step back goes back in time, the picture staying the same)
+    if (moved > 0 or shown * 1000 - time_ms < period) and not (
+        wanted - period / 2 <= instant <= wanted - 1
+    ):
+        instant = wanted - 1
+    return min(max(math.floor(instant), 0), last_frame_ms(source))
 
 
 def frame_key(source: FrameSource, time_ms: int, width: int) -> FrameKey:
