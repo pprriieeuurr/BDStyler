@@ -1,7 +1,7 @@
 """The dialog that asks how the chapter menu of a title is made (since 2.2.0): how many chapter
 buttons a page has, which menu its "Retour" button leads to (or none: the pages are then the
-disc's menu), and whether the buttons show the video. It only asks; the window generates the
-pages (:mod:`bdstyler.gui.chapter_menu_ops`).
+disc's menu), whether the buttons show the video, and then where the name of each chapter goes.
+It only asks; the window generates the pages (:mod:`bdstyler.gui.chapter_menu_ops`).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialogButtonBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QSpinBox,
     QVBoxLayout,
@@ -62,8 +63,8 @@ def most_buttons(
 class ChapterMenuDialog(ShellDialog):
     """The choices for the pages of the chapter menu of ``title``: the grid, the menu that
     "Retour" leads to (or none: the pages are the disc's menu, which is chosen to start with when
-    the main menu is a chapter page already), the pictures of the video. ``options()`` is what
-    was chosen.
+    the main menu is a chapter page already), the pictures of the video and, with them, where the
+    names go. ``options()`` is what was chosen.
     """
 
     def __init__(self, project: Project, title: Title, parent: QWidget | None = None) -> None:
@@ -118,18 +119,36 @@ class ChapterMenuDialog(ShellDialog):
                 )
             )
         )
-        self.beside = QCheckBox(tr("Le &texte à côté de l'image"))
-        self.beside.setToolTip(
+        #: Where the name of each chapter goes, on buttons that show the video.
+        self.labels = QComboBox()
+        for text, place in (
+            (tr("Dans le bouton"), "inside"),
+            (tr("Dessous"), "below"),
+            (tr("À droite"), "right"),
+            (tr("À gauche"), "left"),
+            (tr("Au-dessus"), "above"),
+        ):
+            self.labels.addItem(text, place)
+        self.labels.setToolTip(
             literal_tooltip(
                 tr(
-                    "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
-                    "lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
-                    "en lettres plus petites ; un nom très long reste coupé."
+                    "Où va le nom de chaque chapitre : dans le bouton, sous l'image, ou sur une "
+                    "plaque à part (dessous, à droite, à gauche ou au-dessus de l'image). Sur une "
+                    "plaque, les lettres de toutes les pages rapetissent au besoin pour que les "
+                    "noms tiennent (à droite ou à gauche, sur plusieurs lignes) ; un nom très long "
+                    "reste coupé."
                 )
             )
         )
-        self.beside.setEnabled(False)
-        self.thumbnails.toggled.connect(self.beside.setEnabled)
+        caption = label(tr("&Texte des boutons :"), role="muted")
+        caption.setBuddy(self.labels)
+        for widget in (caption, self.labels):
+            widget.setEnabled(False)
+            self.thumbnails.toggled.connect(widget.setEnabled)
+        names = QHBoxLayout()
+        names.setSpacing(16)
+        names.addWidget(caption)
+        names.addWidget(self.labels, 1)
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -199,7 +218,7 @@ class ChapterMenuDialog(ShellDialog):
         layout.addWidget(self.start_note)
         layout.addWidget(self.video_note)
         layout.addWidget(self.thumbnails)
-        layout.addWidget(self.beside)
+        layout.addLayout(names)
         layout.addWidget(self.notes)
         layout.addStretch(1)
         add_footer_box(self, self.buttons)
@@ -250,7 +269,7 @@ class ChapterMenuDialog(ShellDialog):
             back_menu_id=self._back_ids[max(0, self.back.currentIndex())],
             thumbnails=self.thumbnails.isChecked(),
             standalone=self.standalone,
-            labels_beside=self.thumbnails.isChecked() and self.beside.isChecked(),
+            label_place=self.labels.currentData() if self.thumbnails.isChecked() else "inside",
         )
 
     def _refresh(self, *_args: object) -> None:

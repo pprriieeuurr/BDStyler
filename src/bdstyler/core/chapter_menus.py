@@ -23,12 +23,14 @@ interactive page in a clip of its own.
   the text comes from a function that the caller gives (``measure``): the desktop application
   measures with the font that it draws with, Android with the font that it bundles; there is no
   font in the core, so that without one an estimate of the width is used.
-* **Labels beside pictures** (``ChapterMenuOptions.labels_beside``, with thumbnails). Each cell
-  of the grid holds a 16:9 picture at its left and the name of the chapter on a plate at its
-  right (``Button.label_rect``): the two fill the cell. The name wraps on the lines that the
-  plate holds, and the letters of the names of all the pages of the title are made smaller, down
-  to a floor, until the names are whole; a name that even the floor would cut does not make the
-  others smaller. An update keeps the letters as they are.
+* **Labels apart from pictures** (``ChapterMenuOptions.label_place``, with thumbnails). The name
+  of the chapter is on a plate of its own (``Button.label_rect``) below, right of, left of or
+  above the picture, and the two fill the cell of the grid, which stays what the update relies
+  on. Left and right, the picture is 16:9; below and above, it keeps the width of the cell and
+  what the plate leaves of its height. The name wraps on the lines that the plate holds, and the
+  letters of the names of all the pages of the title are made smaller, down to a floor, until the
+  names are whole; a name that even the floor would cut does not make the others smaller. An
+  update keeps the letters as they are.
 
 A page with a "Retour" button cannot be the first menu of a project (it would become its main
 menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
@@ -40,9 +42,10 @@ are joined into one series, which :mod:`bdstyler.core.chapter_series` plans.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
+from bdstyler.core.label_placement import GAP, Placement
 from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
 from bdstyler.core.thumbnail_area import (
@@ -51,6 +54,7 @@ from bdstyler.core.thumbnail_area import (
     fits_lines,
     fitting_size,
     label_room,
+    plate_height,
     plate_text_area,
     thumbnail_layout,
 )
@@ -134,17 +138,20 @@ _LOW_CELL = 100
 #: What the elision keeps free beside the padding of a button, and beside a heading (pixels).
 _MARGIN = 4
 _HEADING_MARGIN = 8
-#: A label beside its picture: the share of the cell that the picture takes at most, the room
-#: between the picture and the plate (pixels), the letters that a line of the plate holds at least,
-#: and the smallest letters given to a plate that cannot hold them.
+#: A label beside its picture: the share of the cell that the picture takes at most, the letters
+#: that a line of the plate holds at least, and the smallest letters given to a plate that cannot
+#: hold them.
 _PICTURE_SHARE = 0.6
-_BESIDE_GAP = 8
 _LINE_LETTERS = 10
 _LEAST_BESIDE_SIZE = 16
 #: The smallest letters that the names beside their pictures take so that they stay whole (pixels
 #: of a 1080 menu): those of the names under the pictures of a grid of 5 by 4, that a TV shows
 #: still. A name that they would cut does not make the others smaller.
 _LEAST_WHOLE_SIZE = 22
+#: The share of their letters that the names under or above their pictures keep at least for that:
+#: their plates, one line each, are as wide as the cell, and one long name would otherwise make
+#: the letters of every page small.
+_LEAST_UNDER_SHARE = 0.8
 #: What a character is wide, in ems, in the estimate that stands for a measure: more than the
 #: average letter of the usual sans-serif fonts (0.5), less than the widest capitals.
 _ESTIMATED_EM = 0.62
@@ -167,11 +174,11 @@ class ChapterMenuOptions:
     that "Retour" leads to (``None``: the main menu); ``style_from``: the id of the menu whose
     background, buttons and font the pages take (``None``: the main menu); ``thumbnails``: each
     chapter button shows a picture of the video at the start of its chapter (experimental, not
-    tried on a player yet); ``labels_beside``: with thumbnails, the name of the chapter is at the
-    right of the picture instead of under it; ``standalone``: the pages are the disc's menu, so
-    they have no
-    "Retour" button (``back_menu_id`` is not used then), no menu is needed before them, and the
-    pages of the other titles made that way are joined to them
+    tried on a player yet); ``label_place``: with thumbnails, where the name of each chapter goes,
+    in the button under the picture (``"inside"``), or on a plate of its own ``"below"``,
+    ``"right"``, ``"left"`` or ``"above"`` the picture; ``standalone``: the pages are the disc's
+    menu, so they have no "Retour" button (``back_menu_id`` is not used then), no menu is needed
+    before them, and the pages of the other titles made that way are joined to them
     (:mod:`bdstyler.core.chapter_series`). It is a choice of the generation: the project does not
     record it, the buttons say it.
     """
@@ -182,7 +189,7 @@ class ChapterMenuOptions:
     style_from: str | None = None
     thumbnails: bool = False
     standalone: bool = False
-    labels_beside: bool = False
+    label_place: Placement = "inside"
 
     def __post_init__(self) -> None:
         check_range("ChapterMenuOptions.columns", self.columns, 1, MAX_COLUMNS)
@@ -268,10 +275,33 @@ def _beside(cell: Rect) -> tuple[Rect, Rect]:
     width = max(1, min(round(cell.height * 16 / 9), round(cell.width * _PICTURE_SHARE)))
     height = max(1, min(cell.height, round(width * 9 / 16)))
     top = (cell.height - height) // 2
-    plate = max(1, cell.width - width - _BESIDE_GAP)
+    plate = max(1, cell.width - width - GAP)
     return (
         Rect(cell.x, cell.y + top, width, height),
         Rect(cell.width - plate, -top, plate, cell.height),
+    )
+
+
+def _apart(button: Button, cell: Rect, place: Placement) -> tuple[Rect, Rect]:
+    """The box of the picture of the chapter button ``button``, whose name is apart from it on the
+    side that ``place`` names (never "inside"), and the box of the plate of that name (from the
+    corner of the picture's): the two cover ``cell``. Right and left, as :func:`_beside` and its
+    mirror. Below and above, the plate holds one line in the letters of the button, as wide as the
+    cell and at most half of its height, and the picture takes the rest.
+    """
+    if place in ("right", "left"):
+        picture, plate = _beside(cell)
+        if place == "left":
+            picture = Rect(cell.right - picture.width, picture.y, picture.width, picture.height)
+            plate = Rect(picture.width - cell.width, plate.y, plate.width, plate.height)
+        return picture, plate
+    high = min(plate_height(button, 1), cell.height // 2)
+    rest = max(1, cell.height - high - GAP)
+    if place == "below":
+        return Rect(cell.x, cell.y, cell.width, rest), Rect(0, rest + GAP, cell.width, high)
+    return (
+        Rect(cell.x, cell.bottom - rest, cell.width, rest),
+        Rect(0, -(high + GAP), cell.width, high),
     )
 
 
@@ -381,8 +411,9 @@ def _cells(columns: int, rows: int) -> list[Rect]:
 
 def _label_size(cell: Rect, style: ButtonStyle, thumbnails: bool, beside: bool) -> int:
     """The size of the letters of the chapter buttons: 40, or 32 in cells that are low; under a
-    thumbnail, what one line of the room that is left for the label takes; beside it, smaller on
-    a narrow plate, so that a line holds some ten letters.
+    thumbnail, what one line of the room that is left for the label takes (and so for a plate
+    below or above the picture); beside it (right or left), smaller on a narrow plate, so that a
+    line holds some ten letters.
     """
     size = _LABEL_SIZE if cell.height >= _LOW_CELL else _SMALL_LABEL_SIZE
     if thumbnails and beside:
@@ -546,8 +577,8 @@ def _page(
     """
     name = title.name.strip() or tr("Chapitres")
     cells = _cells(options.columns, options.rows)
-    beside = options.thumbnails and options.labels_beside
-    size = _label_size(cells[0], look.style, options.thumbnails, beside)
+    place = options.label_place if options.thumbnails else "inside"
+    size = _label_size(cells[0], look.style, options.thumbnails, place in ("right", "left"))
     heading = TextElement(
         name=name,
         rect=_HEADING,
@@ -581,8 +612,8 @@ def _page(
         if options.thumbnails:
             button.thumbnail_title_id = title.id
             button.thumbnail_time_ms = item.instant_ms
-        if beside:
-            button.rect, button.label_rect = _beside(cell)
+        if place in ("right", "left"):  # below and above: on the menu of the disc (draft_pages)
+            button.rect, button.label_rect = _apart(button, cell, place)
         built.grid.append(button)
         menu.elements.append(button)
     if number > 1 or before:
@@ -597,23 +628,38 @@ def _page(
     return built
 
 
-def _keep_names_whole(
-    built: list[_Built], pages: list[Menu], measure: TextMeasure, resolution: MenuResolution
-) -> None:
-    """With the names beside their pictures, makes the letters of the chapter buttons smaller,
-    the same on every page, until their plates hold the names whole, down to
-    :data:`_LEAST_WHOLE_SIZE`; ``pages``: those of ``built``, taken to the size ``resolution``.
-    A name that even those letters would cut does not count: it is cut in the letters that the
-    others take.
+def _grid_buttons(built: list[_Built], pages: list[Menu]) -> Iterator[tuple[Button, Item]]:
+    """The chapter buttons of ``pages``, those of ``built`` taken to the size of the disc's
+    menus, each with what it stands for.
     """
-    named: list[tuple[Button, str]] = []
     for page, menu in zip(built, pages, strict=True):
         for stand, item in zip(page.grid, page.items, strict=True):
             button = menu.get_button(stand.id)
             assert button is not None
-            named.append((button, item.label))
+            yield button, item
+
+
+def _keep_names_whole(
+    built: list[_Built],
+    pages: list[Menu],
+    measure: TextMeasure,
+    resolution: MenuResolution,
+    place: Placement,
+) -> None:
+    """With the names apart from their pictures, on the side ``place``, makes the letters of the
+    chapter buttons smaller, the same on every page, until their plates hold the names whole, down
+    to :data:`_LEAST_WHOLE_SIZE` beside the pictures and to :data:`_LEAST_UNDER_SHARE` of the
+    letters under or above them; ``pages``: those of ``built``, taken to the size ``resolution``.
+    A name that even those letters would cut does not count: it is cut in the letters that the
+    others take.
+    """
+    named = [(button, item.label) for button, item in _grid_buttons(built, pages)]
     top = named[0][0].font.size
-    least = min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+    if place in ("below", "above"):
+        least = round(top * _LEAST_UNDER_SHARE)
+    else:
+        floor = scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution))
+        least = min(top, floor)
 
     def whole(button: Button, name: str, size: int) -> bool:
         button.font.size = size
@@ -683,8 +729,14 @@ def draft_pages(
         if page.following is not None:
             page.following.actions[0].menu_id = later.menu.id if later is not None else after
     menus = [scaled_menu(page.menu, resolution) for page in built]
-    if options.thumbnails and options.labels_beside:
-        _keep_names_whole(built, menus, measure, resolution)
+    place = options.label_place if options.thumbnails else "inside"
+    if place in ("below", "above"):
+        # laid out here, on the menus of the disc: the least padding of a plate is the same at
+        # every size, so a plate made for a 1080 menu and then scaled would not hold a line
+        for button, _item in _grid_buttons(built, menus):
+            button.rect, button.label_rect = _apart(button, button.rect, place)
+    if place != "inside":
+        _keep_names_whole(built, menus, measure, resolution, place)
     drafts = []
     for page, menu in zip(built, menus, strict=True):
         _cut(page, menu, measure)

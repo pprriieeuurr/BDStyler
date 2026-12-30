@@ -17,7 +17,7 @@ that the generator made:
   added after the last one, or taken away from the end, as the chapters need; the links between
   the pages are made again, and the arrows of a page whose buttons changed (those of its
   generated buttons) are computed again.
-* **Labels beside pictures** (``Button.label_rect``): the cell of the grid is what the button
+* **Labels apart from pictures** (``Button.label_rect``): the cell of the grid is what the button
   covers, picture and label together. A button that covers it already is left where it is;
   another one is laid out in it as it was in what it covered. A new button takes the arrangement
   of the first chapter button.
@@ -248,14 +248,16 @@ class _Planner:
         first = next((grid[0] for grid in self.grid if grid), None)
         #: The first chapter button shows a picture of the video: so do all the others.
         self.shows = first is not None and first.thumbnail_title_id is not None
-        #: How the first chapter button has its label beside its picture, for the new buttons.
+        #: How the first chapter button has its label apart from its picture, for the new buttons.
         self.arrangement = _arrangement(first) if first is not None else None
         self.options = ChapterMenuOptions(
             columns=marker.columns,
             rows=marker.rows,
             thumbnails=self.shows,
             standalone=self.series.is_standalone(title.id),
-            labels_beside=self.arrangement is not None,
+            # whatever the side, the box of the whole button is the cell: the ideal pages give the
+            # cells, and each button keeps, or takes from the first, its own arrangement
+            label_place="right" if self.arrangement is not None else "inside",
         )
         self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
         self.drafts: dict[MenuResolution, list[Draft]] = {}
@@ -464,7 +466,7 @@ class _Planner:
         button.style = copy.deepcopy(source.style)
         button.font = copy.deepcopy(source.font)
         if button.thumbnail_title_id is None and source.active_label() is not None:
-            # an arrow styled on a chapter button with its name beside: those letters may have
+            # an arrow styled on a chapter button with its name apart: those letters may have
             # been made small for the names, which an arrow does not have
             button.font.size = size
 

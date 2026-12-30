@@ -321,7 +321,7 @@ def test_a_chapter_name_with_a_range_of_years_stays_whole(fonts: Path) -> None:
     project.main_menu().elements.append(Button(label="Lecture", font=font))
     project.add_title(title)
     options = ChapterMenuOptions(
-        columns=4, rows=3, thumbnails=True, labels_beside=True, standalone=True
+        columns=4, rows=3, thumbnails=True, label_place="right", standalone=True
     )
     pages = chapter_pages(project, title.id, options, measure=qt_measure())
     buttons = [b for page in pages for b in page.buttons() if b.label_rect is not None]

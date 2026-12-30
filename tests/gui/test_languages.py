@@ -1463,6 +1463,8 @@ def test_the_chapter_menu_is_in_english(qapp: QApplication, project: Project) ->
         "13 chapters: 3 pages, with at most 6 chapter buttons each.",
         "13 chapters: 1 page, with at most 20 chapter buttons.",
         "A &picture of the video on each button (experimental)",
+        "Button &text:",
+        "Inside the button",
         "The chapter menu is already up to date",
         "Chapter menu",  # the title of the box of a refusal
     } <= set(seen)
@@ -1497,6 +1499,8 @@ def test_the_chapter_menu_is_translated(
         "&Colonnes :",
         "&Lignes :",
         "&Retour mène à :",
+        "&Texte des boutons :",
+        "Dans le bouton",
         "Le menu de chapitres est déjà à jour",
     ):
         assert tr(source) in seen, source

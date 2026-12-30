@@ -9104,19 +9104,43 @@ msgstr ""
 "Ogni pulsante di capitolo mostra l'immagine del video all'inizio del suo "
 "capitolo. Sperimentale: non ancora provato su un lettore."
 
-#: bdstyler/gui/chapter_menu_dialog.py
-msgid "Le &texte à côté de l'image"
-msgstr "Il &testo accanto all'immagine"
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dans le bouton"
+msgstr "Nel pulsante"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dessous"
+msgstr "Sotto"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À droite"
+msgstr "A destra"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À gauche"
+msgstr "A sinistra"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Au-dessus"
+msgstr "Sopra"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
-"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
-"lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
-"en lettres plus petites ; un nom très long reste coupé."
+"Où va le nom de chaque chapitre : dans le bouton, sous l'image, ou sur une "
+"plaque à part (dessous, à droite, à gauche ou au-dessus de l'image). Sur une "
+"plaque, les lettres de toutes les pages rapetissent au besoin pour que les "
+"noms tiennent (à droite ou à gauche, sur plusieurs lignes) ; un nom très "
+"long reste coupé."
 msgstr ""
-"Su ogni pulsante, l'immagine a sinistra e il nome del capitolo alla sua "
-"destra, invece del nome sotto l'immagine. Se necessario, il nome occupa più "
-"righe, in caratteri più piccoli; un nome molto lungo viene comunque tagliato."
+"Dove va il nome di ogni capitolo: nel pulsante, sotto l'immagine, oppure su "
+"una targhetta a parte (sotto, a destra, a sinistra o sopra l'immagine). Su "
+"una targhetta, i caratteri di tutte le pagine si rimpiccioliscono se "
+"necessario perché i nomi ci stiano (a destra o a sinistra, su più righe); un "
+"nome molto lungo viene comunque tagliato."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Texte des boutons :"
+msgstr "&Testo dei pulsanti:"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"
@@ -11375,22 +11399,6 @@ msgid "Hauteur du texte"
 msgstr "Altezza del testo"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Dessous"
-msgstr "Sotto"
-
-#: bdstyler/gui/properties_panel.py
-msgid "À droite"
-msgstr "A destra"
-
-#: bdstyler/gui/properties_panel.py
-msgid "À gauche"
-msgstr "A sinistra"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Au-dessus"
-msgstr "Sopra"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Zone de la sélection"
 msgstr "Area della selezione"
 
@@ -11442,10 +11450,6 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 msgid "Texte des boutons vidéo"
 msgstr "Testo dei pulsanti video"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Dans le bouton"
-msgstr "Nel pulsante"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Géométrie du texte"
@@ -13673,6 +13677,18 @@ msgstr "«{name}» non contiene alcun sottotitolo SRT leggibile."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Piano non supportato: {problems}"
+
+#~ msgid "Le &texte à côté de l'image"
+#~ msgstr "Il &testo accanto all'immagine"
+
+#~ msgid ""
+#~ "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
+#~ "lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
+#~ "en lettres plus petites ; un nom très long reste coupé."
+#~ msgstr ""
+#~ "Su ogni pulsante, l'immagine a sinistra e il nome del capitolo alla sua "
+#~ "destra, invece del nome sotto l'immagine. Se necessario, il nome occupa più "
+#~ "righe, in caratteri più piccoli; un nome molto lungo viene comunque tagliato."
 
 #, python-brace-format
 #~ msgid ""

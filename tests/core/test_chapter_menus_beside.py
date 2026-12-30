@@ -46,7 +46,7 @@ def made(chapters: int = 7, **options: Any) -> tuple[Project, Title]:
     """A project whose chapter pages have their names beside their pictures."""
     title = film(chapters, names=("Le début", LONG), duration_ms=3_600_000)
     project = project_of(title)
-    chosen = ChapterMenuOptions(thumbnails=True, labels_beside=True, **options)
+    chosen = ChapterMenuOptions(thumbnails=True, label_place="right", **options)
     pages_for(project, title, chosen, measure=narrow)
     return project, title
 
@@ -109,7 +109,7 @@ def test_the_arrows_lead_as_between_buttons_with_their_names_inside(
     columns: int, rows: int
 ) -> None:
     # computed from the pictures alone, Left from a first chapter did not reach "Previous"
-    assert led(columns, rows, labels_beside=True) == led(columns, rows)
+    assert led(columns, rows, label_place="right") == led(columns, rows)
 
 
 @pytest.mark.parametrize("columns, rows", [(1, 3), (3, 2), (5, 4)])
@@ -140,7 +140,7 @@ def test_a_name_moved_or_narrowed_a_little_skips_no_button(
 def test_without_pictures_the_names_stay_in_the_buttons() -> None:
     title = film(4)
     project = project_of(title)
-    pages_for(project, title, ChapterMenuOptions(labels_beside=True), measure=narrow)
+    pages_for(project, title, ChapterMenuOptions(label_place="right"), measure=narrow)
     assert all(button.label_rect is None for button in buttons(project, title))
 
 
@@ -184,9 +184,9 @@ def named(
     project = project_of(title)
     if resolution is MenuResolution.HD_720:
         project.disc.video_format = VideoFormat.HD_720
-    options = ChapterMenuOptions(thumbnails=True, labels_beside=True, columns=2, rows=2)
+    options = ChapterMenuOptions(thumbnails=True, label_place="right", columns=2, rows=2)
     if len(names) > 4:
-        options = ChapterMenuOptions(thumbnails=True, labels_beside=True)
+        options = ChapterMenuOptions(thumbnails=True, label_place="right")
     pages_for(project, title, options)  # the estimate, which grows with the letters
     return buttons(project, title)
 
@@ -213,7 +213,7 @@ def test_a_name_too_long_for_the_smallest_letters_does_not_shrink_the_others() -
 
 
 #: Pages that are the disc's menu, with the names beside the pictures.
-SERIES = ChapterMenuOptions(standalone=True, thumbnails=True, labels_beside=True)
+SERIES = ChapterMenuOptions(standalone=True, thumbnails=True, label_place="right")
 
 
 def series(*titles: Title) -> Project:

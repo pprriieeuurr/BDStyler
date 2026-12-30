@@ -8113,15 +8113,37 @@ msgid ""
 "Expérimental : pas encore essayé sur un lecteur."
 msgstr ""
 
-#: bdstyler/gui/chapter_menu_dialog.py
-msgid "Le &texte à côté de l'image"
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dans le bouton"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dessous"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À droite"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À gauche"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Au-dessus"
 msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
-"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
-"lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
-"en lettres plus petites ; un nom très long reste coupé."
+"Où va le nom de chaque chapitre : dans le bouton, sous l'image, ou sur une "
+"plaque à part (dessous, à droite, à gauche ou au-dessus de l'image). Sur une "
+"plaque, les lettres de toutes les pages rapetissent au besoin pour que les "
+"noms tiennent (à droite ou à gauche, sur plusieurs lignes) ; un nom très "
+"long reste coupé."
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Texte des boutons :"
 msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
@@ -10243,22 +10265,6 @@ msgid "Hauteur du texte"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
-msgid "Dessous"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "À droite"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "À gauche"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Au-dessus"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
 msgid "Zone de la sélection"
 msgstr ""
 
@@ -10304,10 +10310,6 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "Texte des boutons vidéo"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Dans le bouton"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
