@@ -181,6 +181,54 @@ it works. The project file and the `.bdtemplate` file do not change.
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
 
+## 2.8.6 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.8.5 — 2026-12-30
+
+Two fixes, those of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved, and the arrows
+of the remote could lose a button of a chapter menu. The project file and the `.bdtemplate` file do not
+change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+* **Arrows of a chapter menu with the text beside the picture**: they were computed from the pictures alone,
+  so that Left from the first chapter of a page did not reach **Previous**. They are computed from the whole
+  buttons. For a menu already made: **Compute the menu navigation** (the menu's Navigation tab) on each of
+  its pages, then compile again. The arrows that the editor draws for them
+  (**View → Navigation links**) no longer cross the names.
+
 ## 2.8.4 — 2026-12-29
 
 A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
@@ -328,6 +376,48 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.5 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.7.4 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+
 ## 2.7.3 — 2026-12-29
 
 A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
@@ -438,6 +528,48 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.7 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.6.6 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
 
 ## 2.6.5 — 2026-12-29
 
@@ -615,6 +747,48 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.7 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.5.6 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
 
 ## 2.5.5 — 2026-12-29
 
@@ -814,6 +988,48 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.9 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.4.8 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
 
 ## 2.4.7 — 2026-12-29
 
@@ -1135,6 +1351,48 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.9 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.3.8 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+
 ## 2.3.7 — 2026-12-29
 
 A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
@@ -1400,6 +1658,48 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.11 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.2.10 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
 
 ## 2.2.9 — 2026-12-29
 
@@ -1928,6 +2228,48 @@ recent”), since it would drop the pop-up menus when it saved them again. A pro
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
+## 2.1.14 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.1.13 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+
 ## 2.1.12 — 2026-12-29
 
 A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
@@ -2291,6 +2633,48 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.15 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
+## 2.0.14 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
 
 ## 2.0.13 — 2026-12-29
 
