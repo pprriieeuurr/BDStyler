@@ -30,6 +30,7 @@ from typing import Final
 
 from bdstyler.bdmv.rate_conversion import Timing, timing_of
 from bdstyler.core.chapters import MAX_CHAPTERS, MAX_TIMECODE_MS, ChapterError
+from bdstyler.core.video_format import cadence
 from bdstyler.encoders.ffprobe import probe_delay
 from bdstyler.i18n import tr, trn
 from bdstyler.models import Chapter, FrameRate, MediaInfo, VideoStreamInfo
@@ -427,9 +428,10 @@ def chapters_from_file(
     sorted, those at the end or after left out, one only of those at the same instant.
     ``name``: of the file, for messages. ``rate``: pictures a second, needed for picture numbers
     (``ValueError`` without it). The picture ``n`` shows ``n / rate`` seconds after
-    ``offset_ms``, when the first picture comes (0 unless the picture starts after the sound),
-    rounded down to the millisecond as in ``core.frames.frame_time_ms``; the first picture is
-    shown from 0, and its chapter stays there. A chapter without a name is "Chapitre N".
+    ``offset_ms``, rounded down to the millisecond as in ``core.frames.frame_time_ms``; the first
+    picture is shown from 0, and its chapter stays there. ``offset_ms``: when the first picture
+    comes, for a picture that starts after the sound (:func:`import_chapters`), else 0. A chapter
+    without a name is "Chapitre N".
     """
     if found.format is ChapterFileFormat.PICTURES:
         if rate is None:
@@ -498,6 +500,12 @@ def import_chapters(path: Path, media: MediaInfo | None, name: str) -> ImportedC
         rate = picture_rate(None if media is None else media.video, name)
         assert media is not None  # picture_rate refuses a video that was not analysed
         offset_ms = _first_picture_ms(media.path)
+        # A delay of less than half a picture of the disc moves nothing on it
+        # (``bdmvkit_writer._late_picture``): added to the times, it would put each chapter on
+        # the next picture. The disc may be at half the rate of the video (25 for 50).
+        of_disc = cadence(rate)
+        if offset_ms * of_disc.numerator * 2 < 1000 * of_disc.denominator:
+            offset_ms = 0
     return chapters_from_file(
         found, name=path.name, duration_ms=chapter_limit_ms(media), rate=rate, offset_ms=offset_ms
     )

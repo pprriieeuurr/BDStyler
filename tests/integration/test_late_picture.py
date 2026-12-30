@@ -3,7 +3,8 @@
 picture that the chapter editor shows at its time.
 
 Every picture of the source has its number drawn in its top rows (``numbered_clip``), so that the
-picture of a mark of the disc and the picture of the preview can be told.
+picture of a mark of the disc and the picture of the preview can be told. The chapters that a
+list of frame numbers gives (``core.chapter_files``) fall on those very pictures.
 """
 
 from __future__ import annotations
@@ -18,9 +19,10 @@ import pytest
 
 from bdstyler.bdmv import WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.core.chapter_files import import_chapters
 from bdstyler.diagnostics import bdparse
 from bdstyler.encoders.ffmpeg import extract_frame
-from bdstyler.models import FPS_25, Chapter, Deinterlace
+from bdstyler.models import FPS_25, Chapter, Deinterlace, Project
 
 from .interlace_support import disc_of, project_of
 
@@ -72,6 +74,20 @@ def with_sound(picture: Path, out: Path, *, late: float) -> Path:
     return out
 
 
+def written(project: Project, folder: Path) -> tuple[list[int], list[int]]:
+    """The disc of ``project``, made in ``folder``: the number of each picture of its movie, and
+    that of the picture of each of its chapter marks.
+    """
+    disc = folder / "disc"
+    plan, draft = disc_of(project), WriteOptions(draft=True)
+    BdmvkitWriter().write(plan, folder / "images", disc, options=draft)
+    shown = numbers_of(disc / "BDMV" / "STREAM" / "00001.m2ts")
+    playlist = bdparse.parse_mpls((disc / "BDMV" / "PLAYLIST" / "00001.mpls").read_bytes())
+    start = playlist["items"][0]["in_time"]
+    marks = [(mark["time"] - start) / 45000 for mark in playlist["marks"]]
+    return shown, [shown[math.ceil(mark * FPS - 0.01)] for mark in marks]
+
+
 @pytest.mark.parametrize("container", ["ts", "mkv", "mp4"])
 # 0.03 s: less than a picture, as the few milliseconds by which many captures' sound leads
 @pytest.mark.parametrize("late", [0.0, 0.03, 1.0])
@@ -82,14 +98,7 @@ def test_the_film_is_whole_and_its_chapters_are_on_the_pictures_of_the_editor(
     source = with_sound(picture, tmp_path / f"film.{container}", late=late)
     project = project_of({"Film": (source, Deinterlace.AUTO)}, FPS_25)
     project.titles[0].chapters = [Chapter(time_ms=time) for time in CHAPTERS_MS]
-    disc = tmp_path / "disc"
-    plan, draft = disc_of(project), WriteOptions(draft=True)
-    BdmvkitWriter().write(plan, tmp_path / "images", disc, options=draft)
-
-    shown = numbers_of(disc / "BDMV" / "STREAM" / "00001.m2ts")
-    playlist = bdparse.parse_mpls((disc / "BDMV" / "PLAYLIST" / "00001.mpls").read_bytes())
-    start = playlist["items"][0]["in_time"]
-    marks = [(mark["time"] - start) / 45000 for mark in playlist["marks"]]
+    shown, marked = written(project, tmp_path)
 
     # nothing of the end is lost, and only the wait for the first picture is added before it
     assert shown[-1] == PICTURES - 1
@@ -97,6 +106,21 @@ def test_the_film_is_whole_and_its_chapters_are_on_the_pictures_of_the_editor(
     assert shown[round(late * FPS) :] == list(range(PICTURES))
     # each mark shows what the editor shows at the time of its chapter (the first stays at the
     # start of the disc, on the first picture)
-    assert [shown[math.ceil(mark * FPS - 0.01)] for mark in marks] == [
-        previewed(source, time) for time in CHAPTERS_MS
-    ]
+    assert marked == [previewed(source, time) for time in CHAPTERS_MS]
+
+
+# under half a picture the disc moves nothing, and the import adds nothing; over it, both do
+@pytest.mark.parametrize("late", [0.01, 0.03])
+def test_the_chapters_of_a_list_of_frame_numbers_are_on_those_pictures(
+    tmp_path: Path, numbered_clip: Callable[..., Path], late: float
+) -> None:
+    picture = numbered_clip("mp4", seconds=SECONDS, fps=FPS, gop=FPS)
+    source = with_sound(picture, tmp_path / "film.mkv", late=late)
+    project = project_of({"Film": (source, Deinterlace.AUTO)}, FPS_25)
+    numbers = [0, 13, 62, 125]
+    listed = tmp_path / "frames.txt"
+    listed.write_text("".join(f"{number}\n" for number in numbers), encoding="utf-8")
+    [title] = project.titles
+    title.chapters = list(import_chapters(listed, title.media, title.name).chapters)
+    _, marked = written(project, tmp_path)
+    assert marked == numbers

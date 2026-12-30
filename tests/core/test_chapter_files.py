@@ -57,12 +57,14 @@ def times(chapters: tuple[Chapter, ...]) -> list[int]:
     return [chapter.time_ms for chapter in chapters]
 
 
-def sound_first(picture: Path, out: Path) -> Path:
-    """``picture`` (4 s) with a sound that starts 1 s before it, as a television capture does."""
+def sound_first(picture: Path, out: Path, *, late: float) -> Path:
+    """``picture`` (4 s) with a sound that starts ``late`` seconds before it, as a television
+    capture does.
+    """
     command = [
         "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-        "-itsoffset", "1", "-i", str(picture),
-        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=5",
+        "-itsoffset", str(late), "-i", str(picture),
+        "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={4 + late}",
         "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "ac3", str(out),
     ]  # fmt: skip
     subprocess.run(command, check=True, timeout=120)
@@ -493,14 +495,46 @@ class TestImport:
         with pytest.raises(ChapterFileError, match=r"« v\.mkv » : illisible"):
             import_chapters(path, media, "Film")
 
+    @pytest.mark.parametrize(
+        ("rate", "late_s", "at_100"),
+        [
+            (FPS_25, 0.019999, 4000),  # less than half a picture: the disc moves nothing
+            (FPS_25, 0.02, 4020),
+            (FPS_23_976, 0.0208, 4170),
+            (FPS_23_976, 0.021, 4191),
+            (FPS_50, 0.015, 2000),  # on a disc at 25, the pictures are 40 ms long
+            (FPS_50, 0.02, 2020),
+            (FPS_59_94, 0.012, 1668),
+            (FPS_59_94, 0.017, 1685),
+        ],
+    )
+    def test_a_delay_under_half_a_picture_of_the_disc_is_not_added(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        rate: FrameRate,
+        late_s: float,
+        at_100: int,
+    ) -> None:
+        monkeypatch.setattr(
+            chapter_files, "probe_delay", lambda video: PictureDelay(picture_s=late_s)
+        )
+        path = tmp_path / "frames.txt"
+        path.write_text("0\n100\n", encoding="utf-8")
+        video = VideoStreamInfo(codec="h264", width=1920, height=1080, frame_rate=rate)
+        media = MediaInfo(path=tmp_path / "v.mkv", duration_ms=60_000, video=video)
+        assert times(import_chapters(path, media, "Film").chapters) == [0, at_100]
+
     @pytest.mark.integration
     @pytest.mark.usefixtures("real_tools")
     @pytest.mark.parametrize(
-        ("container", "expected"),
+        ("container", "late", "expected"),
         [
-            ("mkv", [0, 1040, 2000, 3960]),
-            ("mp4", [0, 1040, 2000, 3960]),
-            ("ts", [0, 40, 1000, 2960]),  # its editor starts with the picture
+            ("mkv", 1.0, [0, 1040, 2000, 3960]),
+            ("mp4", 1.0, [0, 1040, 2000, 3960]),
+            ("ts", 1.0, [0, 40, 1000, 2960]),  # its editor starts with the picture
+            ("mkv", 0.01, [0, 40, 1000, 2960]),  # under half a picture: not added
+            ("mp4", 0.01, [0, 40, 1000, 2960]),
         ],
     )
     def test_picture_numbers_are_the_pictures_of_the_editor_when_the_picture_starts_late(
@@ -509,10 +543,11 @@ class TestImport:
         numbered_clip: Callable[..., Path],
         reference_frames: Callable[[Path, int], list[bytes]],
         container: str,
+        late: float,
         expected: list[int],
     ) -> None:
         picture = numbered_clip("mp4", seconds=4)  # 25 pictures a second
-        source = sound_first(picture, tmp_path / f"film.{container}")
+        source = sound_first(picture, tmp_path / f"film.{container}", late=late)
         listed = tmp_path / "frames.txt"
         listed.write_text("0\n1\n25\n74\n", encoding="utf-8")
         chapters = import_chapters(listed, probe_media(source), "Film").chapters
