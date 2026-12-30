@@ -269,7 +269,7 @@ concernée, une ligne **Appliqué à :** dit lesquels.
 
 * Là où les éléments diffèrent, un champ affiche **(plusieurs)**, une couleur montre les leurs côte à côte et
   une case est à moitié cochée. Rien ne change tant que vous ne changez pas vous-même un champ.
-* La valeur que vous donnez va à tous les éléments qui ont ce réglage, verrouillés et cachés compris ; un seul
+* La valeur que vous donnez va à tous les éléments qui ont ce réglage, verrouillés compris ; un seul
   **Ctrl+Z** l'annule.
 * Dans un champ numérique qui affiche **(plusieurs)**, les flèches augmentent ou diminuent chaque élément à
   partir de son propre nombre, et un nombre saisi est donné à tous.

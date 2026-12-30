@@ -288,8 +288,8 @@ eine Zeile **Gilt für:**, welche.
 
 * Unterscheiden sich die Elemente, zeigt ein Feld **(verschieden)**, eine Farbe zeigt ihre Farben
   nebeneinander, und ein Kästchen ist halb angehakt. Nichts ändert sich, solange Sie selbst kein Feld ändern.
-* Ein Wert, den Sie angeben, gilt für alle Elemente, die diese Einstellung haben, auch für gesperrte und
-  ausgeblendete; ein einziges **Strg+Z** nimmt ihn zurück.
+* Ein Wert, den Sie angeben, gilt für alle Elemente, die diese Einstellung haben, auch für gesperrte; ein
+  einziges **Strg+Z** nimmt ihn zurück.
 * In einem Zahlenfeld mit **(verschieden)** erhöhen oder verringern die Pfeile jedes Element von seiner eigenen
   Zahl aus; eine eingegebene Zahl gilt für alle.
 * Ein Bild, das Sie für eine Schaltfläche wählen, erhalten alle ausgewählten Schaltflächen; **×** entfernt es

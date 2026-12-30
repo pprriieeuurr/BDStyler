@@ -270,7 +270,7 @@ una línea **Se aplica a:** dice cuáles.
 
 * Donde los elementos difieren, un campo muestra **(varios)**, un color enseña los suyos uno al lado del otro y
   una casilla queda marcada a medias. Nada cambia mientras no cambies tú un campo.
-* El valor que das se aplica a todos los elementos que tienen ese ajuste, también los bloqueados y los ocultos;
+* El valor que das se aplica a todos los elementos que tienen ese ajuste, también los bloqueados;
   un solo **Ctrl+Z** lo deshace.
 * En un campo numérico con **(varios)**, las flechas suben o bajan cada elemento desde su propio número, y un
   número que escribas se da a todos.

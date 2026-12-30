@@ -273,7 +273,7 @@ per le immagini. Quando qualcosa riguarda solo una parte degli elementi, una rig
 
 * Dove gli elementi sono diversi, un campo mostra **(vari)**, un colore mostra i loro affiancati e una casella è
   spuntata a metà. Niente cambia finché non cambi tu un campo.
-* Il valore che dai va a tutti gli elementi che hanno quell'impostazione, anche quelli bloccati e nascosti; un
+* Il valore che dai va a tutti gli elementi che hanno quell'impostazione, anche quelli bloccati; un
   solo **Ctrl+Z** lo annulla.
 * In un campo numerico con **(vari)**, le frecce aumentano o diminuiscono ogni elemento a partire dal suo
   numero, e un numero che digiti viene dato a tutti.
