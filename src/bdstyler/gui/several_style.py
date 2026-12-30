@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QToolButton,
     QWidget,
 )
+from shiboken6 import isValid
 
 from bdstyler.i18n import tr, trn
 from bdstyler.models import (
@@ -294,6 +295,8 @@ class _SeveralFamilyCombo(_FamilyCombo):
     """The list of the font families: empty, with "(plusieurs)", when they differ."""
 
     def show_family(self, family: str) -> None:
+        if not isValid(self._line):
+            return  # gone before the list itself, when a window is destroyed
         self._line.setPlaceholderText("")
         self.setAccessibleDescription("")
         super().show_family(family)
@@ -305,6 +308,8 @@ class _SeveralFamilyCombo(_FamilyCombo):
             self.mark_shown(family)
 
     def show_several(self) -> None:
+        if not isValid(self._line):
+            return  # as above
         if not self._family and self.hasFocus() and self._typed_name() is not None:
             return  # a name being typed is left there
         with QSignalBlocker(self):

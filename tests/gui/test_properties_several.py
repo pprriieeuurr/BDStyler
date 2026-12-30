@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import copy
 import dataclasses
-from collections.abc import Iterator
+import sys
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -105,8 +106,7 @@ def project(sample_project: Project) -> Project:
     return sample_project
 
 
-@pytest.fixture
-def window(qapp: QApplication, project: Project) -> Iterator[MainWindow]:
+def open_window(project: Project) -> MainWindow:
     """The window on ``project``, whose errors fail the test."""
     window = MainWindow(ProjectDocument(project), restore_state=False)
     window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
@@ -115,6 +115,12 @@ def window(qapp: QApplication, project: Project) -> Iterator[MainWindow]:
     window.show()
     window.activateWindow()
     QApplication.processEvents()
+    return window
+
+
+@pytest.fixture
+def window(qapp: QApplication, project: Project) -> Iterator[MainWindow]:
+    window = open_window(project)
     yield window
     window.document.undo_stack.setClean()  # the tests change the project
     window.close()
@@ -843,6 +849,25 @@ def test_the_buttons_of_a_pop_up_menu_have_their_style(window: MainWindow) -> No
     give(field(panel, "Police", "Taille"), 33)
     assert [e.font.size for e in elements_of(window, *buttons)] == [33, 33]
     assert window.document.undo_stack.count() == count + 1
+
+
+@pytest.mark.parametrize("ids", [TEXTS, ("text-a", "btn-play")], ids=["differ", "alike"])
+def test_a_window_destroyed_with_the_font_list_in_use_raises_nothing(
+    qapp: QApplication,
+    project: Project,
+    clean_up_now: Callable[[], None],
+    monkeypatch: pytest.MonkeyPatch,
+    ids: tuple[str, ...],
+) -> None:
+    """The line of the list goes before the list, which is then left."""
+    errors: list[BaseException] = []
+    monkeypatch.setattr(sys, "excepthook", lambda _kind, error, _trace: errors.append(error))
+    window = open_window(project)
+    family = field(style(window, *ids), "Police", "Police")
+    family.setFocus()
+    assert family.hasFocus()
+    clean_up_now()  # destroys the window, as at the end of every test
+    assert errors == []
 
 
 # --------------------------------------------------------------------------- #
