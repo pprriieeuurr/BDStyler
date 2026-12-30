@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.12, of the 2.1 line**, which only receives the fixes of the later versions, until
+> **Version 2.1.13, of the 2.1 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.1.13 fixes saving a new project: it was proposed in the folder of BDStyler, where Windows refuses
+> to write when BDStyler is installed for all users. It is now proposed in Documents or beside your last
+> project, and the other file dialogs open in your folders too ([CHANGELOG](CHANGELOG.md)).
 > 2.1.12 fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
 > be: its last moment was missing from the disc and its chapters came early. Compile such a disc again
 > ([CHANGELOG](CHANGELOG.md)).
