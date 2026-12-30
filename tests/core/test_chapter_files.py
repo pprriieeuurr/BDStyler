@@ -205,6 +205,39 @@ class TestMatroska:
         assert shown in message
         assert len(message) < 130  # a part of the line, not the whole
 
+    @pytest.mark.parametrize(
+        ("content", "shown"),
+        [
+            # a byte that is not UTF-8 makes the application read the whole file as
+            # Windows-1252, while the parser counts its columns in UTF-8
+            (
+                ("<Chapters><EditionEntry>" + "<ChapterString>été</ChapterString>" * 40).encode()
+                + b"<ChapterString>caf\xe9</ChapterString></EditionEntry></Chapters>",
+                "caf\ufffd",
+            ),
+            # declared in ISO-8859-1, written in UTF-8: the parser reads it as declared
+            (
+                (
+                    '<?xml version="1.0" encoding="ISO-8859-1"?><Chapters><EditionEntry>'
+                    + "<ChapterString>été</ChapterString>" * 40
+                    + "<ChapterString>A & B</ChapterString></EditionEntry></Chapters>"
+                ).encode(),
+                "A & B",
+            ),
+            # cut short, with blanks at the end of its long line
+            (
+                b"<Chapters><EditionEntry>" + b"<ChapterAtom></ChapterAtom>" * 4 + b" " * 40,
+                "</ChapterAtom>",
+            ),
+        ],
+    )
+    def test_a_long_line_of_xml_shows_the_fault_in_any_encoding(
+        self, content: bytes, shown: str
+    ) -> None:
+        with pytest.raises(ChapterFileError) as refused:
+            parse_chapter_file(content, "c.xml")
+        assert shown in str(refused.value)
+
     #: One chapter at 0: with it, only what a refusal looks for can refuse a file.
     EDITION = (
         "<EditionEntry><ChapterAtom><ChapterTimeStart>00:00:00.000</ChapterTimeStart>"

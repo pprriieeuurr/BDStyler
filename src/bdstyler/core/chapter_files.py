@@ -19,6 +19,7 @@ command line and the Android application call this.
 
 from __future__ import annotations
 
+import codecs
 import re
 import unicodedata
 import xml.etree.ElementTree as ElementTree
@@ -131,6 +132,8 @@ _COMMENTS = ("#", ";", "//")
 #: A namespace of an XML whose address is longer than 1024 characters: the parser writes it into
 #: the name of every element of its prefix. Matroska declares none.
 _LONG_NAMESPACE = re.compile(r"""xmlns(?::[^\s=:]+)?\s*=\s*(?:"[^"<]{1025}|'[^'<]{1025})""")
+#: The encoding that an XML declares, in the bytes of its declaration.
+_XML_ENCODING = re.compile(rb"""<\?xml\s[^>]*?\sencoding\s*=\s*["']([A-Za-z0-9._-]+)""")
 
 
 def read_chapter_file(path: Path) -> ChapterFile:
@@ -273,6 +276,24 @@ def _listed(lines: list[str], name: str) -> ChapterFile:
     return ChapterFile(kind or ChapterFileFormat.TIMECODES, tuple(entries))
 
 
+def _as_parsed(data: bytes, text: str) -> str:
+    """``data`` as the XML parser reads it, so that its line and column find the place of a
+    fault: UTF-16 after its byte order mark, else the encoding that it declares, else UTF-8, what
+    does not decode replaced. ``text``, the reading of the application, when that cannot be done.
+    """
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        encoding = "utf-16"
+    else:
+        declared = _XML_ENCODING.match(data.removeprefix(codecs.BOM_UTF8))
+        encoding = "utf-8-sig" if declared is None else declared[1].decode("ascii")
+        if data.startswith(codecs.BOM_UTF8):
+            encoding = "utf-8-sig"
+    try:
+        return data.decode(encoding, errors="replace")
+    except (LookupError, ValueError):
+        return text
+
+
 def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     """The atoms of the default edition (else the first one) of a Matroska chapter XML, their
     sub-chapters left out, as the analysis of a video (ffprobe) reads an MKV.
@@ -288,10 +309,12 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     try:
         root = ElementTree.fromstring(data)  # bytes: the parser follows the declared encoding
     except ElementTree.ParseError as exc:
-        (number, column), lines = exc.position, re.split(r"\r\n|\r|\n", text)
+        number, column = exc.position
+        lines = re.split(r"\r\n|\r|\n", _as_parsed(data, text))
         # (none to name when the file is cut short right after a line)
         if number <= len(lines) and lines[number - 1].strip():
-            line = lines[number - 1]
+            line = lines[number - 1].rstrip()
+            column = min(column, len(line))  # a file cut short faults past its last blanks
             # a long line (an XML written on one line) is shown from just before the fault,
             # which its start would not reach
             if len(line.strip()) > 60 and column - (len(line) - len(line.lstrip())) > 50:
