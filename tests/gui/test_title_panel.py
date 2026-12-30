@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAccessible, QClipboard
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFormLayout, QLabel, QWidget
@@ -432,6 +432,31 @@ class TestChapterFiles:
         panel.chapters.file_button.click()
         assert "ligne 2" in panel.chapters.message_label.text()
         assert (chapter_rows(panel), doc.undo_stack.count()) == (before, steps)
+
+    def test_a_refusal_is_scrolled_into_view(
+        self, panel: TitlePanel, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0\n00:05:00.000\n", encoding="utf-8")
+        editor = panel.chapters
+        editor.choose_chapter_file = lambda: chosen
+        editor.automatic.header.click()
+        panel.resize(360, 500)
+        panel.show()
+        qapp.processEvents()
+        # scrolled just until the button shows, at the bottom: the message is under the detection
+        bar, view = panel.verticalScrollBar(), panel.viewport()
+        button = editor.file_button
+        bar.setValue(0)
+        bar.setValue(button.mapTo(view, QPoint(0, button.height())).y() - view.height())
+        button.click()
+        for _ in range(3):
+            qapp.processEvents()
+        label = editor.message_label
+        top = label.mapTo(view, QPoint(0, 0)).y()
+        assert "ligne 2" in label.text()
+        assert top >= 0 and top + label.height() <= view.height()
+        panel.close()
 
     def test_a_cancelled_choice_changes_nothing(
         self, panel: TitlePanel, doc: ProjectDocument

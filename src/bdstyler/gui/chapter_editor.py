@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
@@ -718,9 +719,19 @@ class ChapterEditor(QWidget):
             imported = ops.import_chapter_file(doc, title_id, path)
         except ValueError as exc:
             self._show(str(exc), error=True)
+            # under the fold and the detection, it may be out of view: once it is laid out
+            QTimer.singleShot(0, self, self._reveal_message)
             return
         self._show(summary(imported, *self._missing(doc, title_id, len(imported.chapters))))
         self.refresh()
+
+    def _reveal_message(self) -> None:
+        """Scrolls the panel that holds the editor until its message is in view."""
+        area = self.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            area.ensureWidgetVisible(self.message_label, 0, 8)
 
     def _choose_chapter_file_box(self) -> Path | None:
         title = self._title()
