@@ -24,6 +24,8 @@ from bdstyler.encoders.ffmpeg import (
     NoFrameError,
     extract_frame,
     frame_command,
+    picture_times,
+    times_command,
 )
 from bdstyler.encoders.runner import CaptureResult, ProcessTimeout
 from bdstyler.encoders.tools import TOOL_HINT
@@ -32,10 +34,12 @@ from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 FILM = Path("film.mkv")
 #: The chain of a 640-wide preview at 12.5 s: the instant minus half a millisecond (see
 #: ``frame_command``), the display aspect, the width.
-PREVIEW_CHAIN = "select=gte(t\\,12.4995),scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=640:-2"
+PREVIEW_CHAIN = (
+    "select=gte(t\\,12.4995),showinfo@shown,scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=640:-2"
+)
 #: The graph around a chain: a branch that reports the first picture, the one that gives the
-#: picture.
-REPORT_BRANCH = "[first]select=eq(n\\,0),showinfo,nullsink"
+#: picture, reported too.
+REPORT_BRANCH = "[first]select=eq(n\\,0),showinfo@first,nullsink"
 
 
 def graph_of(chain: str, stream: str = "v:0") -> str:
@@ -77,7 +81,7 @@ class TestFrameCommand:
         arguments = command()
         assert arguments[arguments.index("-v") + 1] == "info" and "-nostats" in arguments
         assert f";{REPORT_BRANCH};" in graph()
-        assert "showinfo" not in chain()
+        assert chain().count("showinfo") == 1  # that of the picture asked, after the choice
 
     def test_close_to_the_start_there_is_nothing_to_skip(self) -> None:
         assert "-ss" not in command(3.0)
@@ -113,7 +117,7 @@ class TestFrameCommand:
     def test_the_comma_of_the_test_is_escaped_for_the_filter_parser(self) -> None:
         # unescaped, the comma would end the filter: "select=gte(t" then a filter "12.4995)"
         assert "gte(t\\,12.4995)" in chain()
-        assert chain().count(",") - chain().count("\\,") == 3  # the three separators of the chain
+        assert chain().count(",") - chain().count("\\,") == 4  # the four separators of the chain
 
     def test_a_path_with_spaces_and_accents_is_one_argument(self) -> None:
         source = Path("Mes films") / "Été 2024 – la plage.mkv"
@@ -122,14 +126,14 @@ class TestFrameCommand:
 
     def test_deinterlacing_comes_after_the_selection_and_before_the_scaling(self) -> None:
         assert chain(deinterlace=True) == (
-            "select=gte(t\\,12.4995),bwdif=mode=send_frame:parity=auto:deint=all,"
+            "select=gte(t\\,12.4995),showinfo@shown,bwdif=mode=send_frame:parity=auto:deint=all,"
             "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale=640:-2"
         )
         assert "bwdif" not in chain()
 
     def test_cover_asks_for_a_whole_rectangle(self) -> None:
         assert chain(fit=FrameFit.COVER, width=240, height=135) == (
-            "select=gte(t\\,12.4995),scale=trunc(iw*sar/2)*2:ih,setsar=1,"
+            "select=gte(t\\,12.4995),showinfo@shown,scale=trunc(iw*sar/2)*2:ih,setsar=1,"
             "scale=240:135:force_original_aspect_ratio=increase,crop=240:135"
         )
         assert (
@@ -206,8 +210,8 @@ def showinfo(first_s: float, base: tuple[int, int] = (1, 90000)) -> str:
     pts = round(first_s * base[1] / base[0])
     return (
         "Stream mapping:\n  Stream #0:0 -> #0:0 (h264 (native) -> rawvideo (native))\n"
-        f"[Parsed_showinfo_2 @ 0x55] config in time_base: {base[0]}/{base[1]}, frame_rate: 25/1\n"
-        f"[Parsed_showinfo_2 @ 0x55] n:   0 pts: {pts} pts_time:{first_s:g}      duration:   3600"
+        f"[showinfo@first @ 0x55] config in time_base: {base[0]}/{base[1]}, frame_rate: 25/1\n"
+        f"[showinfo@first @ 0x55] n:   0 pts: {pts} pts_time:{first_s:g}      duration:   3600"
         " duration_time:0.04    fmt:yuv420p cl:left sar:1/1 s:64x36 i:P iskey:1 type:I"
     )
 
@@ -221,6 +225,56 @@ def marked(mark: int, first_s: float, width: int = 64, height: int = 36) -> Capt
     """A picture of one colour (to tell two of them apart), seen after a run that began at
     ``first_s``."""
     return CaptureResult(0, bytes([mark]) * (width * height * 4), showinfo(first_s))
+
+
+def reports(first: int, *shown: int) -> CaptureResult:
+    """The run of :func:`times_command` on a Matroska file (a millisecond time base): the pts of
+    the first picture that came, and those of the pictures of the instant.
+    """
+
+    def lines(instance: str, *pts: int) -> list[str]:
+        start = f"[showinfo@{instance} @ 0x55]"
+        found = [f"{start} config in time_base: 1/1000, frame_rate: 30000/1001"]
+        for number, stamp in enumerate(pts):
+            found.append(f"{start} n: {number:3d} pts: {stamp:6d} pts_time:{stamp / 1000:g}")
+            found.append(f"{start}   side data - H.26[45] User Data Unregistered SEI message")
+        return found
+
+    # a tag of the file, indented as ffmpeg prints it, is not a line of the filter
+    banner = "      comment         : [showinfo@shown @ 0x1] n: 0 pts: 1 pts_time:0.001"
+    report = [banner, *lines("first", first), *lines("shown", *shown)]
+    return CaptureResult(0, b"", "\n".join(report))
+
+
+class TestPictureTimes:
+    def test_the_command_reads_the_same_pictures_as_a_preview_without_writing_them(self) -> None:
+        arguments = times_command("ffmpeg", FILM, 12.5, stream="V:0", count=2)
+        assert arguments == [
+            "ffmpeg", "-hide_banner", "-nostdin", "-v", "info", "-nostats",
+            "-copyts", "-start_at_zero", "-ss", "7.5", "-i", "film.mkv",
+            "-filter_complex",
+            "[0:V:0]split=2[first][main];[first]select=eq(n\\,0),showinfo@first,nullsink;"
+            "[main]select=gte(t\\,12.4995),showinfo@shown[picture]",
+            "-map", "[picture]", "-map_metadata", "-1", "-map_chapters", "-1",
+            "-frames:v", "2", "-f", "null", "-",
+        ]  # fmt: skip
+
+    def test_exact_times_from_the_timestamps(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        FakeCapture(monkeypatch, reports(7501, 12513, 12546, 12580))
+        found = picture_times(FILM, 12.5, count=2, ffmpeg="f")
+        assert found.first == Fraction(7501, 1000)
+        assert found.shown == (Fraction(12513, 1000), Fraction(12546, 1000))
+
+    def test_a_skip_that_missed_is_repeated_from_further_back(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        capture = FakeCapture(monkeypatch, reports(13000, 13000), reports(0, 12513))
+        assert picture_times(FILM, 12.5, ffmpeg="f").shown == (Fraction(12513, 1000),)
+        assert capture.seeks() == ["7.5", None]
+
+    def test_no_picture_past_the_end(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        FakeCapture(monkeypatch, reports(94_000))
+        assert picture_times(FILM, 100, ffmpeg="f").shown == ()
 
 
 class TestExtractFrame:
