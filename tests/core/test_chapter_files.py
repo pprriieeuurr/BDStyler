@@ -528,6 +528,9 @@ class TestImport:
             (FPS_50, 0.02, 2020),
             (FPS_59_94, 0.012, 1668),
             (FPS_59_94, 0.017, 1685),
+            # half a picture as a container that starts at 100 ms gives it: a hair under 0.02,
+            # which the writer rounds down
+            (FPS_25, 0.12 - 0.1, 4000),
         ],
     )
     def test_a_delay_under_half_a_picture_of_the_disc_is_not_added(

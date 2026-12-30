@@ -609,7 +609,7 @@ def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _
     comes back as it is.
     """
     rate = fps[0] / fps[1]
-    if math.floor(delay.picture_s * rate + 0.5) == 0:
+    if delay.pictures(rate) == 0:
         return job
     tail = 0.0
     if delay.end_s is not None:  # never more than the delay: the rest is what the plan read
@@ -619,7 +619,7 @@ def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _
     return replace(
         job,
         tail_s=tail,
-        encode_shift_s=of_picture + math.floor(delay.picture_s * rate + 0.5) / rate,
+        encode_shift_s=of_picture + delay.pictures(rate) / rate,
         copy_shift_s=of_picture,
     )
 

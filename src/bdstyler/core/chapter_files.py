@@ -408,15 +408,21 @@ def picture_rate(video: VideoStreamInfo | None, name: str) -> FrameRate:
     return video.frame_rate
 
 
-def _first_picture_ms(video: Path) -> int:
-    """When the first picture of ``video`` comes on the clock of the chapter editor, in
-    milliseconds rounded down: after 0 for an MKV or an MP4 whose picture starts after its sound,
-    at 0 for a transport stream, whose editor starts with the picture.
+def _first_picture_ms(video: Path, rate: FrameRate) -> int:
+    """When the first picture of ``video``, at ``rate``, comes on the clock of the chapter
+    editor, in milliseconds rounded down: after 0 for an MKV or an MP4 whose picture starts after
+    its sound; 0 for a transport stream, whose editor starts with the picture, and for a delay
+    that moves nothing on the disc.
     """
     try:
         delay = probe_delay(video)
     except ToolError as exc:
         raise ChapterFileError(str(exc)) from exc
+    # A delay of less than half a picture of the disc moves nothing on it
+    # (``bdmvkit_writer._late_picture``): added to the times, it would put each chapter on the
+    # next picture. The disc may be at half the rate of the video (25 for 50).
+    if delay.pictures(cadence(rate).value) == 0:
+        return 0
     # counted in microseconds, as ffprobe gives the times: 1.4 - 1.317 is not quite 0.083
     return round((delay.picture_s - delay.editor_s) * 1_000_000) // 1000
 
@@ -504,13 +510,7 @@ def import_chapters(path: Path, media: MediaInfo | None, name: str) -> ImportedC
     if found.format is ChapterFileFormat.PICTURES:
         rate = picture_rate(None if media is None else media.video, name)
         assert media is not None  # picture_rate refuses a video that was not analysed
-        offset_ms = _first_picture_ms(media.path)
-        # A delay of less than half a picture of the disc moves nothing on it
-        # (``bdmvkit_writer._late_picture``): added to the times, it would put each chapter on
-        # the next picture. The disc may be at half the rate of the video (25 for 50).
-        of_disc = cadence(rate)
-        if offset_ms * of_disc.numerator * 2 < 1000 * of_disc.denominator:
-            offset_ms = 0
+        offset_ms = _first_picture_ms(media.path, rate)
     return chapters_from_file(
         found, name=path.name, duration_ms=chapter_limit_ms(media), rate=rate, offset_ms=offset_ms
     )

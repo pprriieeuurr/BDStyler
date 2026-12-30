@@ -596,6 +596,13 @@ class PictureDelay:
     #: Where the picture ends; ``None``: the file does not say.
     end_s: float | None = None
 
+    def pictures(self, rate: float) -> int:
+        """The whole pictures of a disc at ``rate`` that the delay counts, a half rounded up:
+        what the writer holds the first picture by, and whether an import of picture numbers adds
+        the delay (the same sum on the same numbers, or a half would go two ways).
+        """
+        return math.floor(self.picture_s * rate + 0.5)
+
 
 #: The containers whose clock ffmpeg starts at the streams that a command takes
 #: (``AVFMT_TS_DISCONT``), not at the start that the file declares.
