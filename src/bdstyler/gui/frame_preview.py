@@ -545,9 +545,10 @@ class FramePreview(QWidget):
             return
         shown = self._picture_time()
         instant = keep_offset(source, self._time_ms, target, shown)
-        if shown is not None:
+        if shown is not None and instant != self._time_ms:
+            # (a step that the grid cannot count is one forward, at the end of a late picture's)
             moved = frame_index(source, target) - frame_index(source, self._time_ms)
-            self._expected = (instant, shown + moved / source.fps)
+            self._expected = (instant, shown + (moved or 1) / source.fps)
         self.seek(instant, exact=True)
 
     def _picture_time(self) -> Fraction | None:
