@@ -18,7 +18,11 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.9.1.** It fixes a video whose sound starts before its picture, as a television capture in a `.ts` can
+> **Version 2.9.2.** It fixes saving a new project: it was proposed in the folder of BDStyler, where
+> Windows refuses to write when BDStyler is installed for all users. It is now proposed in Documents or
+> beside your last project, and the other file dialogs open in your folders too. It also fixes the arrows
+> of the remote in a chapter menu with the text beside the picture.
+> 2.9.1 fixed a video whose sound starts before its picture, as a television capture in a `.ts` can
 > be: its last moment was missing from the disc and its chapters came early. Compile such a disc again. 2.9.0
 > looked over the interface of the computer application: the mouse wheel no longer
 > changes a value that you scroll past, Tab leaves the tables and the text box, a line shows where the keyboard

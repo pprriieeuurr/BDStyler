@@ -11,6 +11,29 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.9.2 — 2026-12-30
+
+Two fixes: a new project was proposed in the folder of BDStyler, where it could not be saved, and the arrows
+of the remote could lose a button of a chapter menu. The project file and the `.bdtemplate` file do not
+change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+* **Arrows of a chapter menu with the text beside the picture**: they were computed from the pictures alone,
+  so that Left from the first chapter of a page did not reach **Previous**. They are computed from the whole
+  buttons. For a menu already made: **Compute the menu navigation** (the menu's Navigation tab), or generate
+  the chapter menu again, then compile again. The arrows that the editor draws for them
+  (**View → Navigation links**) no longer cross the names.
+
 ## 2.9.1 — 2026-12-29
 
 A fix: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
