@@ -320,13 +320,15 @@ class TestChoosingAPicture:
         panel: PropertiesPanel,
         button: Button,
         answers: Callable[[Path | None], list[str]],
+        tmp_path: Path,
     ) -> None:
-        button.style.image_path = Path("/somewhere/a.png")
+        held = tmp_path / "a.png"  # the file may be gone: the dialog opens its folder
+        button.style.image_path = held
         panel.refresh()
         opened = answers(None)
         buttons_of(shared_edit(panel))[0].click()
-        assert opened == [str(Path("/somewhere/a.png"))]
-        assert doc.undo_stack.count() == 0 and button.style.image_path == Path("/somewhere/a.png")
+        assert opened == [str(held)]
+        assert doc.undo_stack.count() == 0 and button.style.image_path == held
 
     def test_a_path_typed_is_one_step_and_the_same_path_again_is_none(
         self, doc: ProjectDocument, panel: PropertiesPanel, button: Button
