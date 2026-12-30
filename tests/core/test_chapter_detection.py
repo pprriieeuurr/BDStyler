@@ -1173,6 +1173,9 @@ class TestRealClipsOneContainer:
         assert title.media is not None
         assert title.media.video is not None
         title.media.video.duration_ms = 13_000
+        # (the analysis gives the end of the picture too when it is past its length: by the
+        # 5 ms of the AC-3 sound of ffmpeg 6, which starts before 0)
+        title.media.video.end_ms = None
         asked = request_for(title, Method.BLACK, Sensitivity.NORMAL, GAP_MS)
         assert asked.duration_ms == 13_000
         assert_near([chapter.time_ms for chapter in detect_chapters(asked)], [0.0, 5.0])

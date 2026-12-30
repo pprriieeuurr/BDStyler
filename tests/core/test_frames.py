@@ -198,6 +198,18 @@ def test_the_duration_is_that_of_the_video_stream_when_it_is_known(
     assert found.duration_ms == expected
 
 
+def test_a_picture_that_comes_late_is_reached_to_its_end(analysed_title: TitleFactory) -> None:
+    title = analysed_title(91_000, duration_ms=90_000)  # an MP4 whose picture starts 1 s late
+    assert title.media is not None and title.media.video is not None
+    title.media.video.end_ms = 91_000
+
+    found = frame_source(title)
+
+    assert isinstance(found, FrameSource)
+    assert found.duration_ms == 91_000
+    assert found.late
+
+
 def test_a_replaced_file_has_another_stamp(analysed_title: TitleFactory) -> None:
     title = analysed_title()
     first = frame_source(title)
@@ -414,6 +426,39 @@ def test_a_step_from_the_picture_that_shows_goes_to_each_picture_once(
                 instant = keep_offset(source, instant, target, pictures[shown])
                 shown += step
                 assert picture_shown(pictures, instant) == shown, (picture, offset)
+
+
+def held(source: FrameSource, pictures: list[Fraction], start_ms: int, step: int) -> list[int]:
+    """The pictures that an arrow held from ``start_ms`` shows, press after press, until the
+    cursor stops.
+    """
+    instant, shown = start_ms, [picture_shown(pictures, start_ms)]
+    while True:
+        target = step_frames(source, instant, step)
+        there = keep_offset(source, instant, target, pictures[shown[-1]])
+        if there == instant:
+            return shown
+        instant = there
+        shown.append(picture_shown(pictures, instant))
+        assert len(shown) < 10 * len(pictures), "the arrow never stops"
+
+
+@pytest.mark.parametrize(
+    "rate", [FPS_23_976, Fraction(25), Fraction(30_000, 1001), Fraction(60_000, 1001)]
+)
+@pytest.mark.parametrize("late_ms", [1, 39, 500, 1213, 2251])
+def test_the_arrows_go_through_a_late_video_to_both_its_ends(rate: Fraction, late_ms: int) -> None:
+    count = 100
+    pictures = [Fraction(late_ms, 1000) + n / rate for n in range(count)]
+    end = math.floor(late_ms + count * 1000 / rate + Fraction(1, 2))  # as the analysis reads it
+    source = replace(source_at(rate, duration_ms=end), late=True)
+
+    assert picture_shown(pictures, last_frame_ms(source)) == count - 1  # the slider's end
+    assert snap(source, end) == last_frame_ms(source)
+    assert held(source, pictures, 0, 1) == list(range(count))
+    back = held(source, pictures, last_frame_ms(source), -1)
+    assert back[:count] == list(reversed(range(count)))
+    assert set(back[count:]) <= {0}  # through the time before the first picture, to 0
 
 
 def test_a_step_before_the_first_picture_goes_back_in_time() -> None:

@@ -126,6 +126,10 @@ were, and the migration changes nothing. Every version that reads no further tha
 2.2.1 included, refuses a schema 10 file, as it would drop the shapes when it saved it again. A
 value that is not in the list is refused with its place.
 
+The analysis of a video whose picture comes after the start of the file also says where it ends
+(``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
+that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """
