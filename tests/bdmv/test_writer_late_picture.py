@@ -120,9 +120,31 @@ class TestLatePicture:
         copied = _late_picture(job(0.0, 0.5, 4.0, copy=True), PictureDelay(1.0, 0.0, 13.0), FPS)
         assert _on_clip_clock(copied).title.chapters == (0.0, 0.0, 3.0)
 
-    def test_less_than_half_a_picture_changes_nothing(self) -> None:
+    def test_less_than_half_a_picture_changes_nothing_on_the_clock_of_the_picture(self) -> None:
         before = job(0.0, 2.0)
         assert _late_picture(before, PictureDelay(0.019, 0.019, 12.019), FPS) is before
+
+    @pytest.mark.parametrize("copy", [False, True])
+    def test_less_than_half_a_picture_holds_nothing_and_moves_the_chapters_of_the_file(
+        self, copy: bool
+    ) -> None:
+        # an MKV whose picture comes 10 ms late: the editor shows picture 50 at 2.01 s
+        late = _late_picture(job(0.0, 2.01, copy=copy), PictureDelay(0.01, 0.0, 12.01), FPS)
+        assert late.clip_s == late.duration_s
+        assert _on_clip_clock(late).title.chapters == pytest.approx((0.0, 2.0))
+
+    @pytest.mark.parametrize(
+        ("late_s", "held"),
+        [
+            (0.019999, 0),
+            (0.02, 1),
+            # half a picture as ffprobe's times give it: the float difference is a hair short
+            (0.12 - 0.1, 1),
+            (600.02 - 600.0, 1),
+        ],
+    )
+    def test_half_a_picture_counts_as_one(self, late_s: float, held: int) -> None:
+        assert PictureDelay(picture_s=late_s).pictures(25.0) == held
 
     def test_the_end_is_never_moved_by_more_than_the_delay(self) -> None:
         late = _late_picture(job(0.0), PictureDelay(1.0, 0.0, 30.0), FPS)

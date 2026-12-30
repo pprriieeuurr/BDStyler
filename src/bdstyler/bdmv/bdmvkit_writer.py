@@ -605,21 +605,25 @@ def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _
     capture whose sound starts before its picture): the clip holds the first picture until it
     comes, so the clip is that much longer than the picture, and its chapters move with the
     picture. The encoding delays it by whole pictures of the disc; a copy starts its playlist on
-    the first picture itself. A delay of less than half a picture changes nothing, and the job
-    comes back as it is.
+    the first picture itself. A delay of less than half a picture holds nothing, but the chapters
+    of an editor on the clock of the file still move onto that of the picture, or each would land
+    on the next picture; on the clock of the picture, nothing changes and the job comes back.
     """
     rate = fps[0] / fps[1]
-    if delay.pictures(rate) == 0:
-        return job
+    held = delay.pictures(rate)
+    # from the clock of the editor to that of the picture, its first one at 0
+    of_picture = delay.editor_s - delay.picture_s
+    if held == 0:
+        if not of_picture:
+            return job
+        return replace(job, encode_shift_s=of_picture, copy_shift_s=of_picture)
     tail = 0.0
     if delay.end_s is not None:  # never more than the delay: the rest is what the plan read
         tail = min(max(delay.end_s - job.duration_s, 0.0), delay.picture_s)
-    # from the clock of the editor to that of the picture, its first one at 0
-    of_picture = delay.editor_s - delay.picture_s
     return replace(
         job,
         tail_s=tail,
-        encode_shift_s=of_picture + delay.pictures(rate) / rate,
+        encode_shift_s=of_picture + held / rate,
         copy_shift_s=of_picture,
     )
 

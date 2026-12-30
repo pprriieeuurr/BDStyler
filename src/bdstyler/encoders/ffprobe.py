@@ -597,11 +597,11 @@ class PictureDelay:
     end_s: float | None = None
 
     def pictures(self, rate: float) -> int:
-        """The whole pictures of a disc at ``rate`` that the delay counts, a half rounded up:
-        what the writer holds the first picture by, and whether an import of picture numbers adds
-        the delay (the same sum on the same numbers, or a half would go two ways).
+        """The whole pictures of a disc at ``rate`` that the delay lasts, a half counted as one,
+        as ffmpeg counts them. From whole microseconds, as ffprobe gives the times: summed in
+        floating point, half a picture can come out a hair short.
         """
-        return math.floor(self.picture_s * rate + 0.5)
+        return math.floor(round(self.picture_s * 1_000_000) * rate / 1_000_000 + 0.5)
 
 
 #: The containers whose clock ffmpeg starts at the streams that a command takes

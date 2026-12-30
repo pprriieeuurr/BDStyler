@@ -58,6 +58,7 @@ __all__ = [
     "frame_key",
     "frame_source",
     "frame_time_ms",
+    "keep_offset",
     "last_frame_index",
     "last_frame_ms",
     "snap",
@@ -278,6 +279,19 @@ def step_seconds(source: FrameSource, time_ms: int, seconds: int) -> int:
         return snap(source, time_ms)
     pictures = max(1, int(abs(seconds) * source.fps + Fraction(1, 2)))
     return step_frames(source, time_ms, pictures if seconds > 0 else -pictures)
+
+
+def keep_offset(source: FrameSource, time_ms: int, target_ms: int) -> int:
+    """``target_ms``, an instant of the grid that a step from ``time_ms`` goes to. When ``time_ms``
+    is between two pictures (a chapter's own instant), the step keeps that offset from the grid:
+    on a video whose picture starts after its sound, the grid would jump two pictures, or show the
+    same one again.
+    """
+    if time_ms == snap(source, time_ms):
+        return target_ms
+    moved = frame_index(source, target_ms) - frame_index(source, time_ms)
+    offset = moved * 1000 * source.fps.denominator // source.fps.numerator
+    return min(max(time_ms + offset, 0), last_frame_ms(source))
 
 
 def frame_key(

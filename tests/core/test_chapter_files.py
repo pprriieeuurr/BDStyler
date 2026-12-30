@@ -518,32 +518,26 @@ class TestImport:
             import_chapters(path, media, "Film")
 
     @pytest.mark.parametrize(
-        ("rate", "late_s", "at_100"),
+        ("rate", "late_s", "editor_s", "at_100"),
         [
-            (FPS_25, 0.019999, 4000),  # less than half a picture: the disc moves nothing
-            (FPS_25, 0.02, 4020),
-            (FPS_23_976, 0.0208, 4170),
-            (FPS_23_976, 0.021, 4191),
-            (FPS_50, 0.015, 2000),  # on a disc at 25, the pictures are 40 ms long
-            (FPS_50, 0.02, 2020),
-            (FPS_59_94, 0.012, 1668),
-            (FPS_59_94, 0.017, 1685),
-            # half a picture as a container that starts at 100 ms gives it: a hair under 0.02,
-            # which the writer rounds down
-            (FPS_25, 0.12 - 0.1, 4000),
+            (FPS_25, 0.01, 0.0, 4010),  # however little: the chapter editor counts it
+            (FPS_25, 0.12 - 0.1, 0.0, 4020),
+            (FPS_23_976, 0.021, 0.0, 4191),
+            (FPS_59_94, 0.012, 0.0, 1680),
+            (FPS_25, 1.0, 1.0, 4000),  # a transport stream: its editor starts with the picture
         ],
     )
-    def test_a_delay_under_half_a_picture_of_the_disc_is_not_added(
+    def test_the_delay_of_the_picture_on_the_clock_of_the_editor_is_added(
         self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
         rate: FrameRate,
         late_s: float,
+        editor_s: float,
         at_100: int,
     ) -> None:
-        monkeypatch.setattr(
-            chapter_files, "probe_delay", lambda video: PictureDelay(picture_s=late_s)
-        )
+        delay = PictureDelay(picture_s=late_s, editor_s=editor_s)
+        monkeypatch.setattr(chapter_files, "probe_delay", lambda video: delay)
         path = tmp_path / "frames.txt"
         path.write_text("0\n100\n", encoding="utf-8")
         video = VideoStreamInfo(codec="h264", width=1920, height=1080, frame_rate=rate)
@@ -558,8 +552,8 @@ class TestImport:
             ("mkv", 1.0, [0, 1040, 2000, 3960]),
             ("mp4", 1.0, [0, 1040, 2000, 3960]),
             ("ts", 1.0, [0, 40, 1000, 2960]),  # its editor starts with the picture
-            ("mkv", 0.01, [0, 40, 1000, 2960]),  # under half a picture: not added
-            ("mp4", 0.01, [0, 40, 1000, 2960]),
+            ("mkv", 0.01, [0, 50, 1010, 2970]),
+            ("mp4", 0.01, [0, 50, 1010, 2970]),
         ],
     )
     def test_picture_numbers_are_the_pictures_of_the_editor_when_the_picture_starts_late(

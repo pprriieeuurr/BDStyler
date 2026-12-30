@@ -28,6 +28,9 @@ warning of the [README](README.md)).
   made the jump: chosen in a menu of the disc, a movie played under that menu's title, and PowerDVD then listed
   its chapters greyed there. Compile such a disc again. **PowerDVD, where a tester saw this, was not run with
   the change, and no set-top player was tried yet.**
+* **A chapter of a video whose picture starts after its sound opens on its own picture.** On such a video (many
+  MKV and MP4 captures, by a few milliseconds), a chapter found by **Detect**, or taken from the file, could open
+  one picture late on the disc, and the chapter editor showed the next picture for it. Compile such a disc again.
 
 ## 2.9.1 — 2026-12-29
 
