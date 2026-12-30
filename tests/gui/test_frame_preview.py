@@ -10,7 +10,9 @@ the widget. What replaces the picture, the parts, the languages and ffmpeg itsel
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -467,6 +469,31 @@ class TestInstant:
             assert preview.time_ms == expected
         preview.back_frame.click()
         assert preview.time_ms == 83
+
+    def test_steps_from_a_chapter_just_after_a_picture_show_each_picture_once(
+        self,
+        make_preview: Make,
+        analysed_title: AnalysedTitle,
+        fake_frames: FakeFrames,
+        pictured: Pictured,
+    ) -> None:
+        picture = Fraction(1001, 24_000)  # 23.976 pictures a second
+        plain = fake_frames.frame
+        # the fake tells when its picture shows, as ffmpeg does: the first at or after the instant
+        fake_frames.frame = lambda time_ms, size=None: dataclasses.replace(  # type: ignore[method-assign]
+            plain(time_ms, size),
+            time=math.ceil(Fraction(2 * time_ms - 1, 2000) / picture) * picture,
+        )
+        preview = make_preview(analysed_title())
+        # a chapter 1 ms after picture 24 (1001 ms): picture 25 shows there
+        preview.seek(1002, exact=True, now=True)
+        pictured(preview, at=1002)
+        preview.forward_frame.click()
+        preview.forward_frame.click()  # before the picture of the first step is read
+        assert preview.time_ms == 1124  # picture 27 is at 1126 ms
+        pictured(preview, at=1124)
+        preview.back_frame.click()
+        assert preview.time_ms == 1082  # picture 26, at 1084 ms
 
     def test_a_step_of_a_second_back_returns_to_the_start(
         self, make_preview: Make, analysed_title: AnalysedTitle
