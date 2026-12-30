@@ -33,6 +33,7 @@ from .document import ProjectDocument
 from .pending_entry import enter_typed_field
 from .qt_utils import literal_tooltip
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
+from .start_folders import DOCUMENTS, dialog_start, forget_folders
 from .template_gallery import StartChoice
 
 __all__ = ["PROJECT_FILTER", "ProjectFiles", "is_project_file", "project_filter"]
@@ -150,10 +151,20 @@ class ProjectFiles(WindowActions):
         elif choice.template is not None and self._confirm_discard_changes():
             self.new_from_template(choice.template, choice.variant)
 
+    def _project_folder(self) -> Path | None:
+        """The folder of the project file, if it has one."""
+        doc = self._doc
+        return doc.path.parent if doc is not None and doc.path is not None else None
+
+    def _recent_folder(self) -> Path | None:
+        """The folder of the project used last."""
+        recent = self.settings_store.settings.recent_projects
+        return recent[0].parent if recent else None
+
     def open_project(self) -> None:
         if not self._confirm_discard_changes():
             return
-        start = str(self.document.path.parent) if self.document.path else ""
+        start = dialog_start(DOCUMENTS, self._project_folder(), self._recent_folder())
         chosen, _ = QFileDialog.getOpenFileName(
             self, tr("Ouvrir un projet"), start, project_filter()
         )
@@ -169,6 +180,9 @@ class ProjectFiles(WindowActions):
         return self.open_project_path(path)
 
     def open_project_path(self, path: Path) -> bool:
+        # a path of the command line may be relative: what is written and proposed beside the
+        # project needs a complete one
+        path = path.absolute()
         try:
             project = load_project(path)
         except (OSError, ProjectFormatError) as exc:
@@ -181,6 +195,7 @@ class ProjectFiles(WindowActions):
         if found:  # paths corrected: the project differs from its file
             document.mark_modified()
         self.set_document(document)
+        forget_folders()  # its files are beside it, not where those of the last project were
         self._settings_saved(self.settings_store.remember(path))
         message = tr("Projet « {name} » ouvert").format(name=path.name)
         if found:
@@ -321,7 +336,10 @@ class ProjectFiles(WindowActions):
 
     def save_as(self) -> bool:
         doc = self.document
-        suggestion = str(doc.path) if doc.path else f"{doc.project.name}{FILE_EXTENSION}"
+        name = doc.path.name if doc.path else f"{doc.project.name}{FILE_EXTENSION}"
+        suggestion = dialog_start(
+            DOCUMENTS, self._project_folder(), self._recent_folder(), name=name
+        )
         chosen, _ = QFileDialog.getSaveFileName(
             self, tr("Enregistrer le projet"), suggestion, project_filter()
         )
