@@ -366,8 +366,9 @@ archivo:
 
 Los capítulos del archivo sustituyen a los del título, en un solo paso para **Ctrl+Z**. Un instante posterior al
 final del vídeo se omite, igual que un segundo capítulo en el mismo instante; el mensaje dice cuántos. Un archivo
-que mezcla instantes y números de fotograma, o que contiene una línea que BDStyler no entiende, no cambia nada, y
-el mensaje indica la línea. En la línea de órdenes, `bdstyler-cli new` tiene la opción `--chapters VÍDEO=ARCHIVO`.
+que no se puede usar no cambia nada, y el mensaje dice por qué, con el número de línea cuando no se entiende una
+línea de una lista, de un texto OGM o de los metadatos de ffmpeg, o cuando una línea de XML está mal formada. En
+la línea de órdenes, `bdstyler-cli new` tiene la opción `--chapters VÍDEO=ARCHIVO`.
 
 #### Colocar los capítulos en la imagen
 

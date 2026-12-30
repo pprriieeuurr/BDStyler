@@ -363,9 +363,10 @@ scritto da un altro programma, senza essere reincapsulato. BDStyler legge queste
   frequenza del video, che deve quindi essere costante.
 
 I capitoli del file sostituiscono quelli del titolo, in un solo passo per **Ctrl+Z**. Un istante dopo la fine del
-video viene tralasciato, come un secondo capitolo nello stesso istante; il messaggio dice quanti. Un file che
-mescola istanti e numeri di fotogramma, o che contiene una riga che BDStyler non capisce, non cambia nulla, e il
-messaggio indica la riga. Da riga di comando, `bdstyler-cli new` ha l'opzione `--chapters VIDEO=FILE`.
+video viene tralasciato, come un secondo capitolo nello stesso istante; il messaggio dice quanti. Un file
+inutilizzabile non cambia nulla, e il messaggio dice perché, con il numero di riga quando una riga di un elenco,
+di un testo OGM o dei metadati di ffmpeg non è capita, o quando una riga dell'XML è malformata. Da riga di
+comando, `bdstyler-cli new` ha l'opzione `--chapters VIDEO=FILE`.
 
 #### Collocare i capitoli sull'immagine
 

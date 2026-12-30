@@ -377,8 +377,9 @@ Dateinamen:
 
 Die Kapitel der Datei ersetzen die des Titels, in einem Schritt für **Strg+Z**. Eine Zeit nach dem Ende des Videos
 wird weggelassen, ebenso ein zweites Kapitel zum selben Zeitpunkt; die Meldung sagt, wie viele. Eine Datei, die
-Zeiten und Bildnummern mischt oder eine Zeile enthält, die BDStyler nicht versteht, ändert nichts, und die Meldung
-nennt die Zeile. In der Befehlszeile hat `bdstyler-cli new` die Option `--chapters VIDEO=DATEI`.
+sich nicht verwenden lässt, ändert nichts, und die Meldung nennt den Grund, mit der Zeilennummer, wenn eine Zeile
+einer Liste, eines OGM-Texts oder der ffmpeg-Metadaten nicht verstanden wird oder eine XML-Zeile fehlerhaft ist.
+In der Befehlszeile hat `bdstyler-cli new` die Option `--chapters VIDEO=DATEI`.
 
 #### Kapitel im Bild setzen
 

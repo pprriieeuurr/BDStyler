@@ -341,8 +341,9 @@ other program wrote, without being remuxed. BDStyler reads these forms, whatever
 
 The chapters of the file replace those of the title, in one step for **Ctrl+Z**. A time after the end of the
 video is left out, and so is a second chapter at the same instant; the message says how many. A file that
-mixes times and frame numbers, or has a line that BDStyler does not understand, changes nothing, and the
-message gives the line. On the command line, `bdstyler-cli new` takes `--chapters VIDEO=FILE`.
+cannot be used changes nothing, and the message says why, with the line number when a line of a list, of an
+OGM text or of ffmpeg's metadata is not understood, or a line of XML is malformed. On the command line,
+`bdstyler-cli new` takes `--chapters VIDEO=FILE`.
 
 #### Placing chapters on the picture
 

@@ -367,9 +367,10 @@ fichier :
   cadence de la vidéo, qui doit donc être constante.
 
 Les chapitres du fichier remplacent ceux du titre, en une étape pour **Ctrl+Z**. Un instant après la fin de la
-vidéo est laissé de côté, comme un deuxième chapitre au même instant ; le message dit combien. Un fichier qui
-mêle instants et numéros d'images, ou qui contient une ligne que BDStyler ne comprend pas, ne change rien, et le
-message donne la ligne. En ligne de commande, `bdstyler-cli new` a l'option `--chapters VIDÉO=FICHIER`.
+vidéo est laissé de côté, comme un deuxième chapitre au même instant ; le message dit combien. Un fichier
+inutilisable ne change rien, et le message dit pourquoi, avec le numéro de ligne quand une ligne d'une liste,
+d'un texte OGM ou des métadonnées de ffmpeg n'est pas comprise, ou qu'une ligne de XML est mal formée. En
+ligne de commande, `bdstyler-cli new` a l'option `--chapters VIDÉO=FICHIER`.
 
 #### Placer les chapitres sur l'image
 
