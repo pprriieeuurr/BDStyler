@@ -26,7 +26,8 @@ warning of the [README](README.md)).
 * **A chapter chosen in a menu now plays in the title of its movie.** The buttons, end actions and First Play
   that name a chapter after the first went to it without changing the title that the player knows, the one that
   made the jump: chosen in a menu of the disc, a movie played under that menu's title, and PowerDVD then listed
-  its chapters greyed there. Compile such a disc again. **Not tried on a set-top player yet.**
+  its chapters greyed there. Compile such a disc again. **PowerDVD, where a tester saw this, was not run with
+  the change, and no set-top player was tried yet.**
 
 ## 2.9.1 — 2026-12-29
 
