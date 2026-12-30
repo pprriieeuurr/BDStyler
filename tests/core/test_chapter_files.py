@@ -4,6 +4,7 @@ their content, what is refused, and how what a file holds becomes the chapters o
 
 from __future__ import annotations
 
+import codecs
 import subprocess
 from collections.abc import Callable
 from fractions import Fraction
@@ -224,6 +225,24 @@ class TestMatroska:
                 ).encode(),
                 "A & B",
             ),
+            # declared in UTF-16 and written in UTF-8: the parser refuses the declaration
+            (
+                b'<?xml version="1.0" encoding="UTF-16"?><Chapters></Chapters>',
+                'encoding="UTF-16"',
+            ),
+            # a codec that is not of a byte a character is never run on the file
+            (
+                b'<?xml version="1.0" encoding="punycode" bad?><Chapters></Chapters>',
+                'encoding="punycode"',
+            ),
+            # declared utf-8-sig (as ElementTree writes it under that name), then faulty
+            (
+                (
+                    '\ufeff<?xml version="1.0" encoding="utf-8-sig"?><Chapters><EditionEntry>'
+                    "<ChapterString>Générique</ChapterString></x>"
+                ).encode(),
+                "Générique",
+            ),
             # cut short, with blanks at the end of its long line
             (
                 b"<Chapters><EditionEntry>" + b"<ChapterAtom></ChapterAtom>" * 4 + b" " * 40,
@@ -237,6 +256,56 @@ class TestMatroska:
         with pytest.raises(ChapterFileError) as refused:
             parse_chapter_file(content, "c.xml")
         assert shown in str(refused.value)
+
+    @pytest.mark.parametrize("mark", [b"", codecs.BOM_UTF8], ids=["no mark", "mark"])
+    @pytest.mark.parametrize("encoding", ["UTF8", "utf_8", "UTF-8", "utf-8-sig"])
+    def test_utf_8_is_read_under_any_of_its_names(self, encoding: str, mark: bytes) -> None:
+        content = (
+            mark
+            + (
+                f'<?xml version="1.0" encoding="{encoding}"?><Chapters><EditionEntry><ChapterAtom>'
+                "<ChapterTimeStart>00:00:00.000</ChapterTimeStart><ChapterDisplay>"
+                "<ChapterString>Séquence d'été</ChapterString></ChapterDisplay></ChapterAtom>"
+                "</EditionEntry></Chapters>"
+            ).encode()
+        )
+        [entry] = parse_chapter_file(content, "c.xml").entries
+        assert entry.name == "Séquence d'été"
+
+    @pytest.mark.parametrize(
+        "declared", [None, "UTF-8", "utf-8-sig", "ISO-8859-1", "windows-1252", "us-ascii"]
+    )
+    @pytest.mark.parametrize("atoms", [0, 40], ids=["short line", "long line"])
+    def test_a_utf_8_mark_is_not_quoted_with_the_faulty_line(
+        self, declared: str | None, atoms: int
+    ) -> None:
+        head = "" if declared is None else f'<?xml version="1.0" encoding="{declared}"?>'
+        content = f"{head}<Chapters>{'<ChapterAtom></ChapterAtom>' * atoms}</x>".encode("ascii")
+        messages = []
+        for data in (content, codecs.BOM_UTF8 + content):
+            with pytest.raises(ChapterFileError) as refused:
+                parse_chapter_file(data, "c.xml")
+            messages.append(str(refused.value))
+        assert messages[1] == messages[0]  # the parser counts the columns of the mark
+
+    @pytest.mark.parametrize("name", ["utf-16-le", "utf-16-be"])
+    def test_a_utf_16_file_is_read_with_the_text_that_was_checked(self, name: str) -> None:
+        mark = codecs.BOM_UTF16_LE if name == "utf-16-le" else codecs.BOM_UTF16_BE
+        content = f'<?xml version="1.0" encoding="UTF-16"?><Chapters>{self.EDITION}</Chapters>'
+        assert entries(mark + content.encode(name)) == [(0, "")]
+        with pytest.raises(ChapterFileError, match="</x>"):  # its faulty line, as text
+            parse_chapter_file(mark + "<Chapters></x>".encode(name), "c.xml")
+        # A declaration of a byte a character switches the parser in the middle of the file:
+        # what follows, an entity, must be checked as the parser would read it
+        head = '<?xml version="1.0" encoding="windows-1252"?>'.encode(name)
+        rest = (
+            '<!DOCTYPE Chapters [<!ENTITY a "entity expanded">]><Chapters><EditionEntry>'
+            "<ChapterAtom><ChapterTimeStart>00:00:00.000</ChapterTimeStart><ChapterDisplay>"
+            "<ChapterString>&a;</ChapterString></ChapterDisplay></ChapterAtom>"
+            "</EditionEntry></Chapters>"
+        ).encode("ascii")
+        with pytest.raises(ChapterFileError):
+            parse_chapter_file(mark + head + rest, "c.xml")
 
     #: One chapter at 0: with it, only what a refusal looks for can refuse a file.
     EDITION = (

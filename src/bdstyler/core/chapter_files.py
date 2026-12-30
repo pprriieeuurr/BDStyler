@@ -276,22 +276,57 @@ def _listed(lines: list[str], name: str) -> ChapterFile:
     return ChapterFile(kind or ChapterFileFormat.TIMECODES, tuple(entries))
 
 
-def _as_parsed(data: bytes, text: str) -> str:
-    """``data`` as the XML parser reads it, so that its line and column find the place of a
-    fault: UTF-16 after its byte order mark, else the encoding that it declares, else UTF-8, what
-    does not decode replaced. ``text``, the reading of the application, when that cannot be done.
-    """
-    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        encoding = "utf-16"
-    else:
-        declared = _XML_ENCODING.match(data.removeprefix(codecs.BOM_UTF8))
-        encoding = "utf-8-sig" if declared is None else declared[1].decode("ascii")
-        if data.startswith(codecs.BOM_UTF8):
-            encoding = "utf-8-sig"
+#: Python's names of UTF-8, of which the XML parser knows "UTF-8" only.
+_UTF8_CODECS = frozenset({"utf-8", "utf-8-sig"})
+
+
+def _declared_encoding(data: bytes) -> str | None:
+    """The name of the encoding that an XML declares, if it declares one."""
+    declared = _XML_ENCODING.match(data.removeprefix(codecs.BOM_UTF8))
+    return None if declared is None else declared[1].decode("ascii")
+
+
+def _codec_name(encoding: str) -> str | None:
+    """Python's name of the codec of ``encoding``, ``None`` for one that it does not know."""
     try:
-        return data.decode(encoding, errors="replace")
+        return codecs.lookup(encoding).name
     except (LookupError, ValueError):
-        return text
+        return None
+
+
+def _byte_table(codec: str) -> str | None:
+    """What each byte reads as under ``codec``, as the XML parser takes an encoding that it does
+    not have itself: the 256 bytes decoded at once, a character each, ASCII kept as it is.
+    ``None`` for any other codec.
+    """
+    try:
+        table = bytes(range(256)).decode(codec, errors="replace")
+    except (LookupError, ValueError):
+        return None
+    if len(table) != 256 or table[:128] != bytes(range(128)).decode("ascii"):
+        return None
+    return table
+
+
+def _as_parsed(data: bytes, text: str) -> tuple[str, int]:
+    """``data`` as the XML parser reads it, so that its line and column find the place of a
+    fault: UTF-8 (under any of its names), else a declared encoding of a byte a character, what
+    does not decode replaced; and the columns that the parser counts for a UTF-8 mark at the
+    start of the first line, which this reading has not. ``text``, the reading of the
+    application, when the parser refuses the declared encoding itself.
+    """
+    declared = _declared_encoding(data)
+    codec = "utf-8" if declared is None else _codec_name(declared)
+    mark = data.startswith(codecs.BOM_UTF8)
+    if codec in _UTF8_CODECS:  # the mark is one character
+        return data.decode("utf-8-sig", errors="replace"), int(mark)
+    table = None if codec is None else _byte_table(codec)
+    if table is None:
+        return text, 0
+    # byte by byte, as the parser does: no codec of the file's choosing ever reads it whole, and
+    # the mark is then three characters
+    body = data.removeprefix(codecs.BOM_UTF8).decode("latin-1")
+    return body.translate(table), len(codecs.BOM_UTF8) if mark else 0
 
 
 def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
@@ -306,11 +341,25 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     # every element of its name), a long namespace.
     if "<!ENTITY" in text or "<!ATTLIST" in text or _LONG_NAMESPACE.search(text):
         raise unreadable
+    wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    if wide:
+        # The text checked above, not the bytes: the declaration of a UTF-16 file can switch the
+        # parser to an encoding of a byte a character, in which what follows is not checked
+        source, utf8 = text.encode("utf-8"), True
+    else:
+        # The parser knows "UTF-8" and not its other names (UTF8, utf_8): it is told which.
+        declared = _declared_encoding(data)
+        source, utf8 = data, declared is not None and _codec_name(declared) in _UTF8_CODECS
+    parser = ElementTree.XMLParser(encoding="utf-8") if utf8 else None
     try:
-        root = ElementTree.fromstring(data)  # bytes: the parser follows the declared encoding
+        # bytes: the parser follows the declared encoding
+        root = ElementTree.fromstring(source, parser=parser)
     except ElementTree.ParseError as exc:
         number, column = exc.position
-        lines = re.split(r"\r\n|\r|\n", _as_parsed(data, text))
+        parsed, mark = (text, 0) if wide else _as_parsed(data, text)
+        if number == 1:
+            column = max(0, column - mark)
+        lines = re.split(r"\r\n|\r|\n", parsed)
         # (none to name when the file is cut short right after a line)
         if number <= len(lines) and lines[number - 1].strip():
             line = lines[number - 1].rstrip()
