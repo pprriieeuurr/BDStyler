@@ -49,8 +49,10 @@ PEAK_CEILING = -1.0
 SPREAD = 10.0
 #: How long a sound is measured to find the gain that gives it its level (s): ten of its beeps.
 MEASURED_S = 10
-#: The shortest that a sound may be, next to its picture (s): an AC-3 frame is 32 ms, a picture 42.
-LENGTH_MARGIN = 0.1
+#: The shortest that a sound may be, next to its picture (s): an AC-3 frame is 32 ms, a picture 42,
+#: and the first picture of a video that starts after its sound is held from the start of the clip,
+#: which makes the picture up to half a picture longer than in its source.
+LENGTH_MARGIN = 0.15
 #: PID of the first sound of a clip; the next ones follow.
 FIRST_SOUND = 0x1100
 #: Code of the warning that announces an AC-3 track encoded again to set its volume.
