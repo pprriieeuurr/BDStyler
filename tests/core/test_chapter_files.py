@@ -5,8 +5,10 @@ their content, what is refused, and how what a file holds becomes the chapters o
 from __future__ import annotations
 
 import codecs
+import gc
 import subprocess
 from collections.abc import Callable
+from contextlib import suppress
 from fractions import Fraction
 from pathlib import Path
 
@@ -345,6 +347,27 @@ class TestMatroska:
     )
     def test_what_tools_write_around_the_chapters_is_read(self, head: str) -> None:
         assert entries(f"{head}{self.EDITION}</Chapters>") == [(0, "")]
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            f"<Chapters>{EDITION}</Chapters>",
+            f"<Tags>{EDITION}</Tags>",
+            "<Chapters>\n<EditionEntry>",
+            '<!DOCTYPE Chapters SYSTEM "x.dtd"><Chapters>a&b;c</Chapters>',
+        ],
+        ids=["read", "another root", "a fault", "an entity of a DTD not read"],
+    )
+    def test_nothing_of_a_reading_waits_for_the_garbage_collector(self, content: str) -> None:
+        # A cycle keeps the tree of a file of 1 MiB, tens of MB, until a full collection
+        gc.collect()
+        gc.disable()
+        try:
+            with suppress(ChapterFileError):
+                parsed(content)
+            assert gc.collect() == 0
+        finally:
+            gc.enable()
 
     def test_a_text_cut_by_comments_is_read_whole(self) -> None:
         content = (

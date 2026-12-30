@@ -327,6 +327,13 @@ def _as_parsed(data: bytes, text: str) -> tuple[str, int]:
     return body.translate(table), len(codecs.BOM_UTF8) if mark else 0
 
 
+def _xml_fault(message: str, line: int, column: int) -> expat.ExpatError:
+    """A fault that the reading of the application finds itself, at ``line`` and ``column``."""
+    error = expat.ExpatError(message)
+    error.lineno, error.offset = line, column
+    return error
+
+
 def _tree(source: bytes, encoding: str | None) -> ElementTree.Element:
     """The elements of the XML ``source``, read without the processing of namespaces, which a
     Matroska chapter XML declares none of. Processing them, the parser copies the address of a
@@ -339,16 +346,20 @@ def _tree(source: bytes, encoding: str | None) -> ElementTree.Element:
 
     def skipped(entity: str, parameter: bool) -> None:
         # of an external DTD, which is not read: its text would be lost without a word
-        error = expat.ExpatError(f"undefined entity &{entity};")
-        error.lineno, error.offset = parser.CurrentLineNumber, parser.CurrentColumnNumber
-        raise error
+        raise _xml_fault(
+            f"undefined entity &{entity};", parser.CurrentLineNumber, parser.CurrentColumnNumber
+        )
 
     parser = expat.ParserCreate(encoding)
     parser.StartElementHandler = builder.start
     parser.EndElementHandler = builder.end
     parser.CharacterDataHandler = builder.data
     parser.SkippedEntityHandler = skipped
-    parser.Parse(source, True)
+    try:
+        parser.Parse(source, True)
+    finally:
+        # the handler refers to the parser: that cycle would keep the tree until a collection
+        parser.SkippedEntityHandler = None
     return builder.close()
 
 
@@ -356,14 +367,18 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     """The atoms of the default edition (else the first one) of a Matroska chapter XML, their
     sub-chapters left out, as the analysis of a video (ffprobe) reads an MKV.
     """
-    unreadable = ChapterFileError(
-        tr("« {name} » n'est pas un fichier de chapitres Matroska lisible.").format(name=name)
-    )
+
+    def unreadable() -> ChapterFileError:
+        # built where it is raised: kept in a local, it would make a cycle with this frame
+        return ChapterFileError(
+            tr("« {name} » n'est pas un fichier de chapitres Matroska lisible.").format(name=name)
+        )
+
     # Refused before anything is expanded, as a chapter file holds none and each makes a small
     # file cost what a huge one would: an entity, a default value of an attribute (copied into
     # every element of its name).
     if "<!ENTITY" in text or "<!ATTLIST" in text:
-        raise unreadable
+        raise unreadable()
     wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
     if wide:
         # The text checked above, not the bytes: the declaration of a UTF-16 file can switch the
@@ -391,12 +406,12 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
             if len(line.strip()) > 60 and column - (len(line) - len(line.lstrip())) > 50:
                 line = "…" + line[column - 30 :]
             raise _bad_line(name, number, line) from exc
-        raise unreadable from exc
+        raise unreadable() from exc
     except (ValueError, LookupError) as exc:
-        raise unreadable from exc
+        raise unreadable() from exc
     editions = root.findall("EditionEntry")
     if root.tag != "Chapters" or not editions:
-        raise unreadable
+        raise unreadable()
     edition = next(
         (e for e in editions if (e.findtext("EditionFlagDefault") or "").strip() == "1"),
         editions[0],
@@ -410,7 +425,7 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
         time = _OGM_TIME.match(atom.findtext("ChapterTimeStart") or "")
         time_ms = None if time is None else _milliseconds(*time.groups())
         if time_ms is None:
-            raise unreadable
+            raise unreadable()
         display = atom.find("ChapterDisplay")
         label = "" if display is None else (display.findtext("ChapterString") or "")
         entries.append(ChapterEntry(at=time_ms, name=_cleaned(label)))
