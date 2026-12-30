@@ -19,7 +19,7 @@ from PySide6.QtGui import QColor, QImage
 
 from bdstyler import cli
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
-from bdstyler.core import media_import, user_templates
+from bdstyler.core import chapter_files, media_import, user_templates
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.project_io import load_project
@@ -27,7 +27,7 @@ from bdstyler.core.slots import empty_slots
 from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
-from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, PictureDelay, ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -137,6 +137,8 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(media_import, "probe_media", video)
     monkeypatch.setattr(media_import, "probe_sound", sound)
     monkeypatch.setattr(user_templates, "probe_sound", sound)
+    # where the picture starts, which ``--chapters`` asks again: with the file
+    monkeypatch.setattr(chapter_files, "probe_delay", lambda video: PictureDelay())
 
 
 @pytest.fixture

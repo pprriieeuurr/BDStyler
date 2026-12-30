@@ -30,9 +30,11 @@ from typing import Final
 
 from bdstyler.bdmv.rate_conversion import Timing, timing_of
 from bdstyler.core.chapters import MAX_CHAPTERS, MAX_TIMECODE_MS, ChapterError
+from bdstyler.encoders.ffprobe import probe_delay
 from bdstyler.i18n import tr, trn
 from bdstyler.models import Chapter, FrameRate, MediaInfo, VideoStreamInfo
 from bdstyler.subtitles import decode_text
+from bdstyler.tasks import ToolError
 
 __all__ = [
     "CHAPTER_FILE_LIMIT",
@@ -389,24 +391,42 @@ def picture_rate(video: VideoStreamInfo | None, name: str) -> FrameRate:
     return video.frame_rate
 
 
+def _first_picture_ms(video: Path) -> int:
+    """When the first picture of ``video`` comes on the clock of the chapter editor, in
+    milliseconds rounded down: after 0 for an MKV or an MP4 whose picture starts after its sound,
+    at 0 for a transport stream, whose editor starts with the picture.
+    """
+    try:
+        delay = probe_delay(video)
+    except ToolError as exc:
+        raise ChapterFileError(str(exc)) from exc
+    # counted in microseconds, as ffprobe gives the times: 1.4 - 1.317 is not quite 0.083
+    return round((delay.picture_s - delay.editor_s) * 1_000_000) // 1000
+
+
 def chapters_from_file(
     found: ChapterFile,
     *,
     name: str,
     duration_ms: int | None,
     rate: FrameRate | None = None,
+    offset_ms: int = 0,
 ) -> ImportedChapters:
     """The chapters of a video of ``duration_ms`` (``None``: unknown) from what a file holds:
     sorted, those at the end or after left out, one only of those at the same instant.
     ``name``: of the file, for messages. ``rate``: pictures a second, needed for picture numbers
-    (``ValueError`` without it). The picture ``n`` shows at ``n / rate`` seconds, rounded down
-    to the millisecond as in ``core.frames.frame_time_ms``. A chapter without a name is
-    "Chapitre N".
+    (``ValueError`` without it). The picture ``n`` shows ``n / rate`` seconds after
+    ``offset_ms``, when the first picture comes (0 unless the picture starts after the sound),
+    rounded down to the millisecond as in ``core.frames.frame_time_ms``; the first picture is
+    shown from 0, and its chapter stays there. A chapter without a name is "Chapitre N".
     """
     if found.format is ChapterFileFormat.PICTURES:
         if rate is None:
             raise ValueError("picture numbers need a rate")
-        timed = [(e.at * 1000 * rate.denominator // rate.numerator, e.name) for e in found.entries]
+        timed = [
+            (e.at * 1000 * rate.denominator // rate.numerator + (offset_ms if e.at else 0), e.name)
+            for e in found.entries
+        ]
     else:
         rate = None
         timed = [(e.at, e.name) for e in found.entries]
@@ -458,13 +478,18 @@ def chapter_limit_ms(media: MediaInfo | None) -> int | None:
 def import_chapters(path: Path, media: MediaInfo | None, name: str) -> ImportedChapters:
     """The chapters that the file ``path`` gives to the video analysed as ``media`` (``None``:
     not analysed); ``name``: of the title, for messages. :class:`ChapterFileError` when nothing
-    can be taken from the file.
+    can be taken from the file. For picture numbers, ffprobe reads again where the first picture
+    of the video comes.
     """
     found = read_chapter_file(path)
-    rate = None
+    rate, offset_ms = None, 0
     if found.format is ChapterFileFormat.PICTURES:
         rate = picture_rate(None if media is None else media.video, name)
-    return chapters_from_file(found, name=path.name, duration_ms=chapter_limit_ms(media), rate=rate)
+        assert media is not None  # picture_rate refuses a video that was not analysed
+        offset_ms = _first_picture_ms(media.path)
+    return chapters_from_file(
+        found, name=path.name, duration_ms=chapter_limit_ms(media), rate=rate, offset_ms=offset_ms
+    )
 
 
 def summary(imported: ImportedChapters, *more: str) -> str:

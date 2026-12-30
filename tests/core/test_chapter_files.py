@@ -4,11 +4,14 @@ their content, what is refused, and how what a file holds becomes the chapters o
 
 from __future__ import annotations
 
+import subprocess
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
+from bdstyler.core import chapter_files
 from bdstyler.core.chapter_files import (
     CHAPTER_FILE_LIMIT,
     NAME_LIMIT,
@@ -26,6 +29,8 @@ from bdstyler.core.chapter_files import (
 )
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.frames import FrameSource, frame_index
+from bdstyler.encoders.ffmpeg import extract_frame
+from bdstyler.encoders.ffprobe import PictureDelay, ProbeError, probe_media
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -50,6 +55,18 @@ def entries(content: str | bytes) -> list[tuple[int, str]]:
 
 def times(chapters: tuple[Chapter, ...]) -> list[int]:
     return [chapter.time_ms for chapter in chapters]
+
+
+def sound_first(picture: Path, out: Path) -> Path:
+    """``picture`` (4 s) with a sound that starts 1 s before it, as a television capture does."""
+    command = [
+        "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
+        "-itsoffset", "1", "-i", str(picture),
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=5",
+        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "ac3", str(out),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+    return out
 
 
 class TestOgm:
@@ -386,6 +403,13 @@ class TestForAVideo:
         with pytest.raises(ChapterFileError, match=r"« liste\.txt » a 1000 chapitres.*999"):
             chapters_from_file(found, name="liste.txt", duration_ms=None, rate=FPS_25)
 
+    def test_a_picture_that_starts_late_moves_every_picture_but_the_first(self) -> None:
+        found = parsed("0\n1\n25\n")
+        imported = chapters_from_file(
+            found, name="liste.txt", duration_ms=None, rate=FPS_25, offset_ms=1000
+        )
+        assert times(imported.chapters) == [0, 1040, 2000]
+
     def test_picture_numbers_need_a_rate(self) -> None:
         with pytest.raises(ValueError, match="rate"):
             chapters_from_file(parsed("0\n"), name="liste.txt", duration_ms=None)
@@ -422,7 +446,11 @@ class TestPictureRate:
 
 
 class TestImport:
-    def test_a_file_becomes_the_chapters_of_the_video(self, tmp_path: Path) -> None:
+    def test_a_file_becomes_the_chapters_of_the_video(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # no video is there: ffprobe is not asked where its picture starts
+        monkeypatch.setattr(chapter_files, "probe_delay", lambda video: PictureDelay())
         path = tmp_path / "frames.txt"
         path.write_text("0\n250\n9000 after\n", encoding="utf-8")
         video = VideoStreamInfo(codec="h264", width=1920, height=1080, frame_rate=FPS_25)
@@ -434,6 +462,50 @@ class TestImport:
             "2 chapitres importés du fichier — numéros d'images lus à 25 i/s — 1 laissé de côté : "
             "après la fin de la vidéo."
         )
+
+    def test_picture_numbers_need_a_video_that_ffprobe_reads(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def unreadable(video: Path) -> PictureDelay:
+            raise ProbeError(f"« {video.name} » : illisible")
+
+        monkeypatch.setattr(chapter_files, "probe_delay", unreadable)
+        path = tmp_path / "frames.txt"
+        path.write_text("0\n", encoding="utf-8")
+        video = VideoStreamInfo(codec="h264", width=1920, height=1080, frame_rate=FPS_25)
+        media = MediaInfo(path=tmp_path / "v.mkv", duration_ms=60_000, video=video)
+        with pytest.raises(ChapterFileError, match=r"« v\.mkv » : illisible"):
+            import_chapters(path, media, "Film")
+
+    @pytest.mark.integration
+    @pytest.mark.usefixtures("real_tools")
+    @pytest.mark.parametrize(
+        ("container", "expected"),
+        [
+            ("mkv", [0, 1040, 2000, 3960]),
+            ("mp4", [0, 1040, 2000, 3960]),
+            ("ts", [0, 40, 1000, 2960]),  # its editor starts with the picture
+        ],
+    )
+    def test_picture_numbers_are_the_pictures_of_the_editor_when_the_picture_starts_late(
+        self,
+        tmp_path: Path,
+        numbered_clip: Callable[..., Path],
+        reference_frames: Callable[[Path, int], list[bytes]],
+        container: str,
+        expected: list[int],
+    ) -> None:
+        picture = numbered_clip("mp4", seconds=4)  # 25 pictures a second
+        source = sound_first(picture, tmp_path / f"film.{container}")
+        listed = tmp_path / "frames.txt"
+        listed.write_text("0\n1\n25\n74\n", encoding="utf-8")
+        chapters = import_chapters(listed, probe_media(source), "Film").chapters
+        assert times(chapters) == expected
+        pictures = reference_frames(picture, 64)
+        assert [
+            pictures.index(extract_frame(source, time / 1000, stream="V:0", width=64).rgba)
+            for time in times(chapters)
+        ] == [0, 1, 25, 74]
 
     def test_instants_need_no_analysis(self, tmp_path: Path) -> None:
         path = tmp_path / "list.txt"
