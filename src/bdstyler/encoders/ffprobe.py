@@ -55,11 +55,13 @@ from bdstyler.models import (
 from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
+    "DEEP_PROBE",
     "MenuVideo",
     "PictureDelay",
     "ProbeError",
     "find_ffprobe",
     "header_command",
+    "late_sound_probing",
     "parse_delay",
     "parse_field_coding",
     "parse_probe",
@@ -86,6 +88,14 @@ _FIELD_ORDERS = {
     "bb": FieldOrder.BFF,
     "bt": FieldOrder.BFF,
 }
+#: The containers in which ffprobe finds the format of a stream in its packets only, listed
+#: before by a table: a sound that starts after what it reads to analyze the file (5 MB, about
+#: 1.5 s at the rate of a Blu-ray) has no sample rate and no number of channels.
+_LATE_SOUND_CONTAINERS = frozenset({"mpegts"})
+#: What ffprobe and ffmpeg are told before such a file to read more of it, up to 100 MB and to
+#: 100 s of its sounds and pictures: ffmpeg stops as soon as it has every format, and keeps what
+#: it has read in memory until then.
+DEEP_PROBE = ("-probesize", "100M", "-analyzeduration", "100M")
 #: MPEG-2 levels as ffprobe numbers them.
 _MPEG2_LEVELS = {4: "High", 6: "High 1440", 8: "Main", 10: "Low"}
 #: ``DURATION`` tag of Matroska streams: ``HH:MM:SS.nnnnnnnnn``.
@@ -142,16 +152,23 @@ class MenuVideo:
 
 
 def probe_command(
-    path: Path, ffprobe: str = "ffprobe", *, sound: bool = False, video: bool = False
+    path: Path,
+    ffprobe: str = "ffprobe",
+    *,
+    sound: bool = False,
+    video: bool = False,
+    deep: bool = False,
 ) -> list[str]:
     """Analysis command line: everything as JSON, without decoding anything. ``sound``: the file
     is the music of a menu, read in the formats of :data:`~bdstyler.encoders.tools.SOUND_FORMATS`
     only; ``video``: it is the video behind a menu, read in those of
-    :data:`~bdstyler.encoders.tools.VIDEO_FORMATS` only.
+    :data:`~bdstyler.encoders.tools.VIDEO_FORMATS` only; ``deep``: more of the file is read
+    (:data:`DEEP_PROBE`).
     """
     return [
         ffprobe, "-v", "error", "-print_format", "json",
         "-show_format", "-show_streams", "-show_chapters",
+        *(DEEP_PROBE if deep else ()),
         *(SOUND_INPUT if sound else ()), *(VIDEO_INPUT if video else ()), str(path),
     ]  # fmt: skip
 
@@ -188,6 +205,58 @@ def sounds_of_unknown_rate(path: Path, *, ffprobe: str | None = None) -> frozens
     )
 
 
+def late_sound_probing(path: Path, *, ffprobe: str | None = None) -> tuple[str, ...]:
+    """What ffmpeg is told before ``-i path`` for it to find every sound of the file:
+    :data:`DEEP_PROBE` if a first analysis leaves one without a sample rate
+    (:func:`sounds_of_unknown_rate`), else nothing. An analysis that fails says nothing: what
+    reads the file then says why.
+    """
+    try:
+        return DEEP_PROBE if sounds_of_unknown_rate(path, ffprobe=ffprobe) else ()
+    except ToolError:
+        return ()
+
+
+def _with_late_sounds(answer: str, path: Path, ffprobe: str, timeout: float) -> Mapping[str, Any]:
+    """ffprobe's answer about ``path``, read; in a transport stream, each sound without a sample
+    rate as a deeper analysis says it (:data:`DEEP_PROBE`), where that one finds it. An analysis
+    that fails leaves the first answer as it is.
+    """
+    payload = _answer(answer, path)
+    names = set((_text(_mapping(payload.get("format")).get("format_name")) or "").split(","))
+    if not names & _LATE_SOUND_CONTAINERS:
+        return payload
+    streams = payload.get("streams") or []
+    if not any(_has_no_rate(stream) for stream in streams):
+        return payload
+    try:
+        deep = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
+    except ProbeError:
+        return payload
+    found = {
+        (stream.get("index"), stream.get("id")): stream
+        for stream in deep.get("streams") or []
+        if isinstance(stream, Mapping) and not _has_no_rate(stream)
+    }
+    return {
+        **payload,
+        "streams": [
+            found.get((stream.get("index"), stream.get("id")), stream)
+            if _has_no_rate(stream)
+            else stream
+            for stream in streams
+        ],
+    }
+
+
+def _has_no_rate(stream: Any) -> bool:
+    return (
+        isinstance(stream, Mapping)
+        and stream.get("codec_type") == "audio"
+        and not _int(stream.get("sample_rate"))
+    )
+
+
 def run_probe(
     path: Path,
     *,
@@ -195,6 +264,7 @@ def run_probe(
     timeout: float = 60.0,
     sound: bool = False,
     video: bool = False,
+    deep: bool = False,
 ) -> str:
     """Runs ffprobe on ``path`` and returns its JSON answer (:func:`probe_command`), unread;
     ``ffprobe``: executable to use (by default, the one on the ``PATH``).
@@ -207,7 +277,7 @@ def run_probe(
         raise ProbeError(tr("Fichier introuvable : {path}").format(path=path))
     try:
         done = subprocess.run(
-            probe_command(path, executable, sound=sound, video=video),
+            probe_command(path, executable, sound=sound, video=video, deep=deep),
             capture_output=True,
             encoding="utf-8",  # the JSON answer is UTF-8, whatever the system language
             errors="replace",
@@ -278,11 +348,15 @@ def probe_media(
     path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
 ) -> MediaInfo:
     """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``).
-    ``sound``: as :func:`probe_sound`, without the timing of the pictures.
+    ``sound``: as :func:`probe_sound`, without the timing of the pictures. A sound of a transport
+    stream that starts late is analyzed with more of the file (:data:`DEEP_PROBE`).
     """
     executable = find_ffprobe(ffprobe)
     answer = run_probe(path, ffprobe=executable, timeout=timeout, sound=sound)
-    info = parse_probe(answer, path)
+    if not sound:
+        info = parse_probe(_with_late_sounds(answer, path, executable, timeout), path)
+    else:
+        info = parse_probe(answer, path)
     video = info.video
     if not sound and video is not None and video.may_be_psf:
         video.interlaced_coding = _read_field_coding(executable, path, video.index, timeout)
