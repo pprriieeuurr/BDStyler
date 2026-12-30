@@ -319,15 +319,35 @@ class TestMatroska:
             # copied into each of the elements "a"
             f'<!DOCTYPE Chapters [<!ATTLIST a d CDATA "{"x" * 1000}">]>'
             f"<Chapters>{EDITION}{'<a/>' * 100}</Chapters>",
-            # written into the name of each of the elements "n:a"
-            f'<Chapters xmlns:n="{"u" * 1025}">{EDITION}<n:a/></Chapters>',
-            f"<Chapters xmlns:n = '{'u' * 1025}'>{EDITION}<n:a/></Chapters>",
+            # written into the name of each of the elements of its prefix, or of its default
+            f'<Chapters xmlns:n="{"u" * 65}">{EDITION}<n:a/></Chapters>',
+            f"<Chapters xmlns:n = '{'u' * 65}'>{EDITION}<n:a/></Chapters>",
+            f'<Chapters>{EDITION}<a xmlns="{"u" * 65}"><b/></a></Chapters>',
         ],
-        ids=["default value", "long namespace", "long namespace, single quotes"],
+        ids=["default value", "namespace", "namespace, single quotes", "default namespace"],
     )
     def test_xml_that_costs_much_more_than_its_size_is_refused(self, content: str) -> None:
         with pytest.raises(ChapterFileError, match="Matroska"):
             parsed(content)
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            # 0xA0 is a no-break space to the reading of the application, and a letter of the
+            # name to a parser told that the file is in cp850
+            b'<?xml version="1.0" encoding="cp850"?><Chapters xmlns:a\xa0b="'
+            + b"u" * 65
+            + b'">'
+            + EDITION.encode()
+            + b"</Chapters>",
+            # not UTF-8 at its end: the application reads it all as cp1252, the parser as UTF-8
+            f'<Chapters xmlns:a\u00e0b="{"u" * 65}">{EDITION}</Chapters><!--'.encode() + b"\xff-->",
+        ],
+        ids=["a name letter read as a space", "two readings of the bytes"],
+    )
+    def test_a_long_namespace_is_refused_whatever_the_reading(self, content: bytes) -> None:
+        with pytest.raises(ChapterFileError, match="Matroska"):
+            parse_chapter_file(content, "c.xml")
 
     @pytest.mark.parametrize(
         "head",
@@ -336,11 +356,20 @@ class TestMatroska:
             '<?xml version="1.0"?>\n'
             '<!-- <!DOCTYPE Chapters SYSTEM "matroskachapters.dtd"> -->\n<Chapters>',
             '<Chapters xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">',
+            f'<Chapters xmlns:n="{"u" * 64}">',
         ],
-        ids=["mkvextract", "namespace"],
+        ids=["mkvextract", "namespace", "the longest namespace"],
     )
     def test_what_tools_write_around_the_chapters_is_read(self, head: str) -> None:
         assert entries(f"{head}{self.EDITION}</Chapters>") == [(0, "")]
+
+    def test_a_text_cut_by_comments_is_read_whole(self) -> None:
+        content = (
+            "<Chapters><EditionEntry><ChapterAtom><ChapterTimeStart>00:00:<!-- s -->05.000"
+            "</ChapterTimeStart><ChapterDisplay><ChapterString>Un<?a b?>Deux<!---->Trois"
+            "</ChapterString></ChapterDisplay></ChapterAtom></EditionEntry></Chapters>"
+        )
+        assert entries(content) == [(5000, "UnDeuxTrois")]
 
 
 class TestFfmetadata:

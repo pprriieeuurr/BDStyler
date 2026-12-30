@@ -129,9 +129,10 @@ _NUMBERS_ONLY = re.compile(r"^[\d\s,;.:-]+$")
 _QP_TYPE = re.compile(r"^[IiKkPpBb](?:\s+-?\d+)?$")
 _DASH = re.compile(r"^[-–—]\s+")
 _COMMENTS = ("#", ";", "//")
-#: A namespace of an XML whose address is longer than 1024 characters: the parser writes it into
-#: the name of every element of its prefix. Matroska declares none.
-_LONG_NAMESPACE = re.compile(r"""xmlns(?::[^\s=:]+)?\s*=\s*(?:"[^"<]{1025}|'[^'<]{1025})""")
+#: The longest address of a namespace that a chapter XML may declare: Matroska declares none, the
+#: address of XML Schema instances has 41 characters. The parser writes it into the name of every
+#: element of its prefix, so a long one makes a small file cost what a huge one would.
+_LONGEST_NAMESPACE: Final = 64
 #: The encoding that an XML declares, in the bytes of its declaration.
 _XML_ENCODING = re.compile(rb"""<\?xml\s[^>]*?\sencoding\s*=\s*["']([A-Za-z0-9._-]+)""")
 
@@ -329,6 +330,25 @@ def _as_parsed(data: bytes, text: str) -> tuple[str, int]:
     return body.translate(table), len(codecs.BOM_UTF8) if mark else 0
 
 
+class _ChapterTree(ElementTree.TreeBuilder):
+    """The tree of a chapter XML, refused as soon as the parser declares a namespace whose
+    address is longer than :data:`_LONGEST_NAMESPACE`: the parser says so itself, whatever the
+    encoding it reads the file in. Comments and processing instructions are not given to the
+    tree, which does not keep them: many of them in one text would cost a time that grows with
+    the square of their number.
+    """
+
+    def start_ns(self, prefix: str, uri: str) -> None:
+        if len(uri) > _LONGEST_NAMESPACE:
+            raise ValueError("namespace address too long")
+
+    def comment(self, text: str | None) -> None:  # type: ignore[override]
+        pass
+
+    def pi(self, target: str, text: str | None = None) -> None:  # type: ignore[override]
+        pass
+
+
 def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     """The atoms of the default edition (else the first one) of a Matroska chapter XML, their
     sub-chapters left out, as the analysis of a video (ffprobe) reads an MKV.
@@ -338,8 +358,8 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     )
     # Refused before anything is expanded, as a chapter file holds none and each makes a small
     # file cost what a huge one would: an entity, a default value of an attribute (copied into
-    # every element of its name), a long namespace.
-    if "<!ENTITY" in text or "<!ATTLIST" in text or _LONG_NAMESPACE.search(text):
+    # every element of its name). A long namespace too, which the parser finds (_ChapterTree).
+    if "<!ENTITY" in text or "<!ATTLIST" in text:
         raise unreadable
     wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
     if wide:
@@ -350,7 +370,7 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
         # The parser knows "UTF-8" and not its other names (UTF8, utf_8): it is told which.
         declared = _declared_encoding(data)
         source, utf8 = data, declared is not None and _codec_name(declared) in _UTF8_CODECS
-    parser = ElementTree.XMLParser(encoding="utf-8") if utf8 else None
+    parser = ElementTree.XMLParser(target=_ChapterTree(), encoding="utf-8" if utf8 else None)
     try:
         # bytes: the parser follows the declared encoding
         root = ElementTree.fromstring(source, parser=parser)
