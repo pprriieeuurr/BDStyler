@@ -11,6 +11,31 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.8.6 — 2026-12-30
+
+A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
+MP4) could lose and double pictures all along the film, and some of its chapters landed a picture away.
+The project file and the `.bdtemplate` file do not change. Compile such a disc again.
+
+### Fixed
+
+* **A picture that starts about half a picture of the disc after its sound no longer drops and doubles
+  pictures.** An MKV gives its times in whole milliseconds, so each picture was rounded one way or the other:
+  an MKV at 29.97 pictures a second, 17 ms late, lost 44 pictures out of 120 and showed 44 twice (at
+  23.976 and 21 ms, 28 out of 96). Deinterlaced videos, native 1080i and fields built from a 50 or 59.94
+  video were hit too. Nothing was lost at 8 ms, or in an MP4. The disc now shows the same pictures as
+  without the delay, after the wait for the first one.
+* **Fields built from a 50 or 59.94 pictures a second video** (1080i): chapters came a picture early for
+  some delays, and the end of the film could lose its last picture (59.94 pictures a second, 9 ms).
+* **A delay of half a picture** could be counted a picture short (580 ms at 25 pictures a second), and the
+  chapters then came a picture early.
+* **A picture less than half a picture late**: a chapter detected in the video, or taken from its file,
+  could open a picture late.
+* **The chapter editor** shows a chapter at its own instant (on a video whose picture starts late, it could
+  show the next picture), and **◀** and **▶** step from it by whole pictures.
+
+Nothing was tried on a set-top player.
+
 ## 2.8.5 — 2026-12-30
 
 Two fixes, those of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved, and the arrows
