@@ -148,6 +148,10 @@ button's box). A project of schema 13 or before has none, so the migration chang
 Every version that reads no further than schema 13, release 2.7.0 included, refuses a schema 14
 file, as it would drop these when it saved it again.
 
+The analysis of a video whose picture comes after the start of the file also says where it ends
+(``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
+that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """
