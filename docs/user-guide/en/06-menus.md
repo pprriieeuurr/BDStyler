@@ -49,11 +49,12 @@ others, and you can open and change them as you like. What to know about them (n
   in the menu where you want it ([Buttons](07-buttons.md)). Pages that are the disc's menu have nothing to place: the
   first one is the main menu ([Videos and titles](05-videos-and-titles.md#chapters)).
 * When the chapters change, **Update the chapter menu** brings the buttons that BDStyler made up to date, adds or takes
-  away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu that
-  **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as made by BDStyler even if
-  you made it yourself, and one whose label you changed gets the name of its chapter again. Each button keeps where
-  its name is (under the picture or beside it), and a new button takes that of the first chapter button. The number of
-  columns and rows cannot change when you update: delete the pages and generate them again.
+  away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu
+  that **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as
+  made by BDStyler even if you made it yourself, and one whose label you changed gets the name of its chapter again.
+  Each button keeps where its name is (inside it, or apart from its picture, below, right, left or above it), and a new
+  button takes that of the first chapter button. The number of columns and rows cannot change when you update: delete
+  the pages and generate them again.
 * If you delete a page by hand, **Update the chapter menu** makes it again, and the buttons that led to it are aimed
   at the pages that stay. A button of yours that led to a page that an update takes away points at nothing afterwards:
   aim it at another page.
@@ -61,13 +62,18 @@ others, and you can open and change them as you like. What to know about them (n
   the disc's menu go with their title instead, and the pages around them are joined (a page to which you added a
   button that leads elsewhere stays). A template that you make from a project keeps its pages: once a video is in each
   slot, bring them up to date with **Update the chapter menu**.
-* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them). Since 2.8.0, a
-  second box, **The text beside the picture**, ticked after it, puts the picture on the left of each button and the
-  name of the chapter on its right, on several lines if needed, instead of under it
-  ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). When names are long, the letters of the
-  chapter names get smaller, the same on every page, so that they fit; a very long name, or a long one with 4 or 5
-  columns, can still be cut, with “…”. Updating the menu later keeps that size. A button of a page
-  is like any other for the **Color palette**, which changes its colors with those of the other menus.
+* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them). With them, its
+  **Button text** list (since 2.10.0) says where the name of each chapter goes: **Inside the button**, under the picture, to start
+  with, or **Below**, **Right**, **Left** or **Above** the picture, on a plate of its own
+  ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). The picture and its plate fill the room
+  of the button: with the name at the right or at the left, the picture is smaller and keeps its shape, and the name
+  takes several lines if needed; with the name below or above, the picture keeps the width of the button and shows a
+  wide band of the video, as inside it. Where a dense grid or a wide border of the buttons leaves no room for that (the
+  picture would be a sliver, or the plate too narrow), the names stay inside the buttons, and the dialog says so. When
+  names are long, the letters of the chapter names get smaller, the same on every page, so that they fit on the plates
+  (below and above, by one fifth at most); a very long name, or a long one with 4 or 5 columns, can still be cut, with
+  “…”, sometimes shorter on a plate than it would be inside the button. Updating the menu later keeps that size. A
+  button of a page is like any other for the **Color palette**, which changes its colors with those of the other menus.
 
 ## The properties of a menu
 
@@ -232,6 +238,21 @@ them from the top left corner. Two boxes decide how, for the fields and for the 
   are resized as well, by the smaller of the two factors. Without it, they keep their size.
 
 BDStyler does not keep the two boxes once you close the window.
+
+### The style of several items at once
+
+Since 2.10.0, with several items selected, the **Style** tab sets them together. It has the sections of each kind of item
+among them: **Font** for texts and buttons, **Appearance (3 states)** for buttons, **Outline** for texts,
+**Fill and outline** and **Gradient** for shapes, **Shadow** for texts and shapes, **Opacity** for images. Where
+only some of the items are concerned, an **Applies to:** line says which.
+
+* Where the items differ, a field says **(mixed)**, a color shows theirs side by side and a box is half
+  checked. Nothing changes until you change a field yourself.
+* A value you give goes to every item that has that setting, locked ones included; one **Ctrl+Z**
+  undoes it.
+* In a number box that says **(mixed)**, the arrows raise or lower each item from its own number, and a number
+  you type is given to all of them.
+* A picture chosen for a button is given to all the buttons selected; **×** removes it from all of them.
 
 ### Visible and locked
 

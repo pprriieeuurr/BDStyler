@@ -105,8 +105,9 @@ Le volet de droite montre ce sur quoi vous travaillez, en quatre onglets :
   ([Vidéos et titres](05-videos-and-titles.md#longlet-titre)).
 * **Navigation** : où mènent les flèches de la télécommande depuis le bouton sélectionné
   ([Les boutons](07-buttons.md#passer-dun-bouton-à-lautre--la-navigation)).
-* **Style** : les polices, les couleurs et les contours, et l'allure d'un bouton ; quand rien n'est
-  sélectionné, les couleurs du projet.
+* **Style** : les polices, les couleurs et les contours, et l'allure d'un bouton ; quand plusieurs éléments
+  sont sélectionnés, [ceux de tous à la fois](06-menus.md#le-style-de-plusieurs-éléments-à-la-fois) ; quand rien
+  n'est sélectionné, les couleurs du projet.
 
 Chaque onglet est fait de sections : cliquez sur le titre d'une section pour la replier, et de nouveau pour
 l'ouvrir. Cliquer sur un titre dans le volet de gauche ouvre l'onglet **Titre** ; sélectionner un élément

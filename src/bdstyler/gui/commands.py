@@ -565,6 +565,79 @@ class ResizeElementsCommand(QUndoCommand):
         return True
 
 
+class SetElementsFieldCommand(QUndoCommand):
+    """Gives one field (dotted path) of several elements of a menu their values, ``values`` by
+    element, as one step: what the Style tab of several elements selected writes.
+
+    With ``mergeable=True``, consecutive changes of the same field of the same elements merge into
+    one step (a number typed, then stepped), which goes away once they are back where they were.
+    """
+
+    def __init__(
+        self,
+        doc: ProjectDocument,
+        menu_id: str,
+        field: str,
+        values: Mapping[str, Any],
+        text: str,
+        *,
+        mergeable: bool = False,
+    ) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._menu_id = menu_id
+        self._field = field
+        self._mergeable = mergeable
+        self._new = {element_id: copy.deepcopy(value) for element_id, value in values.items()}
+        self._old = {
+            element_id: copy.deepcopy(get_by_path(doc.require_element(menu_id, element_id), field))
+            for element_id in values
+        }
+
+    @property
+    def changes_nothing(self) -> bool:
+        """Every element already has its value (:meth:`SetFieldCommand.changes_nothing`)."""
+        return self._old == self._new
+
+    def has_target(self) -> bool:
+        """Whether the elements are still there (:meth:`SetFieldCommand.has_target`)."""
+        menu = self._doc.project.find_menu(self._menu_id)
+        return menu is not None and all(
+            menu.get_element(element_id) is not None for element_id in self._new
+        )
+
+    def _write(self, values: Mapping[str, Any]) -> None:
+        for element_id, value in values.items():
+            element = self._doc.require_element(self._menu_id, element_id)
+            if get_by_path(element, self._field) != value:  # nothing is said of the others
+                self._doc.apply_element_field(
+                    self._menu_id, element_id, self._field, copy.deepcopy(value)
+                )
+
+    def redo(self) -> None:
+        self._write(self._new)
+
+    def undo(self) -> None:
+        self._write(self._old)
+
+    def id(self) -> int:
+        return MERGE_ID if self._mergeable else -1
+
+    def mergeWith(self, other: QUndoCommand) -> bool:
+        if (
+            not isinstance(other, SetElementsFieldCommand)
+            or not (self._mergeable and other._mergeable)
+            or (other._menu_id, other._field) != (self._menu_id, self._field)
+            or other._new.keys() != self._new.keys()
+        ):
+            return False
+        self._new = other._new  # the original old values are kept for undo
+        self.setText(other.text())
+        if self.changes_nothing:
+            self.setObsolete(True)  # back where the steps started: nothing to undo
+        return True
+
+
 class AddElementCommand(QUndoCommand):
     def __init__(
         self,

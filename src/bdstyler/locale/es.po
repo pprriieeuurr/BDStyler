@@ -9213,20 +9213,52 @@ msgstr ""
 "Cada botón de capítulo muestra la imagen del vídeo al principio de su "
 "capítulo. Experimental: todavía no probado en un reproductor."
 
-#: bdstyler/gui/chapter_menu_dialog.py
-msgid "Le &texte à côté de l'image"
-msgstr "El &texto junto a la imagen"
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dans le bouton"
+msgstr "Dentro del botón"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Dessous"
+msgstr "Debajo"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À droite"
+msgstr "A la derecha"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "À gauche"
+msgstr "A la izquierda"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/properties_panel.py
+msgid "Au-dessus"
+msgstr "Encima"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
-"Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
-"lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
-"en lettres plus petites ; un nom très long reste coupé."
+"Où va le nom de chaque chapitre : dans le bouton, sous l'image, ou sur une "
+"plaque à part (dessous, à droite, à gauche ou au-dessus de l'image). Sur une "
+"plaque, les lettres de toutes les pages rapetissent au besoin pour que les "
+"noms tiennent (à droite ou à gauche, sur plusieurs lignes) ; un nom très "
+"long reste coupé."
 msgstr ""
-"En cada botón, la imagen a la izquierda y el nombre del capítulo a su "
-"derecha, en lugar del nombre debajo de la imagen. Si hace falta, el nombre "
-"ocupa varias líneas, en letras más pequeñas; un nombre muy largo se corta "
-"igualmente."
+"Dónde va el nombre de cada capítulo: dentro del botón, debajo de la imagen, "
+"o en una placa aparte (debajo, a la derecha, a la izquierda o encima de la "
+"imagen). En una placa, las letras de todas las páginas se reducen si hace "
+"falta para que quepan los nombres (a la derecha o a la izquierda, en varias "
+"líneas); un nombre muy largo se corta igualmente."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Texte des boutons :"
+msgstr "&Texto de los botones:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Avec cette grille et ces boutons, le nom n'a pas la place à cet endroit : il "
+"restera dans le bouton. Essayez moins de colonnes ou de lignes, ou un autre "
+"côté."
+msgstr ""
+"Con esta cuadrícula y estos botones no hay sitio para el nombre ahí: se "
+"quedará dentro del botón. Prueba con menos columnas o filas, o con otro lado."
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"
@@ -10132,11 +10164,12 @@ msgstr "Botón"
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/several_style.py
 msgid "Texte"
 msgstr "Texto"
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Forme"
 msgstr "Forma"
 
@@ -10328,6 +10361,7 @@ msgid "Fond du menu"
 msgstr "Fondo del menú"
 
 #: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/several_style.py
 msgid "Fond"
 msgstr "Fondo"
 
@@ -10423,7 +10457,7 @@ msgid "{slots}, avec {buttons} qui y menaient"
 msgstr "{slots}, con {buttons} que llevaban a ellos"
 
 #: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/shell/sidebar.py
+#: bdstyler/gui/several_style.py bdstyler/gui/shell/sidebar.py
 #, python-brace-format
 msgid "{count} bouton"
 msgid_plural "{count} boutons"
@@ -11306,11 +11340,11 @@ msgstr "Arriba"
 msgid "Bas"
 msgstr "Abajo"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Gauche"
 msgstr "Izquierda"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Droite"
 msgstr "Derecha"
 
@@ -11429,27 +11463,28 @@ msgstr "Este elemento no tiene navegación: solo la tienen los botones."
 msgid "Cet élément n'a pas de réglages de style."
 msgstr "Este elemento no tiene ajustes de estilo."
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Police"
 msgstr "Fuente"
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_track_box.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
+#: bdstyler/gui/subtitle_track_box.py
 msgid "Taille"
 msgstr "Tamaño"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Gras"
 msgstr "Negrita"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Italique"
 msgstr "Cursiva"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Parcourir"
 msgstr "Examinar"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Retirer le fichier"
 msgstr "Quitar el archivo"
 
@@ -11492,22 +11527,6 @@ msgstr "Ancho del texto"
 #: bdstyler/gui/properties_panel.py
 msgid "Hauteur du texte"
 msgstr "Alto del texto"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Dessous"
-msgstr "Debajo"
-
-#: bdstyler/gui/properties_panel.py
-msgid "À droite"
-msgstr "A la derecha"
-
-#: bdstyler/gui/properties_panel.py
-msgid "À gauche"
-msgstr "A la izquierda"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Au-dessus"
-msgstr "Encima"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Zone de la sélection"
@@ -11561,10 +11580,6 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 msgid "Texte des boutons vidéo"
 msgstr "Texto de los botones de vídeo"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Dans le bouton"
-msgstr "Dentro del botón"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Géométrie du texte"
@@ -11651,7 +11666,8 @@ msgstr "Vídeo en bucle"
 msgid "Type"
 msgstr "Tipo"
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_track_box.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
+#: bdstyler/gui/subtitle_track_box.py
 msgid "Couleur"
 msgstr "Color"
 
@@ -11677,7 +11693,7 @@ msgstr "Vídeo"
 msgid "Vidéo de fond"
 msgstr "Vídeo de fondo"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Opacité"
 msgstr "Opacidad"
 
@@ -11826,23 +11842,23 @@ msgstr ""
 msgid "(aucune — texte libre)"
 msgstr "(ninguno — texto libre)"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Alignement"
 msgstr "Alineación"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Centré"
 msgstr "Centrado"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Contour"
 msgstr "Contorno"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Épaisseur du contour"
 msgstr "Grosor del contorno"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid " %"
 msgstr " %"
 
@@ -11850,59 +11866,59 @@ msgstr " %"
 msgid "Rotation"
 msgstr "Rotación"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Remplissage et contour"
 msgstr "Relleno y contorno"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Remplissage"
 msgstr "Relleno"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Épaisseur"
 msgstr "Grosor"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Rayon des coins"
 msgstr "Radio de las esquinas"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Dégradé"
 msgstr "Degradado"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Couleur de fin"
 msgstr "Color final"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Angle du dégradé"
 msgstr "Ángulo del degradado"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Ombre"
 msgstr "Sombra"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Couleur de l'ombre"
 msgstr "Color de la sombra"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Décalage horizontal"
 msgstr "Desplazamiento X"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Décalage vertical"
 msgstr "Desplazamiento Y"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Flou"
 msgstr "Desenfoque"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Bordure"
 msgstr "Borde"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Apparence (3 états)"
 msgstr "Apariencia (3 estados)"
 
@@ -12060,6 +12076,53 @@ msgid ""
 "Supprimer la copie de « {name} » ? Les modifications qu'elle contient seront "
 "perdues."
 msgstr "¿Eliminar la copia de «{name}»? Los cambios que contiene se perderán."
+
+#: bdstyler/gui/several_style.py
+msgid "(plusieurs)"
+msgstr "(varios)"
+
+#: bdstyler/gui/several_style.py
+#, python-brace-format
+msgid "{count} texte"
+msgid_plural "{count} textes"
+msgstr[0] "{count} texto"
+msgstr[1] "{count} textos"
+
+#: bdstyler/gui/several_style.py
+#, python-brace-format
+msgid "{count} image"
+msgid_plural "{count} images"
+msgstr[0] "{count} imagen"
+msgstr[1] "{count} imágenes"
+
+#: bdstyler/gui/several_style.py
+#, python-brace-format
+msgid "{count} forme"
+msgid_plural "{count} formes"
+msgstr[0] "{count} forma"
+msgstr[1] "{count} formas"
+
+#: bdstyler/gui/several_style.py
+msgid ""
+"Les valeurs diffèrent : un nombre saisi est donné à tous, les flèches "
+"augmentent ou diminuent chacune."
+msgstr ""
+"Los valores son distintos: un número escrito se aplica a todos; las flechas "
+"suben o bajan cada uno."
+
+#: bdstyler/gui/several_style.py
+#, python-brace-format
+msgid ""
+"{count} éléments sélectionnés. Chaque réglage est appliqué à tous ceux qui "
+"le possèdent."
+msgstr ""
+"{count} elementos seleccionados. Cada ajuste se aplica a todos los que lo "
+"tienen."
+
+#: bdstyler/gui/several_style.py
+#, python-brace-format
+msgid "Appliqué à : {kinds}"
+msgstr "Se aplica a: {kinds}"
 
 #: bdstyler/gui/shell/commands.py
 msgid "Rechercher une commande (Alt+Q)"
@@ -13799,6 +13862,19 @@ msgstr "Plan no admitido: {problems}"
 #~ msgstr ""
 #~ "--subtitles espera «vídeo=archivo», siendo el vídeo uno de los indicados: "
 #~ "«{value}»"
+
+#~ msgid "Le &texte à côté de l'image"
+#~ msgstr "El &texto junto a la imagen"
+
+#~ msgid ""
+#~ "Sur chaque bouton, l'image à gauche et le nom du chapitre à sa droite, au "
+#~ "lieu du nom sous l'image. S'il le faut, le nom passe sur plusieurs lignes, "
+#~ "en lettres plus petites ; un nom très long reste coupé."
+#~ msgstr ""
+#~ "En cada botón, la imagen a la izquierda y el nombre del capítulo a su "
+#~ "derecha, en lugar del nombre debajo de la imagen. Si hace falta, el nombre "
+#~ "ocupa varias líneas, en letras más pequeñas; un nombre muy largo se corta "
+#~ "igualmente."
 
 #, python-brace-format
 #~ msgid ""

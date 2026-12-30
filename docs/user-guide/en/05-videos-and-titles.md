@@ -304,7 +304,7 @@ chapter, with **Previous**, **Next** and **Back** buttons between the pages, so 
 buttons one by one when a title has many chapters. It asks how many columns and rows a page has (3 by 2 to start from,
 at most 5 by 4), which menu **Back** leads to (or none: see just below), and, as an experiment, whether each button
 shows a picture of the video (since 2.8.0, with the name of the chapter
-[beside the picture](07-buttons.md#text-apart-from-the-picture) if you wish); the pages are added after your last
+[apart from the picture](07-buttons.md#text-apart-from-the-picture) if you wish); the pages are added after your last
 menu, in one undo step, with the look of your main menu (a [video behind it](06-menus.md#a-video-behind-a-menu)
 included). **With a Back button, nothing leads to them yet**: add a **Go to a menu** button toward the first page,
 in the menu where you want it ([Buttons](07-buttons.md)). The button needs a video with at least two chapters;

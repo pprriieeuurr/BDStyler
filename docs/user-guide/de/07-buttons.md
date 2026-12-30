@@ -37,6 +37,9 @@ mit:
 Zustand zu sehen, verwenden Sie **Ansicht** unten im Fenster: **Normalzustand**, **Ausgewählter Zustand**
 oder **Aktivierter Zustand**.
 
+Um mehreren Schaltflächen auf einmal dieselbe Schrift und dasselbe Aussehen zu geben, wählen Sie alle aus
+([der Stil mehrerer Elemente](06-menus.md#der-stil-mehrerer-elemente-auf-einmal)).
+
 > [!TIP]
 > Lassen Sie den Zustand **Ausgewählt** deutlich hervortreten: eine andere Hintergrundfarbe oder ein
 > dicker Rahmen. Auf einem Fernseher, vom Sofa aus gesehen, fällt eine dezente Änderung nicht auf.
@@ -291,8 +294,9 @@ neben das Bild, außerhalb der Schaltfläche.
 * **Auf der Disc** umfasst der Bereich der Schaltfläche **beides**, ihr Bild und ihren Text. Überlappt dieser
   Bereich eine andere Schaltfläche, erstellt BDStyler die Disc nicht: Rücken Sie sie auseinander.
 
-**Kapitelmenü erzeugen…** kann seine Schaltflächen auf diese Weise anlegen: Haken Sie **Text neben dem Bild**
-an ([Kapitel](05-videos-and-titles.md#kapitel)).
+**Kapitelmenü erzeugen…** kann seine Schaltflächen auf diese Weise anlegen: Mit Bildern des Videos auf den
+Schaltflächen wählen Sie in seiner Liste **Text der Schaltflächen** zwischen **Darunter**, **Rechts**, **Links** und
+**Darüber** ([Kapitel](05-videos-and-titles.md#kapitel)).
 
 ## Ausgeblendete Schaltflächen
 

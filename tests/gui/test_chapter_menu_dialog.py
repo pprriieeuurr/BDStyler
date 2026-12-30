@@ -16,10 +16,15 @@ from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect
 from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QLabel, QWidget
 
 from bdstyler import i18n
+from bdstyler.core.chapter_menu_update import plan_update
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.chapter_series import apply_generation, plan_generation
+from bdstyler.core.menu_scaling import scaled_menu
+from bdstyler.core.thumbnail_area import label_font
+from bdstyler.gui import operations as ops
 from bdstyler.gui import screen_fit
 from bdstyler.gui.chapter_menu_dialog import PLAYED_BUTTONS, ChapterMenuDialog, most_buttons
+from bdstyler.gui.chapter_menu_ops import qt_measure
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import (
@@ -27,16 +32,23 @@ from bdstyler.models import (
     MAX_ROWS,
     Background,
     BackgroundKind,
+    Button,
+    MenuResolution,
     Project,
     Title,
+    VideoFormat,
+    pages_of,
+    reading_order,
 )
 
-from ..core.chapter_menus_support import film, project_of
+from ..core.chapter_menus_support import chapter_buttons, film, project_of
 
 Make = Callable[..., ChapterMenuDialog]
 LANGUAGES = i18n.available_languages()
 #: The entry of "Retour mène à" for pages that are the disc's menu.
 NONE = "Aucun : les pages sont le menu du disque"
+#: Where the names can go.
+PLACES = ["inside", "below", "right", "left", "above"]
 
 
 def world(chapters: int = 13, *, first_ms: int = 0, extra_menus: int = 0) -> tuple[Project, Title]:
@@ -75,16 +87,79 @@ def seen(dialog: ChapterMenuDialog, label: QLabel) -> bool:
     return label.isVisibleTo(dialog)
 
 
-class TestTheNamesBesideThePictures:
+def choose(dialog: ChapterMenuDialog, place: str) -> None:
+    """Pictures on the buttons, and their names at ``place``."""
+    dialog.thumbnails.setChecked(True)
+    dialog.labels.setCurrentIndex(dialog.labels.findData(place))
+
+
+def widen_borders(project: Project, width: int = 20) -> None:
+    """The buttons of the main menu get a border ``width`` pixels wide: with 20 of them, a grid of
+    5 by 4 leaves no room for names apart from their pictures.
+    """
+    main = project.main_menu()
+    assert main is not None
+    for button in main.buttons():
+        for state in (button.style.normal, button.style.selected, button.style.activated):
+            state.border_width = width
+
+
+class TestWhereTheNamesGo:
     def test_the_choice_waits_for_the_pictures(self, make: Make) -> None:
         dialog = make()
-        assert not dialog.beside.isEnabled() and not dialog.options().labels_beside
+        [caption] = [one for one in dialog.findChildren(QLabel) if one.buddy() is dialog.labels]
+        assert not dialog.labels.isEnabled() and not caption.isEnabled()
+        assert dialog.options().label_place == "inside"
         dialog.thumbnails.setChecked(True)
-        assert dialog.beside.isEnabled() and not dialog.options().labels_beside
-        dialog.beside.setChecked(True)
-        assert dialog.options().labels_beside and dialog.options().thumbnails
+        assert dialog.labels.isEnabled() and caption.isEnabled()
+        assert dialog.options().label_place == "inside"  # what it starts with
+        dialog.labels.setCurrentIndex(dialog.labels.findData("below"))
+        assert dialog.options().label_place == "below"
         dialog.thumbnails.setChecked(False)  # the choice stays, and says nothing without them
-        assert not dialog.beside.isEnabled() and not dialog.options().labels_beside
+        assert not dialog.labels.isEnabled() and not caption.isEnabled()
+        assert dialog.options().label_place == "inside"
+        dialog.thumbnails.setChecked(True)
+        assert dialog.options().label_place == "below"
+
+    def test_it_lists_inside_the_button_first_then_each_side(self, make: Make) -> None:
+        box = make().labels
+        assert [(box.itemText(i), box.itemData(i)) for i in range(box.count())] == [
+            ("Dans le bouton", "inside"),
+            ("Dessous", "below"),
+            ("À droite", "right"),
+            ("À gauche", "left"),
+            ("Au-dessus", "above"),
+        ]
+
+    @pytest.mark.parametrize("place", PLACES)
+    def test_each_entry_is_what_the_pages_are_made_with(self, make: Make, place: str) -> None:
+        dialog = make()
+        choose(dialog, place)
+        expected = ChapterMenuOptions(thumbnails=True, label_place=place)  # type: ignore[arg-type]
+        assert dialog.options() == expected
+
+    def test_it_says_when_there_is_no_room_for_the_names(self, qapp: QApplication) -> None:
+        project, title = world()
+        widen_borders(project)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            dialog.columns.setValue(5)
+            dialog.rows.setValue(4)
+            assert not seen(dialog, dialog.no_room)  # nothing asked apart yet
+            choose(dialog, "below")
+            assert seen(dialog, dialog.no_room)
+            dialog.columns.setValue(2)
+            dialog.rows.setValue(1)  # high cells: there is room
+            assert not seen(dialog, dialog.no_room)
+            dialog.rows.setValue(4)
+            assert seen(dialog, dialog.no_room)
+            dialog.thumbnails.setChecked(False)
+            assert not seen(dialog, dialog.no_room)
+            choose(dialog, "inside")
+            assert not seen(dialog, dialog.no_room)
+            assert len(project.menus) == 1  # asking makes no page
+        finally:
+            shiboken6.delete(dialog)
 
 
 class TestWhatItOffers:
@@ -380,6 +455,62 @@ class TestInTheWindow:
         assert len(window.document.project.menus) == 1 + 13  # a page for each chapter
 
 
+def side(button: Button) -> str:
+    """Where the name of ``button`` is, from its picture."""
+    label = button.active_label()
+    if label is None:
+        return "inside"
+    if label.y >= button.rect.bottom:
+        return "below"
+    if label.bottom <= button.rect.y:
+        return "above"
+    return "right" if label.x >= button.rect.right else "left"
+
+
+class TestThroughTheWindow:
+    @pytest.mark.parametrize("resolution", list(MenuResolution))
+    @pytest.mark.parametrize("place", PLACES)
+    def test_the_names_go_where_they_were_asked_and_stay_there_after_an_update(
+        self,
+        qapp: QApplication,
+        monkeypatch: pytest.MonkeyPatch,
+        place: str,
+        resolution: MenuResolution,
+    ) -> None:
+        title = film(13, duration_ms=2_000_000, names=("Le début", "Arrivée à Lisbonne"))
+        project = project_of(title)
+        if resolution is MenuResolution.HD_720:
+            project.disc.video_format = VideoFormat.HD_720
+            project.menus = [scaled_menu(menu, resolution) for menu in project.menus]
+        window = MainWindow(ProjectDocument(project), restore_state=False)
+        window.resize(1400, 850)
+        window.show()
+        qapp.processEvents()
+
+        def run(dialog: ChapterMenuDialog) -> QDialog.DialogCode:
+            choose(dialog, place)
+            return QDialog.DialogCode.Accepted
+
+        monkeypatch.setattr(ChapterMenuDialog, "exec", run)
+
+        def chapter_buttons_of_the_pages() -> list[Button]:
+            pages = reading_order(pages_of(window.document.project, title.id))
+            assert all(page.resolution is resolution for page in pages)
+            return [button for page in pages for button in chapter_buttons(page)]
+
+        window.request_chapter_menu(title.id)  # asks, and makes the pages
+        made = chapter_buttons_of_the_pages()
+        assert len(made) == 13 and {side(button) for button in made} == {place}
+        if place != "inside":  # its plates hold the letters: none is drawn smaller
+            assert [label_font(b).size for b in made] == [b.font.size for b in made]
+        ops.add_chapter(window.document, title.id, 1_990_000)
+        window.request_chapter_menu(title.id)  # an update, which asks nothing
+        found = chapter_buttons_of_the_pages()
+        assert len(found) == 14 and {side(button) for button in found} == {place}
+        assert found[-1].label_rect == found[0].label_rect
+        assert plan_update(window.document.project, title.id, measure=qt_measure()).is_empty
+
+
 class TestOnASmallScreen:
     @pytest.mark.parametrize("name", LANGUAGES)
     def test_it_holds_in_every_language(
@@ -414,7 +545,7 @@ class TestOnASmallScreen:
         for label in (dialog.summary, dialog.warning, dialog.start_note, dialog.notes):
             assert seen(dialog, label), label.text()
             assert label.heightForWidth(label.width()) <= label.height(), label.text()
-        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails, dialog.labels):
             assert inside(widget, dialog), widget
             assert widget.height() >= widget.minimumSizeHint().height(), widget  # not squeezed
 
@@ -442,6 +573,37 @@ class TestOnASmallScreen:
         for label in labels:
             assert seen(dialog, label), label.text()
             assert label.heightForWidth(label.width()) <= label.height(), label.text()
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_the_dialog_grows_to_hold_the_note_of_no_room(
+        self,
+        qapp: QApplication,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        name: str,
+    ) -> None:
+        i18n.install(name)
+        on_screen(QRect(0, 0, 1920, 1040))
+        project, title = world(13, first_ms=4_000)
+        widen_borders(project)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            shown(dialog)
+            dialog.columns.setValue(5)
+            dialog.rows.setValue(4)
+            for _ in range(5):
+                QApplication.processEvents()
+            before = dialog.height()
+            choose(dialog, "below")
+            for _ in range(5):
+                QApplication.processEvents()
+            assert seen(dialog, dialog.no_room) and dialog.height() > before
+            for label in (dialog.summary, dialog.warning, dialog.no_room, dialog.notes):
+                assert label.heightForWidth(label.width()) <= label.height(), label.text()
+            for widget in (dialog.columns, dialog.rows, dialog.back, dialog.labels):
+                assert widget.height() >= widget.minimumSizeHint().height(), widget
+        finally:
+            shiboken6.delete(dialog)
 
     @pytest.mark.parametrize("name", LANGUAGES)
     @pytest.mark.parametrize("pages", ["led back from", "the disc menu"])
@@ -474,7 +636,13 @@ class TestOnASmallScreen:
             assert seen(dialog, dialog.video_note)
             allowed = screen_fit.room(small)
             assert dialog.height() <= allowed.height() and dialog.width() <= allowed.width()
-            for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+            for widget in (
+                dialog.columns,
+                dialog.rows,
+                dialog.back,
+                dialog.thumbnails,
+                dialog.labels,
+            ):
                 assert widget.height() >= widget.minimumSizeHint().height(), widget
             for label in (dialog.summary, dialog.warning, dialog.video_note, dialog.notes):
                 assert label.heightForWidth(label.width()) <= label.height(), label.text()
@@ -495,7 +663,7 @@ class TestOnASmallScreen:
             QApplication.processEvents()
         assert seen(dialog, dialog.warning)
         assert dialog.height() > before
-        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails, dialog.labels):
             assert widget.height() >= widget.minimumSizeHint().height(), widget
         assert dialog.warning.heightForWidth(dialog.warning.width()) <= dialog.warning.height()
 

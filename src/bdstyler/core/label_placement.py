@@ -40,7 +40,15 @@ from ..models.button import Button
 from ..models.geometry import Rect, clamped_rect
 from .thumbnail_area import plate_height
 
-__all__ = ["ADJACENT", "GAP", "PLACEMENTS", "Placement", "PlacementMemory", "placed_label"]
+__all__ = [
+    "ADJACENT",
+    "GAP",
+    "LEAST_PICTURE",
+    "PLACEMENTS",
+    "Placement",
+    "PlacementMemory",
+    "placed_label",
+]
 
 Placement = Literal["below", "right", "left", "above", "inside"]
 #: The four places apart from the picture, then back inside the button.
@@ -55,7 +63,7 @@ ADJACENT = 24
 _SIDE_SHARE = 0.45
 _LETTERS_HIGH = 4
 #: A picture that a placement would leave lower or narrower than this keeps its box.
-_LEAST_PICTURE = 16
+LEAST_PICTURE = 16
 #: A state with the label apart: menu, button, size of the picture, box of the label.
 _State = tuple[str, str, int, int, Rect | None]
 
@@ -202,7 +210,7 @@ def _under_or_over(button: Button, area: Rect, placement: Placement) -> tuple[Re
         plate = one
         split = one <= 0.5 * area.height
     height = area.height - plate - GAP
-    if not split or height < _LEAST_PICTURE:
+    if not split or height < LEAST_PICTURE:
         split, height = False, area.height
     if placement == "below":
         picture = Rect(area.x, area.y, area.width, height)
@@ -214,7 +222,7 @@ def _under_or_over(button: Button, area: Rect, placement: Placement) -> tuple[Re
 def _beside(button: Button, area: Rect, placement: Placement) -> tuple[Rect, Rect]:
     plate = round(area.width * _SIDE_SHARE)
     width = area.width - plate - GAP
-    split = plate >= _LETTERS_HIGH * button.font.size and width >= _LEAST_PICTURE
+    split = plate >= _LETTERS_HIGH * button.font.size and width >= LEAST_PICTURE
     if not split:
         plate, width = max(plate, _LETTERS_HIGH * button.font.size), area.width
     if placement == "right":

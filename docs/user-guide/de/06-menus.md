@@ -56,15 +56,15 @@ auf keinem Player ausprobiert):
   Schaltfläche mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)). Bei Seiten, die
   das Menü der Disc sind, ist nichts zu platzieren: Die erste ist das Hauptmenü
   ([Videos und Titel](05-videos-and-titles.md#kapitel)).
-* Wenn sich die Kapitel ändern, bringt **Kapitelmenü aktualisieren** die Schaltflächen, die BDStyler
-  erstellt hat, auf den neuen Stand, fügt am Ende Seiten hinzu oder nimmt sie weg und lässt Ihre Änderungen
-  in Ruhe: Dekorationen, Texte, Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu
-  dem **Zurück** führt. Eine Schaltfläche, die ein Kapitel des Titels abspielt oder zur Seite davor oder
-  danach führt, gilt als von BDStyler erstellt, auch wenn Sie sie selbst erstellt haben, und eine, deren
-  Beschriftung Sie geändert haben, bekommt wieder den Namen ihres Kapitels. Jede Schaltfläche behält, wo ihr
-  Name steht (unter dem Bild oder daneben), und eine neue Schaltfläche übernimmt das von der ersten
-  Kapitelschaltfläche. Die Zahl der Spalten und Zeilen lässt sich beim Aktualisieren nicht ändern: Löschen
-  Sie die Seiten und erzeugen Sie sie neu.
+* Wenn sich die Kapitel ändern, bringt **Kapitelmenü aktualisieren** die Schaltflächen, die BDStyler erstellt hat, auf
+  den neuen Stand, fügt am Ende Seiten hinzu oder nimmt sie weg und lässt Ihre Änderungen in Ruhe: Dekorationen, Texte,
+  Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu dem **Zurück** führt. Eine Schaltfläche,
+  die ein Kapitel des Titels abspielt oder zur Seite davor oder danach führt, gilt als von BDStyler erstellt, auch wenn
+  Sie sie selbst erstellt haben, und eine, deren Beschriftung Sie geändert haben, bekommt wieder den Namen ihres
+  Kapitels. Jede Schaltfläche behält, wo ihr Name steht (in der Schaltfläche oder auf einem eigenen Feld unter, rechts
+  neben, links neben oder über dem Bild), und eine neue Schaltfläche übernimmt das von der ersten Kapitelschaltfläche.
+  Die Zahl der Spalten und Zeilen lässt sich beim Aktualisieren nicht ändern: Löschen Sie die Seiten und erzeugen Sie
+  sie neu.
 * Wenn Sie eine Seite von Hand löschen, erstellt **Kapitelmenü aktualisieren** sie neu, und die
   Schaltflächen, die zu ihr führten, werden auf die Seiten gerichtet, die bleiben. Eine Schaltfläche von
   Ihnen, die zu einer Seite führte, die eine Aktualisierung wegnimmt, zeigt danach auf nichts: Richten Sie
@@ -74,14 +74,19 @@ auf keinem Player ausprobiert):
   und danach werden verbunden (eine Seite, auf die Sie eine Schaltfläche gesetzt haben, die woandershin führt,
   bleibt). Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem Platz ein Video
   ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
-* Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein
-  Kästchen dafür). Seit 2.8.0 gibt es ein zweites Kästchen, **Text neben dem Bild**, das sich nach dem ersten
-  ankreuzen lässt: Es setzt auf jeder Schaltfläche das Bild nach links und den Namen des Kapitels rechts
-  daneben, wenn nötig auf mehreren Zeilen, statt darunter
-  ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Sind Namen lang, wird die Schrift der
-  Kapitelnamen auf allen Seiten gleich kleiner, damit sie hineinpassen; ein sehr langer Name, oder ein langer bei
-  4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden. Eine spätere Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer Seite ist für die
-  **Farbpalette** wie jede andere und ändert ihre Farben mit denen der anderen Menüs.
+* Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein Kästchen
+  dafür). Mit ihnen legt seine Liste **Text der Schaltflächen** (seit 2.10.0) fest, wo der Name jedes Kapitels steht: zum Einstieg
+  **In der Schaltfläche**, unter dem Bild, oder **Darunter**, **Rechts**, **Links** oder **Darüber** auf einem eigenen
+  Feld ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Bild und Feld füllen den Platz der
+  Schaltfläche: Steht der Name rechts oder links, ist das Bild kleiner und behält seine Proportionen, und der Name
+  läuft bei Bedarf über mehrere Zeilen; steht er darunter oder darüber, behält das Bild die Breite der Schaltfläche und
+  zeigt einen breiten Streifen des Videos, wie in der Schaltfläche. Lässt ein dichtes Raster oder ein breiter Rahmen
+  der Schaltflächen dafür keinen Platz (das Bild wäre nur noch ein schmaler Strich oder das Feld zu schmal), bleiben die
+  Namen in den Schaltflächen, und das Fenster sagt es. Sind Namen lang, wird die Schrift der Kapitelnamen auf allen
+  Seiten gleich kleiner, damit sie auf die Felder passen (darunter und darüber höchstens um ein Fünftel); ein sehr
+  langer Name, oder ein langer bei 4 oder 5 Spalten, kann trotzdem mit „…“ gekürzt werden, auf einem Feld manchmal
+  kürzer als in der Schaltfläche. Eine spätere Aktualisierung des Menüs behält diese Größe. Eine Schaltfläche einer
+  Seite ist für die **Farbpalette** wie jede andere und ändert ihre Farben mit denen der anderen Menüs.
 
 ## Die Eigenschaften eines Menüs
 
@@ -272,6 +277,23 @@ zu ändern. Zwei Kästchen legen fest, wie das geschieht, für die Felder und f�
   Größe.
 
 BDStyler merkt sich die beiden Kästchen nicht, wenn Sie das Fenster schließen.
+
+### Der Stil mehrerer Elemente auf einmal
+
+Seit 2.10.0 stellt die Registerkarte **Stil** mehrere ausgewählte Elemente gemeinsam ein. Sie enthält die
+Abschnitte jeder Art von Element in der Auswahl: **Schriftart** für Texte und Schaltflächen, **Aussehen
+(3 Zustände)** für Schaltflächen, **Kontur** für Texte, **Füllung und Kontur** und **Farbverlauf** für Formen,
+**Schatten** für Texte und Formen, **Deckkraft** für Bilder. Betrifft etwas nur einen Teil der Elemente, sagt
+eine Zeile **Gilt für:**, welche.
+
+* Unterscheiden sich die Elemente, zeigt ein Feld **(verschieden)**, eine Farbe zeigt ihre Farben
+  nebeneinander, und ein Kästchen ist halb angehakt. Nichts ändert sich, solange Sie selbst kein Feld ändern.
+* Ein Wert, den Sie angeben, gilt für alle Elemente, die diese Einstellung haben, auch für gesperrte; ein
+  einziges **Strg+Z** nimmt ihn zurück.
+* In einem Zahlenfeld mit **(verschieden)** erhöhen oder verringern die Pfeile jedes Element von seiner eigenen
+  Zahl aus; eine eingegebene Zahl gilt für alle.
+* Ein Bild, das Sie für eine Schaltfläche wählen, erhalten alle ausgewählten Schaltflächen; **×** entfernt es
+  bei allen.
 
 ### Sichtbar und gesperrt
 

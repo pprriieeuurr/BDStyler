@@ -108,8 +108,9 @@ Il riquadro di destra mostra ciò su cui stai lavorando, in quattro schede:
   ([Video e titoli](05-videos-and-titles.md#la-scheda-titolo)).
 * **Navigazione**: dove portano le frecce del telecomando dal pulsante selezionato
   ([I pulsanti](07-buttons.md#passare-da-un-pulsante-allaltro-la-navigazione)).
-* **Stile**: i caratteri, i colori e i contorni, e l'aspetto di un pulsante; se non c'è niente di
-  selezionato, i colori del progetto.
+* **Stile**: i caratteri, i colori e i contorni, e l'aspetto di un pulsante; con più elementi selezionati,
+  [quelli di tutti insieme](06-menus.md#lo-stile-di-più-elementi-insieme); se non c'è niente di selezionato,
+  i colori del progetto.
 
 Ogni scheda è fatta di sezioni: fai clic sull'intestazione di una per ripiegarla, e di nuovo per aprirla.
 Un clic su un titolo nel riquadro di sinistra apre la scheda **Titolo**; selezionando un elemento del menu

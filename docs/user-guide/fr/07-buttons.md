@@ -32,6 +32,9 @@ La section **Apparence (3 états)** de l'onglet **Style** a un onglet par état,
 (voir [La forme d'un bouton](#la-forme-dun-bouton)). Pour voir tous les boutons du menu dans un état,
 utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélectionné** ou **État activé**.
 
+Pour donner à plusieurs boutons la même police et la même allure d'un coup, sélectionnez-les tous
+([le style de plusieurs éléments](06-menus.md#le-style-de-plusieurs-éléments-à-la-fois)).
+
 > [!TIP]
 > Faites ressortir nettement l'état **Sélectionné** : une autre couleur de fond, ou une bordure épaisse.
 > Sur un téléviseur vu depuis le canapé, un changement discret passe inaperçu.
@@ -271,7 +274,8 @@ quand la place suffit ; sinon, elle va à côté de l'image, en dehors du bouton
 * **Sur le disque**, la zone du bouton couvre **à la fois** son image et son texte. BDStyler refuse de fabriquer le
   disque si cette zone chevauche un autre bouton : écartez-les.
 
-**Générer le menu de chapitres…** peut faire ses boutons ainsi : cochez **Le texte à côté de l'image**
+**Générer le menu de chapitres…** peut faire ses boutons ainsi : avec des images de la vidéo sur les boutons,
+choisissez **Dessous**, **À droite**, **À gauche** ou **Au-dessus** dans sa liste **Texte des boutons**
 ([chapitres](05-videos-and-titles.md#chapitres)).
 
 ## Les boutons cachés

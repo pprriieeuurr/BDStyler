@@ -32,6 +32,9 @@ La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni s
 [La forma di un pulsante](#la-forma-di-un-pulsante)). Per vedere tutti i pulsanti del menu in uno stato, usa
 **Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato attivato**.
 
+Per dare in una volta lo stesso carattere e lo stesso aspetto a più pulsanti, selezionali tutti
+([lo stile di più elementi](06-menus.md#lo-stile-di-più-elementi-insieme)).
+
 > [!TIP]
 > Fai in modo che lo stato **Selezionato** si distingua chiaramente: un altro colore di sfondo, o un bordo
 > spesso. Su un televisore visto dal divano, un cambiamento sottile passa inosservato.
@@ -271,8 +274,9 @@ pulsante.
 * **Sul disco**, l'area del pulsante copre **sia** la sua immagine **sia** il suo testo. BDStyler si rifiuta
   di creare il disco se quell'area si sovrappone a un altro pulsante: allontanali.
 
-**Genera il menu dei capitoli…** può creare i suoi pulsanti in questo modo: spunta **Il testo accanto
-all'immagine** ([capitoli](05-videos-and-titles.md#capitoli)).
+**Genera il menu dei capitoli…** può creare i suoi pulsanti in questo modo: con le immagini del video sui pulsanti,
+scegli **Sotto**, **A destra**, **A sinistra** o **Sopra** nel suo elenco **Testo dei pulsanti**
+([capitoli](05-videos-and-titles.md#capitoli)).
 
 ## I pulsanti nascosti
 

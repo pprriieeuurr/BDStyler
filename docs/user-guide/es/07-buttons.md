@@ -31,6 +31,9 @@ La sección **Apariencia (3 estados)** de la pestaña **Estilo** tiene una pesta
 (consulta [La forma de un botón](#la-forma-de-un-botón)). Para ver todos los botones del menú en un estado,
 usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado activado**.
 
+Para dar a la vez la misma fuente y el mismo aspecto a varios botones, selecciónalos todos
+([el estilo de varios elementos](06-menus.md#el-estilo-de-varios-elementos-a-la-vez)).
+
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
 > televisor visto desde el sofá, un cambio sutil pasa desapercibido.
@@ -267,7 +270,8 @@ del botón cuando hay espacio suficiente; si no, va junto a la imagen, fuera de 
 * **En el disco**, la zona del botón cubre **a la vez** su imagen y su texto. BDStyler se niega a crear el disco
   si esa zona se solapa con otro botón: sepáralos.
 
-**Generar el menú de capítulos…** puede crear sus botones así: marca **El texto junto a la imagen**
+**Generar el menú de capítulos…** puede crear sus botones así: con imágenes del vídeo en los botones, elige **Debajo**,
+**A la derecha**, **A la izquierda** o **Encima** en su lista **Texto de los botones**
 ([capítulos](05-videos-and-titles.md#capítulos)).
 
 ## Los botones ocultos

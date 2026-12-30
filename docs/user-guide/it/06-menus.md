@@ -54,12 +54,12 @@ come vuoi. Che cosa sapere su di essi (non ancora provati su un lettore):
   essa nel menu in cui la vuoi ([Pulsanti](07-buttons.md)). Con le pagine che sono il menu del disco non c'è
   niente da mettere: la prima è il menu principale ([Video e titoli](05-videos-and-titles.md#capitoli)).
 * Quando i capitoli cambiano, **Aggiorna il menu dei capitoli** aggiorna i pulsanti creati da BDStyler, aggiunge o
-  toglie pagine in fondo e lascia le tue modifiche: decorazioni, testi, sfondi, i pulsanti che hai creato e il menu
-  a cui porta **Indietro**. Un pulsante che riproduce un capitolo del titolo, o che porta alla pagina precedente o
-  successiva, conta come creato da BDStyler anche se l'hai creato tu, e uno di cui hai cambiato l'etichetta
-  riprende il nome del suo capitolo. Ogni pulsante conserva la posizione del suo nome (sotto l'immagine o
-  accanto a essa), e un pulsante nuovo prende quella del primo pulsante di capitolo. Il numero di colonne e
-  di righe non può cambiare durante un aggiornamento: elimina le pagine e generale di nuovo.
+  toglie pagine in fondo e lascia le tue modifiche: decorazioni, testi, sfondi, i pulsanti che hai creato e il menu a
+  cui porta **Indietro**. Un pulsante che riproduce un capitolo del titolo, o che porta alla pagina precedente o
+  successiva, conta come creato da BDStyler anche se l'hai creato tu, e uno di cui hai cambiato l'etichetta riprende il
+  nome del suo capitolo. Ogni pulsante conserva la posizione del suo nome (nel pulsante, oppure a parte: sotto, a
+  destra, a sinistra o sopra l'immagine), e un pulsante nuovo prende quella del primo pulsante di capitolo. Il numero
+  di colonne e di righe non può cambiare durante un aggiornamento: elimina le pagine e generale di nuovo.
 * Se elimini una pagina a mano, **Aggiorna il menu dei capitoli** la ricrea, e i pulsanti che portavano ad essa
   vengono diretti verso le pagine che restano. Un tuo pulsante che portava a una pagina che un aggiornamento
   toglie, dopo non punta più a nulla: dirigilo verso un'altra pagina.
@@ -68,15 +68,20 @@ come vuoi. Che cosa sapere su di essi (non ancora provati su un lettore):
   vengono collegate tra loro (una pagina a cui hai aggiunto un pulsante che porta altrove resta). Un modello che
   crei da un progetto conserva le sue pagine: quando in ogni slot c'è un video, aggiornale con **Aggiorna il menu
   dei capitoli**.
-* Le immagini del video sui pulsanti sono un esperimento (la finestra **Genera** ha una casella per esse).
-  Dalla 2.8.0, una seconda casella, **Il testo accanto all'immagine**, da spuntare dopo la prima, mette
-  l'immagine a sinistra di ogni pulsante e il nome del capitolo alla sua destra, su più righe se necessario,
-  invece che sotto di essa ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). Quando
-  ci sono nomi lunghi, i caratteri dei nomi dei capitoli si rimpiccioliscono, allo stesso modo su tutte le pagine,
-  perché ci stiano; un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con «…». Un
-  successivo aggiornamento del menu mantiene questa dimensione.
-  Un pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme
-  a quelli degli altri menu.
+* Le immagini del video sui pulsanti sono un esperimento (la finestra **Genera** ha una casella per esse). Con esse, il
+  suo elenco **Testo dei pulsanti** (dalla 2.10.0) dice dove va il nome di ogni capitolo: **Nel pulsante**, sotto l'immagine, per
+  cominciare, oppure **Sotto**, **A destra**, **A sinistra** o **Sopra** l'immagine, su una targhetta a parte
+  ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). L'immagine e la sua targhetta
+  riempiono lo spazio del pulsante: con il nome a destra o a sinistra, l'immagine è più piccola e mantiene le sue
+  proporzioni, e il nome va su più righe se necessario; con il nome sotto o sopra, l'immagine mantiene la larghezza del
+  pulsante e mostra una larga striscia del video, come nel pulsante. Quando una griglia fitta o un bordo spesso dei
+  pulsanti non lasciano spazio per questo (l'immagine si ridurrebbe a una strisciolina, o la targhetta sarebbe troppo
+  stretta), i nomi restano nei pulsanti, e la finestra lo dice. Quando ci sono nomi lunghi, i caratteri dei nomi dei
+  capitoli si rimpiccioliscono, allo stesso modo su tutte le pagine, perché stiano nelle targhette (sotto e sopra, al
+  massimo di un quinto); un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con «…»,
+  a volte più corto su una targhetta che nel pulsante. Un successivo aggiornamento del menu mantiene questa dimensione.
+  Un pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme a quelli
+  degli altri menu.
 
 ## Le proprietà di un menu
 
@@ -258,6 +263,21 @@ decidono come, per i campi e per le maniglie:
   mantengono la loro dimensione.
 
 Le due caselle non vengono ricordate dopo la chiusura della finestra.
+
+### Lo stile di più elementi insieme
+
+Dalla 2.10.0, con più elementi selezionati, la scheda **Stile** li regola insieme. Ha le sezioni di ogni tipo di elemento
+della selezione: **Carattere** per i testi e i pulsanti, **Aspetto (3 stati)** per i pulsanti, **Contorno** per
+i testi, **Riempimento e contorno** e **Sfumatura** per le forme, **Ombra** per i testi e le forme, **Opacità**
+per le immagini. Quando qualcosa riguarda solo una parte degli elementi, una riga **Si applica a:** dice quali.
+
+* Dove gli elementi sono diversi, un campo mostra **(vari)**, un colore mostra i loro affiancati e una casella è
+  spuntata a metà. Niente cambia finché non cambi tu un campo.
+* Il valore che dai va a tutti gli elementi che hanno quell'impostazione, anche quelli bloccati; un
+  solo **Ctrl+Z** lo annulla.
+* In un campo numerico con **(vari)**, le frecce aumentano o diminuiscono ogni elemento a partire dal suo
+  numero, e un numero che digiti viene dato a tutti.
+* L'immagine scelta per un pulsante viene data a tutti i pulsanti selezionati; **×** la toglie a tutti.
 
 ### Visibile e bloccato
 

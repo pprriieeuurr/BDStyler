@@ -30,6 +30,9 @@ The **Appearance (3 states)** section of the **Style** tab has a tab for each st
 [The shape of a button](#the-shape-of-a-button)). To see every button of the menu in a state, use **View**, at
 the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
 
+To give several buttons the same font and look at once, select them all
+([the style of several items](06-menus.md#the-style-of-several-items-at-once)).
+
 > [!TIP]
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
 > television seen from a sofa, a subtle change goes unnoticed.
@@ -257,8 +260,8 @@ otherwise it goes next to the picture, outside it.
 * **On the disc**, the area of the button covers **both** its picture and its text. BDStyler refuses to make the
   disc if that area overlaps another button: move them apart.
 
-**Generate the chapter menu…** can make its buttons this way: tick **The text beside the picture**
-([chapters](05-videos-and-titles.md#chapters)).
+**Generate the chapter menu…** can make its buttons this way: with pictures of the video on the buttons, choose
+**Below**, **Right**, **Left** or **Above** in its **Button text** list ([chapters](05-videos-and-titles.md#chapters)).
 
 ## Hidden buttons
 

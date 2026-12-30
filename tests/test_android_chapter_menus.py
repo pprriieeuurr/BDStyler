@@ -506,6 +506,29 @@ def test_an_update_keeps_the_links_across_titles_of_pages_made_on_a_computer(
     assert validate_project(session.project) == []
 
 
+@pytest.mark.parametrize("place", ["below", "right", "left", "above"])
+def test_an_update_keeps_the_side_of_the_names_of_pages_made_on_a_computer(
+    editor: ModuleType, place: str
+) -> None:
+    title = film(4, duration_ms=3_600_000)
+    project = project_of(title)
+    options = ChapterMenuOptions(thumbnails=True, label_place=place)  # type: ignore[arg-type]
+    apply_generation(project, plan_generation(project, title.id, options, measure=narrow))
+    session = editor.Editor(project)
+    session.apply("add_chapter", {"title_id": title.id, "time": "00:10:00.000"})
+
+    session.apply("update_chapter_menu", {"title_id": title.id})
+
+    [page] = pages_of(session.project, title.id)
+    found = chapter_buttons(page)
+    assert len(found) == 5
+    assert found[-1].label_rect == found[0].label_rect
+    [state] = [menu for menu in session.state()["menus"] if menu["id"] == page.id]
+    told = {element["id"]: element for element in state["elements"]}
+    assert {told[button.id]["label_place"] for button in found} == {place}
+    assert validate_project(session.project) == []
+
+
 def test_an_update_leaves_the_copy_of_a_page_as_it_is(editor: ModuleType) -> None:
     session, title_id = made(editor, 13)
     second = pages_of(session.project, title_id)[1]

@@ -14,6 +14,7 @@ from bdstyler.core.chapter_menu_update import plan_update
 from bdstyler.core.chapter_menus import ChapterMenuOptions, fitted_label
 from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.label_placement import placed_label
+from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.thumbnail_area import label_font, plate_text_area
 from bdstyler.models import (
     Button,
@@ -45,7 +46,7 @@ def made(chapters: int = 7, **options: Any) -> tuple[Project, Title]:
     """A project whose chapter pages have their names beside their pictures."""
     title = film(chapters, names=("Le début", LONG), duration_ms=3_600_000)
     project = project_of(title)
-    chosen = ChapterMenuOptions(thumbnails=True, labels_beside=True, **options)
+    chosen = ChapterMenuOptions(thumbnails=True, label_place="right", **options)
     pages_for(project, title, chosen, measure=narrow)
     return project, title
 
@@ -82,10 +83,64 @@ def test_each_cell_holds_the_picture_at_the_left_and_the_name_beside_it(
     assert errors(project) == []
 
 
+def led(columns: int, rows: int, **options: Any) -> list[list[tuple[int | None, ...]]]:
+    """Where the arrows of each button of each page lead, as the positions of the buttons."""
+    title = film(columns * rows + 1, names=("Le début",), duration_ms=3_600_000)
+    project = project_of(title)
+    chosen = ChapterMenuOptions(thumbnails=True, columns=columns, rows=rows, **options)
+    pages_for(project, title, chosen, measure=narrow)
+    leads = []
+    for page in reading_order(pages_of(project, title.id)):
+        found = page.buttons()
+        ids = [button.id for button in found]
+        for button in found:
+            around = button.navigation
+            leads.append(
+                [
+                    None if target is None else ids.index(target)
+                    for target in (around.up, around.down, around.left, around.right)
+                ]
+            )
+    return [tuple(each) for each in leads]
+
+
+@pytest.mark.parametrize("columns, rows", [(2, 2), (3, 2), (4, 3), (5, 4)])
+def test_the_arrows_lead_as_between_buttons_with_their_names_inside(
+    columns: int, rows: int
+) -> None:
+    # computed from the pictures alone, Left from a first chapter did not reach "Previous"
+    assert led(columns, rows, label_place="right") == led(columns, rows)
+
+
+@pytest.mark.parametrize("columns, rows", [(1, 3), (3, 2), (5, 4)])
+@pytest.mark.parametrize("moved, narrowed", [(17, 0), (40, 0), (0, 17), (0, 40)])
+def test_a_name_moved_or_narrowed_a_little_skips_no_button(
+    columns: int, rows: int, moved: int, narrowed: int
+) -> None:
+    project, title = made(columns * rows + 1, columns=columns, rows=rows)
+    for page in pages_of(project, title.id):
+        expected = auto_navigation(page.buttons())
+        links = {button.id for button in page.buttons() if button.thumbnail_title_id is None}
+        chapters = chapter_buttons(page)
+        button = chapters[min(1, len(chapters) - 1)]
+        label = button.label_rect
+        assert label is not None
+        button.label_rect = Rect(
+            label.x + moved + narrowed, label.y, label.width - narrowed, label.height
+        )
+        found = auto_navigation(page.buttons())
+        for ident, before in expected.items():
+            assert (found[ident].up, found[ident].down) == (before.up, before.down)
+            # "Previous", which the first chapter of a row must still reach; in one column it is
+            # not on the row of the chapters, and Left goes to what is nearest below
+            if columns > 1 and before.left in links:
+                assert found[ident].left == before.left
+
+
 def test_without_pictures_the_names_stay_in_the_buttons() -> None:
     title = film(4)
     project = project_of(title)
-    pages_for(project, title, ChapterMenuOptions(labels_beside=True), measure=narrow)
+    pages_for(project, title, ChapterMenuOptions(label_place="right"), measure=narrow)
     assert all(button.label_rect is None for button in buttons(project, title))
 
 
@@ -129,9 +184,9 @@ def named(
     project = project_of(title)
     if resolution is MenuResolution.HD_720:
         project.disc.video_format = VideoFormat.HD_720
-    options = ChapterMenuOptions(thumbnails=True, labels_beside=True, columns=2, rows=2)
+    options = ChapterMenuOptions(thumbnails=True, label_place="right", columns=2, rows=2)
     if len(names) > 4:
-        options = ChapterMenuOptions(thumbnails=True, labels_beside=True)
+        options = ChapterMenuOptions(thumbnails=True, label_place="right")
     pages_for(project, title, options)  # the estimate, which grows with the letters
     return buttons(project, title)
 
@@ -158,7 +213,7 @@ def test_a_name_too_long_for_the_smallest_letters_does_not_shrink_the_others() -
 
 
 #: Pages that are the disc's menu, with the names beside the pictures.
-SERIES = ChapterMenuOptions(standalone=True, thumbnails=True, labels_beside=True)
+SERIES = ChapterMenuOptions(standalone=True, thumbnails=True, label_place="right")
 
 
 def series(*titles: Title) -> Project:

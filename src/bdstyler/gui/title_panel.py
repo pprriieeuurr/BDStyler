@@ -88,6 +88,7 @@ from .pending_entry import enter_typed_field
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
 from .screen_fit import WheelGuard
+from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
@@ -1212,7 +1213,11 @@ class TitlePanel(QScrollArea):
 
     def _choose_subtitle_files_box(self) -> list[Path]:
         title = self._title()
-        start = str(title.source_path.parent) if title and title.source_path else ""
+        video = title.source_path.parent if title and title.source_path else None
+        project = self._doc.path if self._doc else None
+        start = dialog_start(
+            VIDEOS, video, last_folder(VIDEOS), project.parent if project else None
+        )
         chosen, _ = QFileDialog.getOpenFileNames(
             self,
             tr("Ajouter des sous-titres"),
@@ -1221,4 +1226,6 @@ class TitlePanel(QScrollArea):
                 patterns=dialog_patterns()
             ),
         )
+        if chosen:
+            remember_folder(VIDEOS, chosen[0])
         return [Path(name) for name in chosen]

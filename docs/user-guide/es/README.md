@@ -7,7 +7,7 @@ diseñado por ti (desde la 2.6.0, un disco así también se puede crear en un DV
 funciona un Blu-ray por dentro: la guía explica cada palabra la primera vez que aparece, y el
 [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
 
-La guía sigue **BDStyler 2.9**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
+La guía sigue **BDStyler 2.10**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
 ([la ventana](04-the-window.md) muestra sus partes). La versión 2.1 crea los mismos discos que la
 versión 1.6, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas, imágenes
 translúcidas) ([cómo conseguirla](02-installing.md#descargar-bdstyler)). El

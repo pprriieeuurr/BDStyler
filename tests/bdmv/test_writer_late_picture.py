@@ -85,7 +85,9 @@ class TestParseDelay:
         assert delay(answer("h264", {}), 1) == PictureDelay()
 
 
-def job(*chapters: float, duration_s: float = 12.0, copy: bool = False) -> _ClipJob:
+def job(
+    *chapters: float, duration_s: float = 12.0, copy: bool = False, fields_built: bool = False
+) -> _ClipJob:
     title = TitlePlan(
         number=1,
         source_id="film",
@@ -97,6 +99,7 @@ def job(*chapters: float, duration_s: float = 12.0, copy: bool = False) -> _Clip
         subtitles=(),
         default_subtitle=None,
         end=STOP,
+        fields_built=fields_built,
     )
     return _ClipJob(title=title, video_stream=0, tracks=(), duration_s=duration_s, copy=copy)
 
@@ -138,6 +141,7 @@ class TestLatePicture:
         [
             (0.019999, 0),
             (0.02, 1),
+            (0.58, 15),  # summed in floating point, a hair short of half a picture
             # half a picture as ffprobe's times give it: the float difference is a hair short
             (0.12 - 0.1, 1),
             (600.02 - 600.0, 1),
@@ -145,6 +149,20 @@ class TestLatePicture:
     )
     def test_half_a_picture_counts_as_one(self, late_s: float, held: int) -> None:
         assert PictureDelay(picture_s=late_s).pictures(25.0) == held
+
+    # the fit of built fields is at twice the rate of the disc (25 here): half a picture of the
+    # fit is enough to hold one picture of the disc, and each two pictures of the fit make one
+    @pytest.mark.parametrize(
+        ("late_s", "held"),
+        [(0.009, 0), (0.01, 1), (0.03, 1), (0.045, 1), (0.05, 2), (0.07, 2), (0.09, 3)],
+    )
+    def test_built_fields_hold_half_the_pictures_of_their_fit(
+        self, late_s: float, held: int
+    ) -> None:
+        picture = PictureDelay(late_s, late_s, 12.0 + late_s)
+        late = _late_picture(job(0.0, 2.0, fields_built=True), picture, FPS)
+        assert _on_clip_clock(late).title.chapters == pytest.approx((0.0, 2.0 + held / 25))
+        assert late.clip_s == pytest.approx(12.0 + (late_s if held else 0.0))
 
     def test_the_end_is_never_moved_by_more_than_the_delay(self) -> None:
         late = _late_picture(job(0.0), PictureDelay(1.0, 0.0, 30.0), FPS)

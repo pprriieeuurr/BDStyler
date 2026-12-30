@@ -538,6 +538,9 @@ class _ClipJob:
     #: The chapter times of the editor, once those of ``title`` are on the clock of the clip
     #: (:func:`_on_clip_clock`); empty when they are the same.
     editor_chapters: tuple[float, ...] = ()
+    #: The picture comes after the start of the clip: the encoding first moves its times so that
+    #: its first picture falls on a whole picture (:func:`~bdstyler.bdmv.video_chain.pre_filters`).
+    late: bool = False
 
     @property
     def clip_s(self) -> float:
@@ -604,13 +607,17 @@ def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _
     """``job`` for a picture that comes ``delay`` after the start of its clip (a television
     capture whose sound starts before its picture): the clip holds the first picture until it
     comes, so the clip is that much longer than the picture, and its chapters move with the
-    picture. The encoding delays it by whole pictures of the disc; a copy starts its playlist on
-    the first picture itself. A delay of less than half a picture holds nothing, but the chapters
-    of an editor on the clock of the file still move onto that of the picture, or each would land
-    on the next picture; on the clock of the picture, nothing changes and the job comes back.
+    picture. The encoding delays it by whole pictures of the disc (of the fit, for built
+    fields, which weaves them by two); a copy starts its playlist on the first picture itself. A
+    delay of less than half a picture holds nothing, but the chapters of an editor on the clock
+    of the file still move onto that of the picture, or each would land on the next picture; on
+    the clock of the picture, nothing changes and the job comes back.
     """
     rate = fps[0] / fps[1]
-    held = delay.pictures(rate)
+    # built fields are fitted at twice the rate of the disc, then woven two by two: the first
+    # picture is held for half as many pictures of the disc as of the fit, rounded up
+    built = job.title.fields_built
+    held = (delay.pictures(2 * rate) + 1) // 2 if built else delay.pictures(rate)
     # from the clock of the editor to that of the picture, its first one at 0
     of_picture = delay.editor_s - delay.picture_s
     if held == 0:
@@ -715,7 +722,9 @@ def _clip_command(
         return f"{square},{fitted(rate)}"
 
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
-    graph = [] if job.copy else [picture_graph(job.video_stream, title, fps, fit)]
+    graph = []
+    if not job.copy:
+        graph.append(picture_graph(job.video_stream, title, fps, fit, job.late))
     sound: list[str] = []
     codecs: list[str] = []
     silence: int | None = None  # number of the "silence" input, added only once
@@ -1737,7 +1746,9 @@ class BdmvkitWriter:
             )
             taken = [track.stream for track in job.tracks if track.stream is not None]
             fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-            jobs.append(_late_picture(job, self._probe_delay(title.source, taken), fps))
+            delay = self._probe_delay(title.source, taken)
+            job = replace(job, late=delay.picture_s > 0)
+            jobs.append(_late_picture(job, delay, fps))
         return jobs
 
     def _popup_pages(

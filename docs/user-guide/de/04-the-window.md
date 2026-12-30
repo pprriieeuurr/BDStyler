@@ -112,8 +112,9 @@ Der Bereich rechts zeigt in vier Registerkarten, woran Sie gerade arbeiten:
   Titel](05-videos-and-titles.md#die-registerkarte-titel)).
 * **Navigation**: wohin die Pfeiltasten der Fernbedienung von der ausgewählten Schaltfläche führen
   ([Schaltflächen](07-buttons.md#zwischen-schaltflächen-wechseln-die-navigation)).
-* **Stil**: Schriften, Farben und Konturen und das Aussehen einer Schaltfläche; ist nichts ausgewählt, die
-  Farben des Projekts.
+* **Stil**: Schriften, Farben und Konturen und das Aussehen einer Schaltfläche; sind mehrere Elemente
+  ausgewählt, [die aller zusammen](06-menus.md#der-stil-mehrerer-elemente-auf-einmal); ist nichts ausgewählt,
+  die Farben des Projekts.
 
 Jede Registerkarte besteht aus Abschnitten: Klicken Sie auf die Überschrift eines Abschnitts, um ihn
 einzuklappen, und erneut, um ihn zu öffnen. Ein Klick auf einen Titel im linken Bereich öffnet die
