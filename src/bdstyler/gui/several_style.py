@@ -15,7 +15,15 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QRectF, QSignalBlocker, Qt, QTimer, Signal
-from PySide6.QtGui import QFocusEvent, QFontInfo, QKeyEvent, QPainter, QPaintEvent, QPalette
+from PySide6.QtGui import (
+    QFocusEvent,
+    QFontInfo,
+    QHideEvent,
+    QKeyEvent,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+)
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QCheckBox,
@@ -228,6 +236,14 @@ class _SeveralSpin(QSpinBox):
         super().focusOutEvent(event)
         self._entered(typed, before)
 
+    def hideEvent(self, event: QHideEvent) -> None:
+        # Another tab, the pane switched off or the File view hide the field before they take the
+        # focus from it, and Qt then reads what is typed (QAbstractSpinBox): it says nothing of a
+        # number that it takes for unchanged.
+        typed, before = self.typed_number(), self.value()
+        super().hideEvent(event)
+        self._entered(typed, before)
+
     def stepBy(self, steps: int) -> None:
         typed = self.typed_number() if self._several else None
         if self._several and typed is None:
@@ -297,6 +313,8 @@ class _SeveralCombo(ValueCombo):
 class _SeveralFamilyCombo(_FamilyCombo):
     """The list of the font families: empty, with "(plusieurs)", when they differ."""
 
+    _families: tuple[str, ...] = ()  # those of the elements, as last shown when they differ
+
     def show_family(self, family: str) -> None:
         if not isValid(self._line):
             return  # gone before the list itself, when a window is destroyed
@@ -310,11 +328,16 @@ class _SeveralFamilyCombo(_FamilyCombo):
             _quiet(self, self.setCurrentIndex, self.findText(shown, Qt.MatchFlag.MatchFixedString))
             self.mark_shown(family)
 
-    def show_several(self) -> None:
+    def show_several(self, families: Sequence[str]) -> None:
+        """Shows no family, as they differ. A name being typed is left there while the families
+        of the elements have not changed, as :meth:`show_family` does for one.
+        """
         if not isValid(self._line):
             return  # as above
-        if not self._family and self.hasFocus() and self._typed_name() is not None:
-            return  # a name being typed is left there
+        shown = tuple(sorted(families))  # they come in the order of the menu, which may change
+        unchanged, self._families = shown == self._families, shown
+        if unchanged and not self._family and self.hasFocus() and self._typed_name() is not None:
+            return
         with QSignalBlocker(self):
             self.setCurrentIndex(-1)
             self._line.clear()
@@ -725,7 +748,7 @@ class SeveralStyle:
 
         def show(values: list[Any]) -> None:
             if len(set(values)) > 1:
-                family.show_several()
+                family.show_several(values)
             else:
                 family.show_family(values[0])
 

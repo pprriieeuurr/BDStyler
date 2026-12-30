@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetElementsFieldCommand, SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path
+from bdstyler.gui.group_ops import group_elements
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.pending_entry import enter_typed_field
 from bdstyler.gui.properties_panel import ColorButton, FormSection, PropertiesPanel
@@ -455,17 +456,22 @@ def test_a_value_reaches_every_element_that_has_the_field_as_one_step(
     assert snapshot(window) == after and shown(widget) == given.given
 
 
-def test_locked_and_hidden_elements_are_set_too(window: MainWindow) -> None:
-    hidden, locked = elements_of(window, "btn-scenes", "text-b")
-    hidden.visible, locked.locked = False, True
+def test_locked_elements_are_set_too_and_hidden_ones_cannot_be_selected(
+    window: MainWindow,
+) -> None:
+    """A locked element is selected, and set, with its group; a hidden one is left out of the
+    selection, even as a member of a group whose others are selected.
+    """
     scene = window.current_scene()
     assert scene is not None
-    menu_id = scene.menu().id
-    panel = show(window, STYLE)
-    panel.set_context(window.document, menu_id, ["btn-play", "btn-scenes", "text-a", "text-b"])
-    QApplication.processEvents()
+    doc, menu_id = window.document, scene.menu_id
+    assert group_elements(doc, menu_id, ["text-a", "text-b", "shape-a"])
+    for element_id, field_name, value in (("text-a", "locked", True), ("text-b", "visible", False)):
+        command = SetFieldCommand.for_element(doc, menu_id, element_id, field_name, value, "")
+        doc.undo_stack.push(command)
+    panel = style(window, "shape-a")
     give(field(panel, "Police", "Taille"), 70)
-    assert [e.font.size for e in elements_of(window, *BUTTONS, *TEXTS)] == [70] * 4
+    assert [e.font.size for e in elements_of(window, "text-a", "text-b")] == [70, 30]
 
 
 def test_a_color_is_given_to_all_even_as_the_one_that_the_picker_started_from(
@@ -619,6 +625,22 @@ def test_a_number_being_typed_stays_while_the_menu_is_reordered(window: MainWind
     assert [e.font.size for e in elements_of(window, *TEXTS)] == [25, 25]
 
 
+@pytest.mark.parametrize("hidden_by", ["another tab", "the pane switched off"])
+def test_a_number_typed_is_taken_when_its_box_is_hidden(window: MainWindow, hidden_by: str) -> None:
+    """The box is hidden before it loses the focus, and Qt then reads what is typed: typed as the
+    number that the blank box holds, which Qt takes for unchanged, it is given to all the same.
+    """
+    panel = style(window, *TEXTS, *BUTTONS)
+    type_over(field(panel, "Police", "Taille"), "40")  # that of the buttons, the commonest
+    if hidden_by == "another tab":
+        QTest.mouseClick(window._format_pane.tabs[PROPERTIES], Qt.MouseButton.LeftButton)
+    else:
+        window.act_format_pane.trigger()
+    QApplication.processEvents()
+    assert sizes(window) == [40] * 4
+    assert window.document.undo_stack.count() == 1
+
+
 def test_a_typed_number_that_an_arrow_leaves_as_it_is_is_given_to_all(window: MainWindow) -> None:
     """The blank box holds one of the values: at an end of the range, a step from that one
     changes nothing for Qt.
@@ -646,6 +668,34 @@ def test_a_family_typed_and_left_with_the_selection_is_written(
     select(window, "image-a")
     assert [e.font.family for e in elements_of(window, *TEXTS, *BUTTONS)] == [ADDED] * 4
     assert window.document.undo_stack.count() == 1
+
+
+def test_a_family_typed_gives_way_to_an_undo_of_a_family(
+    window: MainWindow, added_family: str
+) -> None:
+    """As a number typed: what was typed before an Undo that changes one of the families is not
+    written over it when the list is left, which would drop the Redo.
+    """
+    scene = window.current_scene()
+    assert scene is not None
+    doc = window.document
+    was = elements_of(window, "text-a")[0].font.family
+    assert was != added_family
+    command = SetFieldCommand.for_element(
+        doc, scene.menu_id, "text-a", "font.family", "Courier New", "Police"
+    )
+    doc.undo_stack.push(command)
+    family = field(style(window, *TEXTS), "Police", "Police")
+    assert isinstance(family, QFontComboBox)
+    family.setFocus()
+    family.lineEdit().selectAll()
+    QTest.keyClicks(family.lineEdit(), added_family)
+    window.act_undo.trigger()
+    QApplication.processEvents()
+    family.lineEdit().clearFocus()
+    QApplication.processEvents()
+    assert [e.font.family for e in elements_of(window, *TEXTS)] == [was, added_family]
+    assert doc.undo_stack.canRedo()
 
 
 def test_a_family_chosen_in_the_list_is_given_to_all(window: MainWindow, added_family: str) -> None:
