@@ -90,6 +90,10 @@ look of the subtitles that such a file lacks is read with its defaults). Version
 a schema 6 file but know none of the effects: they open it without them and write it back without
 them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
 
+The analysis of a video whose picture comes after the start of the file also says where it ends
+(``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
+that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """

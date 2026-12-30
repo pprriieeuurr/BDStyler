@@ -101,6 +101,9 @@ class FrameSource:
     #: a still of fields is a comb, which a player or a TV does not show.
     interlaced: bool
     stamp: Stamp
+    #: :attr:`duration_ms` is where the last picture ends, after a picture that starts after its
+    #: sound (:attr:`~bdstyler.models.VideoStreamInfo.end_ms`): the pictures are not on the grid.
+    late: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,8 +170,9 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
     """The source of the pictures of the title, or why there is none.
 
     Takes one ``stat`` of the file (the only access to it): :attr:`Unavailable.MISSING` if it is
-    not there or not a regular file. The duration is that of the video stream when the analysis
-    gives it, the file's otherwise.
+    not there or not a regular file. The duration is where the picture ends when it comes after
+    the start of the file, else that of the video stream when the analysis gives it, the file's
+    otherwise.
     """
     found = _analysed(title)
     if isinstance(found, Unavailable):
@@ -180,7 +184,7 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
         return Unavailable.MISSING
     if not stat.S_ISREG(status.st_mode):
         return Unavailable.MISSING
-    duration = video.duration_ms
+    duration = video.end_ms or video.duration_ms
     if duration is None or duration <= 0:
         duration = media.duration_ms
     return FrameSource(
@@ -190,6 +194,7 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
         fps=_rate(video),
         interlaced=deinterlace_for(title),
         stamp=(status.st_mtime_ns, status.st_size),
+        late=video.end_ms is not None,
     )
 
 
@@ -220,31 +225,43 @@ def last_frame_index(source: FrameSource) -> int:
 
     The duration is a whole number of milliseconds taken from a time that was rounded, so one
     millisecond of slack is allowed: a video of 2157 pictures at 24000/1001 (89964.875 ms) is
-    89964 or 89965 ms long and has 2157 pictures either way.
+    89964 or 89965 ms long and has 2157 pictures either way. Where it is the end of a late picture
+    (:attr:`FrameSource.late`), it is the number on the grid of the last instant
+    (:func:`last_frame_ms`).
     """
+    if source.late:
+        return frame_index(source, last_frame_ms(source))
     pictures = (source.duration_ms + 1) * source.fps.numerator // (1000 * source.fps.denominator)
     return max(0, pictures - 1)
 
 
 def last_frame_ms(source: FrameSource) -> int:
-    """Instant of the last picture: the end of what a slider or a typed time can reach."""
+    """Instant of the last picture: the end of what a slider or a typed time can reach. Where the
+    pictures of a late one are not on the grid (:attr:`FrameSource.late`), it is a picture before
+    their end, where only the last one can show.
+    """
+    if source.late:
+        number, over = source.fps.numerator, source.fps.denominator
+        return max(0, (source.duration_ms * number - 1000 * over) // number)
     return frame_time_ms(source, last_frame_index(source))
 
 
-def _clamped(source: FrameSource, index: int) -> int:
-    return min(max(index, 0), last_frame_index(source))
+def _instant(source: FrameSource, index: int) -> int:
+    """Instant of picture ``index``, kept within the video."""
+    index = min(max(index, 0), last_frame_index(source))
+    return min(frame_time_ms(source, index), last_frame_ms(source))
 
 
 def snap(source: FrameSource, time_ms: int) -> int:
     """Instant of the picture shown at ``time_ms``, kept within the video."""
-    return frame_time_ms(source, _clamped(source, frame_index(source, time_ms)))
+    return _instant(source, frame_index(source, time_ms))
 
 
 def step_frames(source: FrameSource, time_ms: int, frames: int) -> int:
     """Instant ``frames`` pictures after (before, if negative) the picture shown at ``time_ms``,
     kept within the video: the start is snapped to its picture, the result is too.
     """
-    return frame_time_ms(source, _clamped(source, frame_index(source, time_ms) + frames))
+    return _instant(source, frame_index(source, time_ms) + frames)
 
 
 def step_seconds(source: FrameSource, time_ms: int, seconds: int) -> int:
@@ -279,9 +296,16 @@ def keep_offset(
             return target_ms
         offset = moved * 1000 * source.fps.denominator // source.fps.numerator
         return min(max(time_ms + offset, 0), last_frame_ms(source))
-    if not moved:
-        return time_ms
     period = 1000 / source.fps  # milliseconds from a picture to the next
+    forward = source.late and target_ms >= time_ms > 0  # a step forward, in a late one
+    if forward and shown * 1000 + period > source.duration_ms - period / 2:
+        return time_ms  # the last picture shows: nothing comes after it
+    if not moved:
+        # the pictures of a late one go a little further than the grid: a step forward at the end
+        # of the grid still goes to the next picture
+        if not forward:
+            return time_ms
+        moved = 1
     # the grid shows the pictures of the video where it puts them (the times of a file are
     # rounded, a millisecond in Matroska)
     lead = shown * 1000 - frame_index(source, time_ms) * period
