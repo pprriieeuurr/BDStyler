@@ -13,6 +13,7 @@ translated when the windows are created (:mod:`bdstyler.i18n`).
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -62,6 +63,7 @@ from .design.style_dialogs import (
 )
 from .design.tokens import current
 from .design.widgets import label, separator
+from .start_folders import DOCUMENTS, dialog_start
 
 __all__ = ["PreferencesDialog", "describe_tool"]
 
@@ -257,7 +259,8 @@ class PreferencesDialog(ShellDialog):
         )
 
     def browse(self) -> None:
-        start = self.folder_edit.text().strip() or str(Path.home())
+        typed = os.path.expanduser(self.folder_edit.text().strip())
+        start = dialog_start(DOCUMENTS, Path.home(), current=typed)
         chosen = self.choose_folder(start)
         if chosen:
             self.folder_edit.setText(str(locate_tools_dir(Path(chosen))))

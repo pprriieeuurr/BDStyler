@@ -37,6 +37,7 @@ from bdstyler.models import Project
 from .document import ProjectDocument
 from .pending_entry import enter_typed_field
 from .project_files import ProjectFiles
+from .start_folders import DOCUMENTS, dialog_start, last_folder, remember_folder
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 
 __all__ = ["TEMPLATE_FILTER", "TemplateFiles", "template_filter"]
@@ -277,13 +278,21 @@ class TemplateFiles(ProjectFiles):
         return confirmed
 
     def _choose_template_file_box(self) -> Path | None:
+        start = dialog_start(DOCUMENTS, last_folder(DOCUMENTS))
         chosen, _ = QFileDialog.getOpenFileName(
-            self._dialog_parent(), tr("Importer un modèle"), "", template_filter()
+            self._dialog_parent(), tr("Importer un modèle"), start, template_filter()
         )
-        return Path(chosen) if chosen else None
+        if not chosen:
+            return None
+        remember_folder(DOCUMENTS, chosen)
+        return Path(chosen)
 
     def _choose_template_destination_box(self, name: str) -> Path | None:
+        start = dialog_start(DOCUMENTS, last_folder(DOCUMENTS), self._recent_folder(), name=name)
         chosen, _ = QFileDialog.getSaveFileName(
-            self._dialog_parent(), tr("Exporter le modèle"), name, template_filter()
+            self._dialog_parent(), tr("Exporter le modèle"), start, template_filter()
         )
-        return Path(chosen) if chosen else None
+        if not chosen:
+            return None
+        remember_folder(DOCUMENTS, chosen)
+        return Path(chosen)
