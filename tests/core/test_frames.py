@@ -210,6 +210,25 @@ def test_a_picture_that_comes_late_is_reached_to_its_end(analysed_title: TitleFa
     assert found.late
 
 
+@pytest.mark.parametrize(
+    ("video", "irregular"),
+    [
+        ({}, False),  # the average rate is unknown
+        ({"average_frame_rate": FrameRate(24_000, 1001)}, False),
+        ({"average_frame_rate": FrameRate(12)}, True),  # a screen recording
+        ({"frame_rate": None}, True),
+        ({"frame_rate": FrameRate(90_000)}, True),  # a rate that no millisecond can tell
+    ],
+)
+def test_the_pictures_of_a_variable_rate_are_not_on_the_grid(
+    analysed_title: TitleFactory, video: dict[str, object], irregular: bool
+) -> None:
+    found = frame_source(analysed_title(**video))
+    assert isinstance(found, FrameSource)
+    assert found.irregular is irregular
+    assert not found.late
+
+
 def test_a_replaced_file_has_another_stamp(analysed_title: TitleFactory) -> None:
     title = analysed_title()
     first = frame_source(title)
@@ -459,6 +478,18 @@ def test_the_arrows_go_through_a_late_video_to_both_its_ends(rate: Fraction, lat
     back = held(source, pictures, last_frame_ms(source), -1)
     assert back[:count] == list(reversed(range(count)))
     assert set(back[count:]) <= {0}  # through the time before the first picture, to 0
+
+
+def test_a_step_of_a_picture_goes_to_the_next_one_of_a_variable_rate() -> None:
+    # a screen recording: the base rate is 30000/1001, the pictures come now and then
+    rate = Fraction(30_000, 1001)
+    pictures = [n / rate for n in (0, 1, 2, 5, 6, 12, 13, 14, 20)]
+    source = replace(source_at(rate, duration_ms=701), irregular=True)  # 21 periods
+
+    seen = held(source, pictures, 0, 1)
+
+    assert seen[: len(pictures)] == list(range(len(pictures)))
+    assert set(seen[len(pictures) :]) <= {len(pictures) - 1}  # then to the slider's end
 
 
 def test_a_step_before_the_first_picture_goes_back_in_time() -> None:

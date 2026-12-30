@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Final
 
 from bdstyler.bdmv.plan import deinterlace_for
+from bdstyler.bdmv.rate_conversion import Timing, timing_of
 from bdstyler.encoders.ffmpeg import Frame, FrameFit, NoFrameError, extract_frame
 from bdstyler.i18n import tr
 from bdstyler.models import MediaInfo, Title, VideoStreamInfo
@@ -110,6 +111,9 @@ class FrameSource:
     #: :attr:`duration_ms` is where the last picture ends, after a picture that starts after its
     #: sound (:attr:`~bdstyler.models.VideoStreamInfo.end_ms`): the pictures are not on the grid.
     late: bool = False
+    #: No grid at :attr:`fps` says where the pictures are (a video of a variable rate, or one whose
+    #: rate cannot be told): a step of one picture forward goes just after the one that shows.
+    irregular: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,13 +150,20 @@ def _analysed(title: Title) -> tuple[Path, MediaInfo, VideoStreamInfo] | Unavail
     return path, media, media.video
 
 
-def _rate(video: VideoStreamInfo) -> Fraction:
-    """Pictures a second of the video: the analysed rate if it can be told in milliseconds."""
+def _usable_rate(video: VideoStreamInfo) -> Fraction | None:
+    """The analysed rate of the video, if it can be told in milliseconds; else ``None``."""
     if video.frame_rate is not None:
         rate = Fraction(video.frame_rate.numerator, video.frame_rate.denominator)
         if rate <= _MAX_RATE:
             return rate
-    return _UNKNOWN_RATE
+    return None
+
+
+def _rate(video: VideoStreamInfo) -> Fraction:
+    """Pictures a second of the video for the arithmetic of the pictures: the usable analysed
+    rate, else :data:`_UNKNOWN_RATE`.
+    """
+    return _usable_rate(video) or _UNKNOWN_RATE
 
 
 def availability(title: Title) -> Unavailable | None:
@@ -209,6 +220,7 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
         interlaced=deinterlace_for(title),
         stamp=(status.st_mtime_ns, status.st_size),
         late=video.end_ms is not None,
+        irregular=_usable_rate(video) is None or timing_of(video) is Timing.IRREGULAR,
     )
 
 
@@ -320,6 +332,9 @@ def keep_offset(
         if not forward:
             return time_ms
         moved = 1
+    if source.irregular and moved == 1:
+        # no grid says when the next picture shows: just after this one, the first that shows is it
+        return min(math.ceil(shown * 1000) + 1, last_frame_ms(source))
     # the grid shows the pictures of the video where it puts them (the times of a file are
     # rounded, a millisecond in Matroska)
     lead = shown * 1000 - frame_index(source, time_ms) * period
