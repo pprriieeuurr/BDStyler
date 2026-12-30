@@ -59,6 +59,7 @@ from bdstyler.core.frames import (
     Unavailable,
     frame_key,
     frame_source,
+    keep_offset,
     last_frame_ms,
     snap,
     step_frames,
@@ -451,13 +452,21 @@ class FramePreview(QWidget):
         """Tells, or not, that a copied video starts its chapters at key pictures."""
         self.note_label.setVisible(shown)
 
-    def seek(self, ms: int, *, now: bool = False) -> None:
+    def seek(self, ms: int, *, now: bool = False, exact: bool = False) -> None:
         """Moves to ``ms``: the instant of the picture shown there, within the video (without a
         video, ``ms`` as it is, from 0 to ``MAX_MS``: the signal and the slider count in 32 bits).
-        ``timeChanged`` follows; the picture comes after a quiet time, or at once with ``now``.
+        ``exact``: ``ms`` itself, kept within the video, as a chapter has it: on a video whose
+        picture starts after its sound, the pictures fall between the instants of the grid, and
+        that of the grid shows the next one. ``timeChanged`` follows; the picture comes after a
+        quiet time, or at once with ``now``.
         """
         source = self._source
-        ms = min(max(ms, 0) if source is None else snap(source, ms), MAX_MS)
+        if source is None:
+            ms = max(ms, 0)
+        else:
+            shown = snap(source, ms)
+            ms = min(max(ms, 0), shown) if exact else shown
+        ms = min(ms, MAX_MS)
         self._time_ms = ms
         self.slider.set_time(ms)
         self._time_label.setText(format_timecode(ms))
@@ -521,9 +530,12 @@ class FramePreview(QWidget):
         if source is None:
             return
         if frames:
-            self.seek(step_frames(source, self._time_ms, frames))
+            target = step_frames(source, self._time_ms, frames)
         elif seconds:
-            self.seek(step_seconds(source, self._time_ms, seconds))
+            target = step_seconds(source, self._time_ms, seconds)
+        else:
+            return
+        self.seek(keep_offset(source, self._time_ms, target), exact=True)
 
     def _request(self) -> None:
         """Asks for the picture of the current instant, if it is seen and not there already."""

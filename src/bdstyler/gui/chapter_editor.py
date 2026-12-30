@@ -500,7 +500,7 @@ class ChapterEditor(QWidget):
         chapters = sorted(title.chapters, key=lambda c: c.time_ms)
         row = _same_chapters(self._rows, [(c.time_ms, c.name) for c in chapters]).get(rows[0])
         if row is not None:
-            self.preview.seek(chapters[row].time_ms)
+            self.preview.seek(chapters[row].time_ms, exact=True)
 
     def _on_time_typed(self, text: str) -> None:
         """A timecode typed in the input moves the preview; text that is not (yet) one does not."""
@@ -702,7 +702,8 @@ class ChapterEditor(QWidget):
         else:
             self._show("")
             if column == _TIME_COLUMN:
-                self.preview.seek(parse_timecode(text))  # the picture of the new start
+                # the picture of the new start
+                self.preview.seek(parse_timecode(text), exact=True)
         finally:
             self._busy = False
         self._select_after, self._edited = position, row

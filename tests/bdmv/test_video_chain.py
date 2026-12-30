@@ -92,6 +92,43 @@ class TestPreFilters:
         # deint=all: a picture of a file that is wrongly flagged is not flagged as interlaced
         assert DEINTERLACE_FILTER == "bwdif=mode=send_frame:parity=auto:deint=all"
 
+    @pytest.mark.parametrize(
+        ("title", "fps", "start"),
+        [
+            (plan_of(), (25, 1), "floor(floor(STARTPTS*25/1000000+0.5)*1000000/25+0.5)"),
+            (
+                plan_of(),
+                (30000, 1001),
+                "floor(floor(STARTPTS*30000/1001000000+0.5)*1001000000/30000+0.5)",
+            ),
+            # built fields are fitted at twice the rate of the disc: the first picture falls on a
+            # picture of the fit, whose fields the disc weaves two by two
+            (
+                plan_of(field_coding=FieldOrder.TFF, fields_built=True),
+                (25, 1),
+                "floor(floor(STARTPTS*50/1000000+0.5)*1000000/50+0.5)",
+            ),
+        ],
+    )
+    def test_a_late_video_first_moves_its_first_picture_onto_one_of_the_fit(
+        self, title: TitlePlan, fps: tuple[int, int], start: str
+    ) -> None:
+        assert pre_filters(title, fps, late=True) == (
+            "settb=AVTB",
+            f"setpts='PTS-STARTPTS+{start}'",
+        )
+        assert pre_filters(title, fps) == ()
+
+    def test_a_late_video_is_moved_before_it_is_deinterlaced_and_thinned_out(self) -> None:
+        title = plan_of(deinterlace=True, frame_pick=2)
+        moved, at, deinterlacer, choice = pre_filters(title, (25, 1), late=True)
+        assert (moved, deinterlacer, choice) == (
+            "settb=AVTB",
+            DEINTERLACE_FILTER,
+            SELECT_ONE_IN_TWO,
+        )
+        assert at.startswith("setpts=")
+
     def test_the_preview_of_the_chapter_editor_uses_the_same_one(self) -> None:
         command = frame_command("ffmpeg", Path("film.mkv"), 1.0, width=320, deinterlace=True)
         assert DEINTERLACE_FILTER in command[command.index("-filter_complex") + 1]
