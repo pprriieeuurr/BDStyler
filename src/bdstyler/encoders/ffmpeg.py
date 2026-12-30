@@ -337,6 +337,7 @@ def pgs_extraction_command(
     outputs: Mapping[int, Path],
     clip_streams: Iterable[int] = (),
     decoded_streams: Iterable[int] = (),
+    input_options: Sequence[str] = (),
 ) -> list[str]:
     """Command that writes each PGS subtitle stream of ``outputs`` (index → file) as a ``.sup``
     file, its segments as they are: a single read of the file for all the tracks.
@@ -351,8 +352,12 @@ def pgs_extraction_command(
     ``decoded_streams``: the sounds of the clip that ffmpeg cannot copy, those whose sample rate
     it does not find (a sound of a transport stream that starts after what it reads to analyze
     the file). They are decoded to nothing instead, and count as in the clip.
+
+    ``input_options``: what ffmpeg is told before the source, as for the encoding of the clip
+    (:func:`~bdstyler.encoders.ffprobe.late_sound_probing`).
     """
-    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y"]
+    command += [*input_options, "-i", str(source)]
     for streams, codec in ((clip_streams, ["-c", "copy"]), (decoded_streams, [])):
         taken = list(dict.fromkeys(streams))
         if taken:

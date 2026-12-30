@@ -137,6 +137,13 @@ def test_the_pgs_command_reads_the_streams_of_the_clip_so_that_the_times_are_its
     ]  # fmt: skip
 
 
+def test_the_pgs_command_reads_a_late_sound_as_the_clip_does() -> None:
+    command = pgs_extraction_command(
+        "ffmpeg", Path("film.ts"), {3: Path("a.sup")}, (0, 1), input_options=("-probesize", "100M")
+    )
+    assert command[6:10] == ["-probesize", "100M", "-i", "film.ts"]
+
+
 def test_nothing_to_extract_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda *a, **k: pytest.fail("ffmpeg started"))
     extract_text_subtitles(Path("film.mkv"), {}, duration_s=1.0, ffmpeg="ffmpeg")

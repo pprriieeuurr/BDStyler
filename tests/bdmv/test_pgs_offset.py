@@ -503,3 +503,23 @@ class TestFfmpegReadsTheShiftedStream:
                 each.start + offset / 1000 for each in DISPLAYS if each.start + offset / 1000 > 0
             ]
             assert times == pytest.approx(wanted, abs=0.001), offset
+
+
+class TestOntoAnotherClock:
+    """``base_ms``: the times of an extraction are moved onto the clock of the clip first."""
+
+    def test_the_times_move_and_what_falls_before_is_not_counted(self, tmp_path: Path) -> None:
+        source = tmp_path / "source.sup"
+        write_pgs(source, [Display(1.0, 2.0, block(40, 20)), Display(3.0, 4.0, block(40, 20))])
+        out = tmp_path / "out.sup"
+        stats = rewrite_pgs(source, out, base_ms=-2000)
+        assert (stats.displays, stats.lost) == (1, 0)
+        assert shown(out) == [(0.0, 0), (1.0, 1), (2.0, 0)]  # opened at 0
+
+        # the first screen falls at 0.5 s of the clip: the offset takes it out, and says so
+        stats = rewrite_pgs(source, out, base_ms=-500, offset_ms=-600)
+        assert stats.lost == 1
+        assert shown(out) == [(0.0, 0), (1.9, 1), (2.9, 0)]
+
+        rewrite_pgs(source, out, base_ms=1500)  # later, as the track on its own after the clip's
+        assert shown(out) == [(0.0, 0), (1.5, 0), (2.5, 1), (3.5, 0), (4.5, 1), (5.5, 0)]

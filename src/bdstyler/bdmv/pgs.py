@@ -610,6 +610,7 @@ def rewrite_pgs(
     *,
     offset_ms: int = 0,
     end_s: float | None = None,
+    base_ms: int = 0,
 ) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
@@ -629,12 +630,17 @@ def rewrite_pgs(
     empty composition at 0 s unless it starts with one: its first screen may be at 0 itself, and a
     time of 0 is read as "not set" by ffmpeg.
 
+    ``base_ms``: the times of ``source`` are first moved by this much, onto the clock of the clip
+    (the sets that fall before 0 are left out, and not counted as lost by the offset).
+
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
     """
     sets = _read(source.read_bytes())
     lost = 0
+    if base_ms:
+        sets, _ = shift_sets(sets, base_ms * TICKS_PER_MS)
     if offset_ms:
         end = None if end_s is None else round(end_s * 90_000)
         sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end)
@@ -643,7 +649,7 @@ def rewrite_pgs(
         opened = True
         segments += _opening(size)
     else:
-        opened = not is_opening(sets[0]) if offset_ms else sets[0][0][1] > 0
+        opened = not is_opening(sets[0]) if offset_ms or base_ms else sets[0][0][1] > 0
         if opened:
             width, height = struct.unpack_from(">HH", sets[0][0][2])
             segments += _opening((width, height))

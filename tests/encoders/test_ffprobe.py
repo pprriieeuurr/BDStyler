@@ -15,19 +15,23 @@ from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import (
     DEEP_PROBE,
     MenuVideo,
+    PictureDelay,
     ProbeError,
     find_ffprobe,
+    has_own_clock,
     header_command,
     late_sound_probing,
     parse_field_coding,
     parse_probe,
     parse_rotation,
     probe_command,
+    probe_delay,
     probe_media,
     probe_menu_video,
     probe_rotation,
     probe_sound,
     run_probe,
+    stream_starts,
 )
 from bdstyler.encoders.tools import SOUND_INPUT, VIDEO_INPUT
 from bdstyler.models import (
@@ -1138,7 +1142,7 @@ class TestASoundThatStartsLate:
         """The same answer with the late sound found (by a deeper analysis, or nowhere)."""
         answer = copy.deepcopy(LATE_TS)
         answer["streams"][2].update(channels=channels, sample_rate=rate)
-        answer["streams"][1]["channels"] = 1  # what the deeper reading says of the others
+        answer["streams"][1]["channels"] = 1  # told apart from the first answer
         return answer
 
     @staticmethod
@@ -1170,7 +1174,7 @@ class TestASoundThatStartsLate:
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found())
-        assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (6, 48000)]
+        assert [(s.channels, s.sample_rate) for s in info.audio] == [(1, 48000), (6, 48000)]
         assert len(seen) == 2 and "-probesize" not in seen[0]
         assert seen[1] == probe_command(tmp_path / "film.ts", "ffprobe", deep=True)
 
@@ -1188,19 +1192,44 @@ class TestASoundThatStartsLate:
         _, seen = self.analyzed(monkeypatch, tmp_path, self.found(), None)
         assert len(seen) == 1
 
-    @pytest.mark.parametrize("deep", ["fails", "finds nothing", "is another stream"])
-    def test_what_the_deeper_reading_does_not_find_stays_as_it_was(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, deep: str
+    def test_the_deeper_reading_is_the_one_read_even_if_it_finds_nothing(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        answer: dict[str, Any] | None = None
-        if deep == "finds nothing":
-            answer = self.found(channels=0, rate="0")
-        elif deep == "is another stream":
-            answer = self.found()
-            answer["streams"][2]["id"] = "0x103"
-        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, answer)
+        """It is what ffmpeg then sees of the file."""
+        info, _ = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found(0, "0"))
+        assert [(s.channels, s.sample_rate) for s in info.audio] == [(1, 48000), (2, 48000)]
+
+    def test_a_deeper_reading_that_fails_leaves_the_first(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, None)
         assert len(seen) == 2
         assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (2, 48000)]
+
+    def test_the_starts_of_the_streams_are_those_of_what_ffmpeg_sees(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "film.ts"
+        source.write_bytes(b"x")
+        shallow, deep = copy.deepcopy(LATE_TS), self.found()
+        for answer, late in ((shallow, "1.4"), (deep, "13.4")):
+            for stream, start in zip(answer["streams"], ("1.4", "N/A", late), strict=True):
+                stream["start_time"] = start
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            answer = deep if "-probesize" in command else shallow
+            return subprocess.CompletedProcess(command, 0, json.dumps(answer), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        assert stream_starts(source, ffprobe="ffprobe") == {0: 1.4, 2: 13.4}
+        assert probe_delay(source, [2], ffprobe="ffprobe") == PictureDelay()
+
+    @pytest.mark.parametrize(
+        ("container", "own"),
+        [("mpegts", True), ("mpeg", True), ("ogg", True), ("matroska,webm", False), (None, False)],
+    )
+    def test_which_containers_have_their_own_clock(self, container: str | None, own: bool) -> None:
+        assert has_own_clock(container) is own
 
     def test_the_deeper_reading_is_of_the_whole_command(self) -> None:
         command = probe_command(Path("film.ts"), "ffprobe", deep=True)
@@ -1217,7 +1246,9 @@ class TestASoundThatStartsLate:
             monkeypatch.setattr(
                 subprocess,
                 "run",
-                lambda command, **kw: subprocess.CompletedProcess(command, 0, json.dumps(answer), ""),
+                lambda command, **kw: subprocess.CompletedProcess(
+                    command, 0, json.dumps(answer), ""
+                ),
             )
 
         answering(LATE_TS)

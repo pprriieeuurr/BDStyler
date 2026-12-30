@@ -23,6 +23,8 @@ from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.pgs_offset import lost_note
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.encoders.ffmpeg import FfmpegError
+from bdstyler.encoders.ffprobe import DEEP_PROBE
+from bdstyler.models import MediaInfo
 from bdstyler.tasks import BackendError, TaskContext
 
 from .test_pgs import block
@@ -228,6 +230,60 @@ class TestWhatTheOffsetTakesOutOfTheVideo:
         plan, clip = job((3, 100), (4, -200))
         _, notes = own(tmp_path, plan, clip)
         assert notes == []
+
+
+class TestTheClockOfTheClip:
+    """A transport stream: ffmpeg counts the times of the extraction from the earliest stream that
+    it reads, those of the subtitles from their own start (``_ClipJob.starts``)."""
+
+    def test_subtitles_that_start_before_the_picture_are_moved_back(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, 1000))
+        clip = dataclasses.replace(
+            clip, tracks=(SimpleNamespace(stream=1),), starts={0: 2.0, 1: 2.5, 3: 0.0}
+        )
+        result, notes = own(tmp_path, plan, clip)
+        files = [s.sup for s in result.subtitles]
+        assert [screens_of(path) for path in files if path is not None] == [
+            [1.0, 3.0],  # 1, 3 and 5 s of the extraction, 2 s earlier: the first is gone
+            [2.0, 4.0],
+        ]
+        assert notes == []  # what the clock takes out of the clip is not lost by an offset
+
+    def test_the_subtitles_alone_are_moved_later(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def refuses_the_clip(command: list[str], **kwargs: Any) -> None:
+            if "null" in command:
+                raise FfmpegError("sample rate not set")
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", refuses_the_clip)
+        monkeypatch.setattr(bdmvkit_writer, "sounds_of_unknown_rate", lambda _: frozenset())
+        plan, clip = job((3, 0))
+        clip = dataclasses.replace(
+            clip, tracks=(SimpleNamespace(stream=1),), starts={0: 0.5, 1: 0.5, 3: 2.5}
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert screens_of(result.subtitles[0].sup) == [3.0, 5.0, 7.0]  # type: ignore[arg-type]
+
+    def test_the_extraction_reads_a_late_sound_as_the_clip_does(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0))
+        own(tmp_path, plan, dataclasses.replace(clip, probing=DEEP_PROBE))
+        (command,) = ffmpeg.calls
+        assert command[6:12] == [*DEEP_PROBE, "-i", str(FILM)]
+
+    def test_only_a_transport_or_program_stream_is_asked_for_its_starts(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(bdmvkit_writer, "stream_starts", lambda source: {0: 1.4})
+        writer = BdmvkitWriter()
+        for container, expected in (("mpegts", {0: 1.4}), ("matroska,webm", {}), (None, {})):
+            info = MediaInfo(path=FILM, container=container)
+            assert writer._starts(FILM, info) == expected
 
 
 class TestFailures:
