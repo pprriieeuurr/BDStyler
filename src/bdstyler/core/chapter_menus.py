@@ -29,10 +29,14 @@ interactive page in a clip of its own.
   on. Left and right, the picture is 16:9; below and above, it keeps the width of the cell and
   what the plate leaves of its height. The name wraps on the lines that the plate holds, and the
   letters of the names of all the pages of the title are made smaller, down to a floor, until the
-  names are whole; a name that even the floor would cut does not make the others smaller. An
-  update keeps the letters as they are. Where the grid or a wide border leaves no room for the
-  plates (a picture reduced to a sliver, a plate too narrow for a word), the names stay inside
-  the buttons: :func:`names_stay_inside` says so beforehand.
+  names are whole; a name that even the floor would cut does not make the others smaller. Left
+  and right, where a plate would cut a word of a name that BDStyler writes, such as "Chapitre"
+  (a grid of five columns of a 720p disc), the pictures of all the pages are narrower and the
+  plates as much wider. This is decided when the pages are made: an update keeps the letters and
+  the boxes of the buttons as they are, so that a name that it writes may be cut there. Where the
+  grid or a wide border leaves no room for the plates (a picture reduced to a sliver, a plate
+  too narrow for a word), the names stay inside the buttons: :func:`names_stay_inside` says so
+  beforehand.
 
 A page with a "Retour" button cannot be the first menu of a project (it would become its main
 menu): there must be a menu to go back to, and that is where "Retour" leads, unless the caller
@@ -44,8 +48,9 @@ are joined into one series, which :mod:`bdstyler.core.chapter_series` plans.
 from __future__ import annotations
 
 import copy
+import math
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bdstyler.core.label_placement import GAP, LEAST_PICTURE, Placement
 from bdstyler.core.menu_scaling import ratio, scale_length, scale_rect_by_edges, scaled_menu
@@ -58,6 +63,7 @@ from bdstyler.core.thumbnail_area import (
     label_room,
     layout_of,
     plate_height,
+    plate_pieces,
     plate_text_area,
     thumbnail_layout,
 )
@@ -82,6 +88,7 @@ from bdstyler.models import (
     TextElement,
     Title,
     chapter_labels,
+    is_numbered_label,
     needs_from_start,
     pages_of,
     written_as,
@@ -315,6 +322,29 @@ def _apart(button: Button, cell: Rect, place: Placement) -> tuple[Rect, Rect]:
         Rect(cell.x, cell.bottom - rest, cell.width, rest),
         Rect(0, -(high + GAP), cell.width, high),
     )
+
+
+def _narrower_picture(button: Button, by: int, place: Placement) -> Button:
+    """A copy of ``button``, whose name is beside its picture on the side ``place``, its picture
+    ``by`` pixels narrower, still 16:9 to a pixel and in the middle of its own height, and its
+    plate as much wider: the two cover the same cell, the same distance apart.
+    """
+    cell, picture, label = button.footprint(), button.rect, button.active_label()
+    assert label is not None
+    width = max(1, picture.width - by)
+    # from the height that it had, not from its width, which the rounding of the cells makes a
+    # pixel more or less from one column to the next: the pictures of a row stay level
+    height = max(1, picture.height - (picture.width - width) * 9 // 16)
+    top = picture.y + (picture.height - height) // 2
+    if place == "right":
+        narrowed = Rect(cell.x, top, width, height)
+        gap = label.x - picture.right
+        plate = Rect(narrowed.right + gap, cell.y, cell.right - narrowed.right - gap, cell.height)
+    else:
+        narrowed = Rect(cell.right - width, top, width, height)
+        gap = picture.x - label.right
+        plate = Rect(cell.x, cell.y, narrowed.x - gap - cell.x, cell.height)
+    return replace(button, rect=narrowed, label_rect=plate.moved(-narrowed.x, -narrowed.y))
 
 
 def _has_room(button: Button, cell: Rect, place: Placement) -> bool:
@@ -728,6 +758,70 @@ def _room_everywhere(
     )
 
 
+def _least_size(top: int, resolution: MenuResolution, place: Placement) -> int:
+    """The smallest letters that the names apart from their pictures, on the side ``place``, take
+    so that they stay whole, on menus of the size ``resolution``: ``top``: those of the pages as
+    they are made.
+    """
+    if place in ("below", "above"):
+        return round(top * _LEAST_UNDER_SHARE)
+    return min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+
+
+def _own_words(item: Item) -> set[str]:
+    """The words of the name of ``item``, as the lines of a plate take them, if it is a name that
+    BDStyler writes itself ("Chapitre 3", "Depuis le début"); none for a name of the user's.
+    """
+    if item.action.kind is not ActionKind.JUMP_TITLE and not is_numbered_label(item.label):
+        return set()
+    return {piece.rstrip() for piece in plate_pieces(item.label)}
+
+
+def _hold_own_words(
+    built: list[_Built],
+    pages: list[Menu],
+    options: ChapterMenuOptions,
+    measure: TextMeasure,
+    resolution: MenuResolution,
+    place: Placement,
+) -> None:
+    """With the names beside their pictures, on the side ``place``: where a plate would cut a
+    word of a name that BDStyler writes itself ("Chapitre 3", "Depuis le début"), in the
+    smallest letters that the names take (the share of the cell that the picture leaves it being
+    less, as on a grid of five columns of a 720p disc, whose letters do not shrink), narrows the
+    pictures of all the pages until every plate holds every such word, unless one of them would
+    then be a sliver (:func:`_has_room`). Where no name of BDStyler's is cut, the pictures stay
+    as they are. ``pages``: those of ``built``, taken to the size ``resolution``.
+    """
+    held = list(_grid_buttons(built, pages))
+    own = [_own_words(item) for _button, item in held]
+    words = {word for mine in own for word in mine}
+    if not words:
+        return
+    least = _least_size(held[0][0].font.size, resolution, place)
+    cut, short = False, 0.0
+    for (button, _item), mine in zip(held, own, strict=True):
+        area = plate_text_area(button)
+        if area is None:
+            return
+        font = replace(button.font, size=least)
+        for word in words:
+            needed = max(measure(word, font) + _MARGIN, estimated_plate_width(word, least))
+            short = max(short, needed - area.width)
+            cut = cut or (word in mine and needed > area.width)
+    if not cut:
+        return
+    narrowed = [_narrower_picture(button, math.ceil(short), place) for button, _item in held]
+    factor = ratio(MenuResolution.HD_1080, resolution)
+    cells = [scale_rect_by_edges(cell, factor) for cell in _cells(options.columns, options.rows)]
+    if not all(  # the pages are full but the last
+        _has_room(button, cells[index % len(cells)], place) for index, button in enumerate(narrowed)
+    ):
+        return
+    for (button, _item), made in zip(held, narrowed, strict=True):
+        button.rect, button.label_rect = made.rect, made.label_rect
+
+
 def _keep_names_whole(
     built: list[_Built],
     pages: list[Menu],
@@ -744,11 +838,7 @@ def _keep_names_whole(
     """
     named = [(button, item.label) for button, item in _grid_buttons(built, pages)]
     top = named[0][0].font.size
-    if place in ("below", "above"):
-        least = round(top * _LEAST_UNDER_SHARE)
-    else:
-        floor = scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution))
-        least = min(top, floor)
+    least = _least_size(top, resolution, place)
 
     def whole(button: Button, name: str, size: int) -> bool:
         button.font.size = size
@@ -805,6 +895,8 @@ def draft_pages(
     if place != "inside" and not _room_everywhere(built, menus, options, resolution, place):
         place = "inside"  # rather than slivers of pictures, or names cut down to nothing
         built, menus = _laid_out(title, look, chunks, options, place, resolution, ends)
+    if place in ("right", "left"):
+        _hold_own_words(built, menus, options, measure, resolution, place)
     if place != "inside":
         _keep_names_whole(built, menus, measure, resolution, place)
     drafts = []
