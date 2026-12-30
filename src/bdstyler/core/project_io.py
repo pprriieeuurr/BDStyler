@@ -128,6 +128,10 @@ of schema 9 or 10 has no such key, and gets none: the migration changes nothing.
 before 2.4.0 refuses a schema 11 file, 2.2.0rc1, 2.2.x and 2.3.0 included, as it would drop the
 pop-up menus when it saved it again.
 
+The analysis of a video whose picture comes after the start of the file also says where it ends
+(``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
+that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """
