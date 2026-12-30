@@ -9006,6 +9006,15 @@ msgid "&Texte des boutons :"
 msgstr "Button &text:"
 
 #: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Avec cette grille et ces boutons, le nom n'a pas la place à cet endroit : il "
+"restera dans le bouton. Essayez moins de colonnes ou de lignes, ou un autre "
+"côté."
+msgstr ""
+"With this grid and these buttons, there is no room for the name there: it "
+"will stay inside the button. Try fewer columns or rows, or another side."
+
+#: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"
 msgstr "&Columns:"
 

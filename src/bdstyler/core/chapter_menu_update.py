@@ -255,8 +255,9 @@ class _Planner:
             rows=marker.rows,
             thumbnails=self.shows,
             standalone=self.series.is_standalone(title.id),
-            # whatever the side, the box of the whole button is the cell: the ideal pages give the
-            # cells, and each button keeps, or takes from the first, its own arrangement
+            # whatever the side (or inside, without room for it), the box of the whole button is
+            # the cell: the ideal pages give the cells, and each button keeps, or takes from the
+            # first, its own arrangement
             label_place="right" if self.arrangement is not None else "inside",
         )
         self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))

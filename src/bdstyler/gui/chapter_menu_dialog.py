@@ -1,7 +1,8 @@
 """The dialog that asks how the chapter menu of a title is made (since 2.2.0): how many chapter
 buttons a page has, which menu its "Retour" button leads to (or none: the pages are then the
-disc's menu), whether the buttons show the video, and then where the name of each chapter goes.
-It only asks; the window generates the pages (:mod:`bdstyler.gui.chapter_menu_ops`).
+disc's menu), whether the buttons show the video, and then where the name of each chapter goes
+(it says when there is no room for it there). It only asks; the window generates the pages
+(:mod:`bdstyler.gui.chapter_menu_ops`).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
-from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.core.chapter_menus import ChapterMenuOptions, names_stay_inside
 from bdstyler.core.chapter_series import is_blank_menu, series_neighbors
 from bdstyler.core.pipeline import format_duration
 from bdstyler.i18n import format_size, tr, trn
@@ -71,6 +72,7 @@ class ChapterMenuDialog(ShellDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("Générer le menu de chapitres"))
         self.setMinimumWidth(520)
+        self._project, self._title_id = project, title.id
         self._items = len(title.chapters) + int(needs_from_start(title))
         self._chapters = len(title.chapters)
 
@@ -149,6 +151,14 @@ class ChapterMenuDialog(ShellDialog):
         names.setSpacing(16)
         names.addWidget(caption)
         names.addWidget(self.labels, 1)
+        #: Says that the names stay inside the buttons: no room for them where they are asked.
+        self.no_room = self._text(role="dialogWarning")
+        self.no_room.setText(
+            tr(
+                "Avec cette grille et ces boutons, le nom n'a pas la place à cet endroit : il "
+                "restera dans le bouton. Essayez moins de colonnes ou de lignes, ou un autre côté."
+            )
+        )
 
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -219,6 +229,7 @@ class ChapterMenuDialog(ShellDialog):
         layout.addWidget(self.video_note)
         layout.addWidget(self.thumbnails)
         layout.addLayout(names)
+        layout.addWidget(self.no_room)
         layout.addWidget(self.notes)
         layout.addStretch(1)
         add_footer_box(self, self.buttons)
@@ -227,6 +238,8 @@ class ChapterMenuDialog(ShellDialog):
         self.columns.valueChanged.connect(self._refresh)
         self.rows.valueChanged.connect(self._refresh)
         self.back.currentIndexChanged.connect(self._refresh)
+        self.thumbnails.toggled.connect(self._refresh)
+        self.labels.currentIndexChanged.connect(self._refresh)
         self._sized = False
         self._refresh()
         size_to_content(self, scrolled=content)
@@ -321,6 +334,7 @@ class ChapterMenuDialog(ShellDialog):
                 )
             )
         self.notes.setText(self._notes(standalone))
+        self.no_room.setVisible(names_stay_inside(self._project, self._title_id, self.options()))
         if self._sized:  # the warning, or a sentence on more lines, asks for room
             self.make_room()
             allowed = bounded_height(self, self.height())

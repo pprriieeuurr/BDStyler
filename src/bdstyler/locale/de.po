@@ -9207,6 +9207,16 @@ msgid "&Texte des boutons :"
 msgstr "&Text der Schaltflächen:"
 
 #: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Avec cette grille et ces boutons, le nom n'a pas la place à cet endroit : il "
+"restera dans le bouton. Essayez moins de colonnes ou de lignes, ou un autre "
+"côté."
+msgstr ""
+"Bei diesem Raster und diesen Schaltflächen ist dort kein Platz für den "
+"Namen: Er bleibt in der Schaltfläche. Wählen Sie weniger Spalten oder Zeilen "
+"oder eine andere Seite."
+
+#: bdstyler/gui/chapter_menu_dialog.py
 msgid "&Colonnes :"
 msgstr "&Spalten:"
 

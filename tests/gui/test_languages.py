@@ -1465,6 +1465,8 @@ def test_the_chapter_menu_is_in_english(qapp: QApplication, project: Project) ->
         "A &picture of the video on each button (experimental)",
         "Button &text:",
         "Inside the button",
+        "With this grid and these buttons, there is no room for the name there: it will stay "
+        "inside the button. Try fewer columns or rows, or another side.",
         "The chapter menu is already up to date",
         "Chapter menu",  # the title of the box of a refusal
     } <= set(seen)
@@ -1501,6 +1503,8 @@ def test_the_chapter_menu_is_translated(
         "&Retour mène à :",
         "&Texte des boutons :",
         "Dans le bouton",
+        "Avec cette grille et ces boutons, le nom n'a pas la place à cet endroit : il restera dans "
+        "le bouton. Essayez moins de colonnes ou de lignes, ou un autre côté.",
         "Le menu de chapitres est déjà à jour",
     ):
         assert tr(source) in seen, source

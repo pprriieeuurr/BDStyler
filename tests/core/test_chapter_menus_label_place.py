@@ -8,15 +8,16 @@ in ``test_chapter_menus_beside.py``.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 import pytest
 
 from bdstyler.core.chapter_menu_update import plan_update
-from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.core.chapter_menus import ChapterMenuOptions, names_stay_inside
 from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.label_placement import GAP, Placement, placed_label
 from bdstyler.core.menu_scaling import ratio, scale_rect_by_edges, scaled_menu
-from bdstyler.core.thumbnail_area import label_font
+from bdstyler.core.thumbnail_area import label_font, layout_of, plate_text_area
 from bdstyler.models import (
     Button,
     Chapter,
@@ -193,20 +194,113 @@ def test_a_name_that_no_letters_hold_leaves_the_letters_of_the_others(place: Pla
     assert [b.font.size for b in long] == [b.font.size for b in short]
 
 
+def bordered(
+    chapters: int, width: int, resolution: MenuResolution = MenuResolution.HD_1080
+) -> tuple[Project, Title]:
+    """A film whose main menu, at the size of the disc, has buttons with a border ``width``
+    pixels wide in every state.
+    """
+    project, title = titled(chapters, resolution=resolution)
+    main = project.main_menu()
+    assert main is not None
+    style = main.buttons()[0].style
+    for state in (style.normal, style.selected, style.activated):
+        state.border_width = width
+    return project, title
+
+
+#: The widest border (pixels) with which a grid of 5 by 4 still has room for names on each side.
+WIDEST_WITH_ROOM = {
+    MenuResolution.HD_1080: {"below": 12, "above": 12, "right": 12, "left": 12},
+    MenuResolution.HD_720: {"below": 4, "above": 4, "right": 8, "left": 8},
+}
+
+
+@pytest.mark.parametrize("resolution", list(MenuResolution))
+@pytest.mark.parametrize("border", [4, 8, 12, 20, 30, 50])
 @pytest.mark.parametrize("place", SIDES)
-def test_a_wide_border_keeps_the_two_boxes_in_the_cell(place: Placement) -> None:
+def test_a_wide_border_never_leaves_a_sliver_of_picture_or_of_plate(
+    place: Placement, border: int, resolution: MenuResolution
+) -> None:
     def page_of(at: Placement) -> list[Button]:
-        project, title = titled(21)
-        main = project.main_menu()
-        assert main is not None
-        style = main.buttons()[0].style
-        for state in (style.normal, style.selected, style.activated):
-            state.border_width = 30
+        project, title = bordered(21, border, resolution)
         options = ChapterMenuOptions(thumbnails=True, label_place=at, columns=5, rows=4)
         pages_for(project, title, options)
         return buttons(project, title)
 
-    assert [b.footprint() for b in page_of(place)] == [b.rect for b in page_of("inside")]
+    inside, made = page_of("inside"), page_of(place)
+    assert [b.footprint() for b in made] == [b.rect for b in inside]
+    apart = border <= WIDEST_WITH_ROOM[resolution][place]
+    assert {b.label_rect is not None for b in made} == {apart}
+    if not apart:  # exactly the pages with the names inside
+        assert [(b.rect, b.label, b.font.size) for b in made] == [
+            (b.rect, b.label, b.font.size) for b in inside
+        ]
+        return
+    for button, whole in zip(made, inside, strict=True):
+        picture, within = layout_of(button), layout_of(whole)
+        assert picture is not None and picture.size is not None
+        assert within is not None and within.size is not None
+        width, height = picture.size
+        assert width >= 16 and height >= max(16, within.size[1] / 2)
+        area = plate_text_area(button)
+        assert area is not None and area.height >= 1.2 * button.font.size  # a line of them
+        if place in ("right", "left"):
+            assert area.width >= 5 * button.font.size
+        assert label_font(button).size == button.font.size  # none of them drawn smaller
+
+
+@pytest.mark.parametrize("resolution", list(MenuResolution))
+@pytest.mark.parametrize("place", SIDES)
+def test_every_grid_of_a_usual_look_has_room_for_the_names(
+    place: Placement, resolution: MenuResolution
+) -> None:
+    kept: list[tuple[int, int]] = []
+    for columns in range(1, 6):
+        for rows in range(1, 5):
+            project, title = titled(columns * rows + 1, resolution=resolution)
+            options = ChapterMenuOptions(
+                thumbnails=True, label_place=place, columns=columns, rows=rows
+            )
+            if names_stay_inside(project, title.id, options):
+                kept.append((columns, rows))
+    assert kept == []
+
+
+@pytest.mark.parametrize("place", SIDES)
+def test_it_says_when_the_names_would_stay_inside_the_buttons(place: Placement) -> None:
+    project, title = bordered(21, 20)
+    options = ChapterMenuOptions(thumbnails=True, label_place=place, columns=5, rows=4)
+    assert names_stay_inside(project, title.id, options)
+    larger = replace(options, columns=2, rows=1)  # cells of 760 x 150
+    assert not names_stay_inside(project, title.id, larger)
+    assert not names_stay_inside(project, title.id, replace(options, label_place="inside"))
+    assert not names_stay_inside(project, title.id, replace(options, thumbnails=False))
+    assert project.menus[1:] == []  # asking makes no page
+
+
+def test_it_can_be_asked_of_a_disc_without_a_menu() -> None:
+    project, title = titled(13)
+    project.menus = []  # the pages are then the disc's menu, in the default look
+    options = ChapterMenuOptions(thumbnails=True, label_place="below", standalone=True)
+    assert not names_stay_inside(project, title.id, options)
+    assert project.menus == []
+
+
+def test_an_update_keeps_the_names_apart_where_there_is_no_room_for_them_any_more() -> None:
+    project, title = generated(4, "below")
+    for page in pages_of(project, title.id):  # the buttons of the pages restyled since
+        for button in chapter_buttons(page):
+            style = button.style
+            for state in (style.normal, style.selected, style.activated):
+                state.border_width = 30
+    title.chapters += [Chapter(time_ms=100_000)]
+    updated(project, title)
+    found = buttons(project, title)
+    assert len(found) == 5
+    assert {button.label_rect for button in found} == {found[0].label_rect}
+    assert found[0].label_rect is not None
+    assert plan_update(project, title.id).is_empty
 
 
 @pytest.mark.parametrize("place", SIDES)

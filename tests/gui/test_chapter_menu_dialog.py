@@ -93,6 +93,17 @@ def choose(dialog: ChapterMenuDialog, place: str) -> None:
     dialog.labels.setCurrentIndex(dialog.labels.findData(place))
 
 
+def widen_borders(project: Project, width: int = 20) -> None:
+    """The buttons of the main menu get a border ``width`` pixels wide: with 20 of them, a grid of
+    5 by 4 leaves no room for names apart from their pictures.
+    """
+    main = project.main_menu()
+    assert main is not None
+    for button in main.buttons():
+        for state in (button.style.normal, button.style.selected, button.style.activated):
+            state.border_width = width
+
+
 class TestWhereTheNamesGo:
     def test_the_choice_waits_for_the_pictures(self, make: Make) -> None:
         dialog = make()
@@ -126,6 +137,29 @@ class TestWhereTheNamesGo:
         choose(dialog, place)
         expected = ChapterMenuOptions(thumbnails=True, label_place=place)  # type: ignore[arg-type]
         assert dialog.options() == expected
+
+    def test_it_says_when_there_is_no_room_for_the_names(self, qapp: QApplication) -> None:
+        project, title = world()
+        widen_borders(project)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            dialog.columns.setValue(5)
+            dialog.rows.setValue(4)
+            assert not seen(dialog, dialog.no_room)  # nothing asked apart yet
+            choose(dialog, "below")
+            assert seen(dialog, dialog.no_room)
+            dialog.columns.setValue(2)
+            dialog.rows.setValue(1)  # high cells: there is room
+            assert not seen(dialog, dialog.no_room)
+            dialog.rows.setValue(4)
+            assert seen(dialog, dialog.no_room)
+            dialog.thumbnails.setChecked(False)
+            assert not seen(dialog, dialog.no_room)
+            choose(dialog, "inside")
+            assert not seen(dialog, dialog.no_room)
+            assert len(project.menus) == 1  # asking makes no page
+        finally:
+            shiboken6.delete(dialog)
 
 
 class TestWhatItOffers:
@@ -539,6 +573,37 @@ class TestOnASmallScreen:
         for label in labels:
             assert seen(dialog, label), label.text()
             assert label.heightForWidth(label.width()) <= label.height(), label.text()
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_the_dialog_grows_to_hold_the_note_of_no_room(
+        self,
+        qapp: QApplication,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        name: str,
+    ) -> None:
+        i18n.install(name)
+        on_screen(QRect(0, 0, 1920, 1040))
+        project, title = world(13, first_ms=4_000)
+        widen_borders(project)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            shown(dialog)
+            dialog.columns.setValue(5)
+            dialog.rows.setValue(4)
+            for _ in range(5):
+                QApplication.processEvents()
+            before = dialog.height()
+            choose(dialog, "below")
+            for _ in range(5):
+                QApplication.processEvents()
+            assert seen(dialog, dialog.no_room) and dialog.height() > before
+            for label in (dialog.summary, dialog.warning, dialog.no_room, dialog.notes):
+                assert label.heightForWidth(label.width()) <= label.height(), label.text()
+            for widget in (dialog.columns, dialog.rows, dialog.back, dialog.labels):
+                assert widget.height() >= widget.minimumSizeHint().height(), widget
+        finally:
+            shiboken6.delete(dialog)
 
     @pytest.mark.parametrize("name", LANGUAGES)
     @pytest.mark.parametrize("pages", ["led back from", "the disc menu"])
