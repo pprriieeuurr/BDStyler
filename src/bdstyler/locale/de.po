@@ -5813,7 +5813,7 @@ msgstr[1] "{count} Dateien in „{folder}“ geprüft…"
 msgid "« {name} » ne contient aucune piste audio."
 msgstr "„{name}“ enthält keine Tonspur."
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/chapter_editor.py
 #, python-brace-format
 msgid "Analyse de « {name} »…"
 msgstr "Analyse von „{name}“…"

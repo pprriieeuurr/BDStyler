@@ -5036,7 +5036,7 @@ msgstr[1] ""
 msgid "« {name} » ne contient aucune piste audio."
 msgstr ""
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/chapter_editor.py
 #, python-brace-format
 msgid "Analyse de « {name} »…"
 msgstr ""

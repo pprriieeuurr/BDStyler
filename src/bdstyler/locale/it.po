@@ -4744,7 +4744,8 @@ msgstr "Nessun capitolo di «{name}» inizia prima della fine del video."
 #: bdstyler/core/chapter_files.py
 #, python-brace-format
 msgid "« {name} » a {count} chapitres : un titre en prend {maximum} au plus."
-msgstr "«{name}» ha {count} capitoli: un titolo ne accetta al massimo {maximum}."
+msgstr ""
+"«{name}» ha {count} capitoli: un titolo ne accetta al massimo {maximum}."
 
 #: bdstyler/core/chapter_files.py bdstyler/core/chapters.py
 #: bdstyler/core/media_import.py bdstyler/core/slots.py
@@ -5771,7 +5772,7 @@ msgstr[1] "{count} file esaminati in «{folder}»…"
 msgid "« {name} » ne contient aucune piste audio."
 msgstr "«{name}» non contiene alcuna traccia audio."
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/chapter_editor.py
 #, python-brace-format
 msgid "Analyse de « {name} »…"
 msgstr "Analisi di «{name}»…"
