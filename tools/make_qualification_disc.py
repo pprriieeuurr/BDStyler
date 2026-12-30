@@ -102,7 +102,7 @@ import subprocess
 import sys
 import time
 from array import array
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -749,17 +749,42 @@ def _seconds(text: str) -> int:
     return hours * 3600 + minutes * 60 + seconds
 
 
+#: The shortest PlayList that libbluray lists as a title when ffmpeg's ``bluray:`` asks it (s).
+_LISTED_FROM_S = 180
+
+
+def listed_menu_clips(plan: DiscPlan) -> dict[str, float]:
+    """The menus that libbluray lists as titles of their own, by clip, with the length of their
+    clip: those of at least :data:`_LISTED_FROM_S`, as is a menu with a music or a video behind it
+    (:func:`~bdstyler.bdmv.bdmvkit_writer.clip_seconds`). The clips of the menus follow those of
+    the titles, in order.
+    """
+    listed = {}
+    for number, menu in enumerate(plan.menus, len(plan.titles) + 1):
+        video_s = None if menu.video is None else menu.video_s or bdmvkit_writer.VIDEO_AT_MOST_S
+        seconds = bdmvkit_writer.clip_seconds(
+            music=menu.music is not None,
+            music_s=menu.music_s,
+            chosen_s=menu.length_s,
+            video_s=video_s,
+        )
+        if seconds is not None and seconds >= _LISTED_FROM_S:
+            listed[f"{number:05d}"] = seconds
+    return listed
+
+
 def check_libbluray(
     target: Path,
     spec: q.QualificationSpec,
     disc: Path,
     *,
-    more: dict[str, int] | None = None,
+    more: Mapping[str, float] | None = None,
     subtitles: int = 3,
 ) -> list[Check]:
     """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks
-    (``more``: the length of the titles after the movie and the bonus, by clip; ``subtitles``: how
-    many PG tracks the movie has).
+    (``more``: the length of what it lists after the movie and the bonus, by clip — the other
+    titles, and the menus of :func:`listed_menu_clips`; ``subtitles``: how many PG tracks the
+    movie has).
 
     libbluray lists as a title of its own a copy of a PlayList that lists its sound or subtitle
     tracks in another order (``bdmv/stream_memory.py``): the titles are told apart by their clip,
@@ -1319,9 +1344,10 @@ def main(argv: list[str] | None = None) -> int:
             more = {"00003": spec.interlaced_seconds} if sources.interlaced else {}
             if cadence is not None:
                 more = cadence_tool.durations(spec)
-            checks += check_libbluray(disc, spec, disc, more=more, subtitles=pg)
+            listed = {**more, **listed_menu_clips(job.plan)}
+            checks += check_libbluray(disc, spec, disc, more=listed, subtitles=pg)
             if iso is not None:
-                checks += check_libbluray(iso, spec, disc, more=more, subtitles=pg)
+                checks += check_libbluray(iso, spec, disc, more=listed, subtitles=pg)
             if keep_audio:
                 checks.append(audio_tool.check_libbluray(disc))
         if report.iso is not None:
