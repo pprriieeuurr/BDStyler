@@ -53,8 +53,9 @@ ChooseDeinterlace = Callable[[TitlePanel, Deinterlace], None]
 Pictured = Callable[..., None]
 Shows = Callable[[FramePreview, int], bool]
 
-#: The picture shown at 20 s of a 23.976 pictures a second video is the one of 20.020 s.
-SECOND_CHAPTER, SECOND_CHAPTER_SHOWN = 20_000, 20_020
+#: A selected chapter is shown at its own instant, between two pictures of a 23.976 pictures a
+#: second video (on a video whose picture starts late, the grid would show the next picture).
+SECOND_CHAPTER = 20_000
 
 
 @pytest.fixture
@@ -127,8 +128,8 @@ class TestMoving:
         QTest.qWait(30)
         assert fake_frames.calls == []
         panel.show()
-        pump(lambda: shows(preview, SECOND_CHAPTER_SHOWN))
-        assert fake_frames.times == [SECOND_CHAPTER_SHOWN]
+        pump(lambda: shows(preview, SECOND_CHAPTER))
+        assert fake_frames.times == [SECOND_CHAPTER]
 
     def test_selecting_one_row_goes_to_its_chapter(
         self, make_panel: MakePanel, pump: Pump, shows: Shows
@@ -137,9 +138,9 @@ class TestMoving:
         preview = panel.chapters.preview
         pump(lambda: shows(preview, 0))
         panel.chapters.table.selectRow(1)
-        assert preview.time_ms == SECOND_CHAPTER_SHOWN
+        assert preview.time_ms == SECOND_CHAPTER
         assert preview.slider.selected_chapter == SECOND_CHAPTER  # the mark is the chapter's own
-        pump(lambda: shows(preview, SECOND_CHAPTER_SHOWN))
+        pump(lambda: shows(preview, SECOND_CHAPTER))
 
     def test_clicking_the_selected_row_again_goes_back_to_its_chapter(
         self, make_panel: MakePanel
@@ -149,10 +150,10 @@ class TestMoving:
         """
         editor = make_panel().chapters
         click_row(editor, 1)
-        assert editor.preview.time_ms == SECOND_CHAPTER_SHOWN
+        assert editor.preview.time_ms == SECOND_CHAPTER
         editor.preview.seek(5_005)  # looking elsewhere in the video
         click_row(editor, 1)
-        assert editor.preview.time_ms == SECOND_CHAPTER_SHOWN
+        assert editor.preview.time_ms == SECOND_CHAPTER
         assert editor.preview.slider.selected_chapter == SECOND_CHAPTER
         click_row(editor, 0)
         assert editor.preview.time_ms == 0
@@ -273,7 +274,7 @@ class TestMoving:
         time_cell.setText("00:00:30.000")
         QTest.qWait(10)
         assert chapter_times(film) == [0, 30_000]
-        assert preview.time_ms == 30_030  # the picture of the chapter's new start
+        assert preview.time_ms == 30_000  # the chapter's new start, as it is
 
     def test_another_title_has_no_row_selected(
         self, make_panel: MakePanel, doc: ProjectDocument
@@ -410,6 +411,16 @@ class TestPlacing:
         editor.move_button.click()
         assert doc.undo_stack.count() == steps
         assert editor.message_label.isHidden()
+
+    def test_move_here_leaves_the_selected_chapter_between_two_pictures_where_it_is(
+        self, make_panel: MakePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        editor = make_panel().chapters
+        editor.table.selectRow(1)
+        steps = doc.undo_stack.count()
+        editor.move_button.click()
+        assert chapter_times(film) == [0, SECOND_CHAPTER]
+        assert doc.undo_stack.count() == steps
 
     def test_the_slider_marks_the_chapters_after_each_change(
         self, make_panel: MakePanel, doc: ProjectDocument, film: Title
