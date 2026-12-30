@@ -26,6 +26,7 @@ from PySide6.QtCore import (
     QRectF,
     QSignalBlocker,
     QSize,
+    QStandardPaths,
     Qt,
     QTimer,
     Signal,
@@ -149,6 +150,14 @@ from .qt_utils import (
 from .screen_fit import WheelGuard
 from .shell.status_bar import template_name
 from .shell.title_bar import ActionButton
+from .start_folders import (
+    MUSIC,
+    PICTURES,
+    VIDEOS,
+    dialog_start,
+    last_folder,
+    remember_folder,
+)
 
 # Labels translated when displayed (tr()), once the interface language is installed.
 _DIRECTION_LABELS = {
@@ -1822,7 +1831,7 @@ class PropertiesPanel(QScrollArea):
         finished = self._bind_entry(edit, self._element_step(path, label, _file_of), refresh)
 
         def choose() -> None:
-            chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
+            chosen = self._choose_file_box(PICTURES, label, edit.text(), file_filter)
             if chosen:
                 edit.setText(chosen)
                 finished()
@@ -2622,7 +2631,7 @@ class PropertiesPanel(QScrollArea):
             self.refresh()  # the estimate of its clip
 
         host, edit = self._path_row(form, label, "background.video_path", tr(VIDEO_FILTER), step,
-                                    show_chosen)  # fmt: skip
+                                    show_chosen, kind=VIDEOS)  # fmt: skip
         return host
 
     def _opacity_row(self, swatch: ColorButton) -> tuple[QWidget, Callable[[], None]]:
@@ -2748,9 +2757,7 @@ class PropertiesPanel(QScrollArea):
         def choose_music() -> None:
             menu = self._menu()
             start = str(menu.music.path) if menu is not None and menu.music is not None else ""
-            chosen, _ = QFileDialog.getOpenFileName(
-                self, tr("Musique du menu"), start, tr(AUDIO_FILTER)
-            )
+            chosen = self._choose_file_box(MUSIC, tr("Musique du menu"), start, tr(AUDIO_FILTER))
             if not chosen:
                 return
             failure = ""
@@ -2912,7 +2919,7 @@ class PropertiesPanel(QScrollArea):
     def _menu_path_row(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QWidget:
         """Adds a "path + browse" row bound to a menu field; returns its field widget."""
         step = self._menu_step(path, label)
-        host, _edit = self._path_row(form, label, path, file_filter, step)
+        host, _edit = self._path_row(form, label, path, file_filter, step, kind=PICTURES)
         return host
 
     def _path_row(
@@ -2923,9 +2930,11 @@ class PropertiesPanel(QScrollArea):
         file_filter: str,
         step: Callable[[str], SetFieldCommand | None],
         entered: Callable[[], None] | None = None,
+        *,
+        kind: QStandardPaths.StandardLocation,
     ) -> tuple[QWidget, _ValueEdit]:
-        """A "path + browse" row for the menu field ``path``, written as ``step`` says (see
-        :meth:`_bind_entry`); returns the row and its field.
+        """A "path + browse" row for the menu field ``path``, which holds a file of ``kind``,
+        written as ``step`` says (see :meth:`_bind_entry`); returns the row and its field.
         """
         host = QWidget()
         row = QHBoxLayout(host)
@@ -2942,7 +2951,7 @@ class PropertiesPanel(QScrollArea):
         finished = self._bind_entry(edit, step, entered)
 
         def choose() -> None:
-            chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
+            chosen = self._choose_file_box(kind, label, edit.text(), file_filter)
             if chosen:
                 edit.setText(chosen)
                 finished()
@@ -2950,6 +2959,19 @@ class PropertiesPanel(QScrollArea):
         browse.clicked.connect(lambda _checked=False: choose())
         form.addRow(label, host)
         return host, edit
+
+    def _choose_file_box(
+        self, kind: QStandardPaths.StandardLocation, caption: str, current: str, file_filter: str
+    ) -> str:
+        """The file that a dialog answers, which starts from ``current``; "" if cancelled."""
+        path = self._doc.path if self._doc else None
+        start = dialog_start(
+            kind, last_folder(kind), path.parent if path else None, current=current
+        )
+        chosen, _ = QFileDialog.getOpenFileName(self, caption, start, file_filter)
+        if chosen:
+            remember_folder(kind, chosen)
+        return chosen
 
     # ------------------------------------------------------------ form: element
     def _build_element_form(self, element: MenuElement) -> None:
