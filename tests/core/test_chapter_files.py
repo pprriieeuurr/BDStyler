@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import codecs
 import subprocess
+import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -348,6 +349,19 @@ class TestMatroska:
     def test_a_long_namespace_is_refused_whatever_the_reading(self, content: bytes) -> None:
         with pytest.raises(ChapterFileError, match="Matroska"):
             parse_chapter_file(content, "c.xml")
+
+    def test_a_long_namespace_is_refused_before_the_tree_is_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The parser of the tree goes on after a refusal, and copies the address into the name
+        # of every attribute of its prefix: minutes for a file of 1 MiB
+        def read(*args: object, **kwargs: object) -> None:
+            pytest.fail("the tree was read")
+
+        monkeypatch.setattr(ElementTree, "fromstring", read)
+        content = f'<Chapters xmlns:p="{"u" * 65}">{self.EDITION}<x p:a=""/></Chapters>'
+        with pytest.raises(ChapterFileError, match="Matroska"):
+            parsed(content)
 
     @pytest.mark.parametrize(
         "head",

@@ -24,10 +24,12 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
+from xml.parsers import expat
 
 from bdstyler.bdmv.rate_conversion import Timing, timing_of
 from bdstyler.core.chapters import MAX_CHAPTERS, MAX_TIMECODE_MS, ChapterError
@@ -131,7 +133,8 @@ _DASH = re.compile(r"^[-–—]\s+")
 _COMMENTS = ("#", ";", "//")
 #: The longest address of a namespace that a chapter XML may declare: Matroska declares none, the
 #: address of XML Schema instances has 41 characters. The parser writes it into the name of every
-#: element of its prefix, so a long one makes a small file cost what a huge one would.
+#: element and attribute of its prefix, so a long one makes a small file cost what a huge one
+#: would.
 _LONGEST_NAMESPACE: Final = 64
 #: The encoding that an XML declares, in the bytes of its declaration.
 _XML_ENCODING = re.compile(rb"""<\?xml\s[^>]*?\sencoding\s*=\s*["']([A-Za-z0-9._-]+)""")
@@ -330,17 +333,31 @@ def _as_parsed(data: bytes, text: str) -> tuple[str, int]:
     return body.translate(table), len(codecs.BOM_UTF8) if mark else 0
 
 
-class _ChapterTree(ElementTree.TreeBuilder):
-    """The tree of a chapter XML, refused as soon as the parser declares a namespace whose
-    address is longer than :data:`_LONGEST_NAMESPACE`: the parser says so itself, whatever the
-    encoding it reads the file in. Comments and processing instructions are not given to the
-    tree, which does not keep them: many of them in one text would cost a time that grows with
-    the square of their number.
+def _refuse_long_namespaces(source: bytes, encoding: str | None) -> None:
+    """:class:`ValueError` if a start tag of ``source`` declares a namespace whose address is
+    longer than :data:`_LONGEST_NAMESPACE`. Read without the processing of namespaces, which
+    copies that address into the name of every attribute of its prefix, and which the parser of
+    the tree goes on doing after a handler has refused the file: minutes, or gigabytes, for a
+    file of 1 MiB.
     """
 
-    def start_ns(self, prefix: str, uri: str) -> None:
-        if len(uri) > _LONGEST_NAMESPACE:
-            raise ValueError("namespace address too long")
+    def start(_tag: str, attributes: dict[str, str]) -> None:
+        for key, value in attributes.items():
+            if (key == "xmlns" or key.startswith("xmlns:")) and len(value) > _LONGEST_NAMESPACE:
+                raise ValueError("namespace address too long")
+
+    parser = expat.ParserCreate(encoding)
+    parser.StartElementHandler = start
+    # on a fault, the parser of the tree stops there too, and gives its line
+    with suppress(expat.ExpatError):
+        parser.Parse(source, True)
+
+
+class _ChapterTree(ElementTree.TreeBuilder):
+    """The tree of a chapter XML, without its comments and processing instructions: it does not
+    keep them, and many of them in one text would cost a time that grows with the square of
+    their number.
+    """
 
     def comment(self, text: str | None) -> None:  # type: ignore[override]
         pass
@@ -358,7 +375,7 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
     )
     # Refused before anything is expanded, as a chapter file holds none and each makes a small
     # file cost what a huge one would: an entity, a default value of an attribute (copied into
-    # every element of its name). A long namespace too, which the parser finds (_ChapterTree).
+    # every element of its name). A long namespace too, found by a first reading.
     if "<!ENTITY" in text or "<!ATTLIST" in text:
         raise unreadable
     wide = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
@@ -370,8 +387,10 @@ def _matroska(data: bytes, text: str, name: str) -> tuple[ChapterEntry, ...]:
         # The parser knows "UTF-8" and not its other names (UTF8, utf_8): it is told which.
         declared = _declared_encoding(data)
         source, utf8 = data, declared is not None and _codec_name(declared) in _UTF8_CODECS
-    parser = ElementTree.XMLParser(target=_ChapterTree(), encoding="utf-8" if utf8 else None)
+    encoding = "utf-8" if utf8 else None
     try:
+        _refuse_long_namespaces(source, encoding)
+        parser = ElementTree.XMLParser(target=_ChapterTree(), encoding=encoding)
         # bytes: the parser follows the declared encoding
         root = ElementTree.fromstring(source, parser=parser)
     except ElementTree.ParseError as exc:
