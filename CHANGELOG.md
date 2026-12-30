@@ -11,6 +11,23 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.4.8 — 2026-12-30
+
+A fix, that of 2.9.2: a new project was proposed in the folder of BDStyler, where it could not be saved. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **Saving a new project** proposes your Documents folder, or the folder of the project you used last, instead
+  of the folder of BDStyler: installed for all users, under `C:\Program Files`, it refused the file
+  (“Permission denied”). Exporting a template did the same, and is proposed there too.
+* **Every other file dialog** opens in a folder of yours instead of the folder of BDStyler: where you last
+  chose a file of the same kind, beside the project, or else in Documents, Pictures, Videos or Music.
+* **A folder that is gone** (an unplugged drive, a renamed folder) no longer makes a dialog open in the
+  folder of BDStyler: **Save as** on such a project proposes it elsewhere.
+* A project given by a relative path on the command line no longer has its disc folder and ISO image refused
+  (“must be a full path”).
+
 ## 2.4.7 — 2026-12-29
 
 A fix, that of 2.9.1: a video whose sound starts before its picture lost its last moment, and its chapters came early. The
