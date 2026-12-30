@@ -123,10 +123,11 @@ class _SeveralSpin(QSpinBox):
 
     _several = False  # whether the values differ, also asked by Qt before __init__ is over
 
-    def __init__(self, low: int, high: int, suffix: str, stack: _UndoStack) -> None:
+    def __init__(self, low: int, high: int, suffix: str, label: str, stack: _UndoStack) -> None:
         super().__init__()
         self._offered = (low, high)
         self._suffix = suffix
+        self._label = label  # that of its row
         self._stack = stack
         self._shown: tuple[int, ...] | None = None  # the values as last given
         self.setKeyboardTracking(False)
@@ -155,7 +156,9 @@ class _SeveralSpin(QSpinBox):
             self.setSuffix("" if self._several else self._suffix)
             self.lineEdit().setPlaceholderText(_several_text() if self._several else "")
             self.setValue(value)
-        self.setAccessibleDescription(_several_text() if self._several else "")
+        # A screen reader also reads the number that the field holds, which is not that of all of
+        # them: the name says that they differ, and the tooltip is then the description.
+        self.setAccessibleName(f"{self._label} {_several_text()}" if self._several else "")
         self.setToolTip(
             tr(
                 "Les valeurs diffèrent : un nombre saisi est donné à tous, les flèches augmentent "
@@ -614,7 +617,7 @@ class SeveralStyle:
         suffix: str = " px",
     ) -> _SeveralSpin:
         kinds, panel = self._kinds, self._panel
-        spin = _SeveralSpin(low, high, suffix, self._doc.undo_stack)
+        spin = _SeveralSpin(low, high, suffix, label, self._doc.undo_stack)
 
         def step(steps: int) -> None:
             def moved(element: MenuElement) -> int:

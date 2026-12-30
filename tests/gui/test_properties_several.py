@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QAccessible, QFontDatabase
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -53,6 +53,7 @@ from bdstyler.models import (
     TextElement,
 )
 
+from .test_accessible_names import said
 from .test_properties_effects import sections
 
 #: A family that the test adds to the list: those of the machine differ from system to system.
@@ -359,6 +360,18 @@ def test_values_that_differ_say_so(window: MainWindow, added_family: str) -> Non
     assert picture.text() == "" and picture.placeholderText() == "(plusieurs)"
     of_state, _remove = path_row(row(normal, "Image"))
     assert of_state.text() == "" and of_state.placeholderText() == "(celle des trois états)"
+
+
+def test_a_number_box_of_values_that_differ_says_so_to_screen_readers(
+    window: MainWindow,
+) -> None:
+    """A screen reader also reads the number that the box holds, which is not that of all."""
+    size = field(style(window, *TEXTS), "Police", "Taille")
+    assert said(size) == "Taille (plusieurs)"
+    told = QAccessible.queryAccessibleInterface(size).text(QAccessible.Text.Description)
+    assert told.startswith("Les valeurs diffèrent")
+    give(size, 40)
+    assert said(size) == "Taille"
 
 
 @dataclasses.dataclass(frozen=True)
