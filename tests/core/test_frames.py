@@ -31,6 +31,7 @@ from bdstyler.core.frames import (
     frame_key,
     frame_source,
     frame_time_ms,
+    keep_offset,
     last_frame_index,
     last_frame_ms,
     snap,
@@ -359,6 +360,21 @@ def test_stepping_by_pictures() -> None:
         at = step_frames(source, at, 1)
         assert at == expected
     assert step_frames(source, 125, -3) == 0
+
+
+def test_a_step_from_an_instant_between_two_pictures_keeps_its_offset() -> None:
+    source = source_at()
+    # 20 000 ms is between pictures 479 and 480: a step moves by as many pictures' time
+    assert keep_offset(source, 20_000, step_frames(source, 20_000, 1)) == 20_041
+    assert keep_offset(source, 20_000, step_frames(source, 20_000, -1)) == 19_958
+    there = keep_offset(source, 20_000, step_seconds(source, 20_000, 10))
+    assert there == 30_010  # 240 pictures later
+    # on the grid, the grid as it is
+    assert keep_offset(source, 41, step_frames(source, 41, 1)) == 83
+    # within the video
+    assert keep_offset(source, 10, step_frames(source, 10, -1)) == 0
+    last = last_frame_ms(source)
+    assert keep_offset(source, last - 1, step_frames(source, last - 1, 10)) == last - 1  # there
 
 
 def test_a_step_starts_from_the_picture_that_is_shown() -> None:

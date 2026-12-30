@@ -6,7 +6,9 @@ fit>[v]``: the fit filter (``bdmvkit.encode.fit_filter``: scale, pad, square pix
 disc) is bdmvkit's, and what must happen around it is decided per movie, here. The fields of an
 interlaced source have to be separated before anything scales the picture or drops pictures, or
 the scaling would blend the fields and the change of rate would drop half of one: so the
-deinterlacer goes first. A progressive source at exactly twice the rate of the disc has every
+deinterlacer goes before both. The times of a source whose picture comes late in its clip are
+moved first, so that its first picture falls on a whole picture (:func:`_start_on_picture`). A
+progressive source at exactly twice the rate of the disc has every
 second picture chosen here, before the rate filter of the fit does the rest
 (:mod:`bdstyler.bdmv.rate_conversion` says why); or, if the title asks for its fields to be
 built (EXPERIMENTAL, :mod:`bdstyler.bdmv.field_coding`), is fitted at twice the rate of the disc
@@ -40,20 +42,37 @@ __all__ = ["coding_args", "fit_rate", "picture_graph", "post_filters", "pre_filt
 _DECLARED_INTERLACED = "fake-interlaced=1:pic-struct=1"
 
 
-def pre_filters(title: TitlePlan, fps: tuple[int, int]) -> tuple[str, ...]:
+def pre_filters(title: TitlePlan, fps: tuple[int, int], late: bool = False) -> tuple[str, ...]:
     """What the decoded picture of ``title`` goes through before it is fitted to the frame of a
-    disc at ``fps``, in this order: the deinterlacer, for a title the plan deinterlaces; the
-    choice of one picture in ``title.frame_pick``, for a title that has more than it needs.
+    disc at ``fps``, in this order: the move of its times onto whole pictures, for a video whose
+    picture comes ``late`` in its clip (:func:`_start_on_picture`); the deinterlacer, for a title
+    the plan deinterlaces; the choice of one picture in ``title.frame_pick``, for a title that has
+    more than it needs.
 
-    ``fps`` (numerator, denominator) is the rate of the disc; no filter depends on it yet (the
-    plan has decided ``frame_pick`` from it).
+    ``fps`` (numerator, denominator) is the rate of the disc.
     """
-    filters = [DEINTERLACE_FILTER] if title.deinterlace else []
+    filters = list(_start_on_picture(fit_rate(title, fps))) if late else []
+    if title.deinterlace:
+        filters.append(DEINTERLACE_FILTER)
     if title.frame_pick > 1:
         # the pictures kept keep their times: they fall on those of the disc, which the rate
         # filter alone does not manage for a source that is exactly twice as fast (an MKV)
         filters.append(f"select='not(mod(n\\,{title.frame_pick}))'")
     return tuple(filters)
+
+
+def _start_on_picture(fit: tuple[int, int]) -> tuple[str, str]:
+    """The filters that move the times of a video whose picture comes late, all by as much, so
+    that its first picture falls on a whole picture of the fit at ``fit``: the delay rounded to
+    one, a half up, as ``PictureDelay.pictures`` counts it (the chapters follow).
+
+    The delay of a capture is often about half a picture, and a Matroska file gives its times in
+    whole milliseconds: left as it is, the change of rate would round each picture its own way,
+    and drop and double pictures at random all along.
+    """
+    rate, per = fit[0], fit[1] * 1_000_000
+    start = f"floor(floor(STARTPTS*{rate}/{per}+0.5)*{per}/{rate}+0.5)"
+    return "settb=AVTB", f"setpts='PTS-STARTPTS+{start}'"  # AVTB: in microseconds
 
 
 def fit_rate(title: TitlePlan, fps: tuple[int, int]) -> tuple[int, int]:
@@ -108,14 +127,15 @@ def picture_graph(
     title: TitlePlan,
     fps: tuple[int, int],
     fit_filter: Callable[[tuple[int, int]], str],
+    late: bool = False,
 ) -> str:
     """The whole filter graph of the video of ``title`` (stream ``stream`` of its source) for a
-    disc at ``fps``: what comes before the fit, the fit filter of the library (``fit_filter``,
-    asked for the rate that :func:`fit_rate` says), what comes after.
+    disc at ``fps``: what comes before the fit (``late``: see :func:`pre_filters`), the fit
+    filter of the library (``fit_filter``, asked for the rate that :func:`fit_rate` says), what
+    comes after.
     """
-    return video_graph(
-        stream, pre_filters(title, fps), fit_filter(fit_rate(title, fps)), post_filters(title)
-    )
+    before = pre_filters(title, fps, late)
+    return video_graph(stream, before, fit_filter(fit_rate(title, fps)), post_filters(title))
 
 
 def coding_args(video: list[str], title: TitlePlan) -> list[str]:
