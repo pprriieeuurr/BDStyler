@@ -631,10 +631,13 @@ class TestCheckLengths:
     def test_a_sound_a_little_shorter_is_within_the_margin(
         self, loud: ModuleType, plan: DiscPlan
     ) -> None:
-        clips = {"00001": usual(40.00, 39.91)}
+        clips = {"00001": usual(40.00, 39.86)}
         assert loud.check_lengths(plan, Path("."), self.full(**clips))[0].ok
-        clips = {"00001": usual(40.00, 39.89)}
+        clips = {"00001": usual(40.00, 39.84)}
         assert not loud.check_lengths(plan, Path("."), self.full(**clips))[0].ok
+        # a source whose picture starts after its sound: the lengths measured on its disc
+        clips = {"00001": usual(40.08, 39.97)}
+        assert loud.check_lengths(plan, Path("."), self.full(**clips))[0].ok
 
     def test_one_short_sound_among_the_others_fails_its_clip_only(
         self, loud: ModuleType, plan: DiscPlan
