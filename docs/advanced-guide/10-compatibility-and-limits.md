@@ -331,8 +331,8 @@ start and when the size that it kept was made on a screen of another size; it wa
   and underline and none of its cue settings or colors.
 * **The time offset of a track** (since 1.5.0, not experimental): it moves the times of what the disc already has,
   of every kind of track, and it was **not tried on a player yet**. What it pushes before the start of the video
-  or past its end is not burned (and counted in the log); a copied PGS screen that would straddle the start is
-  dropped whole where a text screen starts at 0 ([Subtitles](03-subtitles.md#shifting-a-track-in-time)).
+  or past its end is not burned (and counted in the log); a copied PGS screen that a negative offset would cut at
+  the start is dropped whole where a text screen starts at 0 ([Subtitles](03-subtitles.md#shifting-a-track-in-time)).
 * **The qualification disc** made with `--subtitle-formats` ([QUALIFICATION.md](../QUALIFICATION.md), checklist Q)
   has four tracks that try all this on a player: an ASS file that keeps its colors and places, a WebVTT file, a
   track delayed by 1500 ms and a forced track. Every row of it says **not tried on a player yet**.
