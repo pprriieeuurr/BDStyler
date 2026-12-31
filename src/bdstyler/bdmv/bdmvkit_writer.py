@@ -267,6 +267,7 @@ from bdstyler.encoders.ffprobe import (
     MenuVideo,
     PictureDelay,
     ProbeError,
+    late_sound_probing,
     probe_delay,
     probe_media,
     probe_menu_video,
@@ -563,6 +564,9 @@ class _ClipJob:
     editor_s: float = 0.0
     #: Pictures a second of the video, as the analysis just made of it says; ``None``: unknown.
     source_rate: Fraction | None = None
+    #: What ffmpeg is told before the source: more of it read when one of its sounds starts late
+    #: (:meth:`BdmvkitWriter._probing`), else nothing.
+    probing: tuple[str, ...] = ()
 
     @property
     def clip_s(self) -> float:
@@ -789,7 +793,8 @@ def _clip_command(
     def fit(rate: tuple[int, int]) -> str:
         return f"{square},{fitted(rate)}"
 
-    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(title.source)]
+    command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y"]
+    command += [*job.probing, "-i", str(title.source)]
     graph = []
     if not job.copy:
         graph.append(picture_graph(job.video_stream, title, fps, fit, job.late))
@@ -1284,9 +1289,12 @@ def _check_chapters(title: TitlePlan, duration_s: float) -> None:
         )
 
 
-def _check_sound(title: TitlePlan, info: MediaInfo, avchd: bool = False) -> None:
+def _check_sound(
+    title: TitlePlan, info: MediaInfo, avchd: bool = False, late: bool = False
+) -> None:
     """Every sound that the plan keeps (a DTS copied, an LPCM track) must still be what the plan
-    made it, as the file reads now.
+    made it, as the file reads now. ``late``: a sound of the file starts late, so an AC-3 that is
+    copied is checked too: an analysis that read less of the file may have taken it for stereo.
 
     The analysis of the project may be out of date (file replaced since): a DTS track declared
     wrongly would only be refused when the disc is written, after hours of encoding, and an LPCM
@@ -1294,7 +1302,7 @@ def _check_sound(title: TitlePlan, info: MediaInfo, avchd: bool = False) -> None
     """
     streams = {stream.index: stream for stream in info.audio}
     for number, audio in enumerate(title.audio, 1):
-        if audio.codec == "ac3":
+        if audio.codec == "ac3" and not (late and audio.copy):
             continue
         index = audio.stream_index
         if index is None and info.audio:
@@ -1768,11 +1776,13 @@ class BdmvkitWriter:
     def _clip_jobs(self, plan: DiscPlan, assets_dir: Path, context: TaskContext) -> list[_ClipJob]:
         """Analyzes each source (once per file): video stream, tracks, duration."""
         infos: dict[Path, MediaInfo] = {}
+        probings: dict[Path, tuple[str, ...]] = {}
         jobs: list[_ClipJob] = []
         for title in plan.titles:
             context.check()
             if title.source not in infos:
                 infos[title.source] = self._probe(title.source)
+                probings[title.source] = self._probing(title.source, infos[title.source])
             info = infos[title.source]
             if info.video is None:
                 raise BackendError(
@@ -1789,7 +1799,7 @@ class BdmvkitWriter:
                 )
             # a picture that comes late ends that much later on the clock of the editor
             _check_chapters(title, (info.video.end_ms or duration_ms) / 1000)
-            _check_sound(title, info, plan.disc_type.avchd)
+            _check_sound(title, info, plan.disc_type.avchd, bool(probings[title.source]))
             # a copy cannot turn pictures, and a phone often records its video turned: a forced
             # copy of it stops here, before anything is made; any other is not made, and the
             # title is encoded, which turns the pictures (:meth:`_copy_clip`)
@@ -1811,6 +1821,7 @@ class BdmvkitWriter:
                 ),
                 copy=title.copy_video,
                 turned=turned,
+                probing=probings[title.source],
                 source_rate=(
                     None
                     if info.video.frame_rate is None
@@ -2961,6 +2972,15 @@ class BdmvkitWriter:
             return probe_media(source)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc
+
+    def _probing(self, source: Path, info: MediaInfo) -> tuple[str, ...]:
+        """What ffmpeg is told before ``source`` to find every sound of it: in a transport
+        stream, a sound that starts late has no sample rate that a first look finds, and ffmpeg
+        cannot copy it (:func:`~bdstyler.encoders.ffprobe.late_sound_probing`).
+        """
+        if "mpegts" not in (info.container or "").split(","):
+            return ()
+        return late_sound_probing(source)
 
     def _probe_delay(self, source: Path, audio_streams: Sequence[int]) -> PictureDelay:
         """How late the picture of ``source`` comes in a clip that takes ``audio_streams``."""
