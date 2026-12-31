@@ -396,6 +396,7 @@ def real_clip_command(
     audio: Sequence[AudioPlan] = (),
     fps: tuple[int, int] = (24000, 1001),
     video_format: VideoFormat = VideoFormat.HD_1080,
+    copy: bool = False,
 ) -> list[str]:
     """The command of the writer for a clip of 59.5 s with ``tracks`` (``_ClipTrack``), made with
     the real ``bdmvkit.encode`` and ``bdmvkit.formats`` (the test is skipped without them).
@@ -409,7 +410,7 @@ def real_clip_command(
     )  # fmt: skip
     job = _ClipJob(
         title=title, video_stream=0, tracks=tuple(tracks), duration_s=59.5, subtitles=subtitles,
-        video_bps=video_bps,
+        video_bps=video_bps, copy=copy,
     )  # fmt: skip
     return _clip_command(
         encode, formats, "ffmpeg", job, Path("out.m2ts"), fps=fps, draft=draft, high=high,
