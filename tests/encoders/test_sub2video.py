@@ -389,7 +389,7 @@ class TestTheFactsOfTheFile:
             seen.append((path, options))
             return streams_json(video={"width": 720, "height": 576, "start_time": "0.2"})
 
-        monkeypatch.setattr(sub2video, "run_probe", run)
+        monkeypatch.setattr(sub2video, "probe_answer", run)
         found = probe_source(Path("film.vob"), [1, 2], ffprobe="probe", timeout=5.0)
         assert found.video_size == (720, 576)
         assert found.origin_s == 0.2
