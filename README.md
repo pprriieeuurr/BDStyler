@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.15, of the 2.2 line**, which only receives the fixes of the later versions, until
+> **Version 2.2.16, of the 2.2 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.2.16 fixes subtitle lines missing at the end of a video whose sound starts before its picture, and
+> warns of the lines that a negative time offset takes before the first picture of a copied video
+> ([CHANGELOG](CHANGELOG.md)).
 > 2.2.15 fixes the names that BDStyler writes, such as “Depuis le début” or “Chapitre 10”, cut
 > inside the buttons of chapter menus, mostly in five columns: delete the pages of such a menu, generate
 > it again, point at its new first page the buttons and the ends of videos that led to it, and compile
