@@ -60,13 +60,13 @@ import re
 import struct
 import zlib
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, probe_answer
+from bdstyler.encoders.ffprobe import PictureDelay, ProbeError, parse_delay, probe_answer
 from bdstyler.i18n import tr
 from bdstyler.subtitles import SubtitleError
 from bdstyler.tasks import CancelCheck
@@ -157,6 +157,10 @@ class SourceFacts:
     declared: Mapping[int, tuple[int, int]]
     #: Subtitle stream index → codec name.
     codecs: Mapping[int, str]
+    #: How late the picture comes in a clip that takes the video and that sound
+    #: (:class:`~bdstyler.encoders.ffprobe.PictureDelay`): the clip then lasts longer than the
+    #: picture does.
+    delay: PictureDelay = field(default_factory=PictureDelay)
 
 
 # --------------------------------------------------------------------------- #
@@ -235,6 +239,7 @@ def parse_source_facts(
         origin_s=min(starts, default=0.0),
         declared=declared,
         codecs=codecs,
+        delay=parse_delay(payload, path, audio_streams),
     )
 
 
