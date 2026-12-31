@@ -24,7 +24,8 @@ letters of the track selected, when it is drawn from a text, in place of the dis
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QModelIndex, Qt, QTimer, Signal
@@ -82,7 +83,7 @@ from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
-from .pending_entry import enter_typed_field, hold_keys
+from .pending_entry import enter_typed_field, hold_keys, view_of_editor
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, literal_tooltip
 from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
@@ -400,6 +401,10 @@ class TitlePanel(QScrollArea):
 
     # ----------------------------------------------------------------- context
     def set_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
+        with self._keeping_the_keys():  # the chapter editor is emptied before the panel is read
+            self._change_context(doc, title_id)
+
+    def _change_context(self, doc: ProjectDocument | None, title_id: str | None) -> None:
         if doc is not None and doc is self._doc and title_id != self._title_id and self._title():
             # Another title comes without the focus having moved (the pop-up menu of another
             # title brought back by a Redo): what is being typed is written to the one shown,
@@ -459,10 +464,12 @@ class TitlePanel(QScrollArea):
     def refresh(self) -> None:
         if self._busy or not isValid(self.audio_tracks.table):
             return
-        focused = self.window().focusWidget()
-        in_use = focused is not None and self.content.isAncestorOf(focused)
+        with self._keeping_the_keys():
+            self._read_again()
+
+    def _read_again(self) -> None:
         title = self._title()
-        if title is None and in_use:
+        if title is None and self._control_in_use() is not None:
             self._keep_the_keys()  # before the content, which has the focus, goes
         self.empty_label.setVisible(title is None)
         self.content.setVisible(title is not None)
@@ -502,9 +509,6 @@ class TitlePanel(QScrollArea):
         finally:
             self._loading = False
         self.chapters.refresh()
-        focused = self.window().focusWidget()
-        if in_use and (focused is None or not self.isAncestorOf(focused)):
-            self._keep_the_keys()  # Qt took the focus off a control disabled, to the menu
 
     def _show_status(self, title: Title) -> None:
         """The state of the video, as the list of titles says it: it depends on the encoding and
@@ -1010,7 +1014,9 @@ class TitlePanel(QScrollArea):
         so the list of colors is disabled (it says so). A control of this box that had the focus
         and that an Undo or a Redo takes away with its track (gone, or no longer on the disc)
         leaves the keys with the list of tracks; so does one other than the offset when another
-        track comes to be shown (the offset stays: typing replaces that of the new track).
+        track comes to be shown (the offset stays: typing replaces that of the new track). A
+        control of the look alone taken away (the colors come from the file again) leaves them
+        with the panel, the track still selected.
         """
         box = self.subtitle_track_box
         focused = self.window().focusWidget()
@@ -1023,15 +1029,46 @@ class TitlePanel(QScrollArea):
             # A track on the disc keeps its offset: with it, only a control of its look was taken
             if another or (taken and not box.offset_spin.isEnabled()):
                 self._keep_the_keys_with_the_subtitle_tracks()
+            elif taken:
+                self._keep_the_keys()
         # The box has gained or lost sentences, which wrap: the form measures its rows again at
         # the width of the panel (it kept the height that the paragraph under the box needed
         # before, and cut its last lines).
         self._subtitles_form.invalidate()
 
+    def _control_in_use(self) -> QWidget | None:
+        """The control of the panel that has the keys, ``None``: none. A cell being typed in counts
+        as its table, which opens it again once filled.
+        """
+        focused = self.window().focusWidget()
+        if focused is None or not self.content.isAncestorOf(focused):
+            return None
+        view = view_of_editor(focused)
+        return view if view is not None else focused
+
+    @contextmanager
+    def _keeping_the_keys(self) -> Iterator[None]:
+        """Keeps the keys in the panel when what is done inside takes away the control that had
+        them (an Undo, a Redo, the action of the button itself): disabled or hidden, it passes
+        them to another control or to the menu, and Delete pressed there removes an element of the
+        menu. The settings of a subtitle track say where theirs go (:meth:`_show_subtitle_look`).
+        """
+        control = self._control_in_use()
+        yield
+        if control is None:
+            return
+        focused = self.window().focusWidget()
+        taken = not (control.isEnabled() and control.isVisibleTo(self))
+        if (
+            focused is None
+            or not self.isAncestorOf(focused)  # gone to the menu
+            or (taken and not self.subtitle_track_box.isAncestorOf(control))
+        ):
+            self._keep_the_keys()
+
     def _keep_the_keys(self) -> None:
-        """Keeps the keys in the panel when an Undo or a Redo takes away the control that had the
-        focus (the video that it shows, or what a list can choose): those still coming would be
-        those of the menu (:func:`~.pending_entry.hold_keys`).
+        """Keeps the keys in the panel: those still coming would be those of the menu
+        (:func:`~.pending_entry.hold_keys`).
         """
         self.setFocus()
         hold_keys(self)
