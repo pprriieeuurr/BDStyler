@@ -486,6 +486,22 @@ class TestACopyWhosePictureComesLate:
         found = own_all(tmp_path, plan, clip)
         assert screens_of(found.job.subtitles[0].copy_sup) == [1.5, 3.0, 5.0]
 
+    def test_the_tracks_that_bdstyler_made_have_a_file_of_the_copy_too(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        drawn = tmp_path / "t01_s01.sup"
+        write_pgs(drawn, DISPLAYS)
+        plan, clip = self.copy_of((None, 0))
+        found = own_all(
+            tmp_path, plan, dataclasses.replace(clip, subtitles=(_ClipSubtitle(sup=drawn),))
+        )
+        (track,) = found.job.subtitles
+        assert track.sup == drawn  # what the encoding takes, if the copy is refused
+        assert track.copy_sup == tmp_path / "work" / "title01-sub1-copy.sup"
+        assert screens_of(track.copy_sup) == [1.5, 3.0, 5.0]
+        assert ffmpeg.calls == []  # no track of the video to read
+        assert found.lost == found.lost_if_copied == []
+
     def test_the_clip_of_a_copy_takes_its_files_and_that_of_an_encoding_the_others(
         self, tmp_path: Path, ffmpeg: Ffmpeg
     ) -> None:
