@@ -32,9 +32,10 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import cli, i18n
-from bdstyler.bdmv import WriteOptions, WriteResult, bdmvkit_writer, compile_project
-from bdstyler.bdmv.ats import ats_regressions
+from bdstyler.bdmv import WriteOptions, WriteResult, bdmvkit_writer, clip_layout, compile_project
+from bdstyler.bdmv.ats import ats_regressions, scan_pcr
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.bdmv.pes_check import pes_stamps
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import diagnosis, media_import
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
@@ -296,6 +297,66 @@ def judge(plan: DiscPlan, disc: Path, iso: Path | None) -> list[semantics.Check]
         assert report.ok, report.problems
         assert report.revision == 0x0250 and report.metadata_partition
     return checks
+
+
+class TestTheClipsOfTheMovies:
+    """Laid out as the clips of a disc, not as ffmpeg leaves them (issue #41,
+    :mod:`bdstyler.bdmv.clip_layout`), and read back by the parser of ``bdstyler.diagnostics``."""
+
+    def test_the_clock_has_a_pid_that_the_clip_information_names(self, built: Built) -> None:
+        bdmv = built.disc / "BDMV"
+        for title in built.plan.titles:
+            name = f"{title.number:05d}"
+            info = bdparse.read_m2ts(bdmv / "STREAM" / f"{name}.m2ts")
+            assert info["pat_crc_ok"] and info["pmt"]["crc_ok"]
+            assert info["pmt"]["pcr_pid"] == "0x1001"
+            pids = info["pid_packets"]
+            assert pids["0x1001"] and pids["0x001F"] and "0x0011" not in pids
+            for folder in ("CLIPINF", "BACKUP/CLIPINF"):
+                data = read(bdmv / folder / f"{name}.clpi")
+                at = int.from_bytes(data[8:12], "big")
+                assert int.from_bytes(data[at + 12 : at + 14], "big") == 0x1001
+            # the times start at 600 s, as tsMuxeR's
+            assert 600 * 90_000 <= info["video_first_pts"] < 601 * 90_000
+
+    def test_each_sound_packet_holds_one_frame(self, built: Built) -> None:
+        stamps = [s.pts for s in pes_stamps(built.disc / "BDMV" / "STREAM" / "00001.m2ts", 0x1100)]
+        assert len(stamps) > 1
+        # 1536 samples at 48 kHz are 32 ms, 2880 ticks of 90 kHz
+        assert {b - a for a, b in itertools.pairwise(stamps)} == {2880}
+
+    def test_the_program_map_says_what_the_video_and_the_sounds_are(self, built: Built) -> None:
+        info = bdparse.read_m2ts(built.disc / "BDMV" / "STREAM" / "00001.m2ts")
+        found = {s["pid"]: s["descriptors"] for s in info["pmt"]["streams"]}
+        assert found["0x1011"].endswith("050848444d56ff1b613f")  # 1080p at 23.976
+        # AC-3 at 384 kbit/s, stereo, as tsMuxeR describes it: no language, no other descriptor
+        assert found["0x1100"] == "050441432d33810408380400"
+
+    def test_a_copy_from_matroska_with_a_long_title_keeps_its_clock_close(
+        self, tmp_path: Path
+    ) -> None:
+        """Copied from Matroska at 23.976 without B-frames, whose times are in milliseconds, a clip
+        could get the PCR only every 125 ms with the times that :data:`clip_layout.MUX_OPTIONS`
+        asks for, past the 100 ms of a transport stream; and a title past 255 bytes stopped
+        ffmpeg, which gave it to the service of the clip."""
+        assert FFMPEG is not None
+        source, clip = tmp_path / "film.mkv", tmp_path / "film.m2ts"
+        ffmpeg = [FFMPEG, "-v", "error", "-y"]
+        made = [
+            *ffmpeg, "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24000/1001:duration=6",
+            "-f", "lavfi", "-i", "sine=duration=6", "-c:v", "libx264", "-preset", "ultrafast",
+            "-bf", "0", "-c:a", "ac3", "-metadata", f"title={'A long title ' * 24}", str(source),
+        ]  # fmt: skip
+        copied = [
+            *ffmpeg, "-i", str(source), "-map", "0", "-c", "copy", *clip_layout.MUX_OPTIONS,
+            "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(clip),
+        ]  # fmt: skip
+        for command in (made, copied):
+            subprocess.run(command, check=True, capture_output=True, timeout=120)
+        _, points = scan_pcr(clip)
+        assert len(points) > 1
+        # in the 27 MHz units of a PCR: 100 ms at most between two of them
+        assert max(b.pcr - a.pcr for a, b in itertools.pairwise(points)) <= 2_700_000
 
 
 class TestIndependentJudges:
@@ -743,7 +804,8 @@ def test_fitted_to_the_disc_the_film_gets_the_rate_planned(
     plan = compile_project(project)
     source = probe_media(project.titles[0].source_path)  # type: ignore[arg-type]
     seconds = ((source.video.duration_ms if source.video else None) or source.duration_ms) / 1000
-    room = (8_000_000 + 192_000) * seconds / 8 * 1.08 + bdmvkit_writer._fixed_bytes(plan)
+    sound_bps = 222_223  # AC-3 stereo at 192 kbit/s: what its packets take (issue #41)
+    room = (8_000_000 + sound_bps) * seconds / 8 * 1.08 + bdmvkit_writer._fixed_bytes(plan)
     monkeypatch.setitem(bdmvkit_writer._DISC_BYTES, DiscType.BD25, math.ceil(room / 0.97))
     rates = bdmvkit_writer._fit_rates(plan, [seconds])
     assert rates is not None and rates[0] == pytest.approx(8_000_000, rel=0.001)
@@ -752,7 +814,7 @@ def test_fitted_to_the_disc_the_film_gets_the_rate_planned(
     job = prepare(project, settings, render_assets=render_menu_assets, writer=BdmvkitWriter())
     report = execute(job)
     assert report.outcome is Outcome.SUCCEEDED, report.message
-    planned = (rates[0] + 192_000) * seconds / 8  # picture and sound, without the stream's share
+    planned = (rates[0] + sound_bps) * seconds / 8  # picture and sound, without the stream's share
     clip = settings.disc_dir / "BDMV" / "STREAM" / "00001.m2ts"
     assert 0.8 * planned <= clip.stat().st_size <= 1.08 * planned + 30_000_000 / 8
     judge(job.plan, settings.disc_dir, None)

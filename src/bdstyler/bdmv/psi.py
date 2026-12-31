@@ -23,7 +23,7 @@ from pathlib import Path
 from bdstyler.bdmv.ats import PACKET_SIZE
 from bdstyler.i18n import tr
 
-__all__ = ["PsiError", "declare_menu_streams", "with_crc"]
+__all__ = ["PsiError", "declare_menu_streams", "sit_section", "with_crc"]
 
 #: The PID of the PMT of the clips of a disc (that of bdmvkit's clips, and of the pop-up menus).
 _PMT_PID = 0x0100
@@ -48,6 +48,16 @@ def with_crc(section: bytes) -> bytes:
         for _ in range(8):
             crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else crc << 1
     return section + crc.to_bytes(4, "big")
+
+
+def sit_section(peak: int) -> bytes:
+    """The SIT of a clip of a disc (DVB: the information of a partial transport stream), CRC
+    included: its peak rate ``peak``, in units of 400 bit/s, nothing said of the least rate nor of
+    the buffer; then one service (number 1), "running". tsMuxeR writes these bytes at 48 Mbit/s.
+    """
+    partial = b"\x63\x08" + (0xC00000 | peak).to_bytes(3, "big") + b"\xff" * 5
+    body = b"\xff\xff\xc1\x00\x00\xf0" + bytes([len(partial)]) + partial + b"\x00\x01\x80\x00"
+    return with_crc(b"\x7f\xf0" + bytes([len(body) + 4]) + body)
 
 
 def _declared(packet: bytes) -> tuple[bytes, bool]:

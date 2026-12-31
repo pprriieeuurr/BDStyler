@@ -12,7 +12,10 @@ Steps of :meth:`BdmvkitWriter.write`:
    and analysis of the sources (``ffprobe``: video and audio streams, video duration, which
    every chapter must precede);
 2. encoding of each movie into a compliant ``.m2ts`` clip (ffmpeg + x264 "bluray-compat"),
-   or copy of its video as it is, examined then (see below);
+   or copy of its video as it is, examined then (see below); the clip of each movie is then laid
+   out as the clips of a disc are, not as ffmpeg leaves it, **experimental** (issue #41:
+   :mod:`bdstyler.bdmv.clip_layout`, which rewrites the transport packets and leaves the pictures
+   and the sounds as they are);
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
    clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus, their pictures cut
    to fit packets: :mod:`bdstyler.bdmv.bounded_graphics`);
@@ -20,7 +23,9 @@ Steps of :meth:`BdmvkitWriter.write`:
    stamps unrelated to time. In the same pass, a sound that starts just before the first picture
    is delayed to start with it (:mod:`bdstyler.bdmv.early_sound`), or libbluray drops its start;
    then the clips of the menus have their IG stream declared as data in their PMT
-   (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never comes.
+   (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never comes, and the
+   CLIPINF of the movies name the PID of their clock
+   (:func:`~bdstyler.bdmv.clip_layout.declare_clock`).
 
 Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run``, without
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
@@ -32,7 +37,8 @@ which rules out cover images; the filters that the plan asks for before the fit 
 deinterlacer of an interlaced source (:mod:`bdstyler.bdmv.video_chain`); and a picture whose
 pixels are not square (a copy of a DVD, HDV), first given the shape it is shown with
 (:data:`_SQUARE_PIXELS`), which ``fit_filter`` alone does not do: it fits the pixels it counts,
-then declares them square.
+then declares them square; and the times, the sound packets and the service name of
+:data:`~bdstyler.bdmv.clip_layout.MUX_OPTIONS`, for the layout of a disc's clip.
 
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
@@ -179,7 +185,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from bdstyler.bdmv import avchd, disc_720, video_menu
+from bdstyler.bdmv import avchd, clip_layout, disc_720, video_menu
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.audio_chain import (
     AC3_STEREO_BPS,
@@ -295,7 +301,8 @@ _SUPPORTED_RATES = frozenset({(24000, 1001), (25, 1), (30000, 1001)})
 _MENU_SIZE = (1920, 1080)
 #: What bounds the size of a clip (bdmvkit 0.8.0, checked by a test): video at most 40 Mbit/s
 #: with a 30 Mbit buffer (``formats.MAX_VIDEO_BPS``, ``VBV_BUFFER``); the transport stream's
-#: share (``plan.MUX_OVERHEAD``). What the sound takes: ``audio_chain.audio_bps``.
+#: share (``plan.MUX_OVERHEAD``). What the sound takes: ``audio_chain.audio_bps``, and what its
+#: packets take for an encoded AC-3 track (:func:`_sound_bps`).
 _MAX_VIDEO_BPS = 40_000_000
 _VBV_BITS = 30_000_000
 _MUX_OVERHEAD = 1.08
@@ -346,10 +353,15 @@ _DISC_BYTES = {
 }
 _RESERVE = 0.03
 _MAX_TS_BPS = 48_000_000
-#: With AC-3 sounds alone, the picture of a movie has 40 Mbit/s while they take no more than
-#: this (nine of 640 kbit/s): the stream holds both, its packet headers taking less than the 8 %
-#: of the estimate. Past it, the picture has what the sounds leave.
+#: With AC-3 sounds alone, the picture of a movie has 40 Mbit/s while they count for no more than
+#: this (:func:`_sound_bps`; nine of 640 kbit/s): the stream holds both. Past it, the picture has
+#: what the sounds leave.
 _AC3_BESIDE_40_BPS = 9 * 640_000
+#: What the packets of an encoded AC-3 track took of its rate at the most when ffmpeg put several
+#: frames in each PES packet: the estimates have always taken that in their stride. One frame a
+#: packet (:data:`~bdstyler.bdmv.clip_layout.MUX_OPTIONS`) takes more at 192 kbit/s (a quarter
+#: more) and at 320, which they then count (:func:`_sound_bps`).
+_AC3_PACKED = 9 / 8
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
 _HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
@@ -774,6 +786,7 @@ def _clip_command(
     for k in range(len(job.subtitles)):
         command += ["-streamid", f"{1 + len(job.tracks) + k}:{formats.PG_PID + k}"]
     command += [
+        *clip_layout.MUX_OPTIONS,  # as a disc's clip has them (issue #41)
         "-t", f"{job.clip_s:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
         "-mpegts_pmt_start_pid", str(formats.PMT_PID), str(out),
     ]  # fmt: skip
@@ -833,14 +846,62 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
     )
 
 
+def _sound_bps(audio: AudioPlan) -> int:
+    """What a sound of a movie counts for in the estimates of the room and of the stream:
+    :func:`~bdstyler.bdmv.audio_chain.audio_bps`, except for an encoded AC-3 whose frames, one in
+    each PES packet, take more than :data:`_AC3_PACKED` of its rate: then what its packets take,
+    less the share that the estimates add to everything (:data:`_MUX_OVERHEAD`).
+    """
+    rate = audio_bps(audio)
+    if audio.codec != "ac3" or audio.copy:
+        return rate
+    # a frame of 32 ms (rate // 250 bytes at 48 kHz), with the header of its PES packet and the two
+    # bytes of its adaptation field, takes whole source packets of 192 bytes
+    stream = math.ceil((rate // 250 + 19) / 184) * 192 * 8 * 1000 // 32
+    return rate if stream <= rate * _AC3_PACKED else math.ceil(stream / _MUX_OVERHEAD)
+
+
 def _other_bps(title: TitlePlan) -> int:
     """Rate of what goes with a movie's picture: its sound, and room for its subtitles."""
-    return sum(audio_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
+    return sum(_sound_bps(audio) for audio in title.audio) + _SUBTITLE_BPS * len(title.subtitles)
 
 
 def _max_ts_bps(disc: DiscType) -> int:
     """The most that the transport stream of a disc of ``disc`` carries, in bit/s."""
     return avchd.AVCHD_TS_BPS if disc.avchd else _MAX_TS_BPS
+
+
+def _lay_out_clip(
+    formats: Any,
+    plan: DiscPlan,
+    job: _ClipJob,
+    clip: Path,
+    rate: tuple[int, int],
+    context: TaskContext,
+    position: float,
+) -> None:
+    """Lays the clip of the movie of ``job`` out as the clips of a disc are, before ``bdmvkit``
+    reads it (:mod:`bdstyler.bdmv.clip_layout`, EXPERIMENTAL). ``rate``: the rate that the title
+    is declared at, which the clip says as its CLIPINF will; on a 720 disc, which is filled at the
+    façade's (:mod:`bdstyler.bdmv.disc_720`), that of the plan.
+    """
+    context.report(
+        tr("Mise en forme du clip du film {number}/{count} : {name}").format(
+            number=job.title.number, count=len(plan.titles), name=job.title.name
+        ),
+        position,
+    )
+    if plan.video_format is VideoFormat.HD_720:
+        rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        codes = formats.video_codes(rate, disc_720.VIDEO)
+    else:
+        codes = formats.video_codes(rate, "1080")
+    try:
+        clip_layout.lay_out(
+            clip, video=codes, peak_bps=_max_ts_bps(plan.disc_type), context=context
+        )
+    except clip_layout.LayoutError as exc:
+        raise BackendError(str(exc)) from exc
 
 
 def _max_peak_bps(disc: DiscType) -> int:
@@ -858,7 +919,7 @@ def max_video_bps(title: TitlePlan, disc: DiscType = DiscType.BD25) -> int:
     On a DVD (``disc``, AVCHD): 16 Mbit/s, and always no more than what its 18 Mbit/s leave.
     """
     if not disc.avchd and all(audio.codec == "ac3" for audio in title.audio):
-        sound = sum(audio_bps(audio) for audio in title.audio)
+        sound = sum(_sound_bps(audio) for audio in title.audio)
         if sound <= _AC3_BESIDE_40_BPS:
             return _MAX_VIDEO_BPS
         return int(_MAX_TS_BPS / _MUX_OVERHEAD) - sound
@@ -1874,7 +1935,7 @@ class BdmvkitWriter:
         psf: set[int] = set()  # numbers of the copies whose pictures are coded as interlaced
         waiting = list(jobs)  # movies not yet on the disc, in the order of the plan
 
-        def add_ready() -> None:
+        def add_ready(position: float) -> None:
             while waiting and waiting[0].title.number in made:
                 job = waiting.pop(0)
                 clip, chapters = made[job.title.number]
@@ -1885,6 +1946,7 @@ class BdmvkitWriter:
                 # analysis could not read its header)
                 if job.title.declared_progressive and job.title.number not in psf:
                     rate = progressive_key(plan.frame_rate)
+                _lay_out_clip(formats, plan, job, clip, rate, context, position)
                 self._add_title(kit, disc, job, clip, chapters, rate, slugs)
 
         # each movie takes a share of the progress proportional to its duration, a copy less
@@ -1970,7 +2032,7 @@ class BdmvkitWriter:
             ]
             rates = [measured.get(job.title.number) for job in everything]
             todo = [job for job in _fitted(plan, everything, rates) if not job.copy]
-        add_ready()
+        add_ready(bar.position)
         base, span = bar.position, bar.end - bar.position
         total = sum(job.duration_s for job in todo)
         elapsed = 0.0
@@ -1984,7 +2046,7 @@ class BdmvkitWriter:
                 base + span * elapsed / total,
             )  # fmt: skip
             made[job.title.number] = (clip, timed.title.chapters)
-            add_ready()
+            add_ready(base + span * elapsed / total)
         for menu in plan.menus:
             context.check()
             buttons = []
@@ -2797,6 +2859,9 @@ class BdmvkitWriter:
                 patch = partial(delay_sound, delays=delays) if delays else None
                 rewrite_ats(clip, context=sub, patch=patch)
                 declare_menu_streams(clip)  # or FFmpeg, in Kodi, takes a menu for a sound
+                clip_layout.declare_clock(clip)  # a movie's clock has a PID of its own
+            except clip_layout.LayoutError as exc:
+                raise BackendError(str(exc)) from exc
             except AtsError as exc:
                 raise BackendError(
                     tr("Correction des ATS impossible pour {name} : {error}").format(

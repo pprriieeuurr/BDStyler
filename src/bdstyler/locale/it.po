@@ -302,6 +302,11 @@ msgstr "«{title}»: nessuna traccia audio da copiare in {file}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid "Mise en forme du clip du film {number}/{count} : {name}"
+msgstr "Preparazione del clip del titolo {number}/{count}: {name}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "Menu « {menu} » : la musique {file} n'a pas pu être répétée ({error})."
 msgstr "Menu «{menu}»: impossibile ripetere la musica {file} ({error})."
 
@@ -797,6 +802,19 @@ msgstr "Numerazione incoerente: titolo {planned} → {written}"
 #, python-brace-format
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr "Impossibile correggere gli ATS di {name}: {error}"
+
+#: bdstyler/bdmv/clip_layout.py
+#, python-brace-format
+msgid "{name} : information de clip (CLPI) inattendue"
+msgstr "{name}: informazioni del clip (CLPI) impreviste"
+
+#: bdstyler/bdmv/clip_layout.py
+#, python-brace-format
+msgid ""
+"{name} : le clip ne peut pas être mis en forme comme sur un disque (paquet "
+"{at})"
+msgstr ""
+"{name}: impossibile preparare il clip come su un disco (pacchetto {at})"
 
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"

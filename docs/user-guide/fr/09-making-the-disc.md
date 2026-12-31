@@ -91,7 +91,7 @@ Ces réglages sont enregistrés avec le projet.
   encore été essayés sur un lecteur, et **le fond est expérimental** : ses images sont plus grandes et son
   noir est l'une des opacités partielles de la palette du flux, deux choses avec lesquelles aucun lecteur
   n'a été essayé (les vérifications le disent quand il est coché). Avec l'aspect habituel, **Normal** et
-  sans fond, le disque est celui que toute version précédente faisait.
+  sans fond, les sous-titres sont dessinés comme par toutes les versions précédentes.
 * **Débit AC-3** : la place que prend chaque son que BDStyler **convertit** en Dolby Digital (AC-3).
   **Automatique (192 / 448 kb/s)**, le choix par défaut, écrit ce que BDStyler a toujours écrit : 192 kb/s
   pour une piste stéréo et 448 kb/s pour une piste 5.1. Les autres entrées, de **192 kb/s** à **640 kb/s**
@@ -108,7 +108,7 @@ Ces réglages sont enregistrés avec le projet.
   baisse d'une quantité fixe, jamais plus que ce qui évite à ses crêtes d'écrêter (une piste qui ne peut
   pas atteindre le niveau, ou qui ne peut pas être mesurée, le dit dans le journal de la compilation,
   parmi ses avertissements, une fois le son mesuré : les vérifications qui la précèdent ne peuvent pas le
-  savoir). Elle est **décochée par défaut** : un disque fait sans elle est écrit exactement comme il l'a
+  savoir). Elle est **décochée par défaut** : sans elle, les sons sont encodés comme ils l'ont
   toujours été. Trois choses à savoir :
   * **Un son gardé tel quel n'est jamais touché** : une piste DTS ou LPCM gardée comme original, ou une
     piste Dolby Digital que vous avez choisi de garder, reste à son propre niveau, et les vérifications

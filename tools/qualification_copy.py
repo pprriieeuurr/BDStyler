@@ -243,8 +243,8 @@ def read_picture(clip: Path) -> Seen | None:
 
 def framemd5(path: Path) -> list[str]:
     """The md5 of each picture of the first video stream of ``path`` once decoded, in order (the
-    clock is left out: a clip starts at 1.4 s). Two files whose pictures are the same list are one
-    video; a video that was encoded again is not.
+    clock is left out: a clip does not start where its source does). Two files whose pictures are
+    the same list are one video; a video that was encoded again is not.
     """
     output = run(
         [

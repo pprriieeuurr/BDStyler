@@ -276,10 +276,11 @@ def cut_at_non_idr(source: Path, out: Path, *, key: int = 1) -> Path:
 
 def framemd5(path: Path) -> list[str]:
     """The md5 of each picture of the first video stream of ``path``, once decoded, in order
-    (ffmpeg's ``framemd5``; the clock of the pictures is left out, a clip starts at 1.4 s). Two
-    files whose pictures are the same list are one video; a video that was encoded again is not.
-    The pictures are taken as they come: a stream whose SPS announces another rate than its clock
-    has some of them dropped or doubled by the conversion of the rate that ffmpeg makes by default.
+    (ffmpeg's ``framemd5``; the clock of the pictures is left out, a clip does not start where its
+    source does). Two files whose pictures are the same list are one video; a video that was
+    encoded again is not. The pictures are taken as they come: a stream whose SPS announces another
+    rate than its clock has some of them dropped or doubled by the conversion of the rate that
+    ffmpeg makes by default.
     """
     assert FFMPEG is not None
     command = [

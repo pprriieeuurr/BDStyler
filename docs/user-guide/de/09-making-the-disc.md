@@ -94,8 +94,8 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   der Rand und die Schrift wurden noch nicht auf einem Player ausprobiert, und **der Kasten ist
   experimentell**: Seine Bilder sind größer, und sein Schwarz ist eine der teilweisen Deckkräfte der Palette
   des Streams, zwei Dinge, mit denen noch kein Player ausprobiert wurde (die Prüfungen sagen das, wenn er
-  an ist). Mit dem üblichen Aussehen, **Normal** und ohne Kasten, ist die Disc die, die jede frühere
-  Version erstellt hat.
+  an ist). Mit dem üblichen Aussehen, **Normal** und ohne Kasten, werden die Untertitel so
+  gezeichnet wie in jeder früheren Version.
 * **AC-3-Bitrate**: wie viel Platz jeder Ton einnimmt, den BDStyler in Dolby Digital (AC-3)
   **umwandelt**. **Automatisch (192 / 448 kbit/s)**, die Vorgabe, schreibt, was BDStyler immer
   geschrieben hat: 192 kbit/s für eine Stereospur und 448 kbit/s für eine 5.1-Spur. Die anderen
@@ -113,8 +113,8 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   hebt oder senkt ihn dann um einen festen Betrag, nie mehr, als nötig ist, damit seine Spitzen nicht
   übersteuern (eine Spur, die den Pegel nicht erreichen kann oder sich nicht messen lässt, sagt das im
   Protokoll der Kompilierung, unter ihren Warnungen, sobald der Ton gemessen ist: Die Prüfungen davor
-  können es nicht wissen). Es ist **standardmäßig aus**: Eine ohne es erstellte Disc wird genau so
-  geschrieben wie immer. Drei Dinge sind zu wissen:
+  können es nicht wissen). Es ist **standardmäßig aus**: Ohne es werden die Töne so kodiert wie
+  immer. Drei Dinge sind zu wissen:
   * **Ein Ton, der unverändert behalten wird, wird nie angefasst**: eine DTS- oder LPCM-Spur, die als
     Original behalten wird, oder eine Dolby-Digital-Spur, die Sie behalten wollten, bleibt auf ihrem
     eigenen Pegel, und die Prüfungen nennen jede von ihnen.

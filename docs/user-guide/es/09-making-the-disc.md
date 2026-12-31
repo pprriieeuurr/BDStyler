@@ -91,7 +91,7 @@ Estos ajustes se guardan con el proyecto.
   han probado en un reproductor, y **el fondo es experimental**: sus imágenes son más grandes y su negro es
   una de las opacidades parciales de la paleta del flujo, dos cosas con las que no se ha probado ningún
   reproductor (las comprobaciones lo dicen cuando está activado). Con el aspecto habitual, **Normal** y sin
-  fondo, el disco es el que hacían todas las versiones anteriores.
+  fondo, los subtítulos se dibujan como en todas las versiones anteriores.
 * **Tasa de bits AC-3**: cuánto espacio ocupa cada sonido que BDStyler **convierte** a Dolby Digital
   (AC-3). **Automática (192 / 448 kb/s)**, la opción por defecto, escribe lo que BDStyler siempre ha
   escrito: 192 kb/s para una pista estéreo y 448 kb/s para una 5.1. Las demás opciones, de **192 kb/s** a
@@ -107,8 +107,8 @@ Estos ajustes se guardan con el proyecto.
   película, no obligue a tocar el volumen. BDStyler mide primero cada sonido y luego lo sube o lo baja en
   una cantidad fija, nunca más de lo que evita que sus picos saturen (una pista que no puede llegar al
   nivel, o que no se puede medir, lo dice en el registro de la compilación, entre sus advertencias, una vez
-  medido el sonido: las comprobaciones previas no pueden saberlo). Está **desactivada por defecto**: un
-  disco hecho sin ella se escribe exactamente como siempre. Tres cosas que conviene saber:
+  medido el sonido: las comprobaciones previas no pueden saberlo). Está **desactivada por defecto**: sin
+  ella, los sonidos se codifican como siempre. Tres cosas que conviene saber:
   * **Un sonido que se conserva tal cual nunca se toca**: una pista DTS o LPCM conservada como original,
     o una pista Dolby Digital que has elegido conservar, se queda en su propio nivel, y las comprobaciones
     nombran cada una.

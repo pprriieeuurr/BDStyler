@@ -83,8 +83,8 @@ These settings are saved with the project.
   DVD or a TV recording (experimental, since 1.5.0), keep their own look. The outline, the margin and the
   font have not been tried on a player yet, and **the box is experimental**: its pictures are bigger and
   its black is one of the partial opacities of the palette of the stream, two things that no player has
-  been tried with (the checks say so when it is on). With the usual look, **Normal** and no box, the disc
-  is the one that every earlier version made.
+  been tried with (the checks say so when it is on). With the usual look, **Normal** and no box, the
+  subtitles are drawn as every earlier version drew them.
 * **AC-3 bit rate**: how much room each sound that BDStyler **converts** to Dolby Digital (AC-3) takes.
   **Automatic (192 / 448 kb/s)**, the default, writes what BDStyler has always written: 192 kb/s for a
   stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most
@@ -100,8 +100,8 @@ These settings are saved with the project.
   one title to another, or from a menu to its movie. BDStyler measures each sound first, then raises or lowers it by
   one fixed amount, never more than what keeps its peaks from clipping (a track that cannot reach the level,
   or that cannot be measured, says so in the log of the compilation, among its warnings, once the sound is
-  measured: the checks before it cannot know). It is **off by default**: a disc made without it is written exactly as it always
-  was. Three things to know:
+  measured: the checks before it cannot know). It is **off by default**: without it, the sounds are encoded as they always
+  were. Three things to know:
   * **A sound that is kept as it is is never touched**: a DTS or LPCM track kept as the original, or a
     Dolby Digital track you chose to keep, stays at its own level, and the checks name each of them.
   * **A Dolby Digital (AC-3) track that would be copied is encoded again**, with a small loss of quality,

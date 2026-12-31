@@ -911,7 +911,8 @@ which followed no track number before a movie starts (§10.3), follows one durin
    compliant; ffprobe shows it on the spike's disc); without `fast`, High@4.1. **Never** to be enabled for a
    real disc: the spike only uses it to go fast.
 6. **Format details to qualify** — 🟡 `aspect` at 0 in the MPLS; SDT packets (PID `0x0011`) added by ffmpeg
-   and a few null packets (`0x1FFF`) in the clips; `ffprobe` shows a phantom `0x1FFF` stream "outside any
+   to the clips of the menus (those of the movies have a SIT instead since issue #41) and a few null packets
+   (`0x1FFF`) in the clips; `ffprobe` shows a phantom `0x1FFF` stream "outside any
    program" (not declared in the PMT: a demuxing artifact to be explained); `CERTIFICATE/` folder reduced to
    an empty `BACKUP/` (no `id.bdmv`); libbluray's `no timestamp for SPN 0` message with no observed effect.
    To be called defects only after re-reading the standard (level **C**).

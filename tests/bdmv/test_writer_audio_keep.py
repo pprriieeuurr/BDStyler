@@ -184,7 +184,8 @@ class TestWhatTheDiscIsTold:
         assert contains(
             command, "-c:a:2", "pcm_bluray", "-sample_fmt:a:2", "s32", "-ar:a:2", "96000"
         )
-        sound = 192_000 + 6_000_000 + 13_824_000  # the AC-3, the DTS-HD MA at 1.5 x 4 Mbit/s, LPCM
+        # the AC-3 at 192 kbit/s (its packets), the DTS-HD MA at 1.5 x 4 Mbit/s, the LPCM
+        sound = 222_223 + 6_000_000 + 13_824_000
         assert option(command, "-maxrate") == str(STREAM_BPS - sound)
         bonus = written.encodes[1]["command"]
         assert option(bonus, "-maxrate") == "40000000" and "pcm_bluray" not in bonus
@@ -213,7 +214,7 @@ class TestTheDiscCountsTheKeptSound:
         )
         kept = BdmvkitWriter().size_bound(sized(prepared.plan, (LPCM_5_1,), *seconds))
         assert auto is not None and kept is not None
-        before = 40_000_000 + 192_000 + 448_000
+        before = 40_000_000 + 222_223 + 448_000  # the 192 kbit/s of the stereo: its packets
         assert kept - auto == pytest.approx((STREAM_BPS - before) * sum(seconds) / 8 * 1.08, abs=3)
 
     def test_fit_to_disc_leaves_the_picture_what_the_sound_leaves_of_the_stream(
@@ -259,8 +260,11 @@ class TestTheDiscCountsTheKeptSound:
         assert peak(*(heavy,) * 10) == STREAM_BPS - 6_400_000 < 40_000_000
         assert peak(*(surround,) * 13) == STREAM_BPS - 13 * 448_000
         assert peak(*(copied,) * 32) == STREAM_BPS - 32 * 640_000
-        # light sounds leave the picture its 40 Mbit/s even when they are many
-        assert peak(*(AudioPlan(bit_rate=192_000),) * 30) == 40_000_000
+        # light sounds leave the picture its 40 Mbit/s even when they are many: 25 of 192 kbit/s,
+        # which count for their packets (222 kbit/s); one more and the picture has less
+        stereo = AudioPlan(bit_rate=192_000)
+        assert peak(*(stereo,) * 25) == 40_000_000
+        assert peak(*(stereo,) * 26) == STREAM_BPS - 26 * 222_223 < 40_000_000
 
     def test_the_floor_is_asked_of_each_title_that_keeps_a_sound_only(
         self, prepared: Prepared

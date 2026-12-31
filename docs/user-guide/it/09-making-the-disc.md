@@ -91,8 +91,8 @@ Queste impostazioni vengono salvate con il progetto.
   aspetto. Il contorno, il margine e il carattere non sono ancora stati provati su un lettore, e **il
   riquadro è sperimentale**: le sue immagini sono più grandi e il suo nero è una delle opacità parziali
   della tavolozza del flusso, due cose con cui nessun lettore è stato provato (le verifiche lo dicono
-  quando è attivo). Con l'aspetto usuale, **Normale** e nessun riquadro, il disco è quello che ogni
-  versione precedente ha fatto.
+  quando è attivo). Con l'aspetto usuale, **Normale** e nessun riquadro, i sottotitoli sono disegnati
+  come da ogni versione precedente.
 * **Bitrate AC-3**: quanto spazio occupa ogni audio che BDStyler **converte** in Dolby Digital (AC-3).
   **Automatico (192 / 448 kb/s)**, il valore predefinito, scrive ciò che BDStyler ha sempre scritto: 192
   kb/s per una traccia stereo e 448 kb/s per una traccia 5.1. Le altre voci, da **192 kb/s** a **640 kb/s**
@@ -109,8 +109,8 @@ Queste impostazioni vengono salvate con il progetto.
   abbassa di una quantità fissa, mai più di quanto basta perché i suoi picchi non vadano in clipping (una
   traccia che non può raggiungere il livello, o che non si può misurare, lo dice nel registro della
   compilazione, tra i suoi avvisi, una volta misurato l'audio: le verifiche che la precedono non possono
-  saperlo). È **disattivata per impostazione predefinita**: un disco fatto senza di essa viene scritto
-  esattamente come è sempre stato. Tre cose da sapere:
+  saperlo). È **disattivata per impostazione predefinita**: senza di essa, l'audio viene codificato
+  come sempre. Tre cose da sapere:
   * **Un audio che viene mantenuto così com'è non viene mai toccato**: una traccia DTS o LPCM mantenuta
     come originale, o una traccia Dolby Digital che hai scelto di mantenere, resta al suo livello, e le
     verifiche le nominano una per una.

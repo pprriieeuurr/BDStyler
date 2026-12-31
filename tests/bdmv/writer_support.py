@@ -276,6 +276,8 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(bdmvkit_writer, "kept_selection", kept_selection)
     # the real one completes bdmvkit's reading of the clips (test_program_map.py)
     monkeypatch.setattr(bdmvkit_writer, "whole_program_maps", nullcontext)
+    # the real one rewrites the packets of the clip of each movie (test_clip_layout.py)
+    monkeypatch.setattr(bdmvkit_writer, "_lay_out_clip", lambda *args, **kwargs: None)
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)

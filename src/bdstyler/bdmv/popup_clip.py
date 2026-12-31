@@ -31,7 +31,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from bdstyler.bdmv.popup_stream import Segment
-from bdstyler.bdmv.psi import with_crc
+from bdstyler.bdmv.psi import sit_section, with_crc
 
 __all__ = ["IG_PID", "PopupClip", "clip_information", "clip_of", "movie_start", "with_popup"]
 
@@ -90,13 +90,8 @@ def _tables(step: int = _STEP) -> tuple[tuple[int, bytes], ...]:
     inner = b"\x00\x01\xc1\x00\x00" + struct.pack(">HH", 0xE000 | _PCR_PID, 0xF000 | len(described))
     inner += described + streams
     pmt = b"\x02\xb0" + bytes([len(inner) + 4]) + inner
-    # a partial transport stream descriptor (its peak rate, in units of 400 bit/s; nothing is
-    # said of the least rate nor of the buffer), then service 1, "running"
-    peak = _PACKET * 8 * _ARRIVAL // step // 400
-    partial = b"\x63\x08" + (0xC00000 | peak).to_bytes(3, "big") + b"\xff" * 5
-    inner = b"\xff\xff\xc1\x00\x00\xf0" + bytes([len(partial)]) + partial + b"\x00\x01\x80\x00"
-    sit = b"\x7f\xf0" + bytes([len(inner) + 4]) + inner
-    return (0, with_crc(pat)), (_PMT_PID, with_crc(pmt)), (_SIT_PID, with_crc(sit))
+    sit = sit_section(_PACKET * 8 * _ARRIVAL // step // 400)
+    return (0, with_crc(pat)), (_PMT_PID, with_crc(pmt)), (_SIT_PID, sit)
 
 
 class _Mux:

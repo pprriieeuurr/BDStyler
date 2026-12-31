@@ -25,7 +25,8 @@ RATES = [rate for rate in Ac3BitRate if rate is not Ac3BitRate.AUTO]
 #: one copied, as the writer made it before the bit rate could be chosen (recorded from the tree
 #: that precedes it, ffmpeg arguments of bdmvkit 0.8.0): a default disc must still ask for this.
 #: Its picture starts with the filter of release 1.2.1, which gives square pixels to a picture
-#: that has others (and does nothing to one that has square pixels).
+#: that has others (and does nothing to one that has square pixels); its last options before
+#: ``-t`` give the times, the sound packets and the service name of the clips of a disc (issue #41).
 GOLDEN_COMMAND = (
     "ffmpeg -hide_banner -nostdin -v error -y -i film.mkv -filter_complex "
     f"[0:0]{SQUARE_1080},"
@@ -38,7 +39,10 @@ GOLDEN_COMMAND = (
     "-colorspace bt709 -forced-idr 1 -force_key_frames 600.000000 "
     "-c:a:0 ac3 -b:a:0 192000 -ar:a:0 48000 -ac:a:0 2 "
     "-c:a:1 ac3 -b:a:1 448000 -ar:a:1 48000 -ac:a:1 6 -c:a:2 copy "
-    "-streamid 0:4113 -streamid 1:4352 -streamid 2:4353 -streamid 3:4354 -t 59.500 -f mpegts "
+    "-streamid 0:4113 -streamid 1:4352 -streamid 2:4353 -streamid 3:4354 "
+    "-muxdelay 0.5 -pcr_period 60 -pes_payload_size 0 -output_ts_offset 599 "
+    "-metadata service_name=BDStyler "
+    "-t 59.500 -f mpegts "
     "-mpegts_m2ts_mode 1 -mpegts_pmt_start_pid 256 out.m2ts"
 )
 
@@ -182,12 +186,30 @@ class TestTheDiscCountsTheRealRate:
     def test_a_movie_counts_the_sound_it_asks_for(self, prepared: Prepared) -> None:
         film = sized(prepared.plan, surround(384_000), 100.0, 100.0).titles[0]
         auto = sized(prepared.plan, surround(None), 100.0, 100.0).titles[0]
-        assert bdmvkit_writer._other_bps(auto) == 192_000 + 448_000
+        assert bdmvkit_writer._other_bps(auto) == 222_223 + 448_000  # 192 kbit/s: its packets
         assert bdmvkit_writer._other_bps(film) == 384_000 * 2
 
     def test_a_stereo_track_at_the_most_counts_the_most(self, prepared: Prepared) -> None:
         film = sized(prepared.plan, (AudioPlan(bit_rate=640_000),), 100.0, 100.0).titles[0]
         assert bdmvkit_writer._other_bps(film) == 640_000
+
+    @pytest.mark.parametrize(
+        ("rate", "counted"),
+        [
+            (192_000, 222_223),  # 5 packets a frame of 768 bytes: 240 kbit/s of the stream
+            (224_000, 224_000),
+            (256_000, 256_000),
+            (320_000, 355_556),  # 8 packets a frame of 1280 bytes: 384 kbit/s
+            (384_000, 384_000),
+            (448_000, 448_000),
+            (640_000, 640_000),
+        ],
+    )
+    def test_an_encoded_track_counts_its_packets_where_one_frame_each_costs_more(
+        self, prepared: Prepared, rate: int, counted: int
+    ) -> None:
+        film = sized(prepared.plan, (AudioPlan(bit_rate=rate),), 100.0, 100.0).titles[0]
+        assert bdmvkit_writer._other_bps(film) == counted
 
     def test_a_copied_track_still_counts_the_most_that_ac3_allows(self, prepared: Prepared) -> None:
         film = sized(prepared.plan, (AudioPlan(channels=6, copy=True),), 100.0, 100.0).titles[0]
@@ -200,7 +222,7 @@ class TestTheDiscCountsTheRealRate:
         auto = BdmvkitWriter().size_bound(sized(prepared.plan, surround(None), *seconds))
         rated = BdmvkitWriter().size_bound(sized(prepared.plan, surround(384_000), *seconds))
         assert auto is not None and rated is not None
-        added = (2 * 384_000 - (192_000 + 448_000)) * sum(seconds)  # bits, in the stream
+        added = (2 * 384_000 - (222_223 + 448_000)) * sum(seconds)  # bits, in the stream
         assert rated - auto == pytest.approx(added / 8 * 1.08, abs=3)
 
     def test_the_default_rate_asked_for_gives_the_size_of_the_default(
@@ -219,7 +241,7 @@ class TestTheDiscCountsTheRealRate:
         auto = BdmvkitWriter().video_rates(sized(fit, surround(None), *durations))
         rated = BdmvkitWriter().video_rates(sized(fit, surround(384_000), *durations))
         assert auto is not None and rated is not None
-        taken = 2 * 384_000 - (192_000 + 448_000)  # 128 kbit/s more of sound, on every second
+        taken = 2 * 384_000 - (222_223 + 448_000)  # about 98 kbit/s more of sound, every second
         assert [a - b for a, b in zip(auto, rated, strict=True)] == pytest.approx(
             [taken, taken], abs=1
         )

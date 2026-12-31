@@ -11,6 +11,32 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+**The clips of the movies are now laid out as tsMuxeR lays them out** (experimental), for a report that an
+Xbox One plays the video of a disc at twice its speed, with the sound at its normal speed
+([#41](https://github.com/pprriieeuurr/BDStyler/issues/41)). ffmpeg writes them as a transport stream that
+is valid but unlike a disc's in several ways at once, and which of them the console stumbles on could not be
+told without one. **It was not tried on an Xbox One nor on any set-top player**: whether it solves the report
+is not known. The project file does not change. Compile a disc again to have it.
+
+### Changed
+
+* **The clip of each movie** (the menus and the pop-up menus keep their layout): the clock (PCR) has packets of
+  its own on a PID of its own (0x1001, named in the clip information), a SIT takes the place of the SDT, the
+  program map says what the video, the AC-3 and the LPCM sounds are and names no language (the playlists do),
+  each sound packet holds one frame, each video packet says its length when it can, and the times start at
+  600 s. The pictures and sounds themselves do not change.
+* **Writing a disc takes one more pass** over each movie clip (the progress bar waits during it), and the disc
+  grows a little: by 0.3 to 0.5 % in trials with one or a few sound tracks, and by some percent with many stereo
+  AC-3 tracks (15 % more for each of them, at 192 kbit/s). The size estimate and **Fitted to the disc** count
+  it: an AC-3 track of 192 or 320 kbit/s counts for 222 or 356.
+
+### Fixed
+
+* A video whose title, as its file gives it, is longer than 255 bytes no longer stops the compilation,
+  whether it is a movie of the disc or the video behind a menu.
+
 ## 2.10.0 — 2026-12-30
 
 **Two additions to the menus, asked for on the forum**: a chapter menu can put the name of each chapter

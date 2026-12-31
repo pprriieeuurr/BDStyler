@@ -22,7 +22,10 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    too (experimental, since 1.5.0) ([Subtitles](03-subtitles.md)).
 4. **Clips.** Each movie is encoded by ffmpeg and x264 into a Blu-ray transport stream (`.m2ts`), with
    its sound and its subtitles, or its video is copied as it is ([Video and audio](02-video-and-audio.md)).
-   This is the long part, with real progress for each movie.
+   This is the long part, with real progress for each movie. Each of these clips is then laid out as tsMuxeR
+   lays out the clips of a disc, its pictures and sounds untouched: the clock (PCR) on a PID of its own, a
+   table that names what the streams are, one frame of sound in each packet (**experimental**: made for an
+   Xbox One that played such a copied video at twice its speed, and not tried on one yet).
 5. **Disc folder.** `bdmvkit` writes the navigation (the index, the movie objects and their commands,
    the PlayLists, the clip information files) and the clips of the menus, whose Interactive Graphics (IG)
    streams carry the buttons. BDStyler completes some of its commands while it writes
@@ -95,8 +98,9 @@ title of the disc, but a small clip that the PlayList of the movie names
 ### Streams
 
 Each clip carries its streams under fixed identifiers (PID): the video at `0x1011`, the sound tracks from
-`0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`. Track *n*
-of a title is the *n*-th row of the **Disc** column of its **Title** tab.
+`0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`; the clock of a
+movie's clip has its own, `0x1001`. Track *n* of a title is the *n*-th row of the **Disc** column of its
+**Title** tab.
 
 ### The video format
 

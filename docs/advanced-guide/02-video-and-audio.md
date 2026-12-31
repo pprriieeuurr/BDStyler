@@ -98,8 +98,10 @@ rate    = for each movie to encode: the share, at most 40 Mbit/s,
 
 1.08 is the share of the transport stream (packet headers, tables); 48 Mbit/s is the most that a Blu-ray
 transport stream carries, 18 Mbit/s the most for AVCHD. A sound track counts for its rate on the disc:
-192 kbit/s for AC-3 stereo, 448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the
-maximum) for a copied AC-3 track, and, for a sound that was kept
+its bit rate for an AC-3 track that is converted (192 kbit/s for stereo and 448 kbit/s for 5.1, or the
+**AC-3 bit rate** of the disc), except that 192 and 320 kbit/s count for 222 and 356, what their packets take
+(see [below](#what-a-kept-sound-takes-of-the-disc)),
+640 kbit/s (the maximum) for a copied AC-3 track, and, for a sound that was kept
 ([below](#keeping-the-original-sound-experimental)), the rate of its LPCM samples or its DTS bound, which can
 take tens of Mbit/s. The 3 % kept aside covers what the encoder misses of its average: the encoding is made
 in one pass, and the real sizes differ a little from the computed ones.
@@ -1109,12 +1111,13 @@ checks and in the import report, and the track says in the **Disc** column what 
 
 #### What a kept sound takes of the disc
 
-The rate of a track on the disc (`audio_chain.audio_bps`) is counted for the size gauge, for **Fitted to
-the disc**, and for the limit of the transport stream:
+What a track takes of the disc (`audio_chain.audio_bps`; for a converted AC-3 track, `_sound_bps` of
+`bdmvkit_writer`, which counts its packets) is counted for the size gauge, for **Fitted to the disc**, and for the
+limit of the transport stream:
 
 | Track | Counted at |
 |---|---|
-| AC-3 encoded | its rate: 192 or 448 kbit/s by default, or the **AC-3 bit rate** of the disc |
+| AC-3 encoded | its rate: 192 or 448 kbit/s by default, or the **AC-3 bit rate** of the disc; a track at 192 or 320 kbit/s counts for 222 or 356, because the clips of a disc carry one of its frames in each packet |
 | AC-3 copied | 640 kbit/s (the maximum; the real rate of the file is not read) |
 | LPCM | its channel slots × its rate × its depth (a track of 3, 5 or 7 channels has an empty slot): 5.1 at 48 kHz and 24 bits is 6.9 Mbit/s, stereo at 16 bits is 1.5 Mbit/s |
 | DTS | 1.536 Mbit/s |
@@ -1147,7 +1150,7 @@ The **AC-3 bit rate** of the disc (the **Compile disc** dialog; `disc.ac3_bit_ra
 the rate of every track that is **encoded** as AC-3:
 
 * **Automatic** (the default) writes what `bdmvkit` always wrote: **192 kbit/s** in stereo and
-  **448 kbit/s** from 6 channels. A disc made with it is byte for byte the disc of the earlier versions.
+  **448 kbit/s** from 6 channels. Its sound is encoded as in the earlier versions.
 * **192, 224, 256, 320, 384, 448, 512, 576 or 640 kbit/s** apply to every encoded track, whatever its
   channels. 640 kbit/s is the maximum of a Blu-ray AC-3 track. A rate above 448 kbit/s gains nothing on a
   stereo track.
@@ -1158,8 +1161,8 @@ the rate of every track that is **encoded** as AC-3:
 
 Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that you do not have to adjust the
 volume when you go from one title to another, or from a menu to its movie. It is the `disc.normalize_loudness`
-setting of the project file (`false` by default: a disc without it is written exactly as it always was, with
-the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The target is the one of EBU R128:
+setting of the project file (`false` by default: without it, nothing is measured and each sound is encoded as
+it always was). The target is the one of EBU R128:
 **-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.
 
 * **What is measured**: each audio track that the disc encodes as AC-3, and the music of each menu (as the

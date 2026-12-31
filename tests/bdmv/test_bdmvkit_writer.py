@@ -22,7 +22,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-from bdstyler.bdmv import audio_chain, avchd, bdmvkit_writer
+from bdstyler.bdmv import audio_chain, avchd, bdmvkit_writer, clip_layout
 from bdstyler.bdmv.ats import ats_regressions
 from bdstyler.bdmv.backend import BdmvWriter, WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import (
@@ -195,7 +195,7 @@ class TestSizeBound:
             ),
         )
         film_bits = (40_000_000 + 640_000 + 448_000 + 256_000) * 3600 + 30_000_000
-        bonus_bits = (40_000_000 + 1_536_000 + 192_000) * 600 + 30_000_000
+        bonus_bits = (40_000_000 + 1_536_000 + 222_223) * 600 + 30_000_000  # 192: its packets
         files = 16_000_000 + 2 * 32_000_000 + 2 * 2_000_000  # the disc, 2 menus, 2 movies
         expected = (film_bits + bonus_bits) / 8 * 1.08 + files
         assert BdmvkitWriter().size_bound(plan) == pytest.approx(expected, abs=2)
@@ -812,8 +812,9 @@ class TestSameCommandAsBdmvkit:
 
     ``encode_clip`` is really run, with ``subprocess.run`` simulated: we get the command it would
     have passed to ffmpeg. Accepted (intended) differences: the streams designated by their
-    absolute index rather than by their rank, and the filter that gives square pixels to a
-    picture that has others, before bdmvkit's fit. A failure here after an update of ``bdmvkit``
+    absolute index rather than by their rank, the filter that gives square pixels to a picture
+    that has others, before bdmvkit's fit, and the muxing options of the clips of a disc
+    (:data:`~bdstyler.bdmv.clip_layout.MUX_OPTIONS`). A failure here after an update of ``bdmvkit``
     means that its encoding settings changed: to be reviewed before accepting the version.
     """
 
@@ -865,13 +866,16 @@ class TestSameCommandAsBdmvkit:
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
         """bdmvkit command, stream ranks replaced by the absolute indexes of the file, and the
-        picture given square pixels before bdmvkit's fit."""
+        picture given square pixels before bdmvkit's fit; the muxing options of the clips of
+        a disc before the length (issue #41)."""
         text = "\x00".join(command).replace("[0:v:0]", f"[0:0]{_SQUARE_PIXELS},")
         for rank, index in enumerate(TestSameCommandAsBdmvkit.FILE_AUDIO):
             text = text.replace(f"[0:a:{rank}]", f"[0:{index}]").replace(
                 f"\x000:a:{rank}\x00", f"\x000:{index}\x00"
             )
-        return text.split("\x00")
+        command = text.split("\x00")
+        at = command.index("-t")
+        return [*command[:at], *clip_layout.MUX_OPTIONS, *command[at:]]
 
     @pytest.mark.parametrize("draft", [False, True])
     def test_encoded_and_copied_tracks(self, monkeypatch: pytest.MonkeyPatch, draft: bool) -> None:
@@ -1013,6 +1017,8 @@ class TestFitToDisc:
     ) -> None:
         """The room for the menus and the files that ``plan_disc`` leaves to its reserve is taken
         off the disc beforehand: given to ``plan_disc`` as more reserve, the rates are its own.
+        The sound, at 192 kbit/s, counts for the packets that BDStyler's clips give it (one frame
+        each), which ``plan_disc`` is told.
         """
         planner = pytest.importorskip("bdmvkit.plan")
         plan = self.fitted(prepared.plan, *durations, disc=disc)
@@ -1021,7 +1027,7 @@ class TestFitToDisc:
         sessions = [
             {"title": title.name, "start": 0.0, "end": title.duration_s} for title in plan.titles
         ]
-        theirs = planner.plan_disc(sessions, disc=disc.value, audio_bps=192_000, reserve=reserve)
+        theirs = planner.plan_disc(sessions, disc=disc.value, audio_bps=222_223, reserve=reserve)
         assert ours is not None
         assert ours == pytest.approx([title["video_bps"] for title in theirs["titles"]], abs=2)
 
