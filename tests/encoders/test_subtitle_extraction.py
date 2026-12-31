@@ -123,8 +123,8 @@ def test_the_pgs_command_copies_each_stream_into_its_own_sup_file() -> None:
     command = pgs_extraction_command("ffmpeg", Path("film.mkv"), outputs)
     assert command == [
         "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", "film.mkv",
-        "-map", "0:3", "-c:s", "copy", "-f", "sup", "a.sup",
-        "-map", "0:5", "-c:s", "copy", "-f", "sup", "b.sup",
+        "-map", "0:3", "-c:s", "copy", "-avoid_negative_ts", "disabled", "-f", "sup", "a.sup",
+        "-map", "0:5", "-c:s", "copy", "-avoid_negative_ts", "disabled", "-f", "sup", "b.sup",
     ]  # fmt: skip
 
 
@@ -133,8 +133,15 @@ def test_the_pgs_command_reads_the_streams_of_the_clip_so_that_the_times_are_its
     assert command[7:] == [
         "film.ts",
         "-map", "0:0", "-map", "0:1", "-c", "copy", "-f", "null", "-",
-        "-map", "0:3", "-c:s", "copy", "-f", "sup", "a.sup",
+        "-map", "0:3", "-c:s", "copy", "-avoid_negative_ts", "disabled", "-f", "sup", "a.sup",
     ]  # fmt: skip
+
+
+def test_the_pgs_command_reads_a_late_sound_as_the_clip_does() -> None:
+    command = pgs_extraction_command(
+        "ffmpeg", Path("film.ts"), {3: Path("a.sup")}, (0, 1), input_options=("-probesize", "100M")
+    )
+    assert command[6:10] == ["-probesize", "100M", "-i", "film.ts"]
 
 
 def test_nothing_to_extract_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:

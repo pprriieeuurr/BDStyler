@@ -66,7 +66,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, run_probe
+from bdstyler.encoders.ffprobe import ProbeError, probe_answer
 from bdstyler.i18n import tr
 from bdstyler.subtitles import SubtitleError
 from bdstyler.tasks import CancelCheck
@@ -173,7 +173,7 @@ def probe_source(
     ``audio_streams``: the indexes of the sound streams that the clip uses.
     """
     return parse_source_facts(
-        run_probe(path, ffprobe=ffprobe, timeout=timeout), path, audio_streams
+        probe_answer(path, ffprobe=ffprobe, timeout=timeout), path, audio_streams
     )
 
 
