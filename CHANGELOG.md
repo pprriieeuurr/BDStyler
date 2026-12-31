@@ -11,7 +11,15 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.10.3 — 2026-12-31
+
+Fixes: PGS subtitles shown late, the first line of a copied video missing when its picture comes after its
+sound, a sound that starts late in a transport stream converted to stereo or stopping the compilation, keys
+pressed after an Undo editing the menu or another subtitle track (not all of them: see below), and the
+handles of a button hiding its number. The project file and the `.bdtemplate` file do not change. Compile
+a disc again if its PGS subtitles showed late, or a line was missing at the start of a copied video. If a
+5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo, use **Analyze again** on its
+title, then compile the disc again.
 
 ### Fixed
 
@@ -44,6 +52,8 @@ warning of the [README](README.md)).
 * **The handles of a selected button, or of its selected label, no longer cover the button's number** where
   it stays inside the button, as between the close buttons of a pop-up menu, except a handle that stands
   right on it (on a very narrow button, or one of a label laid over the picture).
+
+Nothing was tried on a set-top player.
 
 ## 2.10.2 — 2026-12-31
 
