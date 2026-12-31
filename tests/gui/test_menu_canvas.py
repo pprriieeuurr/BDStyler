@@ -5,11 +5,12 @@ dragged images, and nothing of the editor in simulation.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSizeF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSizeF, Qt, QUrl
 from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage
 from PySide6.QtWidgets import QApplication
 
@@ -18,7 +19,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor import items
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.models import Background, Button, MenuResolution, Rect
+from bdstyler.models import Background, Button, Menu, MenuResolution, Project, Rect
 
 
 @pytest.fixture
@@ -153,6 +154,111 @@ def test_the_number_of_a_button_is_beside_its_label_or_in_its_corner(
     else:
         assert place.x() == place.y()  # the top-left corner
         assert radius <= 11
+
+
+def selected_button(
+    monkeypatch: pytest.MonkeyPatch, rect: Rect, zoom: float
+) -> tuple[MenuScene, MenuView, items.ButtonItem, QPointF, float]:
+    """A menu of one button, selected, seen at ``zoom``; with where the number of the button is
+    on screen (viewport coordinates) and its radius.
+    """
+    menu = Menu(name="M")
+    button = Button(rect=rect, label="1")
+    menu.elements.append(button)
+    menu.default_button_id = button.id
+    project = Project.new("Film")
+    project.menus.append(menu)
+    placed: dict[str, tuple[QPointF, float]] = {}
+    badge_place = items.badge_place
+
+    def recorded(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, float]:
+        placed[button.id] = badge_place(button, size, zoom)
+        return placed[button.id]
+
+    monkeypatch.setattr(items, "badge_place", recorded)
+    scene = MenuScene(ProjectDocument(project), menu.id)
+    view = MenuView(scene)
+    view.resize(1100, 700)
+    view.show()
+    view.set_zoom(zoom)
+    scene.select_ids([button.id])
+    grabbed(view)
+    item = scene.item_for(button.id)
+    assert isinstance(item, items.ButtonItem)
+    place, radius = placed[button.id]
+    return scene, view, item, view.viewportTransform().map(item.mapToScene(place)), radius
+
+
+@pytest.mark.parametrize("zoom", [0.3, 0.4])
+def test_the_handles_of_a_selected_button_leave_its_number_whole(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, zoom: float
+) -> None:
+    """A button small on screen keeps its number in its corner, where the handles, painted after
+    the button, bit into it.
+    """
+    scene, view, item, number, radius = selected_button(monkeypatch, Rect(400, 400, 90, 60), zoom)
+    with_handles = grabbed(view)
+    squares = [
+        handle.deviceTransform(view.viewportTransform()).mapRect(handle.boundingRect())
+        for handle in item.handles()
+        if handle.isVisible()
+    ]
+    inner = radius - 1
+    assert any(
+        math.dist(
+            (number.x(), number.y()),
+            (
+                min(max(number.x(), square.left()), square.right()),
+                min(max(number.y(), square.top()), square.bottom()),
+            ),
+        )
+        < inner
+        for square in squares
+    )  # a handle stands where the number is
+
+    scene.set_show_badges(False)  # without numbers, the handles are whole
+    grabbed(view)
+    assert all(item.clear_of_the_number(handle) is None for handle in item.handles())
+    scene.set_show_badges(True)
+
+    for handle in item.handles():
+        handle.setVisible(False)
+    without_handles = grabbed(view)
+    ratio = with_handles.devicePixelRatio()
+    for x in range(int((number.x() - inner) * ratio), int((number.x() + inner) * ratio) + 1):
+        for y in range(int((number.y() - inner) * ratio), int((number.y() + inner) * ratio) + 1):
+            if math.dist(((x + 0.5) / ratio, (y + 0.5) / ratio), (number.x(), number.y())) < inner:
+                assert with_handles.pixel(x, y) == without_handles.pixel(x, y), (x, y)
+    view.close()
+
+
+def test_a_handle_that_stands_right_on_the_number_stays_whole(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A button tiny on screen has a handle right on its number: cut out, it could not be seen,
+    and the mouse would still take it.
+    """
+    _scene, view, item, number, radius = selected_button(monkeypatch, Rect(400, 400, 60, 30), 0.2)
+    shown = grabbed(view)
+    squares = {
+        handle: handle.deviceTransform(view.viewportTransform()).mapRect(handle.boundingRect())
+        for handle in item.handles()
+    }
+    on_the_number = [
+        handle
+        for handle, square in squares.items()
+        if math.dist((square.center().x(), square.center().y()), (number.x(), number.y())) <= radius
+    ]
+    assert on_the_number
+    handle = on_the_number[-1]  # the one painted over the others
+    assert item.clear_of_the_number(handle) is None
+    handle.setVisible(False)
+    without = grabbed(view)
+    ratio = shown.devicePixelRatio()
+    square = squares[handle]
+    area = QRectF(square.topLeft() * ratio, square.size() * ratio).toAlignedRect()
+    assert shown.copy(area) != without.copy(area)
+    view.close()
 
 
 def test_a_warm_main_color_keeps_the_number_of_the_default_button_apart(
