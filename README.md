@@ -18,7 +18,9 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.3.** It fixes PGS subtitles shown late when their track starts before the picture and
+> **Version 2.10.4.** It fixes a video that could not be put on a disc when its file has a very long
+> title, of more than 255 bytes: the compilation failed (“Too long service or provider name”).
+> 2.10.3 fixed PGS subtitles shown late when their track starts before the picture and
 > the sound of its video, the first line of a video copied without re-encoding missing when its picture
 > comes after its sound, a sound of a transport stream that starts late being converted to stereo or
 > stopping the compilation, some keys pressed after an Undo acting on the menu or on another subtitle
