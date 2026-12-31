@@ -257,11 +257,15 @@ def disasm(command: Command) -> str:
         return f"IF {first} {sign} {second}  (the next command is conditional)"
     if instruction.group == 2:
         if name == "SET_STREAM":
+
+            def number(value: int) -> str:  # the number, or the register that holds it
+                return str(value) if instruction.immediate_dst else f"GPR[{value}]"
+
             parts = []
             if dst & 0x80000000:
-                parts.append(f"audio={(dst >> 16) & 0xFFF}")
+                parts.append(f"audio={number((dst >> 16) & 0xFFF)}")
             if dst & 0x8000:
-                parts.append(f"pg={dst & 0xFFF}")
+                parts.append(f"pg={number(dst & 0xFFF)}")
             parts.append(f"pg_displayed={bool(dst & 0x4000)}")
             return f"SET_STREAM {' '.join(parts)}   [dst=0x{dst:08X} src=0x{src:08X}]"
         if name == "SET_BUTTON_PAGE":

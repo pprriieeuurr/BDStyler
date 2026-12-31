@@ -11,7 +11,9 @@ then for that title only. BDStyler completes the commands that ``bdmvkit`` write
   holds in place of its own "at start" subtitles: nothing for "subtitles off", the track of that
   number if the title has it, else its own setting as before;
 * the sound track chosen is kept the same way (:data:`AUDIO_REGISTER`) on a disc where a button
-  chooses one after the first that a title has: every title with that track plays it.
+  chooses one after the first that a title has, or where a button resumes the video left for the
+  menus (:mod:`bdstyler.bdmv.resume`, which gives it the track it had back): every title with that
+  track plays it.
 
 The registers are zero when a disc is loaded: until a button chooses, a title starts with its own
 subtitles and the sound track of the player.
@@ -49,6 +51,7 @@ from pathlib import Path
 from typing import Any
 
 from bdstyler.bdmv.language_choices import LANGUAGE_BASE, DiscLanguages
+from bdstyler.bdmv.resume import disc_resumes
 
 __all__ = [
     "AUDIO_REGISTER",
@@ -141,7 +144,9 @@ def remembered_streams(
         buttons = nav.program.buttons()
         chosen = {numbered(button, "audio", button.audio) for button in buttons}
         numbers = sorted(number for number in chosen if number)
-        if languages.audio:
+        # a button that resumes gives the video it resumes its own track back: the choice made in
+        # the menus has to be kept for the titles started later, whatever its number
+        if languages.audio or disc_resumes(nav.program):
             return numbers
         most = max((len(title.audio) for title in nav.program.titles), default=0)
         return numbers if any(2 <= number <= most for number in numbers) else []
@@ -217,7 +222,7 @@ def remembered_streams(
                     first_again = hdmv.if_at_least(AUDIO_REGISTER, 1)
                 elif over_a_movie and count > 1 and set(sounds) - {value for value, _ in voices}:
                     first_again = hdmv.if_at_least(AUDIO_REGISTER, 1)
-                elif 1 in sounds and voices:
+                elif 1 in sounds and (voices or (count > 1 and disc_resumes(self.program))):
                     first_again = hdmv.if_equal(AUDIO_REGISTER, 1)
                 if not title.subtitles and not voices and first_again is None:
                     continue
