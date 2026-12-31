@@ -503,9 +503,6 @@ _FIRST, _LAST = 0x80, 0x40  # flags of an ODS: first and last segment of its obj
 #: From there on, a time of a ``.sup`` is one before 0, which ffmpeg writes as 2**32 ticks minus
 #: itself (:func:`~bdstyler.encoders.ffmpeg.pgs_extraction_command`): no disc plays 12 hours.
 _BEFORE_ZERO = (1 << 32) - 3600 * 90_000
-#: A screen that starts less than this before the video, so before its first picture, is
-#: shown on it: under one picture at 25 per second.
-_JUST_BEFORE = 40 * TICKS_PER_MS
 
 
 def _read(data: bytes) -> list[list[tuple[int, int, bytes]]]:
@@ -554,17 +551,6 @@ def first_time(source: Path) -> int | None:
     if len(head) < _HEADER.size or not head.startswith(b"PG"):
         return None
     return _signed_time(_HEADER.unpack(head)[1])
-
-
-def _on_the_first_picture(
-    segments: list[tuple[int, int, bytes]], base: int
-) -> list[tuple[int, int, bytes]]:
-    """The display set ``segments`` of :func:`_read`, which ``base`` moves, moved onto the
-    start of the video if that move puts it just before it (:data:`_JUST_BEFORE`)."""
-    at = segments[0][1] + base
-    if not -_JUST_BEFORE <= at < 0:
-        return segments
-    return [(kind, pts - at, payload) for kind, pts, payload in segments]
 
 
 def _objects(segments: Sequence[tuple[int, int, bytes]]) -> list[tuple[bytes, bytes]]:
@@ -672,9 +658,9 @@ def rewrite_pgs(
 
     ``base_ms``: the times of ``source`` are moved by this much first, onto the clock of the
     clip. A time before 0 in ``source`` (an extraction writes one for a track that starts before
-    the picture) is read as such. What falls before 0 once moved is left out, unless less than
-    a picture before it (:data:`_JUST_BEFORE`), and only the screens that ``offset_ms`` takes
-    out are counted as lost.
+    the picture) is read as such. What falls before 0 once moved is left out, but for the screen
+    still on at 0, shown from 0 (:func:`~bdstyler.bdmv.pgs_offset.shift_sets`), and only the
+    screens that ``offset_ms`` takes out are counted as lost.
 
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
@@ -683,7 +669,6 @@ def rewrite_pgs(
     sets = [_signed(each) for each in _read(source.read_bytes())]
     changed = bool(base_ms or offset_ms) or any(each[0][1] < 0 for each in sets)
     base = base_ms * TICKS_PER_MS
-    sets = [_on_the_first_picture(each, base) for each in sets]
     lost = 0
     if changed:
         end = None if end_s is None else round(end_s * 90_000)
