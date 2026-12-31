@@ -28,7 +28,8 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import QModelIndex, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QModelIndex, Qt, QTimer, Signal
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -83,7 +84,7 @@ from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
-from .pending_entry import enter_typed_field, hold_keys, view_of_editor
+from .pending_entry import enter_typed_field, hold_keys, is_plain_key, view_of_editor
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, literal_tooltip
 from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
@@ -219,6 +220,22 @@ class TitlePanel(QScrollArea):
         layout.addWidget(subtitles)
         align_names(host)
         self.refresh()
+
+    # --------------------------------------------------------------------- keys
+    def event(self, event: QEvent) -> bool:
+        """The plain keys and Delete of the panel are no shortcuts of the window: they would
+        change the menu behind it (Delete removes an element, T and B add a text or a button).
+        A field takes its own before they get here; the function keys and the shortcuts with
+        Ctrl, Alt or Meta go on to the window.
+        """
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and is_plain_key(event)
+        ):
+            event.accept()
+            return True
+        return super().event(event)
 
     # -------------------------------------------------------------- construction
     def _build_identity(self) -> FormSection:
