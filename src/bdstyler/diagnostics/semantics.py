@@ -724,6 +724,10 @@ class _Judge(_Files):
         elif kind in ("title", "menu"):
             target_title = self.bd_title(wanted)
             self.check(title == target_title, f"{tag}: -> title {title} (expected {target_title})")
+        elif kind == "resume":  # see check_resume
+            self.check(
+                title is None and chapter is None, f"{tag}: no jump but the one that resumes"
+            )
         else:
             self.check(title is None and chapter is None, f"{tag}: no jump")
 

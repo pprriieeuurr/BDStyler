@@ -159,7 +159,8 @@ def resumable() -> Iterator[None]:
                 *_within_the_title(hdmv, written[self.top_menu], menu_jumps),
             ]
             # after every object of bdmvkit: the buttons that resume jump to this one
-            assert len(written) == _resume_object_number(self)
+            if len(written) != _resume_object_number(self):
+                raise ValueError("the movie objects are not as many as expected")
             written.append(_resume_object(hdmv, kit_nav.LAST_MENU_REG))
             result = _Objects(written)
             result.movies = movies
