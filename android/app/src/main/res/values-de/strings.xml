@@ -165,6 +165,9 @@
     <string name="action_remove">Aktion entfernen</string>
     <string name="action_kind">Aktion</string>
     <string name="action_title">Titel</string>
+    <string name="action_titles">Nacheinander abgespielte Titel</string>
+    <string name="action_title_up">„%1$s“ nach oben</string>
+    <string name="action_title_down">„%1$s“ nach unten</string>
     <string name="action_main_menu">(Hauptmenü)</string>
     <string name="action_not_found">(nicht gefunden)</string>
     <string name="action_chapter">Kapitel</string>

@@ -3103,6 +3103,19 @@ def test_a_button_of_a_pop_up_menu_says_that_it_closes_the_menu(editor: ModuleTy
     assert "none" in {each["key"] for each in editor.choices()["action_kinds"]}
 
 
+def test_a_button_plays_titles_in_turn_from_a_list_in_order(editor: ModuleType) -> None:
+    text = dict(sources())
+    properties = text["Properties.kt"]
+    chosen = function(properties, "defaultAction")
+    assert '"play_titles" -> ActionState(kind, titleIds = project.titles.map { it.id })' in chosen
+    fields = function(properties, "ActionFields")
+    assert 'if (action.kind == "play_titles")' in fields
+    assert "change(action.copy(titleIds = it)" in fields
+    assert '"title_ids" to titleIds' in text["EditorState.kt"]
+    assert 'titleIds = action.getJSONArray("title_ids").strings()' in text["EditorState.kt"]
+    assert "play_titles" in {each["key"] for each in editor.choices()["action_kinds"]}
+
+
 # --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #

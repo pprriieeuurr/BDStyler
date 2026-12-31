@@ -94,6 +94,7 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.slots import (
     empty_slots,
+    lists_without,
     moments_following,
     natural_order,
     picture_following_actions,
@@ -1157,6 +1158,8 @@ class Editor:
         titles.insert(target, titles.pop(position))
 
     def op_delete_title(self, title_id: str) -> None:
+        for (menu_id, button_id), actions in lists_without(self.project, {title_id}).items():
+            self._button(menu_id, button_id).actions = actions
         self.project.remove_title(title_id)
         start = start_after_title_removal(self.project, title_id)
         if start is not None:  # the disc started with this title: it starts on the main menu now
@@ -1480,6 +1483,7 @@ def _property_names() -> dict[str, Mapping[Any, str]]:
         "action_kinds": {
             ActionKind.NONE: tr("Aucune action"),
             ActionKind.JUMP_TITLE: tr("Lire un titre"),
+            ActionKind.PLAY_TITLES: tr("Lire des titres à la suite"),
             ActionKind.JUMP_MENU: tr("Aller à un menu"),
             ActionKind.PLAY_CHAPTER: tr("Lire à partir d'un chapitre"),
             ActionKind.SET_AUDIO: tr("Choisir la piste audio"),
@@ -1709,6 +1713,7 @@ def _read_action(data: Mapping[str, Any]) -> Action:
         menu_id=data.get("menu_id") or None,
         chapter_number=int(data.get("chapter_number") or 1),
         stream_number=int(stream) if stream else None,
+        title_ids=[str(title_id) for title_id in data.get("title_ids") or ()],
     )
 
 
@@ -1781,6 +1786,7 @@ def _action_state(action: Action) -> dict[str, Any]:
         "menu_id": action.menu_id,
         "chapter_number": action.chapter_number,
         "stream_number": action.stream_number,
+        "title_ids": list(action.title_ids),
     }
 
 

@@ -167,6 +167,9 @@
     <string name="action_remove">Quitar la acción</string>
     <string name="action_kind">Acción</string>
     <string name="action_title">Título</string>
+    <string name="action_titles">Títulos que se reproducen seguidos</string>
+    <string name="action_title_up">Subir «%1$s»</string>
+    <string name="action_title_down">Bajar «%1$s»</string>
     <string name="action_main_menu">(menú principal)</string>
     <string name="action_not_found">(no encontrado)</string>
     <string name="action_chapter">Capítulo</string>

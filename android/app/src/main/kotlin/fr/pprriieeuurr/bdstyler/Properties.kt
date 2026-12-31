@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -869,6 +872,7 @@ private fun <T> List<T>.swapped(first: Int, second: Int): List<T> =
  * button of the pop-up menu of `owner`, that title. */
 fun defaultAction(project: ProjectState, kind: String, owner: TitleState? = null): ActionState = when (kind) {
     "jump_title", "play_chapter" -> ActionState(kind, titleId = (owner ?: project.titles.firstOrNull())?.id)
+    "play_titles" -> ActionState(kind, titleIds = project.titles.map { it.id })
     "set_audio" -> ActionState(kind, streamNumber = 1)
     else -> ActionState(kind)
 }
@@ -900,6 +904,9 @@ private fun ActionFields(
                 action.titleId.orEmpty(),
                 { change(action.copy(titleId = it), "") },
             )
+        }
+        if (action.kind == "play_titles") {
+            TitleSequence(project, action.titleIds, sync) { change(action.copy(titleIds = it), "") }
         }
         if (action.kind == "jump_menu") {
             val menus = listOf(Choice("", stringResource(R.string.action_main_menu))) +
@@ -935,6 +942,71 @@ private fun ActionFields(
             )
         }
     }
+}
+
+/** The titles that an action plays one after the other: each one checked shows its place in the
+ * order of play, and the arrows move it past the checked one before or after it (as on the
+ * desktop). */
+@Composable
+private fun TitleSequence(project: ProjectState, titleIds: List<String>, sync: Any, change: (List<String>) -> Unit) {
+    val chosen = titleIds.distinct()
+    val names = project.titles.associate { it.id to it.name }
+    val shown = remember(sync) { mutableListOf<String>() }
+    val rows = titleRows(shown, project.titles.map { it.id }, chosen)
+    SideEffect {
+        shown.clear()
+        shown.addAll(rows)
+    }
+    val checked = rows.filter { it in chosen }
+
+    // the two rows exchange their titles: the others stay where they are
+    fun move(from: Int, to: Int) {
+        val first = shown.indexOf(checked[from])
+        val second = shown.indexOf(checked[to])
+        shown[first] = checked[to]
+        shown[second] = checked[from]
+        change(checked.swapped(from, to))
+    }
+
+    Text(stringResource(R.string.action_titles), style = MaterialTheme.typography.labelMedium)
+    for (id in rows) {
+        val place = checked.indexOf(id)
+        val name = names[id] ?: stringResource(R.string.action_not_found)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = place >= 0, onCheckedChange = { on ->
+                change(rows.filter { if (it == id) on else it in chosen })
+            })
+            Text(
+                if (place >= 0) "${place + 1} · $name" else name,
+                Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            SymbolButton("↑", stringResource(R.string.action_title_up, name), enabled = place > 0) {
+                move(place, place - 1)
+            }
+            SymbolButton(
+                "↓",
+                stringResource(R.string.action_title_down, name),
+                enabled = place >= 0 && place < checked.size - 1,
+            ) {
+                move(place, place + 1)
+            }
+        }
+    }
+}
+
+/** The rows of the list of the titles that an action plays in turn: `shown`, those on the screen,
+ * while they show the titles of the project (`titles`) with those of the action (`chosen`) in its
+ * order; else the titles of the project, those of the action taking their places in its order, then
+ * those of the action that the project no longer has. */
+private fun titleRows(shown: List<String>, titles: List<String>, chosen: List<String>): List<String> {
+    if (shown.toSet() == (titles + chosen).toSet() && shown.filter { it in chosen } == chosen) {
+        return shown.toList()
+    }
+    val known = chosen.filter { it in titles }
+    val places = known.iterator()
+    return titles.map { if (it in known) places.next() else it } + chosen.filter { it !in titles }
 }
 
 /** A reference to something deleted, shown as such. */

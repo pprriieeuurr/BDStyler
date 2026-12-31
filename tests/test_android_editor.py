@@ -1225,6 +1225,26 @@ def test_the_actions_and_the_navigation_of_a_button(
     )
 
 
+def test_a_button_plays_titles_in_turn(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    film, bonus = (title.id for title in sample_project.titles)
+    session.apply("set_actions", {**where, "actions": [{"kind": "play_titles"}]})
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == []
+    session.apply(
+        "set_actions",
+        {**where, "actions": [{"kind": "play_titles", "title_ids": [bonus, film]}]},
+    )
+    action = element_of(session, menu_id, "btn-play")["actions"][0]
+    assert (action["kind"], action["title_ids"]) == ("play_titles", [bonus, film])
+    assert "play_titles" in {each["key"] for each in editor.choices()["action_kinds"]}
+    session.apply("delete_title", {"title_id": bonus})  # it leaves the list, as on the desktop
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == [film]
+    session.undo()
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == [bonus, film]
+
+
 def test_the_look_of_a_button_given_to_the_others(
     editor: ModuleType, sample_project: Project
 ) -> None:

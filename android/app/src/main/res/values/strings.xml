@@ -176,6 +176,9 @@
     <string name="action_remove">Remove action</string>
     <string name="action_kind">Action</string>
     <string name="action_title">Title</string>
+    <string name="action_titles">Titles played in a row</string>
+    <string name="action_title_up">Move “%1$s” up</string>
+    <string name="action_title_down">Move “%1$s” down</string>
     <string name="action_main_menu">(main menu)</string>
     <string name="action_not_found">(not found)</string>
     <string name="action_chapter">Chapter</string>

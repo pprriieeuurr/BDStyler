@@ -56,6 +56,8 @@ data class ActionState(
     val menuId: String? = null,
     val chapterNumber: Int = 1,
     val streamNumber: Int? = null,
+    /** The titles that "play_titles" plays, in their order. */
+    val titleIds: List<String> = emptyList(),
 ) {
     /** As `Editor.op_set_actions` takes it. */
     fun toMap(): Map<String, Any?> = mapOf(
@@ -64,6 +66,7 @@ data class ActionState(
         "menu_id" to menuId,
         "chapter_number" to chapterNumber,
         "stream_number" to streamNumber,
+        "title_ids" to titleIds,
     )
 }
 
@@ -382,6 +385,7 @@ private fun parseAction(action: JSONObject) = ActionState(
     menuId = action.stringOrNull("menu_id"),
     chapterNumber = action.getInt("chapter_number"),
     streamNumber = action.intOrNull("stream_number"),
+    titleIds = action.getJSONArray("title_ids").strings(),
 )
 
 private fun parseMenu(menu: JSONObject): MenuState {
