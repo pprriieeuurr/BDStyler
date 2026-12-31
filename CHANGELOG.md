@@ -28,29 +28,32 @@ Nothing was tried on a set-top player.
 ## 2.10.3 — 2026-12-31
 
 Fixes: PGS subtitles shown late, the first line of a copied video missing when its picture comes after its
-sound, a sound that starts late in a transport stream converted to stereo or stopping the compilation, keys
-pressed after an Undo editing the menu or another subtitle track (not all of them: see below), and the
-handles of a button hiding its number. The project file and the `.bdtemplate` file do not change. Compile
-a disc again if its PGS subtitles showed late, or a line was missing at the start of a copied video. If a
-5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo, use **Analyze again** on its
-title, then compile the disc again.
+sound, a sound that starts late in a transport stream converted to stereo or stopping the compilation,
+keys pressed after an Undo editing the menu or another subtitle track (not all of them: see below), and
+the handles of a button hiding its number. The project file and the `.bdtemplate` file do not change.
+Compile a disc again if its PGS subtitles showed late, or a line was missing at the start of a copied
+video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo, use **Analyze
+again** on its title (on Android, **Choose the video…** and pick the same file, then set its tracks
+again), then compile the disc again.
 
 ### Fixed
 
 * **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
-  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and an
-  AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
   further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
-  before. A title analyzed by an earlier version keeps its stereo until **Analyze again**, and an AC-3 that
-  it copies asks for it.
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
 * **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
   video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
   counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
   disc again, after removing a time offset set on the track to make up for the delay.
-* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was cut
-  between two key pictures: a line already on screen at the first picture did not show. The subtitles of
-  such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen there is
-  shown from it, and the other lines keep their times. Compile such a disc again.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
 * **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
   screen that the track shows again without drawing it anew was dropped without a word, and one that it
   sends again could be counted twice.
@@ -134,6 +137,53 @@ file do not change.
   buttons, outlines, fills and gradients, shadows and opacity of all of them at once, and one **Ctrl+Z** undoes a
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
+
+## 2.9.6 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button, or of its selected label, no longer cover the button's number** where
+  it stays inside the button, as between the close buttons of a pop-up menu, except a handle that stands
+  right on it (on a very narrow button, or one of a label laid over the picture).
+
+Nothing was tried on a set-top player.
 
 ## 2.9.5 — 2026-12-31
 
@@ -330,6 +380,53 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.9 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button, or of its selected label, no longer cover the button's number**, as
+  they did on small buttons, such as those of a pop-up menu, except where a handle still stands right on it:
+  on a button 15 pixels or less high or wide on screen, or with a handle of a label laid over the picture.
+
+Nothing was tried on a set-top player.
 
 ## 2.8.8 — 2026-12-31
 
@@ -572,6 +669,53 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.7 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as they did on small buttons,
+  such as those of a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a
+  handle can still stand right on it.
+
+Nothing was tried on a set-top player.
+
 ## 2.7.6 — 2026-12-31
 
 A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
@@ -751,6 +895,53 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.9 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as between the close buttons of
+  a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
 
 ## 2.6.8 — 2026-12-31
 
@@ -997,6 +1188,53 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.9 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as between the close buttons of
+  a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
 
 ## 2.5.8 — 2026-12-31
 
@@ -1265,6 +1503,53 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.11 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks, the buttons of the pop-up menu), another control of
+  the panel gets them, and **Delete** still removes the selected element of the menu; and when the track of
+  the offset box is removed and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as between the close buttons of
+  a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
 
 ## 2.4.10 — 2026-12-31
 
@@ -1655,6 +1940,53 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.11 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks), another control of the panel gets them, and
+  **Delete** still removes the selected element of the menu; and when the track of the offset box is removed
+  and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as they did on one that is small
+  on screen, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
+
 ## 2.3.10 — 2026-12-31
 
 A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
@@ -1989,6 +2321,53 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.13 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks), another control of the panel gets them, and
+  **Delete** still removes the selected element of the menu; and when the track of the offset box is removed
+  and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as they did on one that is small
+  on screen, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
 
 ## 2.2.12 — 2026-12-31
 
@@ -2585,6 +2964,53 @@ Projects and templates are at **schema 8**: every version before 2.2.0, 2.1.0 in
 recent”), since it would drop the pop-up menus when it saved them again. A project or a template of any
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
+
+## 2.1.16 — 2026-12-31
+
+Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
+picture comes after its sound, a sound that starts late in a transport stream converted to stereo or
+stopping the compilation, keys pressed after an Undo editing the menu or another subtitle track (not all
+of them: see below), and the handles of a button hiding its number. The project file and the `.bdtemplate`
+file do not change. Compile a disc again if its PGS subtitles showed late, or a line was missing at the
+start of a copied video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo,
+use **Analyze again** on its title (on Android, **Choose the video…** and pick the same file, then set its
+tracks again), then compile the disc again.
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and
+  an AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again** (on Android,
+  until its video is chosen again), and an AC-3 that it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was
+  cut between two key pictures: a line already on screen at the first picture did not show. The subtitles
+  of such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen
+  there is shown from it, and the other lines keep their times (a screen of a PGS track that a negative
+  time offset makes start before that picture is still left out, with a warning). Compile such a disc
+  again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
+* **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
+  or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
+  whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
+  it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks), another control of the panel gets them, and
+  **Delete** still removes the selected element of the menu; and when the track of the offset box is removed
+  and the track then selected is burned, the box keeps the keys for that track.
+* **The handles of a selected button no longer cover the button's number**, as they did on one that is small
+  on screen, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
+  right on it.
+
+Nothing was tried on a set-top player.
 
 ## 2.1.15 — 2026-12-31
 

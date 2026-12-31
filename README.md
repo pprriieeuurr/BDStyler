@@ -26,7 +26,7 @@ burned with it.
 > stopping the compilation, some keys pressed after an Undo acting on the menu or on another subtitle
 > track, and the handles of a button hiding its number. Compile a disc again if its PGS subtitles
 > showed late, or a line was missing at the start of a copied video; if a 5.1 that starts late came
-> out in stereo, use **Analyze again** on its title first.
+> out in stereo, use **Analyze again** on its title first (on Android, choose the same video again).
 > 2.10.2 fixed the names that BDStyler writes, such as “Chapitre 1”, cut beside their pictures
 > (“Chapit…”) in chapter menus of five columns, mostly on 720p discs: delete the pages of such a menu,
 > generate it again, point at its new first page the buttons and the ends of videos that led to it, and
