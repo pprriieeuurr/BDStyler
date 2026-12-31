@@ -77,7 +77,7 @@ savoir d'eux (pas encore essayés sur un lecteur) :
   large bande de la vidéo, comme dans le bouton. Quand une grille serrée ou une bordure épaisse des boutons ne laisse
   pas la place pour cela (l'image serait réduite à un mince filet, ou la plaque trop étroite), les noms restent dans les
   boutons, et la boîte le dit. Quand des noms sont longs, les lettres des noms de chapitres rapetissent, de la même
-  façon sur toutes les pages, pour qu'ils tiennent sur les plaques (dessous et au-dessus, d'un cinquième au plus) ; un
+  façon sur toutes les pages, pour qu'ils tiennent sur les plaques (dessous et au-dessus, d'un cinquième au plus pour vos propres noms) ; un
   nom très long, ou un nom long avec 4 ou 5 colonnes, peut rester coupé, avec « … », parfois plus court sur une plaque
   que dans le bouton. Une mise à jour du menu garde ensuite cette taille. Un bouton d'une page est un bouton comme un
   autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des autres menus.

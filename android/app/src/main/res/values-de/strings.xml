@@ -193,6 +193,7 @@
     <string name="titles_add_videos">Videos hinzufügen</string>
     <string name="titles_none">Noch kein Titel: Fügen Sie Videos hinzu.</string>
     <string name="title_choose_video">Video auswählen…</string>
+    <string name="title_analyze_again">Erneut analysieren</string>
     <string name="title_encoding">Kodierung</string>
     <string name="title_deinterlace">Deinterlacing</string>
     <string name="title_end">Am Ende</string>

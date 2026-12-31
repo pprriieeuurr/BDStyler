@@ -428,7 +428,10 @@ and says why ([Commands](../reference/commands.md)).
 * **The label** is the name of the chapter, on one line, or **Chapter *n*** (in the language of the interface)
   for a chapter that has none. A name too long for its button is cut and ends with “…”: the width of the text is
   that of the font the editor draws with (the font of the phone on Android, Liberation Sans), so that the cut text is the same
-  in the editor, in the preview and on the disc, and it never wraps. The name stays whole in the chapter.
+  in the editor, in the preview and on the disc, and it never wraps. The name stays whole in the chapter. A name that
+  BDStyler writes itself is not cut when the pages are made: where **From the start** would be, as on a grid of 5
+  columns, the button says **Start**, unless a chapter is called that, and where wide letters would cut **Chapter 10**,
+  those of all the chapter buttons are smaller, down to 22 pixels of a 1080 menu.
 * **The look** is copied from a menu of the project, the main one to start from: its background, the style of its
   buttons (their pictures included) and their font. They are copies, never objects that the pages share with
   that menu or with each other. **The music is never copied**: every page is a clip of its own, and the clip of a
@@ -454,7 +457,7 @@ and says why ([Commands](../reference/commands.md)).
   the dialog says so. A narrow plate gets smaller letters from the start; when names are longer than the plates hold,
   the letters of the chapter names of all the pages of the title get smaller still, the same on each, until the names
   are whole: down to 22 pixels of a 1080 menu beside the picture (with 5 columns, or 4 columns of at most 3 rows, the
-  letters start smaller than that, and long names are cut), and to four fifths of their size below or above it. A name
+  letters start smaller than that, and long names are cut), and to four fifths of their size below or above it (further, down to 22 pixels, for a name that BDStyler writes). A name
   that even those letters would cut does not make the others smaller: it is cut, with “…”, in the letters that they
   take. A plate counts its letters a little wider than Arial draws them, to be on the safe side, so a name may be cut a
   little sooner there than inside a button of the same width. An update keeps the size of the letters, and cuts a longer

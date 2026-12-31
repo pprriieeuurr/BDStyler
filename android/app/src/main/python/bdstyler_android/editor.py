@@ -1117,6 +1117,25 @@ class Editor:
         self._assign(self._title(title_id), analysis)
         return {"errors": [analysis.error] if analysis.error else []}
 
+    def op_reanalyze_title(self, title_id: str) -> dict[str, Any]:
+        """Reads the video of the title again, as **Analyze again** does on the desktop
+        (``gui.operations.apply_analysis``): what the analysis learned is replaced, and the choices
+        that still hold stay, those of the audio and subtitle tracks among them
+        (:func:`~bdstyler.core.media_import.refreshed_fields`). A video that cannot be read changes
+        nothing; answers what went wrong. A title without a video is left as it is.
+        """
+        title = self._title(title_id)
+        if title.source_path is None:
+            return {"errors": []}
+        analysis = media_import.analyze(title.source_path)
+        if analysis.info is None:
+            return {"errors": [analysis.error or tr("Erreur inconnue")]}
+        fields = media_import.refreshed_fields(title, analysis.info)
+        set_moments(self.project, moments_following(self.project, title, fields))
+        for name, value in fields.items():
+            setattr(title, name, value)
+        return {"errors": []}
+
     def op_set_title(self, title_id: str, field: str, value: str) -> None:
         title = self._title(title_id)
         if field == "name":

@@ -77,7 +77,7 @@ Lo que conviene saber de ellos (todavía no probados en un reproductor):
   ancho de los botones no dejan sitio para ello (la imagen quedaría reducida a una fina tira, o la placa sería demasiado
   estrecha), los nombres se quedan dentro de los botones, y el cuadro de diálogo lo indica. Cuando hay nombres largos,
   las letras de los nombres de capítulo se hacen más pequeñas, igual en todas las páginas, para que quepan en las placas
-  (debajo y encima, como mucho en una quinta parte); un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar
+  (debajo y encima, como mucho en una quinta parte para tus propios nombres); un nombre muy largo, o uno largo con 4 o 5 columnas, puede quedar
   cortado igualmente, con «…», a veces más corto en una placa que dentro del botón. Si después actualizas el menú, se
   conserva ese tamaño. Un botón de una página es como cualquier otro para la **Paleta de colores**, que cambia sus
   colores junto con los de los demás menús.

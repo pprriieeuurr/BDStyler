@@ -84,6 +84,11 @@ alone, one operation each, and undone by going back to a copy made before.
   and **DVD-9 AVCHD**, and the plan and the writer are those of the computer
   ([AVCHD discs on DVD](02-video-and-audio.md#avchd-discs-on-dvd-experimental)). The phone burns nothing: a
   computer burns the image. No phone has compiled such a disc, and no player has played one.
+* **Analyze again**: next to **Choose the video…** of a title, as on the computer. `op_reanalyze_title` reads
+  the video of the title again and applies the same `refreshed_fields` as the desktop
+  (`bdstyler.core.media_import`): what the analysis learned is replaced, the tracks and their settings stay as
+  long as their streams are in the file, the chapters stay if the title has any, and a video that cannot be
+  read changes nothing. It is one undo step. Choosing a video makes the tracks anew. No phone has run it.
 * **The Titles tab** has the same **Deinterlacing** choice as the computer (automatic, never, always, and the
   experimental **Native 1080i**), in the same words. The deinterlacer is the `bwdif` filter of the ffmpeg of
   the application, and the interlacer that builds the fields of a progressive video at twice the rate of the

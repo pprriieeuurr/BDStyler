@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (2.10.4)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.10.6)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -208,8 +208,8 @@
   (`bdstyler_android/editor.py`): it opens a project of the desktop application or makes one from a
   template, and changes its menus (elements and their effects, buttons, actions, navigation, music and its
   fades, a looping video behind them, the length of their clips, the text of a video button apart from its
-  picture), titles (videos, chapters, audio tracks and the choice of their original sound, subtitles, pop-up
-  menu), disc
+  picture), titles (videos, chosen or analyzed again, chapters, audio tracks and the choice of their original
+  sound, subtitles, pop-up menu), disc
   settings (the AC-3 bit rate included) and colors, with undo and redo; the menus are shown with the drawing
   of the disc
   (`preview.py`: each picture as large as what its element draws, its shadow included). A shape turned by
@@ -557,7 +557,7 @@
   "Chapitre" (a grid of five columns of a 720p disc), the pictures are narrower at generation, since 2.10.2,
   `_hold_own_words`; the letters of
   the names of all the pages then shrink together at generation until the names are whole, down to
-  `_LEAST_WHOLE_SIZE` beside the pictures and to `_LEAST_UNDER_SHARE` of their size below or above them; a plate whose font
+  `_LEAST_WHOLE_SIZE` beside the pictures and to `_LEAST_UNDER_SHARE` of their size below or above them (further for a name that BDStyler writes); a plate whose font
   takes more than `LINE_HEIGHT` a line is drawn with its lines that far
   apart, `gui/painting.py: _paint_close_lines`, and one whose font still needs more room than counted has its letters
   drawn smaller, `_plate_letters` (as the phone does with its own font, `raster/menus.py: _plate_letters`); the lines
@@ -565,7 +565,10 @@
   and generate **the pages** of the chapter menu in one undo step
   (`gui/chapter_menu_ops.py`; `core/chapter_menus.py: chapter_pages` makes them, with no Qt). A page is an ordinary menu, a clip of its own,
   with the look of a menu of the project (the main one to start from: the background, a video behind it included, the style and the font of its
-  buttons are copied, the music never), a button for each chapter of the grid labelled with the name of the chapter ("Chapitre n" for a chapter that has none),
+  buttons are copied, the music never), a button for each chapter of the grid labelled with the name of the chapter ("Chapitre n" for a chapter that has none;
+  a name that BDStyler writes itself is not cut at generation, since 2.10.5: the button that plays from the
+  start says "Début" where its name would be, and the letters of the chapter buttons shrink for a numbered
+  one, `item_label`, `_keep_own_names_whole`),
   and "Précédent", "Retour" and "Suivant" under it; a title whose first chapter starts after 0 s has a first button "Depuis le début".
   Each page carries a **mark** (`Menu.chapter_pages`: the title and the grid, schema 9, `models/chapter_pages.py`), the buttons carry
   none: they are recognised by what they do. When the chapters of the title change, the check `menu.chapters_stale` says that the pages
@@ -602,7 +605,7 @@
   PNG files; `bdmv/subtitle_geometry.py`), crops each picture and gives it a palette of its own of at most 254
   colors (`bdmv/pgs_bitmap.py`), normalizes the times (`bdmv/subtitle_timing.py`: a screen under 0.2 s is
   dropped, equal ones are merged, all counted in the log of the compilation) and writes the `.sup` before the
-  disc is written. Three more settings belong to a track (`SubtitleTrack` and `SubtitlePlan`), each optional with the default that every earlier project had, so that a project that leaves them alone is compiled to the same disc byte for byte (since 1.5.0): the **time offset** (`offset_ms`, in whole milliseconds, positive to delay: it moves the cues of a text or a file before the screens are made, the spans of a converted picture track before their times are made acceptable, and the display sets of a copied PGS track (`bdmv/pgs_offset.py`), and what it pushes before 0 or past the end of the video is counted in the log of the compilation), the **forced flag** (`forced`, EXPERIMENTAL: `0x40` in the flag byte of the object of every composition of a drawn or converted track, a copied PGS track keeping its own flags; BDStyler writes no command that shows a forced track while the subtitles are off, so what a player does then is not known: `docs/BLURAY_MENUS.md`, 10.3) and the **styles of an ASS or SSA track** (`keep_styles`, EXPERIMENTAL: the colors of the text, the alignment, the margins and the `\pos` points are kept, scaled to the picture of the disc and never nearer an edge than the margins of the disc, and the track is written in true colors by the general palette of `bdmv/pgs_bitmap.py` through `core/subtitle_streams.py`, one picture covering the cues that are shown together at several places; fonts, sizes, movements, fades, karaoke, drawings and the rest are still dropped, and `subtitle_layout.py` places the blocks for both renderers, which agree by a test). The size of the
+  disc is written. Three more settings belong to a track (`SubtitleTrack` and `SubtitlePlan`), each optional with the default that every earlier project had, so that a project that leaves them alone is compiled to the same disc byte for byte (since 1.5.0): the **time offset** (`offset_ms`, in whole milliseconds, positive to delay: it moves the cues of a text or a file before the screens are made, the spans of a converted picture track before their times are made acceptable, and the display sets of a copied PGS track (`bdmv/pgs_offset.py`), and what it pushes before 0 or past the end of the video is counted in the log of the compilation; that end is the one of the clip, later than the length of the picture by the lead of a sound that starts before it, `PictureDelay.video_end_s`, and a copy, whose playlist starts on its first picture, also counts what a negative offset of a drawn track takes before it), the **forced flag** (`forced`, EXPERIMENTAL: `0x40` in the flag byte of the object of every composition of a drawn or converted track, a copied PGS track keeping its own flags; BDStyler writes no command that shows a forced track while the subtitles are off, so what a player does then is not known: `docs/BLURAY_MENUS.md`, 10.3) and the **styles of an ASS or SSA track** (`keep_styles`, EXPERIMENTAL: the colors of the text, the alignment, the margins and the `\pos` points are kept, scaled to the picture of the disc and never nearer an edge than the margins of the disc, and the track is written in true colors by the general palette of `bdmv/pgs_bitmap.py` through `core/subtitle_streams.py`, one picture covering the cues that are shown together at several places; fonts, sizes, movements, fades, karaoke, drawings and the rest are still dropped, and `subtitle_layout.py` places the blocks for both renderers, which agree by a test). The size of the
   letters (small, normal, large: 4, 5 and 6 % of the picture's height), their color (white or yellow),
   the width of their outline (thin, normal, thick: 1/36, 1/18 or 1/10 of the height of the letters) and
   their distance from the edge of the picture (60, 72 or 120 pixels of 1080 lines) are chosen for the
@@ -1572,7 +1575,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **33776 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **33896 tests** without a display, **70 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2278,7 +2281,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 1.6.11, 1.6.12, 1.6.13, 1.6.14, 1.6.15, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.0.9, 2.0.10, 2.0.11, 2.0.12, 2.0.13, 2.0.14, 2.0.15, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.1.8, 2.1.9, 2.1.10, 2.1.11, 2.1.12, 2.1.13, 2.1.14, 2.1.15, 2.1.16, 2.1.17, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6, 2.2.7, 2.2.8, 2.2.9, 2.2.10, 2.2.11, 2.2.12, 2.2.13, 2.2.14, 2.3.0, 2.3.1, 2.3.2, 2.3.3, 2.3.4, 2.3.5, 2.3.6, 2.3.7, 2.3.8, 2.3.9, 2.3.10, 2.3.11, 2.3.12, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.4.7, 2.4.8, 2.4.9, 2.4.10, 2.4.11, 2.4.12, 2.5.0, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.5.5, 2.5.6, 2.5.7, 2.5.8, 2.5.9, 2.5.10, 2.6.0, 2.6.1, 2.6.2, 2.6.3, 2.6.4, 2.6.5, 2.6.6, 2.6.7, 2.6.8, 2.6.9, 2.6.10, 2.7.0, 2.7.1, 2.7.2, 2.7.3, 2.7.4, 2.7.5, 2.7.6, 2.7.7, 2.7.8, 2.8.0, 2.8.1, 2.8.2, 2.8.3, 2.8.4, 2.8.5, 2.8.6, 2.8.7, 2.8.8, 2.8.9, 2.8.10, 2.9.0, 2.9.1, 2.9.2, 2.9.3, 2.9.4, 2.9.5, 2.9.6, 2.9.7, 2.10.0, 2.10.1, 2.10.2, 2.10.3 and 2.10.4,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.4.11, 1.4.12, 1.4.13, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.5.7, 1.5.8, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 1.6.6, 1.6.7, 1.6.8, 1.6.9, 1.6.10, 1.6.11, 1.6.12, 1.6.13, 1.6.14, 1.6.15, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.0.5, 2.0.6, 2.0.7, 2.0.8, 2.0.9, 2.0.10, 2.0.11, 2.0.12, 2.0.13, 2.0.14, 2.0.15, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7, 2.1.8, 2.1.9, 2.1.10, 2.1.11, 2.1.12, 2.1.13, 2.1.14, 2.1.15, 2.1.16, 2.1.17, 2.2.0rc1, 2.2.0, 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6, 2.2.7, 2.2.8, 2.2.9, 2.2.10, 2.2.11, 2.2.12, 2.2.13, 2.2.14, 2.2.15, 2.3.0, 2.3.1, 2.3.2, 2.3.3, 2.3.4, 2.3.5, 2.3.6, 2.3.7, 2.3.8, 2.3.9, 2.3.10, 2.3.11, 2.3.12, 2.3.13, 2.4.0rc1, 2.4.0, 2.4.1, 2.4.2, 2.4.3, 2.4.4, 2.4.5, 2.4.6, 2.4.7, 2.4.8, 2.4.9, 2.4.10, 2.4.11, 2.4.12, 2.4.13, 2.5.0, 2.5.1, 2.5.2, 2.5.3, 2.5.4, 2.5.5, 2.5.6, 2.5.7, 2.5.8, 2.5.9, 2.5.10, 2.5.11, 2.6.0, 2.6.1, 2.6.2, 2.6.3, 2.6.4, 2.6.5, 2.6.6, 2.6.7, 2.6.8, 2.6.9, 2.6.10, 2.6.11, 2.7.0, 2.7.1, 2.7.2, 2.7.3, 2.7.4, 2.7.5, 2.7.6, 2.7.7, 2.7.8, 2.7.9, 2.8.0, 2.8.1, 2.8.2, 2.8.3, 2.8.4, 2.8.5, 2.8.6, 2.8.7, 2.8.8, 2.8.9, 2.8.10, 2.8.11, 2.9.0, 2.9.1, 2.9.2, 2.9.3, 2.9.4, 2.9.5, 2.9.6, 2.9.7, 2.9.8, 2.10.0, 2.10.1, 2.10.2, 2.10.3, 2.10.4, 2.10.5 and 2.10.6,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2678,3 +2681,11 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    Release 2.10.4 (2026-12-31) names each clip itself: a video whose file has a title of more than 255
    bytes could not be compiled, as ffmpeg took that title for the name of the clip and refused it. The lines
    still maintained got the fix in 2.9.7, 2.8.10, 2.7.8, 2.6.10, 2.5.10, 2.4.12, 2.3.12, 2.2.14 and 2.1.17.
+   Release 2.10.5 (2026-12-31) keeps the names that BDStyler writes in chapter menus whole inside
+   the buttons, and below or above the pictures: the button that plays from the start says "Début" where its name would be
+   cut, and numbered names shrink the letters of the chapter buttons. The lines
+   still maintained got the fix in 2.9.8, 2.8.11, 2.7.9, 2.6.11, 2.5.11, 2.4.13, 2.3.13 and 2.2.15.
+   Release 2.10.6 (2026-12-31) draws the subtitles of a video whose sound starts before its picture to
+   the end of its clip (they were cut at the length of the picture, so that the lines of the last moments
+   were missing), warns of the lines that a negative offset takes before the first picture of a copy,
+   and adds Analyze again to the Android application.
