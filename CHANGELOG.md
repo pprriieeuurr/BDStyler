@@ -29,6 +29,8 @@ warning of the [README](README.md)).
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
   it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
   row is chosen or it is left.
+* **The handles of a selected button no longer cover the button's number** where it stays inside the
+  button, as on one that is small on screen.
 
 ## 2.1.15 — 2026-12-31
 
