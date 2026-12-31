@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **A sound of a `.ts`, `.m2ts` or `.mts` video that starts late** (more than a second and a half into a
+  video at the rate of a Blu-ray) has its channels and its rate read: a 5.1 was converted to stereo, and an
+  AC-3 to copy stopped the compilation (`sample rate not set`). The analysis and the compilation read
+  further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
+  before. A title analyzed by an earlier version keeps its stereo until **Analyze again**, and an AC-3 that
+  it copies asks for it.
+
 ## 2.1.15 — 2026-12-31
 
 A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
