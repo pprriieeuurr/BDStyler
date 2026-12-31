@@ -862,6 +862,7 @@ class Sidebar(QWidget):
     menuActivated = Signal(str)
     addMenuRequested = Signal()
     addTitleRequested = Signal()
+    addSlideshowRequested = Signal()
     renameRequested = Signal(str, str)  # "menu" | "title", identifier
     duplicateRequested = Signal(str)  # menu identifier
     moveRequested = Signal(str, int)  # menu identifier, places later in the list of menus
@@ -871,6 +872,7 @@ class Sidebar(QWidget):
     analyzeRequested = Signal(str)
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
+    choosePhotosRequested = Signal(str)  # title without a video, to be filled with photos
     startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     popupRequested = Signal(str)  # title whose pop-up menu to open, made first if it has none
     popupRemovalRequested = Signal(str)  # title whose pop-up menu to take away

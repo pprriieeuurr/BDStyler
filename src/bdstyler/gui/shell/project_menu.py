@@ -62,6 +62,10 @@ def fill_context_menu(
             else tr("Remplacer la vidéo…"),
             lambda: view.chooseVideoRequested.emit(identifier),
         )
+        if slot:
+            menu.addAction(
+                tr("Choisir des photos…"), lambda: view.choosePhotosRequested.emit(identifier)
+            )
         menu.addSeparator()
         report = menu.addAction(
             tr("Rapport d'analyse…"), lambda: view.reportRequested.emit(identifier)
@@ -101,6 +105,7 @@ def fill_context_menu(
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
     elif kind == "titles":
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        menu.addAction(tr("Ajouter un diaporama…"), view.addSlideshowRequested.emit)
         remove = menu.addAction(
             tr("Retirer les emplacements vides"), view.removeSlotsRequested.emit
         )
@@ -112,6 +117,7 @@ def fill_context_menu(
     else:
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        menu.addAction(tr("Ajouter un diaporama…"), view.addSlideshowRequested.emit)
 
 
 def _says_keys(action: QAction, keys: Qt.Key | str) -> None:

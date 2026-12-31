@@ -831,9 +831,10 @@ def add_slideshow(doc: ProjectDocument, photos: Sequence[Path], name: str = "") 
     """Adds a title that shows ``photos``, in this order (see :mod:`bdstyler.core.slideshow`);
     returns its identifier.
     """
-    title = new_slideshow_title(photos, name)
-    doc.undo_stack.push(AddTitleCommand(doc, title))
-    return title.id
+    command = AddTitleCommand(doc, new_slideshow_title(photos, name))
+    command.setText(tr("Ajouter un diaporama"))
+    doc.undo_stack.push(command)
+    return command.title_id
 
 
 def set_slideshow(doc: ProjectDocument, title_id: str, show: Slideshow, text: str = "") -> None:

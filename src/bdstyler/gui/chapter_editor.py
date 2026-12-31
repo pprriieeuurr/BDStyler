@@ -426,6 +426,16 @@ class ChapterEditor(QWidget):
         enabled = title is not None
         locked = _locked(title)  # a slideshow: its chapters follow its photos (names aside)
         self.table.setEnabled(enabled)
+        # what adds or moves chapters is not even shown for a slideshow: its photos make them
+        for tool in (
+            self.time_input,
+            self.add_button,
+            self.remove_button,
+            self.here_button,
+            self.move_button,
+            self.automatic,
+        ):
+            tool.setVisible(not locked)
         for widget in (
             self.time_input,
             self.add_button,

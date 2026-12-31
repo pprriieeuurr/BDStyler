@@ -80,6 +80,7 @@ from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_templat
 from bdstyler.core.video_format import picture_name
 from bdstyler.i18n import current_language, tr, trc, trn
 from bdstyler.models import (
+    MAX_SLIDES,
     ActionKind,
     BackgroundKind,
     ButtonState,
@@ -87,6 +88,8 @@ from bdstyler.models import (
     Menu,
     Project,
     ShapeKind,
+    Slide,
+    Slideshow,
     Title,
     VideoFormat,
 )
@@ -138,6 +141,7 @@ from .shell.status_bar import TAB_REACHES_BAR, ViewButton, ZoomControls, editing
 from .shell.title_bar import TitleBar, saved_state
 from .shell.toolbar import Tool, Toolbar
 from .size_gauge import SizeGauge, StatusRoom
+from .slideshow_editor import choose_photo_files
 from .start_folders import (
     DOCUMENTS,
     PICTURES,
@@ -246,6 +250,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         )
         #: Video of a title (its name is given): file chosen, or ``None``.
         self.choose_video: Callable[[str], Path | None] = self._choose_video_box
+        #: Photos of a slideshow (the title of the dialog is given): files chosen, in any order.
+        self.choose_photos: Callable[[str], list[Path]] = self._choose_photos_box
+        #: Whether the slideshow of a title is given up for a video.
+        self.confirm_replace_slideshow: Callable[[Title], bool] = (
+            self._confirm_replace_slideshow_box
+        )
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
         #: How the chapter menu of a title is made: the choices of the user, or ``None``.
@@ -346,6 +356,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
         self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
+        self._title_panel.choosePhotosRequested.connect(self.choose_title_photos)
         self._title_panel.popupRequested.connect(self.edit_title_popup)
         self._title_panel.popupAgainRequested.connect(self.make_title_popup)
         self._title_panel.popupRemovalRequested.connect(self.remove_title_popup)
@@ -358,6 +369,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.menuActivated.connect(self.open_menu)
         tree.addMenuRequested.connect(self.new_menu)
         tree.addTitleRequested.connect(self.add_titles)
+        tree.addSlideshowRequested.connect(self.add_slideshow)
         tree.renameRequested.connect(self._rename_requested)
         tree.duplicateRequested.connect(self.duplicate_menu)
         tree.moveRequested.connect(self.move_menu_by)
@@ -368,6 +380,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.reportRequested.connect(self.show_title_report)
         tree.titleSelected.connect(self.show_title)
         tree.chooseVideoRequested.connect(self.choose_title_video)
+        tree.choosePhotosRequested.connect(self.choose_title_photos)
         tree.startRequested.connect(self.set_disc_start)
         tree.popupRequested.connect(self.edit_title_popup)
         tree.popupRemovalRequested.connect(self.remove_title_popup)
@@ -2296,12 +2309,66 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.statusBar().showMessage(summary, 10000)
         self._offer_preferences(analyses)
 
+    def add_slideshow(self) -> None:
+        """Asks for photos and adds a title that shows them in a slideshow, sorted by name, one
+        chapter a photo (EXPERIMENTAL).
+        """
+        paths = natural_order(self.choose_photos(tr("Ajouter un diaporama")))
+        if paths:
+            title_id = ops.add_slideshow(self.document, paths[:MAX_SLIDES])
+            self._show_new_slideshow(title_id, len(paths))
+
+    def choose_title_photos(self, title_id: str) -> None:
+        """Gives a title without a video a slideshow of photos (EXPERIMENTAL): it keeps its name,
+        its end of playback and the buttons that lead to it.
+        """
+        title = self.document.project.get_title(title_id)
+        if title is None or not is_slot(title):
+            return
+        heading = tr("Photos de « {name} »").format(name=title.name)
+        paths = natural_order(self.choose_photos(heading))
+        if paths:
+            show = Slideshow(slides=[Slide(path=path) for path in paths[:MAX_SLIDES]])
+            ops.set_slideshow(self.document, title_id, show, tr("Choisir des photos"))
+            self._show_new_slideshow(title_id, len(paths))
+
+    def _show_new_slideshow(self, title_id: str, chosen: int) -> None:
+        """Shows the slideshow that a title was given, and says what was made of the ``chosen``
+        photos.
+        """
+        title = self.document.require_title(title_id)
+        assert title.slideshow is not None
+        count = len(title.slideshow.slides)
+        message = trn(
+            "« {name} » : diaporama de {count} photo",
+            "« {name} » : diaporama de {count} photos",
+            count,
+        ).format(name=title.name, count=count)
+        if left := chosen - count:
+            message += " — " + trn(
+                "{count} photo de trop n'a pas été ajoutée",
+                "{count} photos de trop n'ont pas été ajoutées",
+                left,
+            ).format(count=left)
+        needed = chapters_needed(self.document.project, title_id)
+        if needed > count:
+            message += " — " + tr(
+                "des boutons mènent au chapitre {needed}, le diaporama n'en a que {count}"
+            ).format(needed=needed, count=count)
+        self.statusBar().showMessage(self._with_undo_advice(message), 15000)
+        self.show_title(title_id)
+
     def choose_title_video(self, title_id: str) -> None:
-        """Chooses the video of a title: a free slot, or one whose video is replaced. The title
-        keeps its name, its end of playback and the buttons that lead to it.
+        """Chooses the video of a title: a free slot, or one whose video or slideshow is replaced
+        (a slideshow once confirmed, as its photos go). The title keeps its name, its end of
+        playback and the buttons that lead to it.
         """
         title = self.document.project.get_title(title_id)
         if title is None:
+            return
+        show = title.slideshow
+        lost = show is not None and (show.slides or show.music is not None)
+        if lost and not self.confirm_replace_slideshow(title):
             return
         path = self.choose_video(title.name)
         if path is None:
@@ -2347,6 +2414,30 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             return None
         remember_folder(DOCUMENTS, chosen)
         return Path(chosen)
+
+    def _choose_photos_box(self, heading: str) -> list[Path]:
+        return choose_photo_files(self, heading, self._project_folder())
+
+    def _confirm_replace_slideshow_box(self, title: Title) -> bool:
+        assert title.slideshow is not None
+        count = len(title.slideshow.slides)
+        question = trn(
+            "« {name} » est un diaporama de {count} photo. Le remplacer par une vidéo retire la "
+            "photo, sa durée, la transition et la musique ; « Annuler » les fait revenir.\n\n"
+            "Choisir une vidéo ?",
+            "« {name} » est un diaporama de {count} photos. Le remplacer par une vidéo retire les "
+            "photos, leurs durées, la transition et la musique ; « Annuler » les fait revenir."
+            "\n\nChoisir une vidéo ?",
+            count,
+        ).format(name=title.name, count=count)
+        answer = QMessageBox.question(
+            self,
+            tr("Remplacer le diaporama"),
+            literal_tooltip(question),  # a message box guesses rich text as a tooltip does
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,  # Enter keeps the photos
+        )
+        return bool(answer == QMessageBox.StandardButton.Yes)
 
     def _choose_video_box(self, name: str) -> Path | None:
         start = dialog_start(VIDEOS, last_folder(VIDEOS), self._project_folder())

@@ -205,6 +205,9 @@ CHOOSERS: dict[str, tuple[Callable[[MainWindow], object], object]] = {
         PICTURES,
     ),
     "subtitles": (lambda w: w._title_panel._choose_subtitle_files_box(), VIDEOS),
+    "photos of a new slideshow": (lambda w: w._choose_photos_box("Photos"), PICTURES),
+    "photos added": (lambda w: w._title_panel.slideshow._choose_photos_box(), PICTURES),
+    "music of a slideshow": (lambda w: w._title_panel.slideshow._choose_music_box(), MUSIC),
 }
 
 

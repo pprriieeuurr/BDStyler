@@ -866,6 +866,10 @@ class AddTitleCommand(QUndoCommand):
         self._index = index
         self._popups = _follow(doc)
 
+    @property
+    def title_id(self) -> str:
+        return self._title.id
+
     def redo(self) -> None:
         self._popups.redo(lambda: self._doc.apply_insert_title(self._title, self._index))
 
