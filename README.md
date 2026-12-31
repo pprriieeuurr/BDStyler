@@ -16,9 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.17, of the 2.1 line**, which only receives the fixes of the later versions, until
+> **Version 2.1.18, of the 2.1 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.1.18 fixes subtitle lines missing at the end of a video whose sound starts before its picture, and
+> warns of the lines that a negative time offset takes before the first picture of a copied video
+> ([CHANGELOG](CHANGELOG.md)).
 > 2.1.17 fixes a video that could not be put on a disc when its file has a very long title, of more
 > than 255 bytes: the compilation failed (“Too long service or provider name”)
 > ([CHANGELOG](CHANGELOG.md)).
