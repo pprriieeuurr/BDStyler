@@ -39,7 +39,7 @@ from typing import Any
 from bdstyler.bdmv import disc_720
 from bdstyler.bdmv.plan import MenuPlan
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
-from bdstyler.encoders.tools import SOUND_INPUT, VIDEO_INPUT
+from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, VIDEO_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import FitMode
 from bdstyler.tasks import BackendError, TaskContext
@@ -185,7 +185,8 @@ def clip_command(
     return [
         ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", *inputs,
         "-filter_complex", graph, *maps, *coding, *(sound if music is not None else ()),
-        "-c:s", "copy", *ids, "-t", f"{seconds:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
+        "-c:s", "copy", *ids, *SERVICE_NAME,  # not the title of the video, which can be too long
+        "-t", f"{seconds:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
         "-mpegts_pmt_start_pid", str(formats.PMT_PID), out,
     ]  # fmt: skip
 
