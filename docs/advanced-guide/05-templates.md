@@ -166,7 +166,7 @@ several places, by several buttons for instance, is stored once.
   "app_version": "2.10.6",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 14,
+  "schema_version": 15,
   "project": { … the project, as in a project file … }
 }
 ```

@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 14,
+  "schema_version": 15,
   "app_version": "2.10.6",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {

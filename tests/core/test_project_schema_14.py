@@ -60,7 +60,7 @@ def new_fields(project: Project) -> tuple:
 def test_the_new_fields_are_saved_and_read_back(moving: Project, tmp_path: Path) -> None:
     path = tmp_path / "bouge.bdstyler"
     save_project(moving, path)
-    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 14
+    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == Project.SCHEMA_VERSION
     loaded = load_project(path)
     assert new_fields(loaded) == new_fields(moving)
     assert new_fields(loaded)[:4] == (30_000, 2_000, 3_500, 12_345)

@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 14,
+      "schema_version": 15,
       "app_version": "2.10.6",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -151,6 +151,14 @@ file, as it would drop these when it saved it again.
 The analysis of a video whose picture comes after the start of the file also says where it ends
 (``titles[].media.video.end_ms``), without a new schema: the analysis alone makes it, a version
 that does not know it ignores it and drops it when it saves, and a new analysis brings it back.
+
+Schema 15 adds what release 2.11.0 brings: a button that plays several titles one after the
+other (the action ``"play_titles"`` with its ``title_ids``), a button that resumes the film left
+for the menu (``"resume"``), sound and subtitles chosen by their language (``language`` of an
+action) and the slideshow of photos of a title (``titles[].slideshow``). A project of schema 14
+or before has none of them, so the migration changes nothing. Every version that reads no
+further than schema 14, release 2.10.6 included, refuses a schema 15 file, as it would drop these
+when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -320,6 +328,9 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 13 → 14: no length of a menu clip, no fade, no video length, no label box: the fields
     # are read with their defaults.
     13: _unchanged,
+    # 14 → 15: no button that plays several titles or resumes a film, no language of a track and
+    # no slideshow: the fields are read with their defaults.
+    14: _unchanged,
 }
 
 
