@@ -486,8 +486,7 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **A video whose sound starts before its picture** (an MPEG-TS file, as a television capture can be): when it
   is re-encoded, the film starts with its first picture held while that sound plays, longer for a capture cut
   in the middle of a group of pictures, until the first picture that can be decoded (a copy starts on its
-  first picture, without that sound). Text, DVD and DVB subtitles can still be cut at the length of the
-  picture: one in the last moments, as long as the sound's lead, can be missing.
+  first picture, without that sound).
 * **A PGS track of a video is judged by the size of the video**, not by the size that the track was
   drawn for: the track of a film cropped to 1920 × 800 is refused although it was drawn for 1920 × 1080,
   and a track drawn for 1280 × 720 in a 1920 × 1080 video is written as it is

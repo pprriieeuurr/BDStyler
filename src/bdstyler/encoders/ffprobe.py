@@ -558,6 +558,35 @@ class PictureDelay:
         """
         return math.floor(round(self.picture_s * 1_000_000) * rate / 1_000_000 + 0.5)
 
+    def held(self, rate: float, *, built: bool = False) -> int:
+        """The pictures of a disc at ``rate`` for which its clip holds the first picture until it
+        comes. ``built``: the fields are built from a source at twice the rate, fitted at twice the
+        rate of the disc and then woven two by two, so half as many, rounded up.
+        """
+        return (self.pictures(2 * rate) + 1) // 2 if built else self.pictures(rate)
+
+    def tail_s(self, duration_s: float, rate: float, *, built: bool = False) -> float:
+        """What the clip made of this source lasts after ``duration_s``, the length that was read of
+        its video: the time by which its picture comes late, so that its end is not cut — never more
+        than the delay, the rest being what the plan read. 0 when the clip holds no picture ahead
+        (:meth:`held`), or when the file does not say where its picture ends.
+        """
+        if not self.held(rate, built=built) or self.end_s is None:
+            return 0.0
+        return min(max(self.end_s - duration_s, 0.0), self.picture_s)
+
+    def video_end_s(
+        self, duration_s: float | None, rate: float, *, built: bool = False
+    ) -> float | None:
+        """Where the video of the clip made of this source ends, on the clock of the clip:
+        ``duration_s``, the length that was read of its video, and what the clip lasts after it
+        (:meth:`tail_s`); ``None`` when no length was read. What draws over the video (the
+        subtitles) is cut there.
+        """
+        if duration_s is None:
+            return None
+        return duration_s + self.tail_s(duration_s, rate, built=built)
+
 
 #: The containers whose clock ffmpeg starts at the streams that a command takes
 #: (``AVFMT_TS_DISCONT``), not at the start that the file declares.
