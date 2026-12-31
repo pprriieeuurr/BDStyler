@@ -763,12 +763,15 @@ def _extraction_zero_s(
     return zero
 
 
-def _long_before(starts: FileStarts, zero_s: float | None) -> bool:
+def _long_before(starts: FileStarts, read: Sequence[int], zero_s: float | None) -> bool:
     """Does ``zero_s``, what a command counts as 0, come long before the pictures and the sounds
-    (:data:`_CLOCK_JUMP_S`)?"""
-    if zero_s is None or starts.file_s is None:
+    that it reads, ``read`` (:data:`_CLOCK_JUMP_S`)? A sound that it does not read does not count:
+    ffmpeg measures its jump from the packets that it reads.
+    """
+    first = starts.zero_s(read)
+    if zero_s is None or first is None:
         return False
-    return zero_s < starts.file_s - _CLOCK_JUMP_S
+    return zero_s < first - _CLOCK_JUMP_S
 
 
 def _extraction_lead_ms(starts: FileStarts, clip: Sequence[int], zero_s: float | None) -> int:
@@ -1840,7 +1843,9 @@ class BdmvkitWriter:
                     zero_s = _extraction_zero_s(
                         job.starts, [*copied, *decoded, *streams], extracted
                     )
-                    if (copied or decoded) and _long_before(job.starts, zero_s):
+                    if (copied or decoded) and _long_before(
+                        job.starts, [*copied, *decoded], zero_s
+                    ):
                         # ffmpeg takes the first picture or sound for a jump of the clock, and
                         # moves it back with the subtitles after it: alone, they keep their times
                         extract([], [])

@@ -8,13 +8,14 @@ that it reads, before the start of the file or not according to its version (up 
 from __future__ import annotations
 
 import struct
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv.pgs import Display, write_pgs
+from bdstyler.models import Title
 
 from .subtitle_disc_support import bar, compile_title, streams_of
 from .subtitle_support import FFMPEG, run
@@ -42,9 +43,11 @@ def film_with(
     tracks: Sequence[tuple[float, Path]],
     container: str = "ts",
     picture: float = PICTURE,
+    other_sound: float | None = None,
 ) -> Path:
     """A video whose picture and sound start at ``picture``, with a PGS track for each
-    ``(start, sup)``: the file given to ffmpeg, its first packet placed at ``start``."""
+    ``(start, sup)``: the file given to ffmpeg, its first packet placed at ``start``; with
+    ``other_sound``, a second sound of 2 s that starts there."""
     assert FFMPEG is not None
     film = root / f"film.{container}"
     inputs = [
@@ -54,7 +57,14 @@ def film_with(
         f"sine=frequency=440:sample_rate=48000:duration={SECONDS}",
     ]  # fmt: skip
     maps = ["-map", "0:v", "-map", "1:a"]
-    for number, (start, sup) in enumerate(tracks, 2):
+    if other_sound is not None:
+        inputs += [
+            "-itsoffset", str(other_sound), "-f", "lavfi", "-i",
+            "sine=frequency=660:sample_rate=48000:duration=2",
+        ]  # fmt: skip
+        maps += ["-map", "2:a"]
+    first_track = 2 if other_sound is None else 3
+    for number, (start, sup) in enumerate(tracks, first_track):
         inputs += ["-itsoffset", str(start), "-i", str(sup)]
         maps += ["-map", f"{number}:s"]
     run(
@@ -65,14 +75,16 @@ def film_with(
     return film
 
 
-def screens_on_the_disc(film: Path, root: Path, count: int) -> list[list[float]]:
+def screens_on_the_disc(
+    film: Path, root: Path, count: int, tweak_title: Callable[[Title], None] | None = None
+) -> list[list[float]]:
     """When the screens of each track of the disc made from ``film`` show (s)."""
 
     def keep(tracks) -> None:
         for track in tracks:
             track.enabled = True
 
-    _, _, clip = compile_title(film, root, "disc", tweak=keep)
+    _, _, clip = compile_title(film, root, "disc", tweak=keep, tweak_title=tweak_title)
     found = streams_of(clip, root, "disc", range(1, count + 1))
     return [
         [pts / 90_000 for pts, pictures, _ in kit.decode(found[track]) if pictures]
@@ -116,3 +128,36 @@ def test_each_track_keeps_its_own_times(
     early_track, late_track = screens_on_the_disc(film, tmp_path, 2)
     assert early_track == pytest.approx([1.0], abs=0.01)
     assert late_track == pytest.approx([4.0], abs=0.01)
+
+
+def test_a_screen_on_at_the_first_picture_is_shown_from_it(
+    tmp_path: Path, qapp: QApplication
+) -> None:
+    """A screen that starts 1 s before the picture and stays 6 s, and one at 6 s of the video."""
+    sup = tmp_path / "piste.sup"
+    write_pgs(sup, [Display(1.0, 7.0, bar()), Display(8.0, 9.0, bar())])
+    without_opening(sup)
+    film = film_with(tmp_path, [(PICTURE - 1.0, sup)])
+
+    (screens,) = screens_on_the_disc(film, tmp_path, 1)
+    assert screens == pytest.approx([0.0, 6.0], abs=0.01)
+
+
+def test_a_sound_not_taken_before_the_track_does_not_lose_it(
+    tmp_path: Path, qapp: QApplication
+) -> None:
+    """A sound left out starts the file at 8 s, the track at 9 s, the picture at 20 s: the
+    screen at 9 s is over before the video, those after it keep their times."""
+    sup = tmp_path / "piste.sup"
+    write_pgs(
+        sup, [Display(1.0, 2.0, bar()), Display(13.0, 14.0, bar()), Display(16.0, 17.0, bar())]
+    )
+    without_opening(sup)
+    film = film_with(tmp_path, [(9.0, sup)], picture=20.0, other_sound=8.0)
+
+    def leave_the_other_sound(title: Title) -> None:
+        assert len(title.audio_tracks) == 2
+        title.audio_tracks[1].enabled = False
+
+    (screens,) = screens_on_the_disc(film, tmp_path, 1, tweak_title=leave_the_other_sound)
+    assert screens == pytest.approx([1.0, 4.0], abs=0.01)
