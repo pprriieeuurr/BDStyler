@@ -45,7 +45,7 @@ private const val SUBTITLE_OFFSET_STEP_MS = 100
 
 /** The name of a track language: that of Android for the ISO codes it knows. */
 @Composable
-private fun languageName(editor: EditorContext, code: String): String {
+internal fun languageName(editor: EditorContext, code: String): String {
     if (code == "und") return stringResource(R.string.language_undetermined)
     val two = editor.choices.languages.firstOrNull { it.code == code }?.two ?: return code
     val locale = LocalConfiguration.current.locales[0]

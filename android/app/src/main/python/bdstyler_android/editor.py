@@ -32,8 +32,10 @@ from bdstyler.bdmv.plan import (
     MAX_AUDIO_TRACKS,
     SubtitleSource,
     audio_decision,
+    disc_language,
     subtitle_source_for,
     subtitle_styled,
+    track_languages,
     without_forced_copy_box,
 )
 from bdstyler.core import media_import
@@ -1358,6 +1360,9 @@ class Editor:
             "top_menu_id": main.id if main is not None else None,
             "menus": [_menu_state(menu, project, lost) for menu in project.menus],
             "titles": [_title_state(title, project, lost) for title in project.titles],
+            # the languages by which a button can choose a sound or subtitles
+            "sound_languages": track_languages(project, ActionKind.SET_AUDIO),
+            "text_languages": track_languages(project, ActionKind.SET_SUBTITLE),
             "empty_slots": len(empty_slots(project)),
             "missing": list(missing.values()),
             "issues": [
@@ -1714,6 +1719,7 @@ def _read_action(data: Mapping[str, Any]) -> Action:
         chapter_number=int(data.get("chapter_number") or 1),
         stream_number=int(stream) if stream else None,
         title_ids=[str(title_id) for title_id in data.get("title_ids") or ()],
+        language=data.get("language") or None,
     )
 
 
@@ -1780,6 +1786,7 @@ def _duration(title: Title) -> int | None:
 
 
 def _action_state(action: Action) -> dict[str, Any]:
+    language = action.language
     return {
         "kind": action.kind.value,
         "title_id": action.title_id,
@@ -1787,6 +1794,8 @@ def _action_state(action: Action) -> dict[str, Any]:
         "chapter_number": action.chapter_number,
         "stream_number": action.stream_number,
         "title_ids": list(action.title_ids),
+        # as the disc names it, which the languages of the lists are written as
+        "language": None if language is None else disc_language(language) or language,
     }
 
 

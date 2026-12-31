@@ -918,29 +918,78 @@ private fun ActionFields(
                 { change(action.copy(menuId = it.ifEmpty { null }), "") },
             )
         }
-        when (action.kind) {
-            "play_chapter" -> NumberField(
+        if (action.kind == "play_chapter") {
+            NumberField(
                 stringResource(R.string.action_chapter),
                 action.chapterNumber,
                 1..999,
                 sync,
                 { change(action.copy(chapterNumber = it), "action-$sync") },
             )
-            "set_audio" -> NumberField(
-                stringResource(R.string.action_audio),
-                action.streamNumber ?: 1,
-                1..32,
-                sync,
-                { change(action.copy(streamNumber = it), "action-$sync") },
-            )
-            "set_subtitle" -> NumberField(
-                stringResource(R.string.action_subtitle),
-                action.streamNumber ?: 0,
-                0..32,
-                sync,
-                { change(action.copy(streamNumber = it.takeIf { number -> number > 0 }), "action-$sync") },
-            )
         }
+        if (action.kind == "set_audio" || action.kind == "set_subtitle") {
+            TrackFields(editor, action, owner, sync, change)
+        }
+    }
+}
+
+/** The sound or the subtitles of an action: the number of a track or, in a menu of the disc, a
+ * language that every title then plays or shows, whatever the order of its tracks (as on the
+ * desktop). A button of a pop-up menu chooses by number, unless it has a language already. */
+@Composable
+private fun TrackFields(
+    editor: EditorContext,
+    action: ActionState,
+    owner: TitleState?,
+    sync: Any,
+    change: (ActionState, String) -> Unit,
+) {
+    val project = editor.project
+    val languages = if (action.kind == "set_audio") project.soundLanguages else project.textLanguages
+    val language = action.language
+    if (owner == null || language != null) {
+        ChoiceField(
+            stringResource(R.string.action_choose_by),
+            listOf(
+                Choice("number", stringResource(R.string.action_by_number)),
+                Choice("language", stringResource(R.string.track_language)),
+            ),
+            if (language == null) "number" else "language",
+            { by ->
+                if (by == "number") {
+                    change(defaultAction(project, action.kind, owner), "")
+                } else {
+                    languages.firstOrNull()?.let { change(action.copy(language = it, streamNumber = null), "") }
+                }
+            },
+            enabled = language != null || languages.isNotEmpty(),
+        )
+    }
+    if (language != null) {
+        val offered = languages.map { Choice(it, languageName(editor, it)) }
+        val gone = "${languageName(editor, language)} ${stringResource(R.string.action_not_found)}"
+        ChoiceField(
+            stringResource(R.string.track_language),
+            if (language in languages) offered else offered + Choice(language, gone),
+            language,
+            { change(action.copy(language = it), "") },
+        )
+    } else if (action.kind == "set_audio") {
+        NumberField(
+            stringResource(R.string.action_audio),
+            action.streamNumber ?: 1,
+            1..32,
+            sync,
+            { change(action.copy(streamNumber = it), "action-$sync") },
+        )
+    } else {
+        NumberField(
+            stringResource(R.string.action_subtitle),
+            action.streamNumber ?: 0,
+            0..32,
+            sync,
+            { change(action.copy(streamNumber = it.takeIf { number -> number > 0 }), "action-$sync") },
+        )
     }
 }
 

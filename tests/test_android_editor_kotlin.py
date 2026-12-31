@@ -3116,6 +3116,22 @@ def test_a_button_plays_titles_in_turn_from_a_list_in_order(editor: ModuleType) 
     assert "play_titles" in {each["key"] for each in editor.choices()["action_kinds"]}
 
 
+def test_a_sound_or_subtitles_are_chosen_by_language_as_on_the_desktop() -> None:
+    text = dict(sources())
+    fields = function(text["Properties.kt"], "TrackFields")
+    assert 'if (action.kind == "set_audio") project.soundLanguages else project.textLanguages' in (
+        fields
+    )
+    assert "if (owner == null || language != null) {" in fields
+    assert "change(action.copy(language = it, streamNumber = null)" in fields
+    assert 'change(defaultAction(project, action.kind, owner), "")' in fields
+    state = text["EditorState.kt"]
+    assert '"language" to language' in state
+    assert 'language = action.stringOrNull("language")' in state
+    assert 'soundLanguages = state.getJSONArray("sound_languages").strings()' in state
+    assert 'textLanguages = state.getJSONArray("text_languages").strings()' in state
+
+
 # --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #

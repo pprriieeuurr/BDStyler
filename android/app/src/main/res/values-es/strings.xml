@@ -175,6 +175,8 @@
     <string name="action_chapter">Capítulo</string>
     <string name="action_audio">Pista de audio</string>
     <string name="action_subtitle">Subtítulos (0: desactivados)</string>
+    <string name="action_choose_by">Elegir por</string>
+    <string name="action_by_number">Número de pista</string>
     <string name="button_look">Apariencia</string>
     <string name="button_state">Estado</string>
     <string name="button_picture">Imagen de los tres estados</string>

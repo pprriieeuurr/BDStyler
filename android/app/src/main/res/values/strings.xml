@@ -184,6 +184,8 @@
     <string name="action_chapter">Chapter</string>
     <string name="action_audio">Audio track</string>
     <string name="action_subtitle">Subtitle track (0: off)</string>
+    <string name="action_choose_by">Choose by</string>
+    <string name="action_by_number">Track number</string>
     <string name="button_look">Look</string>
     <string name="button_state">State</string>
     <string name="button_picture">Picture of the three states</string>

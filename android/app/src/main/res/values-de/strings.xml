@@ -173,6 +173,8 @@
     <string name="action_chapter">Kapitel</string>
     <string name="action_audio">Tonspur</string>
     <string name="action_subtitle">Untertitelspur (0: aus)</string>
+    <string name="action_choose_by">Auswählen nach</string>
+    <string name="action_by_number">Spurnummer</string>
     <string name="button_look">Aussehen</string>
     <string name="button_state">Zustand</string>
     <string name="button_picture">Bild der drei Zustände</string>
