@@ -16,9 +16,16 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.10, of the 2.4 line**, which only receives the fixes of the later versions, until
+> **Version 2.4.11, of the 2.4 line**, which only receives the fixes of the later versions, until
 > 2027-01-03 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.4.11 fixes PGS subtitles shown late when their track starts before the picture and the sound of
+> its video, the first line of a video copied without re-encoding missing when its picture comes after its
+> sound, a sound of a transport stream that starts late being converted to stereo or stopping the
+> compilation, some keys pressed after an Undo acting on the menu or on another subtitle track, and
+> the handles of a button hiding its number. Compile a disc again if its PGS subtitles showed late, or
+> a line was missing at the start of a copied video; if a 5.1 that starts late came out in stereo, use
+> **Analyze again** on its title first ([CHANGELOG](CHANGELOG.md)).
 > 2.4.10 fixes chapters that could open a picture away from the one that the chapter editor shows, the
 > arrows of the preview that could skip a picture, and the end of a video whose picture starts after its
 > sound, which the editor could not reach. Compile a disc again for its chapters ([CHANGELOG](CHANGELOG.md)).
