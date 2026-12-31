@@ -143,6 +143,10 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 `keep_styles` of the project file, which `validate` and `compile` read
 ([the command line](../advanced-guide/07-command-line.md#the-offset-the-forced-flag-and-the-styles-of-a-subtitle-track-have-no-option)).
 
+While the keyboard is on a control of the **Title** tab, **Delete**, **T** and **B** leave the menu as it
+is: to remove or add an item with them, click on the menu first. The shortcuts with Ctrl or Alt and the
+function keys work from the tab too.
+
 ## View
 
 | Command | Where | Shortcut |
