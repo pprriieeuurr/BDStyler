@@ -35,6 +35,7 @@ __all__ = [
     "hold_keys",
     "put_cell_entry",
     "take_cell_entry",
+    "view_of_editor",
 ]
 
 #: The focus lent to a menu or to another window, and given back to the same field.
@@ -227,7 +228,7 @@ def enter_typed_field(window: QWidget) -> None:
     if field is None or not isinstance(line, QLineEdit) or not line.isModified():
         return
     state = LineState.of(line)
-    view = _view_of_editor(field)
+    view = view_of_editor(field)
     if view is not None:
         view.commitData(field)  # written, and the editor stays open
         if isValid(line):
@@ -245,7 +246,7 @@ def _is_in(widget: QWidget, window: QWidget) -> bool:
     return parent is window
 
 
-def _view_of_editor(field: QWidget) -> QAbstractItemView | None:
+def view_of_editor(field: QWidget) -> QAbstractItemView | None:
     """The view that ``field`` is the editor of a cell of, if it is one."""
     viewport = field.parentWidget()
     view = viewport.parentWidget() if viewport is not None else None
