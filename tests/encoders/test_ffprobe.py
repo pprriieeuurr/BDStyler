@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import subprocess
@@ -12,8 +13,10 @@ import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import (
+    DEEP_PROBE,
     ProbeError,
     find_ffprobe,
+    late_sound_probing,
     parse_probe,
     parse_rotation,
     probe_command,
@@ -794,3 +797,135 @@ def test_a_real_file_is_analyzed_and_judged(tmp_path: Path) -> None:
     assert report.video is not None and report.video.verdict is Verdict.KEEP
     assert [check.verdict for check in report.audio] == [Verdict.KEEP, Verdict.CONVERT]
     assert report.subtitles[0].verdict is Verdict.CONVERT
+
+
+#: What ffprobe says of a transport stream whose second sound starts after what it reads of it.
+LATE_TS: dict[str, Any] = {
+    "format": {"format_name": "mpegts", "duration": "60.0"},
+    "streams": [
+        {
+            "index": 0,
+            "id": "0x100",
+            "codec_type": "video",
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+        },
+        {
+            "index": 1,
+            "id": "0x101",
+            "codec_type": "audio",
+            "codec_name": "ac3",
+            "sample_rate": "48000",
+            "channels": 2,
+        },
+        {
+            "index": 2,
+            "id": "0x102",
+            "codec_type": "audio",
+            "codec_name": "ac3",
+            "sample_rate": "0",
+            "channels": 0,
+        },
+    ],
+}
+
+
+class TestASoundThatStartsLate:
+    """A sound of a transport stream that starts after what ffprobe reads to analyze the file."""
+
+    @staticmethod
+    def found(channels: int = 6, rate: str = "48000") -> dict[str, Any]:
+        """The same answer with the late sound found (by a deeper analysis, or nowhere)."""
+        answer = copy.deepcopy(LATE_TS)
+        answer["streams"][2].update(channels=channels, sample_rate=rate)
+        answer["streams"][1]["channels"] = 1  # what the deeper reading says of the others
+        return answer
+
+    @staticmethod
+    def analyzed(
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        first: dict[str, Any],
+        deep: dict[str, Any] | None,
+    ) -> tuple[MediaInfo, list[list[str]]]:
+        """:func:`probe_media` with ``first`` as the answer of the analysis and ``deep`` as that
+        of the deeper one (``None``: it fails); also the commands that were run.
+        """
+        source = tmp_path / "film.ts"
+        source.write_bytes(b"x")
+        seen: list[list[str]] = []
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            seen.append(command)
+            if "-probesize" not in command:
+                return subprocess.CompletedProcess(command, 0, json.dumps(first), "")
+            if deep is None:
+                return subprocess.CompletedProcess(command, 1, "", "erreur")
+            return subprocess.CompletedProcess(command, 0, json.dumps(deep), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        return probe_media(source, ffprobe="ffprobe"), seen
+
+    def test_it_is_read_again_with_more_of_the_file(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found())
+        # the other sounds are as the first analysis says them
+        assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (6, 48000)]
+        assert len(seen) == 2 and "-probesize" not in seen[0]
+        assert seen[1] == probe_command(tmp_path / "film.ts", "ffprobe", deep=True)
+
+    @pytest.mark.parametrize("name", ["matroska,webm", "mov,mp4,m4a,3gp,3g2,mj2", "mpeg"])
+    def test_other_files_are_read_once(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str
+    ) -> None:
+        answer = {**LATE_TS, "format": {"format_name": name}}
+        _, seen = self.analyzed(monkeypatch, tmp_path, answer, self.found())
+        assert len(seen) == 1
+
+    def test_a_transport_stream_whose_sounds_are_all_read_is_read_once(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        _, seen = self.analyzed(monkeypatch, tmp_path, self.found(), None)
+        assert len(seen) == 1
+
+    @pytest.mark.parametrize("deep", ["fails", "finds nothing", "is another stream"])
+    def test_what_the_deeper_reading_does_not_find_stays_as_it_was(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, deep: str
+    ) -> None:
+        answer: dict[str, Any] | None = None
+        if deep == "finds nothing":
+            answer = self.found(channels=0, rate="0")
+        elif deep == "is another stream":
+            answer = self.found()
+            answer["streams"][2]["id"] = "0x103"
+        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, answer)
+        assert len(seen) == 2
+        assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (2, 48000)]
+
+    def test_the_deeper_reading_is_of_the_whole_command(self) -> None:
+        command = probe_command(Path("film.ts"), "ffprobe", deep=True)
+        assert command[command.index("-probesize") :][:4] == list(DEEP_PROBE)
+        assert command[-1] == "film.ts" and "-probesize" not in probe_command(Path("film.ts"))
+
+    def test_what_ffmpeg_is_told_before_such_a_file(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "film.ts"
+        source.write_bytes(b"x")
+
+        def answering(answer: dict[str, Any]) -> None:
+            monkeypatch.setattr(
+                subprocess,
+                "run",
+                lambda command, **kw: subprocess.CompletedProcess(
+                    command, 0, json.dumps(answer), ""
+                ),
+            )
+
+        answering(LATE_TS)
+        assert late_sound_probing(source, ffprobe="ffprobe") == DEEP_PROBE
+        answering(self.found())
+        assert late_sound_probing(source, ffprobe="ffprobe") == ()
+        assert late_sound_probing(tmp_path / "absent.ts", ffprobe="ffprobe") == ()

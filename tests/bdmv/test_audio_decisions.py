@@ -499,3 +499,12 @@ class TestWhatTheFileSaysNow:
 
     def test_a_track_that_is_gone_is_caught(self) -> None:
         assert "n'existe plus" in (changed_sound(self.kept_dts(), None) or "")
+
+    def test_a_copied_ac3_is_the_same_or_caught(self) -> None:
+        """Asked of the files whose sounds start late (``_check_sound``)."""
+        kept = AudioPlan(codec="ac3", channels=2, copy=True, stream_index=1)
+        assert changed_sound(kept, AudioStreamInfo(index=1, codec="ac3", channels=2)) is None
+        six = changed_sound(kept, AudioStreamInfo(index=1, codec="ac3", channels=6))
+        assert six is not None and "AC3 5.1" in six
+        other = changed_sound(kept, AudioStreamInfo(index=1, codec="eac3", channels=2))
+        assert other is not None and "EAC3" in other
