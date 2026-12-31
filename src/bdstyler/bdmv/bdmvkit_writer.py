@@ -176,7 +176,7 @@ from bdstyler.bdmv.idr_start import (
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.kit_consoles import hide_consoles
 from bdstyler.bdmv.loudness import volume_filter
-from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
+from bdstyler.bdmv.pgs import PgsError, first_time, rewrite_pgs
 from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
     AudioPlan,
@@ -767,14 +767,39 @@ def _clip_command(
     return command
 
 
-def _extraction_lead_ms(starts: FileStarts, clip: Sequence[int], read: Sequence[int]) -> int:
-    """By how much (ms) the clock of a command that reads the streams ``read`` starts after that
-    of the clip, which takes the streams ``clip``: what its times are moved by to fall on the
-    clip's. Below 0 when a subtitle track starts less than a second before the picture and the
-    sounds, above 0 when the subtitles are read alone. 0 without ``starts``
-    (:attr:`_ClipJob.starts`).
+def _extraction_zero_s(
+    starts: FileStarts, read: Sequence[int], extracted: Mapping[int, Path]
+) -> float | None:
+    """The time of the file that the command that wrote the ``.sup`` files ``extracted`` (stream →
+    file), and that read the streams ``read``, counts as 0. ``None``: not said.
+
+    ffmpeg does not agree with itself here: 6.1 counts from the earliest of the streams that a
+    command reads even before the start of the file (a subtitle track that starts a second or
+    more before the picture and the sounds), ffmpeg 9 never before it. A track that is read and
+    starts before the file says which: the first packet of its ``.sup`` is written at its start
+    less that zero. One that the analysis did not reach starts with the file, so a track that
+    does not start before it by 1 ms or more says nothing.
     """
-    of_clip, of_read = starts.zero_s(clip), starts.zero_s(read)
+    if starts.file_s is not None:
+        for stream, sup in extracted.items():
+            start = starts.streams.get(stream)
+            if start is not None and start < starts.file_s - 0.001:
+                first = first_time(sup)
+                if first is not None:
+                    return start - first / 90_000
+    return starts.zero_s(read)
+
+
+def _extraction_lead_ms(
+    starts: FileStarts, clip: Sequence[int], read: Sequence[int], extracted: Mapping[int, Path]
+) -> int:
+    """By how much (ms) the clock of the command that wrote the ``.sup`` files ``extracted``, and
+    that read the streams ``read``, starts after that of the clip, which takes the streams
+    ``clip``: what its times are moved by to fall on the clip's. Below 0 when a subtitle track
+    starts before the picture and the sounds and ffmpeg counts from it, above 0 when the
+    subtitles are read alone. 0 without ``starts`` (:attr:`_ClipJob.starts`).
+    """
+    of_clip, of_read = starts.zero_s(clip), _extraction_zero_s(starts, read, extracted)
     if of_clip is None or of_read is None:
         return 0
     return round((of_read - of_clip) * 1000)
@@ -1864,7 +1889,8 @@ class BdmvkitWriter:
             for copied, decoded in tries():
                 try:
                     extract(copied, decoded)
-                    base_ms = _extraction_lead_ms(job.starts, clip, [*copied, *decoded, *streams])
+                    read = [*copied, *decoded, *streams]
+                    base_ms = _extraction_lead_ms(job.starts, clip, read, extracted)
                     break
                 except FfmpegError:
                     if not copied and not decoded:
