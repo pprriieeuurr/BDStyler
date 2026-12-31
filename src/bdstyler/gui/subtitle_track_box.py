@@ -109,6 +109,11 @@ class SubtitleTrackBox(QWidget):
         self.styles_check.clicked.connect(self.stylesChosen)
         self.show_none()
 
+    @property
+    def track_key(self) -> object:
+        """The ``key`` of the track shown (:meth:`show_track`); ``None``: none."""
+        return self._offset_key
+
     def show_track(
         self,
         color: SubtitleColor | None,
