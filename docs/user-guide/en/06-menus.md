@@ -71,7 +71,7 @@ others, and you can open and change them as you like. What to know about them (n
   wide band of the video, as inside it. Where a dense grid or a wide border of the buttons leaves no room for that (the
   picture would be a sliver, or the plate too narrow), the names stay inside the buttons, and the dialog says so. When
   names are long, the letters of the chapter names get smaller, the same on every page, so that they fit on the plates
-  (below and above, by one fifth at most); a very long name, or a long one with 4 or 5 columns, can still be cut, with
+  (below and above, by one fifth at most for your own names); a very long name, or a long one with 4 or 5 columns, can still be cut, with
   “…”, sometimes shorter on a plate than it would be inside the button. Updating the menu later keeps that size. A
   button of a page is like any other for the **Color palette**, which changes its colors with those of the other menus.
 

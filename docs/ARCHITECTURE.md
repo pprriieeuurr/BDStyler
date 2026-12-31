@@ -557,7 +557,7 @@
   "Chapitre" (a grid of five columns of a 720p disc), the pictures are narrower at generation, since 2.10.2,
   `_hold_own_words`; the letters of
   the names of all the pages then shrink together at generation until the names are whole, down to
-  `_LEAST_WHOLE_SIZE` beside the pictures and to `_LEAST_UNDER_SHARE` of their size below or above them; a plate whose font
+  `_LEAST_WHOLE_SIZE` beside the pictures and to `_LEAST_UNDER_SHARE` of their size below or above them (further for a name that BDStyler writes); a plate whose font
   takes more than `LINE_HEIGHT` a line is drawn with its lines that far
   apart, `gui/painting.py: _paint_close_lines`, and one whose font still needs more room than counted has its letters
   drawn smaller, `_plate_letters` (as the phone does with its own font, `raster/menus.py: _plate_letters`); the lines

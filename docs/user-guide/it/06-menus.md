@@ -78,7 +78,7 @@ come vuoi. Che cosa sapere su di essi (non ancora provati su un lettore):
   pulsanti non lasciano spazio per questo (l'immagine si ridurrebbe a una strisciolina, o la targhetta sarebbe troppo
   stretta), i nomi restano nei pulsanti, e la finestra lo dice. Quando ci sono nomi lunghi, i caratteri dei nomi dei
   capitoli si rimpiccioliscono, allo stesso modo su tutte le pagine, perché stiano nelle targhette (sotto e sopra, al
-  massimo di un quinto); un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con «…»,
+  massimo di un quinto per i tuoi nomi); un nome molto lungo, o un nome lungo con 4 o 5 colonne, può comunque essere tagliato, con «…»,
   a volte più corto su una targhetta che nel pulsante. Un successivo aggiornamento del menu mantiene questa dimensione.
   Un pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme a quelli
   degli altri menu.
