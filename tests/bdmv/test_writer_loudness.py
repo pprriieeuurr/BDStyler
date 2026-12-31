@@ -143,15 +143,15 @@ class TestADiscWithoutTheSettingIsWrittenAsItWas:
         picture = f"[0:0]{square},fit=24000/1001[v]"
         encoded = (
             "-c:v x264 -preset medium -crf 19 -maxrate {rate} -keys  {sound} -streamid 0:4113 "
-            "-streamid 1:4352 {pids}-t {seconds}.000 -f mpegts -mpegts_m2ts_mode 1 "
-            "-mpegts_pmt_start_pid 256 <T>/work/title0{number}.m2ts"
+            "-streamid 1:4352 {pids}-metadata service_name=BDStyler -t {seconds}.000 -f mpegts "
+            "-mpegts_m2ts_mode 1 -mpegts_pmt_start_pid 256 <T>/work/title0{number}.m2ts"
         )
         head = "/fake/ffmpeg -hide_banner -nostdin -v error -y -i <T>/media/"
         assert text(fake_kit, tmp_path) == [
             f"{head}film.mkv -filter_complex [0:1]apad[a0] -map 0:0 -map [a0] -map 0:1 "
             "-c:v copy -c:a:0 ac3 -ac:a:0 2 -c:a:1 copy -ac:a:1 2 -streamid 0:4113 "
-            "-streamid 1:4352 -streamid 2:4353 -t 4.000 -f mpegts -mpegts_m2ts_mode 1 "
-            "-mpegts_pmt_start_pid 256 <T>/work/title01.m2ts",
+            "-streamid 1:4352 -streamid 2:4353 -metadata service_name=BDStyler -t 4.000 "
+            "-f mpegts -mpegts_m2ts_mode 1 -mpegts_pmt_start_pid 256 <T>/work/title01.m2ts",
             f"{head}bonus.mkv -filter_complex {picture};[0:3]apad[a0];[0:1]apad[a1] "
             "-map [v] -map [a0] -map [a1] "
             + encoded.format(
