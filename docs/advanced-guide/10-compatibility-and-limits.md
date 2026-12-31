@@ -563,9 +563,10 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **The new behavior of the interface was tried by hand for a few minutes only**, on one computer (Windows 11
   on Arm), with a sample project and a draft compilation. On macOS and Linux it was exercised by automated
   tests only, and no screen reader was tried.
-* **The number of a button can still be under a resize handle** when the button is very narrow on screen (under
-  about 16 pixels wide) between close buttons, or when a handle of its selected label, laid over the picture,
-  stands on it: zoom in, or select something else, to read it.
+* **The number of a button can still be under a resize handle**: one of the box around several selected
+  elements; one of the button, when it is very narrow on screen (under about 16 pixels wide) between close
+  buttons; or one of its selected label, laid over the picture, that stands on it. Zoom in, or select something
+  else, to read it.
 
 ## Known limits of 2.8.0
 
