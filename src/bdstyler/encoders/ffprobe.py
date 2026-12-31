@@ -56,8 +56,11 @@ __all__ = [
     "file_starts",
     "find_ffprobe",
     "has_own_clock",
+    "key_command",
+    "key_lead_s",
     "late_sound_probing",
     "parse_delay",
+    "parse_key_lead",
     "parse_probe",
     "parse_timing",
     "probe_answer",
@@ -99,6 +102,9 @@ _TAG_DURATION = re.compile(r"^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$")
 _TIMED_FROM = 40.0
 #: How many packets of the video are read at each place (4 seconds at 60 a second).
 _TIMED_PACKETS = 240
+#: How many packets of the video are read to find its first key one: 20 s at 25 a second, more
+#: than any group of pictures of a broadcast.
+_KEYED_PACKETS = 500
 #: Where they are read, as shares of the duration of the file: its start and two other places,
 #: because a variable-rate video can begin at the grid of its times (a screen recording starts
 #: with a burst of activity) and slow down later, which its first packets cannot tell.
@@ -438,6 +444,53 @@ def _measure_timing(
         return FrameRate(round(sum(rates) / len(rates) * 1000), 1000).snapped()
     except ValueError:  # fewer than 0.0005 pictures a second
         return None
+
+
+def key_command(path: Path, stream: int, ffprobe: str = "ffprobe") -> list[str]:
+    """The command that prints the start of stream ``stream`` (its index in the file), and the
+    time and the flags of its first packets, one a line, without decoding anything.
+    """
+    return [
+        ffprobe, "-v", "error", "-select_streams", str(stream),
+        "-read_intervals", f"%+#{_KEYED_PACKETS}",
+        "-show_entries", "stream=start_time:packet=pts_time,flags",
+        "-of", "compact=p=0", str(path),
+    ]  # fmt: skip
+
+
+def parse_key_lead(text: str) -> float | None:
+    """How long after the start of its stream (s) the first key packet of ``text``
+    (:func:`key_command`'s answer) comes; ``None`` when it has no key packet, or does not say one
+    of the two times.
+    """
+    start, key, keyed = None, None, False
+    for line in text.splitlines():  # the packets come before the streams
+        fields = dict(part.partition("=")[::2] for part in line.split("|"))
+        if "start_time" in fields:
+            start = _float(fields["start_time"])
+        elif not keyed and fields.get("flags", "").startswith("K"):
+            key, keyed = _float(fields.get("pts_time")), True
+    return None if start is None or key is None else max(0.0, key - start)
+
+
+def key_lead_s(path: Path, stream: int, *, ffprobe: str | None = None) -> float | None:
+    """How long after its start (s) stream ``stream`` of ``path`` has its first key packet: what
+    a copy of it leaves out, ffmpeg copying from there. ``None``: no key packet among its first
+    ones, or ffprobe could not say.
+    """
+    try:
+        done = subprocess.run(
+            key_command(path, stream, find_ffprobe(ffprobe)),
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=_TIMED_SECONDS,
+            check=False,
+            creationflags=NO_WINDOW,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    return parse_key_lead(done.stdout) if done.returncode == 0 else None
 
 
 def _answer(data: str | Mapping[str, Any], path: Path) -> Mapping[str, Any]:
