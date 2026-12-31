@@ -1491,6 +1491,7 @@ def _property_names() -> dict[str, Mapping[Any, str]]:
             ActionKind.PLAY_TITLES: tr("Lire des titres à la suite"),
             ActionKind.JUMP_MENU: tr("Aller à un menu"),
             ActionKind.PLAY_CHAPTER: tr("Lire à partir d'un chapitre"),
+            ActionKind.RESUME: tr("Reprendre la lecture"),
             ActionKind.SET_AUDIO: tr("Choisir la piste audio"),
             ActionKind.SET_SUBTITLE: tr("Choisir les sous-titres"),
         },

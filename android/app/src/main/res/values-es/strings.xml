@@ -250,6 +250,7 @@
     <string name="menu_popup_of">Menú emergente de «%1$s»</string>
     <string name="popup_close">Cerrar el menú</string>
     <string name="popup_buttons_hint">Cada botón de un menú emergente lo cierra; uno sin acción solo hace eso.</string>
+    <string name="action_resume_hint">Vuelve al vídeo que dejaste con la tecla Top Menu o con el menú emergente, en el punto donde estaba, con su sonido y sus subtítulos. Si no hay ningún vídeo que reanudar, el botón no hace nada. Experimental, aún no probado en un reproductor.</string>
     <string name="title_delete">Eliminar el título</string>
     <string name="disc_edit">Modificar en el editor</string>
     <string name="disc_project_name">Nombre del proyecto</string>

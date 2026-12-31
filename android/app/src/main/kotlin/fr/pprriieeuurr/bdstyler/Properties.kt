@@ -888,7 +888,9 @@ private fun ActionFields(
 ) {
     val project = editor.project
     val close = stringResource(R.string.popup_close)
+    // Over a movie there is nothing to resume, but an action read from a file still shows.
     val kinds = editor.choices.list("action_kinds")
+        .filter { owner == null || it.key != "resume" || action.kind == "resume" }
     Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ChoiceField(
             stringResource(R.string.action_kind),
@@ -929,6 +931,9 @@ private fun ActionFields(
         }
         if (action.kind == "set_audio" || action.kind == "set_subtitle") {
             TrackFields(editor, action, owner, sync, change)
+        }
+        if (action.kind == "resume") {
+            Text(stringResource(R.string.action_resume_hint), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

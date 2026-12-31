@@ -259,6 +259,7 @@
     <string name="menu_popup_of">Pop-up menu of “%1$s”</string>
     <string name="popup_close">Close the menu</string>
     <string name="popup_buttons_hint">Every button of a pop-up menu closes it; one without an action does only that.</string>
+    <string name="action_resume_hint">Goes back to the video left with the Top Menu key or the pop-up menu, where it was, with its sound and subtitles. With no video to resume, the button does nothing. Experimental, not tried on a player yet.</string>
     <string name="title_delete">Delete the title</string>
     <string name="disc_edit">Edit in the editor</string>
     <string name="disc_project_name">Name of the project</string>

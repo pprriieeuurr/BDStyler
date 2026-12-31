@@ -762,6 +762,7 @@ _ACTION_KINDS: list[tuple[ActionKind, str]] = [
     (ActionKind.PLAY_TITLES, tr_noop("Lire des titres à la suite")),
     (ActionKind.JUMP_MENU, tr_noop("Aller à un menu")),
     (ActionKind.PLAY_CHAPTER, tr_noop("Lire à partir d'un chapitre")),
+    (ActionKind.RESUME, tr_noop("Reprendre la lecture")),
     (ActionKind.SET_AUDIO, tr_noop("Choisir la piste audio")),
     (ActionKind.SET_SUBTITLE, tr_noop("Choisir les sous-titres")),
 ]
@@ -812,6 +813,9 @@ class ActionsEditor(QWidget):
 
     A button of a menu of the disc chooses a sound or subtitles by their number or by their
     language; one of a pop-up menu by their number, unless it has a language already.
+
+    Resuming the video left for the menus (EXPERIMENTAL) is offered to the buttons of the menus of
+    the disc only, and a line says what it does while it is shown.
     """
 
     changed = Signal(list)
@@ -842,6 +846,7 @@ class ActionsEditor(QWidget):
             buttons.addWidget(button)
         buttons.addStretch(1)
 
+        self._offers_resume = True
         self._kind = ValueCombo()
         self._show_kinds()
         self._kind.activated.connect(self._on_kind_activated)
@@ -897,6 +902,16 @@ class ActionsEditor(QWidget):
         self._closes.setWordWrap(True)
         self._closes.setProperty("role", "subtle")
         self._closes.setVisible(False)
+        self._resumes = QLabel(
+            tr(
+                "Reprend la vidéo quittée avec la touche Top Menu ou le menu pop-up, là où elle en "
+                "était, avec son son et ses sous-titres. Sans vidéo à reprendre, le bouton ne fait "
+                "rien. Expérimental : jamais essayé sur une platine."
+            )
+        )
+        self._resumes.setWordWrap(True)
+        self._resumes.setProperty("role", "subtle")
+        self._resumes.setVisible(False)
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
@@ -927,6 +942,7 @@ class ActionsEditor(QWidget):
         layout.addLayout(buttons)
         layout.addLayout(form)
         layout.addWidget(self._closes)
+        layout.addWidget(self._resumes)
         self._load_current()
 
     @staticmethod
@@ -944,8 +960,10 @@ class ActionsEditor(QWidget):
         self, actions: Sequence[Action], project: Project, owner: Title | None = None
     ) -> None:
         self._project = project
-        if owner is not self._owner:
-            self._owner = owner
+        # over a movie there is nothing to resume, but an action read from a file still shows
+        offers = owner is None or any(action.kind is ActionKind.RESUME for action in actions)
+        if owner is not self._owner or offers != self._offers_resume:
+            self._owner, self._offers_resume = owner, offers
             self._show_kinds()
             self._closes.setVisible(owner is not None)
         self._actions = copy.deepcopy(list(actions))
@@ -960,7 +978,11 @@ class ActionsEditor(QWidget):
         self.changed.emit(copy.deepcopy(self._actions))
 
     def _show_kinds(self) -> None:
-        options = [(kind, tr(text)) for kind, text in _ACTION_KINDS]
+        options = [
+            (kind, tr(text))
+            for kind, text in _ACTION_KINDS
+            if self._offers_resume or kind is not ActionKind.RESUME
+        ]
         if self._owner is not None:
             options[0] = (ActionKind.NONE, tr("Fermer le menu"))
         self._kind.set_options(options)
@@ -1009,6 +1031,7 @@ class ActionsEditor(QWidget):
             row = self._list.currentRow()
             self._up_button.setEnabled(has_action and row > 0)
             self._down_button.setEnabled(has_action and row < len(self._actions) - 1)
+            self._resumes.setVisible(action is not None and action.kind is ActionKind.RESUME)
             if action is None:
                 self._set_target_visible(False)
                 self._set_language_visible(False, False)

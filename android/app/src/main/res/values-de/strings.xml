@@ -248,6 +248,7 @@
     <string name="menu_popup_of">Pop-up-Menü von „%1$s“</string>
     <string name="popup_close">Menü schließen</string>
     <string name="popup_buttons_hint">Jede Schaltfläche eines Pop-up-Menüs schließt es; eine ohne Aktion tut nur das.</string>
+    <string name="action_resume_hint">Kehrt zu dem Video zurück, das mit der Taste „Top Menu“ oder über das Pop-up-Menü verlassen wurde, an dieselbe Stelle, mit seinem Ton und seinen Untertiteln. Gibt es keines, tut die Schaltfläche nichts. Experimentell, noch nicht auf einem Player ausprobiert.</string>
     <string name="title_delete">Titel löschen</string>
     <string name="disc_edit">Im Editor bearbeiten</string>
     <string name="disc_project_name">Name des Projekts</string>

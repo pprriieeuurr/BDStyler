@@ -250,6 +250,7 @@
     <string name="menu_popup_of">Menu pop-up de « %1$s »</string>
     <string name="popup_close">Fermer le menu</string>
     <string name="popup_buttons_hint">Chaque bouton d’un menu pop-up le ferme ; un bouton sans action ne fait que cela.</string>
+    <string name="action_resume_hint">Reprend la vidéo quittée avec la touche Top Menu ou le menu pop-up, là où elle en était, avec son son et ses sous-titres. Sans vidéo à reprendre, le bouton ne fait rien. Expérimental, pas encore essayé sur une platine.</string>
     <string name="title_delete">Supprimer le titre</string>
     <string name="disc_edit">Modifier dans l’éditeur</string>
     <string name="disc_project_name">Nom du projet</string>

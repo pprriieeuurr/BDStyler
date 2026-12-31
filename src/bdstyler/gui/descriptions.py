@@ -54,6 +54,8 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
             if menu
             else tr("Aller à un menu (introuvable)")
         )
+    if kind is ActionKind.RESUME:
+        return tr("Reprendre la lecture")
     if kind is ActionKind.PLAY_CHAPTER:
         title = project.get_title(action.title_id)
         name = tr("« {name} »").format(name=title.name) if title else tr("(titre introuvable)")
