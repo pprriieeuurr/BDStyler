@@ -18,7 +18,11 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.1.** It fixes chapters that could open a picture away from the one that the chapter
+> **Version 2.10.2.** It fixes the names that BDStyler writes, such as “Chapitre 1”, cut beside their pictures
+> (“Chapit…”) in chapter menus of five columns, mostly on 720p discs: delete the pages of such a menu,
+> generate it again, point at its new first page the buttons and the ends of videos that led to it, and
+> compile again.
+> 2.10.1 fixed chapters that could open a picture away from the one that the chapter
 > editor shows, the arrows of the preview that could skip a picture, and the end of a video whose picture
 > starts after its sound, which the editor could not reach. Compile a disc again for its chapters.
 > 2.10.0 let **Generate the chapter menu…** put the chapter names below, right, left or above the
