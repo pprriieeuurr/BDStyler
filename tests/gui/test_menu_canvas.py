@@ -5,20 +5,35 @@ dragged images, and nothing of the editor in simulation.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QSizeF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSizeF, Qt, QUrl
 from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QImage
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor import items
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.models import Background, Button, MenuResolution, Rect
+from bdstyler.models import (
+    AudioStreamInfo,
+    Background,
+    Button,
+    Chapter,
+    MediaInfo,
+    Menu,
+    MenuResolution,
+    Project,
+    Rect,
+    Title,
+    TrackSelection,
+    VideoStreamInfo,
+)
 
 
 @pytest.fixture
@@ -129,6 +144,135 @@ def test_dragged_images_are_shown_where_they_go(
     assert grabbed(view) != before
     view.dragLeaveEvent(QDragLeaveEvent())
     assert grabbed(view) == before
+
+
+def recorded_places(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[QPointF, float]]:
+    """Where the numbers of the buttons were drawn last, by button id."""
+    placed: dict[str, tuple[QPointF, float]] = {}
+    badge_place = items.badge_place
+
+    def recorded(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, float]:
+        placed[button.id] = badge_place(button, size, zoom)
+        return placed[button.id]
+
+    monkeypatch.setattr(items, "badge_place", recorded)
+    return placed
+
+
+def test_the_handles_of_a_selected_button_leave_its_number_whole(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A button of a pop-up menu stands close to its neighbors: its number stays inside it, where
+    the handles, painted after the button, bit into it.
+    """
+    languages = ("fre", "eng", "ger")
+    film = Title(name="Film", source_path=Path("film.mkv"))
+    film.media = MediaInfo(
+        path=Path("film.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        audio=[
+            AudioStreamInfo(index=index, codec="ac3", channels=6, language=language)
+            for index, language in enumerate(languages, 1)
+        ],
+    )
+    film.audio_tracks = [
+        TrackSelection(stream_index=index, language=language)
+        for index, language in enumerate(languages, 1)
+    ]
+    film.chapters = [Chapter(time_ms=300_000 * number) for number in range(10)]
+    project = Project.new("Film")
+    project.add_title(film)
+    menu = standard_popup(project, film)
+    project.menus.append(menu)
+    placed = recorded_places(monkeypatch)
+    scene = MenuScene(ProjectDocument(project), menu.id)
+    view = MenuView(scene)
+    view.resize(1400, 850)
+    view.show()
+    view.set_zoom(0.3)  # the small buttons are 18 px high on screen
+    chapter = next(button for button in menu.buttons() if button.label == "3")
+    scene.select_ids([chapter.id])
+    with_handles = grabbed(view)
+
+    item = scene.item_for(chapter.id)
+    assert isinstance(item, items.ButtonItem)
+    place, radius = placed[chapter.id]
+    number = view.viewportTransform().map(item.mapToScene(place))
+    handles = [handle for handle in item.handles() if handle.isVisible()]
+    squares = [
+        handle.deviceTransform(view.viewportTransform()).mapRect(handle.boundingRect())
+        for handle in handles
+    ]
+    inner = radius - 1
+    ratio = with_handles.devicePixelRatio()
+    assert any(
+        math.dist(
+            (number.x(), number.y()),
+            (
+                min(max(number.x(), square.left()), square.right()),
+                min(max(number.y(), square.top()), square.bottom()),
+            ),
+        )
+        < inner
+        for square in squares
+    )  # a handle stands where the number is
+
+    scene.set_show_badges(False)  # without numbers, the handles are whole
+    grabbed(view)
+    assert all(item.clear_of_the_number(handle) is None for handle in item.handles())
+    scene.set_show_badges(True)
+
+    for handle in handles:
+        handle.setVisible(False)
+    without_handles = grabbed(view)
+    for x in range(int((number.x() - inner) * ratio), int((number.x() + inner) * ratio) + 1):
+        for y in range(int((number.y() - inner) * ratio), int((number.y() + inner) * ratio) + 1):
+            if math.dist(((x + 0.5) / ratio, (y + 0.5) / ratio), (number.x(), number.y())) < inner:
+                assert with_handles.pixel(x, y) == without_handles.pixel(x, y), (x, y)
+    view.close()
+
+
+def test_a_handle_that_stands_on_the_number_stays_whole(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The number of a button that is tiny on screen covers it: a handle stands right on it. Cut
+    out, it could not be seen, and the mouse would still take it.
+    """
+    title = Title(name="Film", source_path=Path("film.mkv"))
+    project = Project.new("Film")
+    project.add_title(title)
+    menu = Menu(name="M")
+    button = Button(rect=Rect(400, 400, 60, 30), label="Film")
+    menu.elements.append(button)
+    menu.default_button_id = button.id
+    project.menus.append(menu)
+    placed = recorded_places(monkeypatch)
+    scene = MenuScene(ProjectDocument(project), menu.id)
+    view = MenuView(scene)
+    view.resize(1100, 700)
+    view.show()
+    view.set_zoom(0.3)  # 18 by 9 px on screen
+    scene.select_ids([button.id])
+    shown = grabbed(view)
+
+    item = scene.item_for(button.id)
+    assert isinstance(item, items.ButtonItem)
+    place, radius = placed[button.id]
+    number = view.viewportTransform().map(item.mapToScene(place))
+    handles = {handle.anchor.name: handle for handle in item.handles()}
+    below = handles["S"]
+    square = below.deviceTransform(view.viewportTransform()).mapRect(below.boundingRect())
+    center = square.center()
+    assert math.dist((center.x(), center.y()), (number.x(), number.y())) <= radius
+    assert item.clear_of_the_number(below) is None
+    assert item.clear_of_the_number(handles["SE"]) is not None  # beside the number: cut out
+    below.setVisible(False)
+    without = grabbed(view)
+    ratio = shown.devicePixelRatio()
+    area = QRectF(square.topLeft() * ratio, square.size() * ratio).toAlignedRect()
+    assert shown.copy(area) != without.copy(area)
+    view.close()
 
 
 @pytest.mark.parametrize(
