@@ -24,6 +24,8 @@ from typing import Any
 
 from PySide6.QtCore import (
     QEvent,
+    QModelIndex,
+    QPersistentModelIndex,
     QRectF,
     QSignalBlocker,
     QSize,
@@ -47,6 +49,7 @@ from PySide6.QtGui import (
     QUndoCommand,
 )
 from PySide6.QtWidgets import (
+    QAbstractScrollArea,
     QAbstractSpinBox,
     QApplication,
     QCheckBox,
@@ -72,7 +75,9 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QStyle,
+    QStyledItemDelegate,
     QStyleOptionComboBox,
+    QStyleOptionViewItem,
     QStylePainter,
     QTabWidget,
     QToolButton,
@@ -752,6 +757,7 @@ class _OpacityStep(SetFieldCommand):
 _ACTION_KINDS: list[tuple[ActionKind, str]] = [
     (ActionKind.NONE, tr_noop("Aucune action")),
     (ActionKind.JUMP_TITLE, tr_noop("Lire un titre")),
+    (ActionKind.PLAY_TITLES, tr_noop("Lire des titres à la suite")),
     (ActionKind.JUMP_MENU, tr_noop("Aller à un menu")),
     (ActionKind.PLAY_CHAPTER, tr_noop("Lire à partir d'un chapitre")),
     (ActionKind.SET_AUDIO, tr_noop("Choisir la piste audio")),
@@ -779,6 +785,17 @@ class _ActionList(QListWidget):
         painter.end()
 
 
+class _ItemsAsWideAsTheList(QStyledItemDelegate):
+    """The items of a list as wide as it is, whatever their texts: a long one is cut short,
+    instead of being scrolled to.
+    """
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        return QSize(0, super().sizeHint(option, index).height())
+
+
 class ActionsEditor(QWidget):
     """Ordered list of actions + form of the current action.
 
@@ -787,6 +804,9 @@ class ActionsEditor(QWidget):
     A button of a pop-up menu acts on one title, the ``owner`` of the menu: its chapters and its
     tracks are chosen in a list, by name, where the other buttons ask for a number. To do nothing
     is to close the menu, and a line says that every button closes it.
+
+    The titles that an action plays one after the other are checked in a list, which numbers them
+    in the order of play: the arrows under it change that order.
     """
 
     changed = Signal(list)
@@ -829,6 +849,35 @@ class ActionsEditor(QWidget):
         self._choice_label = QLabel()
         self._choice = ValueCombo()  # in place of the number: what it designates in the title
         self._choice.activated.connect(self._on_choice_activated)
+        self._titles_label = QLabel(tr("Titres lus à la suite"))
+        self._titles = QListWidget()
+        self._titles.setObjectName("titleList")
+        self._titles.setAccessibleName(tr("Titres lus à la suite"))
+        self._titles.setItemDelegate(_ItemsAsWideAsTheList(self._titles))
+        self._titles.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self._titles.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._titles.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
+        self._titles.setMaximumHeight(144)
+        self._titles.itemChanged.connect(self._on_title_checked)
+        self._titles.currentRowChanged.connect(lambda _row: self._show_title_moves())
+        self._title_up = self._tool_button(
+            "chevron_up", tr("Monter le titre"), lambda: self._move_title(-1)
+        )
+        self._title_down = self._tool_button(
+            "chevron_down", tr("Descendre le titre"), lambda: self._move_title(1)
+        )
+        moves = QHBoxLayout()
+        moves.setContentsMargins(0, 0, 0, 0)
+        moves.setSpacing(4)
+        moves.addWidget(self._title_up)
+        moves.addWidget(self._title_down)
+        moves.addStretch(1)
+        self._titles_box = QWidget()
+        box = QVBoxLayout(self._titles_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(4)
+        box.addWidget(self._titles)
+        box.addLayout(moves)
         self._closes = QLabel(
             tr("Chaque bouton referme le menu pop-up ; sans action, un bouton ne fait que cela.")
         )
@@ -846,6 +895,9 @@ class ActionsEditor(QWidget):
         form.addRow(self._target_label, self._target)
         form.addRow(self._number_label, self._number)
         form.addRow(self._choice_label, self._choice)
+        form.addRow(self._titles_label)  # the list takes the whole width, under its name
+        form.addRow(self._titles_box)
+        self._titles_label.setBuddy(self._titles)
         # a row added with a label of its own gives its field no name: the label is its buddy
         self._target_label.setBuddy(self._target)
         self._number_label.setBuddy(self._number)
@@ -944,10 +996,12 @@ class ActionsEditor(QWidget):
                 self._set_target_visible(False)
                 self._set_number_visible(False)
                 self._set_choice_visible(False)
+                self._set_titles_visible(False)
                 return
             self._kind.select_value(action.kind)
             self._populate_target(action)
             self._configure_number(action)
+            self._populate_titles(action)
         finally:
             self._loading = False
 
@@ -962,6 +1016,114 @@ class ActionsEditor(QWidget):
     def _set_choice_visible(self, visible: bool) -> None:
         self._choice_label.setVisible(visible)
         self._choice.setVisible(visible)
+
+    def _set_titles_visible(self, visible: bool) -> None:
+        self._titles_label.setVisible(visible)
+        self._titles_box.setVisible(visible)
+
+    def _shown_titles(self) -> list[str]:
+        """The titles of the rows of the list, from the top."""
+        role = Qt.ItemDataRole.UserRole
+        return [self._titles.item(row).data(role) for row in range(self._titles.count())]
+
+    def _checked_rows(self) -> list[int]:
+        checked = Qt.CheckState.Checked
+        rows = range(self._titles.count())
+        return [row for row in rows if self._titles.item(row).checkState() == checked]
+
+    def _populate_titles(self, action: Action) -> None:
+        """The titles of an action that plays several, checked in its order; the others unchecked.
+        The rows stay as they are while they show that order (the list is not rebuilt under the
+        hands of who checks a title).
+        """
+        project = self._project
+        shows = project is not None and action.kind is ActionKind.PLAY_TITLES
+        self._set_titles_visible(shows)
+        if not shows or project is None:
+            return
+        chosen = list(dict.fromkeys(action.title_ids))
+        shown = self._shown_titles()
+        rows = _title_rows(shown, [title.id for title in project.titles], chosen)
+        if rows != shown:
+            current = shown[self._titles.currentRow()] if self._titles.currentRow() >= 0 else None
+            self._titles.clear()
+            for title_id in rows:
+                item = QListWidgetItem()
+                item.setData(Qt.ItemDataRole.UserRole, title_id)
+                flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+                item.setFlags(flags | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Unchecked)
+                self._titles.addItem(item)
+            self._titles.setCurrentRow(rows.index(current) if current in rows else 0)
+        for row, title_id in enumerate(rows):
+            state = Qt.CheckState.Checked if title_id in chosen else Qt.CheckState.Unchecked
+            self._titles.item(row).setCheckState(state)
+        self._number_titles()
+        self._titles.updateGeometry()  # its height follows its rows
+
+    def _number_titles(self) -> None:
+        """Each title checked shows its place in the order of play, before its name."""
+        project = self._project
+        if project is None:
+            return
+        place = 0
+        for row in range(self._titles.count()):
+            item = self._titles.item(row)
+            title = project.get_title(item.data(Qt.ItemDataRole.UserRole))
+            name = title.name if title is not None else tr("(introuvable)")
+            text = name
+            if item.checkState() == Qt.CheckState.Checked:
+                place += 1
+                text = f"{place} · {name}"
+            item.setText(text)
+            item.setToolTip(name)
+        self._show_title_moves()
+
+    def _show_title_moves(self) -> None:
+        """The arrows move a checked title past the checked one before or after it."""
+        checked, row = self._checked_rows(), self._titles.currentRow()
+        self._title_up.setEnabled(row in checked[1:])
+        self._title_down.setEnabled(row in checked[:-1])
+
+    def _take_titles(self, action: Action) -> None:
+        """The titles checked, from the top, are those of ``action``."""
+        ids = self._shown_titles()
+        action.title_ids = [ids[row] for row in self._checked_rows()]
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_title_checked(self, _item: QListWidgetItem) -> None:
+        action = self._current()
+        if self._loading or action is None or action.kind is not ActionKind.PLAY_TITLES:
+            return
+        self._loading = True  # the texts are numbered again: not a change of the user's
+        try:
+            self._number_titles()
+        finally:
+            self._loading = False
+        self._take_titles(action)
+
+    def _move_title(self, delta: int) -> None:
+        action = self._current()
+        checked, row = self._checked_rows(), self._titles.currentRow()
+        if action is None or action.kind is not ActionKind.PLAY_TITLES or row not in checked:
+            return
+        place = checked.index(row) + delta
+        if not 0 <= place < len(checked):
+            return
+        other = checked[place]
+        first, second = self._titles.item(row), self._titles.item(other)
+        role = Qt.ItemDataRole.UserRole
+        moved, swapped = first.data(role), second.data(role)
+        self._loading = True
+        try:
+            first.setData(role, swapped)
+            second.setData(role, moved)
+            self._titles.setCurrentRow(other)
+            self._number_titles()
+        finally:
+            self._loading = False
+        self._take_titles(action)
 
     def _populate_target(self, action: Action) -> None:
         project = self._project
@@ -1050,6 +1212,8 @@ class ActionsEditor(QWidget):
         title = self._owner or (titles[0] if titles else None)
         if kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER):
             return Action(kind=kind, title_id=title.id if title is not None else None)
+        if kind is ActionKind.PLAY_TITLES:  # all of them, to take some out of
+            return Action(kind=kind, title_ids=[each.id for each in titles])
         if kind is ActionKind.SET_AUDIO:
             return Action(kind=kind, stream_number=1)
         return Action(kind=kind)  # NONE, JUMP_MENU (main menu), SET_SUBTITLE (disabled)
@@ -1152,6 +1316,20 @@ def _hold_its_texts(combo: QComboBox) -> None:
     ink = max((metrics.boundingRect(text).width() for text in texts), default=0)
     taken = max((metrics.horizontalAdvance(text) for text in texts), default=0)
     combo.setMinimumWidth(combo.sizeHint().width() + max(taken - ink, 0) + 2)
+
+
+def _title_rows(shown: list[str], titles: list[str], chosen: list[str]) -> list[str]:
+    """The rows of the list of the titles that an action plays in turn: ``shown``, those on the
+    screen, while they show the titles of the project (``titles``) with those of the action
+    (``chosen``) in its order; else the titles of the project, those of the action taking their
+    places in its order, then those of the action that the project no longer has.
+    """
+    if set(shown) == {*titles, *chosen} and [each for each in shown if each in chosen] == chosen:
+        return shown
+    known = [each for each in chosen if each in titles]
+    places = iter(known)
+    rows = [next(places) if each in known else each for each in titles]
+    return rows + [each for each in chosen if each not in titles]
 
 
 def _several_selected(count: int) -> str:

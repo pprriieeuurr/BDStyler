@@ -40,8 +40,8 @@ QToolButton#paletteSwatch {{ padding: 3px; border-color: {colors.field_border}; 
 QToolButton#paletteSwatch:hover, QToolButton#paletteSwatch:focus {{
     border-color: {colors.accent};
 }}
-#actionList {{ border-color: {colors.field_border}; }}
-#actionList:focus {{ border-color: {colors.accent}; }}
+#actionList, #titleList {{ border-color: {colors.field_border}; }}
+#actionList:focus, #titleList:focus {{ border-color: {colors.accent}; }}
 /* The panel of the layers paints the background of its rows itself, one shape per row. */
 QTreeView#layersPanel::item, QTreeView#layersPanel::item:hover,
 QTreeView#layersPanel::item:selected {{ background: transparent; border: none; padding: 0; }}
