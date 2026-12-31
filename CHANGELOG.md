@@ -25,6 +25,14 @@ computers do. The project file and the `.bdtemplate` file do not change.
   2.10.3 say to **Choose the video…** again on Android, **Analyze again** does it and keeps your tracks, and
   the messages that ask to analyze a title again can now be followed on the phone.
 
+### Fixed
+
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu and
+  the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that moves an
+  audio track, for example), **Delete** removed that button from the menu, and **T** or **B** added a text or
+  a button to it. From there, these keys no longer change the menu. The shortcuts with Ctrl or Alt and the
+  function keys work as before, and so does typing in a field.
+
 Nothing was tried on a phone, a tablet or a set-top player.
 
 ## 2.10.5 — 2026-12-31

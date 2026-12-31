@@ -33,6 +33,7 @@ __all__ = [
     "LineState",
     "enter_typed_field",
     "hold_keys",
+    "is_plain_key",
     "put_cell_entry",
     "take_cell_entry",
     "view_of_editor",
@@ -151,6 +152,15 @@ def _open_editor(table: QTableWidget) -> tuple[QModelIndex, QLineEdit] | None:
     return None
 
 
+def is_plain_key(event: QKeyEvent) -> bool:
+    """Whether the key of ``event`` is one that a part of the window may keep from its shortcuts:
+    neither a shortcut with Ctrl, Alt or Meta, nor a function key (help, the simulation).
+    """
+    return not (
+        event.modifiers() & _SHORTCUT_MODIFIERS or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35
+    )
+
+
 class _HeldKeys(QObject):
     """See :func:`hold_keys`."""
 
@@ -164,10 +174,7 @@ class _HeldKeys(QObject):
             QEvent.Type.ShortcutOverride,
             QEvent.Type.KeyPress,
         ):
-            if (
-                event.modifiers() & _SHORTCUT_MODIFIERS
-                or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35  # help, the simulation
-            ):
+            if not is_plain_key(event):
                 return False
             table = self._widget if isinstance(self._widget, QTableWidget) else None
             # an arrow chooses a cell of a table that has rows, and only there
