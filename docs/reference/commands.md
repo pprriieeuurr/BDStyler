@@ -138,7 +138,7 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 
 While the keyboard is on a control of the **Title** tab, **Delete**, **T** and **B** leave the menu as it
 is: to remove or add an item with them, click on the menu first. The shortcuts with Ctrl or Alt and the
-function keys work from the tab too.
+function keys are not affected.
 
 ## View
 
