@@ -11,13 +11,17 @@ the offset) and decides which sets must go:
   composition cannot be shown before the stream starts; a screen that the offset makes start
   before 0 is thus lost whole, where a screen drawn from a text is shown from 0 (the difference is
   stated in the guide);
-* but the screen that the video itself shows from its first picture, its track starting before it
-  (still on at 0 before any offset), is shown from 0 with an offset of 0 or later: the sets of its
-  epoch before 0, from the last one that a decoder can start from, are presented at 0;
+* but the screen that the video itself shows from its first picture, its track starting before it,
+  is shown from 0 with an offset of 0 or later: the sets before 0, from the last one that a decoder
+  can start from, are presented at 0, only the composition that the screen is showing. They are
+  kept, composing nothing, when no screen is on at 0 but a later set of their epoch composes an
+  object, which they may define;
 * so is every set of the **normal** kind that follows a dropped set, up to the next set that a
   decoder can start from (an epoch start, or an acquisition point): the clearing that follows a
   dropped screen would show nothing, and an update of the objects of a dropped screen shows an
   object that was never defined;
+* an epoch whose start is left out is started by the first set written from it, which a decoder
+  can start from;
 * with a positive shift and a known end of the video, a set that falls at or after it is dropped
   (the clip is cut there anyway: this is what makes the count of what the shift pushed out
   true).
@@ -30,6 +34,7 @@ does not import it).
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import takewhile
 
 from bdstyler.i18n import tr, trn
 
@@ -45,7 +50,7 @@ __all__ = [
 
 #: Segment types and the states of a composition: what the stream writes.
 _PCS, _ODS = 0x16, 0x15
-_NORMAL = 0x00
+_NORMAL, _EPOCH_START = 0x00, 0x80
 #: Ticks of the 90 kHz clock in a millisecond.
 TICKS_PER_MS = 90
 _STATE = 7  # offset, in the payload of a composition, of its state
@@ -61,10 +66,10 @@ def has_objects(display_set: Sequence[Segment]) -> bool:
 
 
 def is_opening(display_set: Sequence[Segment]) -> bool:
-    """True if the set is an empty composition at 0 s: what opens a stream that must start at 0
-    (the empty composition that ``pgs.write_pgs`` writes first)."""
+    """True if the set is an empty composition at 0 s that starts an epoch: what opens a stream
+    that must start at 0 (the one that ``pgs.write_pgs`` writes first)."""
     kind, pts, payload = display_set[0]
-    return kind == _PCS and pts == 0 and payload[_OBJECTS] == 0
+    return kind == _PCS and pts == 0 and payload[_STATE] == _EPOCH_START and not payload[_OBJECTS]
 
 
 def shift_sets(
@@ -84,57 +89,90 @@ def shift_sets(
     """
     if not ticks and not base_ticks and all(each[0][1] >= 0 for each in sets):
         return [list(each) for each in sets], 0
-    unshifted = [each[0][1] + base_ticks for each in sets]
-    on = _on_at_start(sets, unshifted)
-    for position in on:
-        unshifted[position] = 0
-    times = [each[0][1] + base_ticks + ticks for each in sets]
-    if ticks >= 0:
-        for position in on:
-            times[position] = max(times[position], 0)
+    moved = [each[0][1] + base_ticks for each in sets]  # without the shift
+    early, on = _at_start(sets, moved)
+    times = [each + ticks for each in moved]
+    # a later shift moves what is on at 0 with the rest; an earlier one takes it before the video
+    kept_early, kept_on = _at_start(sets, times) if ticks >= 0 else (range(0), range(0))
+    for position in kept_early:
+        times[position] = 0
     kept = _inside(sets, times, end_ticks if ticks else None)
     lost = 0
     if ticks:
+        for position in early:
+            moved[position] = 0
+        # what the video shows without the shift: the screen on at its first picture, one whatever
+        # updated it (the last of its sets that brings an object), and what comes in it after
+        shown = [k for k in early if has_objects(sets[k])][-1:] if on else []
+        shown += [k for k in _inside(sets, moved, None) if k not in early]
         there = set(kept)
-        # at 0, the video shows one screen: the last of its sets that brings an object
-        covered = set([position for position in on if has_objects(sets[position])][:-1])
         lost = sum(
             1
-            for position in _inside(sets, unshifted, None)
-            if position not in there
-            and position not in covered
-            and has_objects(sets[position])
-            and (end_ticks is None or unshifted[position] < end_ticks)
+            for k in shown
+            if k not in there
+            and has_objects(sets[k])
+            and (end_ticks is None or moved[k] < end_ticks)
         )
-    moved = []
-    for k in kept:
-        move = times[k] - sets[k][0][1]
-        moved.append([(kind, pts + move, body) for kind, pts, body in sets[k]])
-    return moved, lost
+    return _written(sets, times, kept, set(kept_early) - set(kept_on)), lost
 
 
-def _on_at_start(sets: Sequence[Sequence[Segment]], times: Sequence[int]) -> range:
-    """The places of the screen that the video shows from its first picture, its sets before 0
-    (their times in ``times``): from the last one that a decoder can start from, when what they
-    compose is still on at 0."""
+def _at_start(sets: Sequence[Sequence[Segment]], times: Sequence[int]) -> tuple[range, range]:
+    """What the video needs of the sets before 0 (their times in ``times``), presented at 0:
+    ``(kept, on)``. ``kept`` goes from the last one that a decoder can start from to the last one
+    before 0; ``on``, the end of it, composes the screen that is on at 0. Both are empty when no
+    screen is on at 0 and no later set of the epoch composes an object, which these may define."""
     before = 0
     while before < len(sets) and times[before] < 0:
         before += 1
     start = next((k for k in reversed(range(before)) if sets[k][0][2][_STATE] != _NORMAL), None)
     if start is None:
-        return range(0)
-    # an update of the palette alone changes nothing of what is on the screen
-    shown = next(
-        (sets[k][0][2] for k in reversed(range(start, before)) if not sets[k][0][2][_PALETTE_ONLY]),
-        sets[start][0][2],
+        return range(0), range(0)
+    # the screen is that of the last composition: an update of the palette alone changes nothing
+    last = next(
+        (k for k in reversed(range(start, before)) if not sets[k][0][2][_PALETTE_ONLY]), start
     )
-    if not shown[_OBJECTS]:
-        return range(0)
-    if before < len(sets) and times[before] == 0:
-        payload = sets[before][0][2]  # at 0, what was on is cleared, or another epoch starts
-        if not payload[_OBJECTS] or payload[_STATE] != _NORMAL:
-            return range(0)
-    return range(start, before)
+    at_zero = next(  # a composition at 0 takes its place, unless it updates what is on
+        (
+            sets[k][0][2]
+            for k in range(before, len(sets))
+            if times[k] == 0 and not sets[k][0][2][_PALETTE_ONLY]
+        ),
+        None,
+    )
+    shows = sets[last][0][2][_OBJECTS] and (
+        at_zero is None or (at_zero[_OBJECTS] and at_zero[_STATE] == _NORMAL)
+    )
+    later = takewhile(lambda k: sets[k][0][2][_STATE] == _NORMAL, range(before, len(sets)))
+    if not shows and not any(sets[k][0][2][_OBJECTS] for k in later):
+        return range(0), range(0)
+    return range(start, before), range(last, before) if shows else range(0)
+
+
+def _written(
+    sets: Sequence[Sequence[Segment]],
+    times: Sequence[int],
+    kept: Sequence[int],
+    silent: set[int],
+) -> list[list[Segment]]:
+    """The sets of ``kept``, presented at ``times``: those of ``silent`` compose nothing, and the
+    first one written of an epoch starts it, if its start is left out."""
+    there, found, started = set(kept), [], False
+    for position, display_set in enumerate(sets):
+        kind, pts, payload = display_set[0]
+        state = payload[_STATE]
+        if state == _EPOCH_START:
+            started = False
+        if position not in there:
+            continue
+        if position in silent:  # what it defines stays, nothing of it shows
+            payload = payload[:_OBJECTS] + b"\x00"
+        if state != _NORMAL and not started:
+            payload = payload[:_STATE] + bytes([_EPOCH_START]) + payload[_STATE + 1 :]
+            started = True
+        move = times[position] - pts
+        others = [(each, time + move, body) for each, time, body in display_set[1:]]
+        found.append([(kind, pts + move, payload), *others])
+    return found
 
 
 def _inside(
