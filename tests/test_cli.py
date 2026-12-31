@@ -557,7 +557,17 @@ class TestCommandLine:
 
     @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
     @pytest.mark.parametrize(
-        "command", [[], ["validate"], ["compile"], ["inspect"], ["burn"], ["templates"], ["new"]]
+        "command",
+        [
+            [],
+            ["validate"],
+            ["compile"],
+            ["inspect"],
+            ["burn"],
+            ["templates"],
+            ["new"],
+            ["import-dvdstyler"],
+        ],
     )
     def test_the_help_leaves_no_french_behind(
         self, language: str, command: list[str], capsys: pytest.CaptureFixture[str]
