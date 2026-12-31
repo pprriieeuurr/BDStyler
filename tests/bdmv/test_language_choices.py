@@ -278,6 +278,15 @@ class TestMenuButtons:
         assert written.start(1, values)[:2] == (2, 1)
         assert written.start(4, values)[:2] == (2, None)
 
+    def test_a_sound_language_keeps_the_subtitles_shown_at_start(self, tmp_path: Path) -> None:
+        """Asking for a sound hides the subtitles (libbluray): the movie shows its own again."""
+        other = tracks(1, ["eng", "fra"], ["fra", "eng"], shown_at_start=2)
+        lacking = tracks(2, ["eng", "spa"], ["eng"], shown_at_start=1)
+        disc = Written(disc_of(other, lacking, menu=MENU[:2]), tmp_path)
+        french, english = disc.press("fr"), disc.press("en")
+        assert [disc.start(1, values)[:2] for values in (french, english)] == [(2, 2), (1, 2)]
+        assert [disc.start(2, values)[:2] for values in (french, english)] == [(1, 1), (1, 1)]
+
     def test_a_chapter_takes_the_language_too(self, written: Written) -> None:
         values = written.press("fr")
         given = {f"r{key}": value for key, value in values.items()}
