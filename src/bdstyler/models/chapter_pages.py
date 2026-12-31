@@ -52,6 +52,7 @@ __all__ = [
     "chapter_label",
     "chapter_labels",
     "is_elision",
+    "is_numbered_label",
     "label_matches",
     "needs_from_start",
     "pages_of",
@@ -199,6 +200,18 @@ def _other_unnamed() -> tuple[str, ...]:
         except (OSError, ValueError):  # a catalog that cannot be read says nothing
             continue
     return tuple(texts)
+
+
+def is_numbered_label(label: str) -> bool:
+    """Whether ``label`` is "Chapitre 3", the name that BDStyler gives to a chapter (one without a
+    name, or one that its tools find), in any language.
+    """
+    for text in (tr(_UNNAMED), _UNNAMED, *_other_unnamed()):
+        before, mark, after = text.partition("{number}")
+        number = label[len(before) : len(label) - len(after)]
+        if mark and label.startswith(before) and label.endswith(after) and number.isdigit():
+            return True
+    return False
 
 
 def _whole_labels(name: str, number: int) -> Iterator[str]:
