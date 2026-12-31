@@ -587,6 +587,12 @@ class MenuDrawer:
         where = tr("« {menu} », bouton « {name} »").format(menu=menu.name, name=ident)
         symbol, box, hidden = self._symbol(use, style, canvas, ids, where)
         symbol = symbol or _Symbol()
+        self.note(
+            tr(
+                "Les boutons gardent leur texte, leur image et leurs couleurs ; leur "
+                "surlignage (soulignement, cadre) devient une bordure ou un changement de couleur."
+            )
+        )
         lines = [line for part in symbol.texts for line in _lines(part.element, self.budget)]
         text = "\n".join(lines)[:_MAX_TEXT].replace("$DiscTitle", self.disc_name)
         font = _font(symbol.texts[0].style, canvas.sy) if symbol.texts else FontStyle(size=40)
