@@ -871,12 +871,13 @@ def _extraction_zero_s(
     command reads even before the start of the file (a subtitle track that starts a second or
     more before the picture and the sounds), ffmpeg 9 never before it. A track that is read and
     starts before the file says which: the first packet of its ``.sup`` is written at its start
-    less that zero.
+    less that zero. One that the analysis did not reach starts with the file, so a track that
+    does not start before it by 1 ms or more says nothing.
     """
     if starts.file_s is not None:
         for stream, sup in extracted.items():
             start = starts.streams.get(stream)
-            if start is not None and start < starts.file_s:
+            if start is not None and start < starts.file_s - 0.001:
                 first = first_time(sup)
                 if first is not None:
                     return start - first / 90_000

@@ -280,6 +280,20 @@ class TestTheClockOfTheClip:
         result, _ = own(tmp_path, plan, clip)
         assert screens_of(result.subtitles[0].sup) == [1.0, 3.0]  # type: ignore[arg-type]
 
+    def test_a_track_that_the_analysis_did_not_reach_is_not_read_for_the_zero(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0))
+        ffmpeg.sources[3] = moved(ffmpeg.sources[3], 10.0)  # its first packet is far in the file
+        # it starts with the file, up to the rounding of the two times
+        clip = dataclasses.replace(
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(2.0, {0: 2.0, 3: 1.999999}),
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert screens_of(result.subtitles[0].sup) == [11.0, 13.0, 15.0]  # type: ignore[arg-type]
+
     def test_the_subtitles_alone_are_moved_later(
         self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
     ) -> None:
