@@ -87,6 +87,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
+from bdstyler.bdmv.plan import disc_language, track_languages
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
@@ -98,6 +99,7 @@ from bdstyler.core.group_resize import (
     selection_box,
 )
 from bdstyler.core.label_placement import Placement
+from bdstyler.core.languages import language_label
 from bdstyler.core.palette import palette_of
 from bdstyler.core.pipeline import format_duration
 from bdstyler.core.slots import picture_following_actions
@@ -807,6 +809,9 @@ class ActionsEditor(QWidget):
 
     The titles that an action plays one after the other are checked in a list, which numbers them
     in the order of play: the arrows under it change that order.
+
+    A button of a menu of the disc chooses a sound or subtitles by their number or by their
+    language; one of a pop-up menu by their number, unless it has a language already.
     """
 
     changed = Signal(list)
@@ -843,6 +848,14 @@ class ActionsEditor(QWidget):
         self._target_label = QLabel()
         self._target = ValueCombo()
         self._target.activated.connect(self._on_target_activated)
+        self._by_label = QLabel(tr("Choisir par"))
+        self._by = ValueCombo()  # a sound or subtitles: their number, or their language
+        self._by.set_options([(False, tr("Numéro de piste")), (True, tr("Langue"))])
+        _hold_its_texts(self._by)
+        self._by.activated.connect(self._on_by_activated)
+        self._language_label = QLabel(tr("Langue"))
+        self._language = ValueCombo()
+        self._language.activated.connect(self._on_language_activated)
         self._number_label = QLabel()
         self._number = QSpinBox()
         self._number.valueChanged.connect(self._on_number_changed)
@@ -893,6 +906,8 @@ class ActionsEditor(QWidget):
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.addRow(tr("Action"), self._kind)
         form.addRow(self._target_label, self._target)
+        form.addRow(self._by_label, self._by)
+        form.addRow(self._language_label, self._language)
         form.addRow(self._number_label, self._number)
         form.addRow(self._choice_label, self._choice)
         form.addRow(self._titles_label)  # the list takes the whole width, under its name
@@ -900,6 +915,8 @@ class ActionsEditor(QWidget):
         self._titles_label.setBuddy(self._titles)
         # a row added with a label of its own gives its field no name: the label is its buddy
         self._target_label.setBuddy(self._target)
+        self._by_label.setBuddy(self._by)
+        self._language_label.setBuddy(self._language)
         self._number_label.setBuddy(self._number)
         self._choice_label.setBuddy(self._choice)
 
@@ -994,6 +1011,7 @@ class ActionsEditor(QWidget):
             self._down_button.setEnabled(has_action and row < len(self._actions) - 1)
             if action is None:
                 self._set_target_visible(False)
+                self._set_language_visible(False, False)
                 self._set_number_visible(False)
                 self._set_choice_visible(False)
                 self._set_titles_visible(False)
@@ -1008,6 +1026,15 @@ class ActionsEditor(QWidget):
     def _set_target_visible(self, visible: bool) -> None:
         self._target_label.setVisible(visible)
         self._target.setVisible(visible)
+
+    def _set_language_visible(self, offered: bool, chosen: bool) -> None:
+        """The row that chooses between a number and a language (``offered``), and that of the
+        language (``chosen``).
+        """
+        self._by_label.setVisible(offered)
+        self._by.setVisible(offered)
+        self._language_label.setVisible(chosen)
+        self._language.setVisible(chosen)
 
     def _set_number_visible(self, visible: bool) -> None:
         self._number_label.setVisible(visible)
@@ -1152,9 +1179,36 @@ class ActionsEditor(QWidget):
         if not self._target.select_value(current):
             self._target.setCurrentIndex(0 if options else -1)
 
+    def _configure_language(self, action: Action) -> bool:
+        """The rows that choose a sound or subtitles by their language; whether they do, and
+        the number is then not asked for.
+        """
+        track = action.kind in (ActionKind.SET_AUDIO, ActionKind.SET_SUBTITLE)
+        by_language = track and action.language is not None
+        offered = track and (self._owner is None or by_language)
+        self._set_language_visible(offered, by_language)
+        if not offered or self._project is None:
+            return by_language
+        languages = track_languages(self._project, action.kind)
+        self._by.select_value(by_language)
+        self._by.setEnabled(by_language or bool(languages))
+        self._by.setToolTip(
+            "" if languages else tr("Aucune piste des titres n'a de langue connue.")
+        )
+        if action.language is not None:
+            current = disc_language(action.language) or action.language
+            options = [(code, language_label(code) or code) for code in languages]
+            if current not in languages:  # no track of the titles has it any more: show it
+                name = language_label(current) or current
+                options.append((current, f"{name} · {tr('(introuvable)')}"))
+            self._language.set_options(options)
+            self._language.select_value(current)
+        return by_language
+
     def _configure_number(self, action: Action) -> None:
         kind = action.kind
-        shows_number = kind in (
+        by_language = self._configure_language(action)
+        shows_number = not by_language and kind in (
             ActionKind.PLAY_CHAPTER,
             ActionKind.SET_AUDIO,
             ActionKind.SET_SUBTITLE,
@@ -1273,6 +1327,38 @@ class ActionsEditor(QWidget):
                 self._configure_number(action)  # the chapters are those of that title
             finally:
                 self._loading = False
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_by_activated(self, index: int) -> None:
+        action = self._current()
+        if self._loading or action is None or self._project is None:
+            return
+        by_language = self._by.value_at(index)
+        if by_language == (action.language is not None):
+            return
+        if by_language:
+            languages = track_languages(self._project, action.kind)
+            if not languages:
+                return
+            action.language, action.stream_number = languages[0], None
+        else:  # as a new action of this kind: the first sound, no subtitles
+            action.language = None
+            action.stream_number = self._default_action(action.kind).stream_number
+        self._loading = True
+        try:
+            self._configure_number(action)
+        finally:
+            self._loading = False
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_language_activated(self, index: int) -> None:
+        action = self._current()
+        code = self._language.value_at(index)
+        if self._loading or action is None or code is None or code == action.language:
+            return
+        action.language = code
         self._refresh_item(self._list.currentRow())
         self._emit()
 

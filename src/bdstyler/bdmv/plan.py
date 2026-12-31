@@ -153,6 +153,7 @@ __all__ = [
     "plan_to_json",
     "subtitle_source_for",
     "subtitle_styled",
+    "track_languages",
     "without_forced_copy_box",
 ]
 
@@ -184,6 +185,30 @@ def disc_language(code: str | None) -> str | None:
     if len(token) == 2:
         return language_code(token) or token
     return TERMINOLOGIC_LANGUAGES.get(token, token)
+
+
+def track_languages(project: Project, kind: ActionKind) -> list[str]:
+    """The languages by which a button can choose a sound (``SET_AUDIO``) or subtitles
+    (``SET_SUBTITLE``): those of the tracks that the titles put on the disc, as the disc names them
+    (:func:`disc_language`), in the order of the titles and of their tracks.
+    """
+    frame = project.disc.video_format.size
+    codes: dict[str, None] = {}
+    for title in project.titles:
+        if kind is ActionKind.SET_AUDIO:
+            tracks = [track.language for track in title.audio_tracks if track.enabled]
+            del tracks[MAX_AUDIO_TRACKS:]
+            if not tracks and title.media is not None and title.media.audio:
+                tracks = [title.media.audio[0].language]  # none checked: the file's first one
+        else:
+            tracks = [
+                track.language
+                for track in title.subtitle_tracks
+                if track.enabled and subtitle_source_for(track, title.media, frame) is not None
+            ]
+            del tracks[MAX_SUBTITLE_TRACKS:]
+        codes.update(dict.fromkeys(code for each in tracks if (code := disc_language(each))))
+    return list(codes)
 
 
 def _first_track(language: str, tracks: Iterable[str]) -> int | None:

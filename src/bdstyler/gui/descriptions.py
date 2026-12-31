@@ -61,6 +61,13 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
             name=name, chapter_number=action.chapter_number
         )
     number = action.stream_number
+    if action.language is not None:
+        text = (
+            tr("Choisir la piste audio : {language}")
+            if kind is ActionKind.SET_AUDIO
+            else tr("Choisir les sous-titres : {language}")
+        )
+        return text.format(language=_language(action.language))
     if kind is ActionKind.SET_AUDIO:
         names = dict(sound_choices(project, owner)) if owner is not None else {}
         return tr("Choisir la piste audio {stream_number}").format(
