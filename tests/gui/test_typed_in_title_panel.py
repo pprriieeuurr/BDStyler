@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QTableWidget,
+    QWidget,
 )
 
 from bdstyler.core import media_import
@@ -35,6 +36,7 @@ from bdstyler.gui.track_table import LANGUAGE
 from bdstyler.models import (
     FPS_23_976,
     AudioStreamInfo,
+    EncodingMode,
     MediaInfo,
     Project,
     SourceChapter,
@@ -588,6 +590,341 @@ def test_an_undo_that_takes_the_video_away_holds_the_keys(
     press(Qt.Key.Key_Down, Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
     assert element_ids(window) == elements
     assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
+def assert_the_keys_are_held(window: MainWindow) -> None:
+    """Delete, and the keys that add a button or a text, reach no element of the menu and push no
+    step; a function key still reaches the window.
+    """
+    elements = element_ids(window)
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements
+    assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+
+
+def title_step(window: MainWindow, field: str, value: object) -> None:
+    """A step of the history that changes a ``field`` of the film."""
+    film = film_of(window)
+    step = SetFieldCommand.for_title(window.document, film.id, field, value, "Étape")
+    window.document.undo_stack.push(step)
+
+
+def assign(window: MainWindow, path: Path, info: MediaInfo | None = None) -> None:
+    """Gives the film the video of ``path``, analysed as ``info``, in one step."""
+    path.touch()
+    analysis = media_import.Analysis(path, info or media(path))
+    ops.assign_video(window.document, film_of(window).id, analysis)
+
+
+def forced_copy(window: MainWindow, tmp_path: Path) -> QWidget:
+    title_step(window, "encoding", EncodingMode.REMUX)
+    return window._title_panel.unchecked_check
+
+
+def sound_of_a_track(window: MainWindow, tmp_path: Path) -> QWidget:
+    film = film_of(window)
+    stream = film.audio_tracks[1].stream_index
+    ops.set_audio_track_enabled(window.document, film.id, stream, False)
+    ops.set_audio_track_enabled(window.document, film.id, stream, True)
+    QApplication.processEvents()
+    window._title_panel.audio_tracks.table.selectRow(1)
+    return window._title_panel.audio_mode_box.combo
+
+
+def remove_subtitles(window: MainWindow, tmp_path: Path) -> QWidget:
+    subtitles = tmp_path / "added.srt"
+    subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+    ops.add_subtitle_files(window.document, film_of(window).id, [subtitles])
+    QApplication.processEvents()
+    window._title_panel.subtitle_tracks.table.selectRow(2)
+    return window._title_panel.remove_subtitle_button
+
+
+def styled_track(window: MainWindow, tmp_path: Path) -> int:
+    """Adds an ASS file to the film, which can keep its styles; the row of its track."""
+    subtitles = tmp_path / "added.ass"
+    subtitles.write_text(
+        "[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Oui\n",
+        encoding="utf-8",
+    )
+    film = film_of(window)
+    ops.add_subtitle_files(window.document, film.id, [subtitles])
+    return len(film.subtitle_tracks) - 1
+
+
+def color_of_a_track(window: MainWindow, tmp_path: Path) -> QWidget:
+    """The colors of the disc, then those of the file again."""
+    film, added = film_of(window), styled_track(window, tmp_path)
+    ops.set_subtitle_track_keep_styles(window.document, film.id, added, True)
+    ops.set_subtitle_track_keep_styles(window.document, film.id, added, False)
+    QApplication.processEvents()
+    window._title_panel.subtitle_tracks.table.selectRow(added)
+    return window._title_panel.subtitle_track_box.color_combo
+
+
+def setting_of_a_track(name: str) -> Callable[[MainWindow, Path], QWidget]:
+    """A setting of a subtitle track, which the Undo takes off the disc."""
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        film, added = film_of(window), styled_track(window, tmp_path)
+        ops.set_subtitle_track_enabled(window.document, film.id, added, False)
+        ops.set_subtitle_track_enabled(window.document, film.id, added, True)
+        QApplication.processEvents()
+        window._title_panel.subtitle_tracks.table.selectRow(added)
+        return getattr(window._title_panel.subtitle_track_box, name)
+
+    return prepare
+
+
+def add_a_popup(window: MainWindow) -> None:
+    """Makes the pop-up menu of the film in one step, then shows the main menu again with its
+    button selected, as the fixture does: what Delete would remove.
+    """
+    ops.add_popup(window.document, film_of(window).id)
+    main = window.document.project.menus[0]
+    window.open_menu(main.id)
+    scene = window.current_scene()
+    assert scene is not None
+    scene.select_ids([main.default_button_id])
+    QApplication.processEvents()
+    window.show_title(film_of(window).id)
+
+
+def popup_again(window: MainWindow, tmp_path: Path) -> QWidget:
+    add_a_popup(window)
+    return window._title_panel.popup_again_button
+
+
+def popup_removal(window: MainWindow, tmp_path: Path) -> QWidget:
+    add_a_popup(window)
+    return window._title_panel.popup_remove_button
+
+
+def chapter_menu(window: MainWindow, tmp_path: Path) -> QWidget:
+    """A menu of chapters needs two of them: one is taken away, then put back."""
+    film = film_of(window)
+    ops.delete_chapters(window.document, film.id, [1])
+    ops.add_chapter(window.document, film.id, 600_000)
+    return window._title_panel.chapter_menu_button
+
+
+def analysis_button(name: str) -> Callable[[MainWindow, Path], QWidget]:
+    """A button of the analysis, hidden with its row without a file: the film is a slot, then
+    has its video.
+    """
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        film = film_of(window)
+        film.source_path, film.media = None, None
+        window._title_panel.refresh()
+        assign(window, tmp_path / "film.mkv")
+        return getattr(window._title_panel, name)
+
+    return prepare
+
+
+def arrow(table: str, way: str) -> Callable[[MainWindow, Path], QWidget]:
+    """An arrow under a list of tracks, the track selected at the other end of the list once the
+    move is undone: the arrow has nowhere to move it to.
+    """
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        film = film_of(window)
+        row = 1 if way == "up" else 0
+        if table == "audio_tracks":
+            moved = film.audio_tracks[1 - row]
+            ops.move_audio_track(window.document, film.id, moved.stream_index, 2 * row - 1)
+        else:
+            ops.move_subtitle_track(window.document, film.id, 1 - row, 2 * row - 1)
+        QApplication.processEvents()
+        tracks = getattr(window._title_panel, table)
+        tracks.table.selectRow(row)
+        return getattr(tracks, f"{way}_button")
+
+    return prepare
+
+
+def chapter_button(name: str) -> Callable[[MainWindow, Path], QWidget]:
+    """A button of the chapter editor that needs a chapter selected: the one added is selected,
+    and undone.
+    """
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        assign(window, tmp_path / "film.mkv")  # a picture to place chapters on
+        QApplication.processEvents()
+        chapters = window._title_panel.chapters
+        chapters.time_input.setText("00:05:00")
+        chapters.time_input.returnPressed.emit()
+        return getattr(chapters, name)
+
+    return prepare
+
+
+def picture_control(name: str) -> Callable[[MainWindow, Path], QWidget]:
+    """A control that needs a picture to move through: those of the preview, and the button that
+    adds a chapter at its instant. The video assigned is undone, and the file of the film's own
+    one is not there.
+    """
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        assign(window, tmp_path / "film.mkv")
+        preview = window._title_panel.chapters.preview
+        if name == "here_button":
+            return window._title_panel.chapters.here_button
+        return getattr(preview, name)
+
+    return prepare
+
+
+def automatic_button(name: str) -> Callable[[MainWindow, Path], QWidget]:
+    """A tool that makes chapters, which needs what the analysis of the video says: the film is
+    not analysed, then has a video with a duration and chapters of its own.
+    """
+
+    def prepare(window: MainWindow, tmp_path: Path) -> QWidget:
+        film = film_of(window)
+        film.media = None
+        window._title_panel.refresh()
+        info = media(tmp_path / "film.mkv")
+        info.chapters = [SourceChapter(time_ms=0), SourceChapter(time_ms=600_000)]
+        assign(window, tmp_path / "film.mkv", info)
+        chapters = window._title_panel.chapters
+        chapters.automatic.header.setChecked(True)
+        return getattr(chapters, name)
+
+    return prepare
+
+
+#: Each control of the panel of a title that an Undo can disable or hide, and how to set up a film
+#: and a history in which the next Undo does: each gives back the control to focus.
+TAKEN_AWAY: dict[str, Callable[[MainWindow, Path], QWidget]] = {
+    "force the copy": forced_copy,
+    "sound of an audio track": sound_of_a_track,
+    "remove subtitles": remove_subtitles,
+    "color of a subtitle track": color_of_a_track,
+    "size of a subtitle track": setting_of_a_track("size_combo"),
+    "forced subtitles": setting_of_a_track("forced_check"),
+    "styles of subtitles": setting_of_a_track("styles_check"),
+    "pop-up menu made again": popup_again,
+    "pop-up menu removed": popup_removal,
+    "chapter menu": chapter_menu,
+    "analyze again": analysis_button("analyze_button"),
+    "report": analysis_button("report_button"),
+    "audio up": arrow("audio_tracks", "up"),
+    "audio down": arrow("audio_tracks", "down"),
+    "subtitle up": arrow("subtitle_tracks", "up"),
+    "subtitle down": arrow("subtitle_tracks", "down"),
+    "remove chapter": chapter_button("remove_button"),
+    "move chapter here": chapter_button("move_button"),
+    "add chapter here": picture_control("here_button"),
+    "slider": picture_control("slider"),
+    "back ten seconds": picture_control("back_ten"),
+    "back one second": picture_control("back_second"),
+    "back a picture": picture_control("back_frame"),
+    "forward a picture": picture_control("forward_frame"),
+    "forward one second": picture_control("forward_second"),
+    "forward ten seconds": picture_control("forward_ten"),
+    "chapters every few minutes": automatic_button("auto_button"),
+    "chapters of the file": automatic_button("import_button"),
+    "detect chapters": automatic_button("detect_button"),
+}
+
+
+@pytest.mark.parametrize("name", list(TAKEN_AWAY))
+def test_an_undo_that_takes_the_control_in_use_away_holds_the_keys(
+    name: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    panel = window._title_panel
+    control = TAKEN_AWAY[name](window, tmp_path)
+    QApplication.processEvents()
+    control.setFocus()
+    assert control.hasFocus()
+    scene = window.current_scene()
+    assert scene is not None and scene.selected_ids()  # an element that Delete would remove
+
+    window.document.undo_stack.undo()  # as the "Undo" of the title bar: it takes no focus
+    QApplication.processEvents()
+    assert not (control.isEnabled() and control.isVisibleTo(panel))
+    assert_the_keys_are_held(window)
+    assert raised == []
+
+
+def test_a_redo_that_shows_another_title_holds_the_keys_of_a_control_taken_away(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """A pop-up menu given back moves the panel to its title, which has no chapter selected: the
+    editor of the chapters is emptied of its selection before the panel is filled again.
+    """
+    doc, bonus = window.document, window.document.project.titles[1]
+    assign(window, tmp_path / "film.mkv")
+    ops.add_popup(doc, bonus.id)
+    doc.undo_stack.undo()
+    QApplication.processEvents()
+    window.show_title(film_of(window).id)
+    QApplication.processEvents()
+    chapters = window._title_panel.chapters
+    chapters.table.selectRow(1)
+    chapters.move_button.setFocus()
+    assert chapters.move_button.hasFocus()
+
+    doc.undo_stack.redo()
+    QApplication.processEvents()
+    assert window._title_panel.title_id == bonus.id
+    popup, scene = bonus.popup, window.current_scene()
+    assert popup is not None and scene is not None and scene.menu_id == popup.id
+    elements, index = [e.id for e in popup.elements], doc.undo_stack.index()
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)  # B and T: in the menu shown
+    assert [e.id for e in popup.elements] == elements and doc.undo_stack.index() == index
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
+def top_arrow(window: MainWindow, tmp_path: Path) -> QWidget:
+    """The arrow that moves the second sound of the film up, and then has nowhere to move it."""
+    tracks = window._title_panel.audio_tracks
+    tracks.table.selectRow(1)
+    return tracks.up_button
+
+
+#: The buttons that their own action disables or hides.
+USED_UP: dict[str, Callable[[MainWindow, Path], QWidget]] = {
+    "remove subtitles": remove_subtitles,
+    "audio up": top_arrow,
+    "pop-up menu removed": popup_removal,
+}
+
+
+@pytest.mark.parametrize("name", list(USED_UP))
+def test_an_action_that_takes_its_own_button_away_holds_the_keys(
+    name: str,
+    window: MainWindow,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    raised: list[BaseException],
+) -> None:
+    yes = QMessageBox.StandardButton.Yes  # to "remove the pop-up menu?"
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: yes)
+    panel = window._title_panel
+    control = USED_UP[name](window, tmp_path)
+    QApplication.processEvents()
+    control.setFocus()
+    press(Qt.Key.Key_Space)
+    QApplication.processEvents()
+    assert not (control.isEnabled() and control.isVisibleTo(panel))
+    scene = window.current_scene()
+    assert scene is not None and scene.selected_ids()  # an element that Delete would remove
+
+    elements, index = element_ids(window), window.document.undo_stack.index()
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements and window.document.undo_stack.index() == index
     press(Qt.Key.Key_F5)
     assert window.act_simulation.isChecked()
     assert raised == []
