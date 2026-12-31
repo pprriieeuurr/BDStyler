@@ -22,8 +22,9 @@ warning of the [README](README.md)).
   before. A title analyzed by an earlier version keeps its stereo until **Analyze again**, and an AC-3 that
   it copies asks for it.
 * **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts`, `.mts`
-  or `.mkv` video showed late by as much. Their times are now counted on the clock of the clip: compile such
-  a disc again, after removing a time offset set on the track to make up for the delay.
+  or `.mkv` video showed late by as much. Their times are now counted on the clock of the clip, a screen
+  already on at the first picture showing from it: compile such a disc again, after removing a time offset set
+  on the track to make up for the delay.
 * **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
   or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved

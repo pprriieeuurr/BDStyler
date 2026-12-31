@@ -75,6 +75,15 @@ def display_set(seconds: float, state: int = EPOCH, *, picture: bool = True) -> 
     return out + raw(pts, END, b"")
 
 
+def palette_update(seconds: float, *, listed: bool = True) -> bytes:
+    """A display set that only changes the palette (a fade), its object listed or not."""
+    pts = round(seconds * 90_000)
+    composition = bytearray(pgs._composition(SIZE, 1, NORMAL, (100, 900) if listed else None))
+    composition[8] = 0x80  # palette_update_flag
+    entries = bytes([0, 0]) + bytes([1, 235, 128, 128, 128])
+    return raw(pts, PCS, bytes(composition)) + raw(pts, PDS, entries) + raw(pts, END, b"")
+
+
 def stream(*sets: bytes) -> bytes:
     return b"".join(sets)
 
@@ -108,6 +117,7 @@ class TestTheCodesAreThoseOfTheStream:
             one = pgs._composition(SIZE, 3, state, (10, 20))
             none = pgs._composition(SIZE, 3, state, None)
             assert one[pgs_offset._STATE] == none[pgs_offset._STATE] == state
+            assert one[pgs_offset._PALETTE_ONLY] == none[pgs_offset._PALETTE_ONLY] == 0
             assert (one[pgs_offset._OBJECTS], none[pgs_offset._OBJECTS]) == (1, 0)
 
     def test_there_are_90_ticks_in_a_millisecond(self) -> None:
@@ -186,12 +196,58 @@ class TestShiftSets:
         assert moved[1] == 0
 
     def test_only_what_the_shift_takes_out_is_counted_after_a_move(self) -> None:
-        # without the shift, the screen of 1 s is already before the video
+        # without the shift, the screen of 1 s, cleared at 1.5 s, is already before the video
+        sets = sets_of(
+            stream(display_set(1.0), display_set(1.5, NORMAL, picture=False), display_set(3.0))
+        )
+        result, lost = shift_sets(sets, -500 * TICKS_PER_MS, base_ticks=-2000 * TICKS_PER_MS)
+        assert [each[0][1] / 90_000 for each in result] == [0.5]
+        assert lost == 0
+        # still on at 0, it would be shown from 0: the shift takes it out, and says so
         result, lost = shift_sets(
             self.sets(1.0, 3.0), -500 * TICKS_PER_MS, base_ticks=-2000 * TICKS_PER_MS
         )
         assert [each[0][1] / 90_000 for each in result] == [0.5]
-        assert lost == 0
+        assert lost == 1
+
+    def on_screen(self, *sets: bytes, base: int = -2000, shift: int = 0) -> list[float]:
+        result, _ = shift_sets(
+            sets_of(stream(*sets)), shift * TICKS_PER_MS, base_ticks=base * TICKS_PER_MS
+        )
+        return [each[0][1] / 90_000 for each in result]
+
+    def test_the_screen_that_the_video_shows_at_its_first_picture_is_shown_from_0(self) -> None:
+        sets = (
+            display_set(1.0), display_set(1.5, NORMAL), display_set(3.0, NORMAL, picture=False)
+        )  # fmt: skip
+        assert self.on_screen(*sets) == [0.0, 0.0, 1.0]
+        # a later shift moves what it must, and no more
+        assert self.on_screen(*sets, shift=300) == [0.0, 0.0, 1.3]
+        assert self.on_screen(*sets, shift=1200) == pytest.approx([0.2, 0.7, 2.2])
+        # an earlier one takes it before the video, which loses it whole, as any screen
+        result, lost = shift_sets(
+            sets_of(stream(*sets)), -100 * TICKS_PER_MS, base_ticks=-2000 * TICKS_PER_MS
+        )
+        assert (result, lost) == ([], 1)  # one screen at 0, whatever updated it
+
+    def test_a_screen_over_at_the_first_picture_stays_out(self) -> None:
+        assert self.on_screen(display_set(1.0), display_set(1.9, NORMAL, picture=False)) == []
+        # cleared at 0 exactly (its clearing goes with it), or replaced there by another epoch
+        assert self.on_screen(display_set(1.0), display_set(2.0, NORMAL, picture=False)) == []
+        assert self.on_screen(display_set(1.0), display_set(2.0)) == [0.0]
+        # an update at 0 of what is on keeps it
+        assert self.on_screen(display_set(1.0), display_set(2.0, NORMAL)) == [0.0, 0.0]
+
+    def test_a_palette_update_does_not_clear_the_screen(self) -> None:
+        for listed in (True, False):
+            sets = (display_set(1.0), palette_update(1.5, listed=listed), display_set(3.0))
+            assert self.on_screen(*sets) == [0.0, 0.0, 1.0]
+
+    def test_only_from_the_last_set_that_a_decoder_can_start_from(self) -> None:
+        sets = (display_set(0.5), display_set(1.0, ACQUISITION), display_set(3.0, NORMAL))
+        assert self.on_screen(*sets) == [0.0, 1.0]
+        # a stream that starts inside an epoch has no screen to show at 0
+        assert self.on_screen(display_set(1.0, NORMAL), display_set(3.0)) == [1.0]
 
     def test_nothing_is_dropped_by_a_positive_shift_without_an_end(self) -> None:
         result, lost = shift_sets(self.sets(1, 2, 3), 10_000 * TICKS_PER_MS)
@@ -583,9 +639,21 @@ class TestOntoAnotherClock:
         # one tick after the opening composition, as for any screen at 0
         assert [(round(at, 3), count) for at, count in shown(out)] == [(0.0, 0), (0.0, 1), (1.0, 0)]
 
-    def test_a_screen_a_picture_before_the_video_is_left_out(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("ago", [0.042, 1.0, 30.0])
+    def test_a_screen_on_at_the_first_picture_is_shown_from_0(
+        self, ago: float, tmp_path: Path
+    ) -> None:
         source, out = tmp_path / "source.sup", tmp_path / "out.sup"
         source.write_bytes(
-            stream(display_set(1.0 - 0.042), display_set(2.0, NORMAL, picture=False))
+            stream(display_set(31.0 - ago), display_set(32.0, NORMAL, picture=False))
+        )
+        stats = rewrite_pgs(source, out, base_ms=-31_000)
+        assert (stats.displays, stats.lost) == (1, 0)
+        assert [(round(at, 3), count) for at, count in shown(out)] == [(0.0, 0), (0.0, 1), (1.0, 0)]
+
+    def test_a_screen_that_ends_before_the_video_is_left_out(self, tmp_path: Path) -> None:
+        source, out = tmp_path / "source.sup", tmp_path / "out.sup"
+        source.write_bytes(
+            stream(display_set(0.5), display_set(1.0 - 0.001, NORMAL, picture=False))
         )
         assert rewrite_pgs(source, out, base_ms=-1000).displays == 0
