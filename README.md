@@ -18,7 +18,11 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.4.** It fixes a video that could not be put on a disc when its file has a very long
+> **Version 2.10.5.** It fixes the names that BDStyler writes, such as “Depuis le début” or
+> “Chapitre 10”, cut inside the buttons of chapter menus, or below or above their pictures, mostly in
+> five columns: delete the pages of such a menu, generate it again, point at its new first page the
+> buttons and the ends of videos that led to it, and compile again.
+> 2.10.4 fixed a video that could not be put on a disc when its file has a very long
 > title, of more than 255 bytes: the compilation failed (“Too long service or provider name”).
 > 2.10.3 fixed PGS subtitles shown late when their track starts before the picture and
 > the sound of its video, the first line of a video copied without re-encoding missing when its picture
