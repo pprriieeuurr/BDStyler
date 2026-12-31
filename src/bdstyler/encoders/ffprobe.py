@@ -28,8 +28,8 @@ import math
 import re
 import shutil
 import subprocess
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -50,14 +50,18 @@ from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
     "DEEP_PROBE",
+    "FileStarts",
     "PictureDelay",
     "ProbeError",
+    "file_starts",
     "find_ffprobe",
+    "has_own_clock",
     "late_sound_probing",
     "parse_delay",
     "parse_probe",
     "parse_rotation",
     "parse_timing",
+    "probe_answer",
     "probe_command",
     "probe_delay",
     "probe_media",
@@ -183,36 +187,52 @@ def late_sound_probing(path: Path, *, ffprobe: str | None = None) -> tuple[str, 
         return ()
 
 
-def _with_late_sounds(answer: str, path: Path, ffprobe: str, timeout: float) -> Mapping[str, Any]:
-    """ffprobe's answer about ``path``, read; in a transport stream, each sound without a sample
-    rate as a deeper analysis says it (:data:`DEEP_PROBE`), where that one finds it. An analysis
-    that fails leaves the first answer as it is.
+def probe_answer(
+    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
+) -> Mapping[str, Any]:
+    """ffprobe's answer about ``path``, read, as the encoding of the disc sees the file. For a
+    transport stream with a sound that a first analysis leaves without a sample rate, a deeper
+    one (:data:`DEEP_PROBE`, which ffmpeg is then given too, :func:`late_sound_probing`) says
+    where the file and its streams start, and what that sound is, where it finds it; the rest is
+    what the first one says (ffprobe takes the channels of an AC-3 from the last frame that it
+    reads, so that a deeper analysis can say other channels of a sound that changes). A deeper
+    analysis that fails leaves the first answer.
+
+    Raises as :func:`run_probe`, and :class:`ProbeError` for an answer that it cannot read.
     """
-    payload = _answer(answer, path)
+    payload = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout), path)
     names = set((_text(_mapping(payload.get("format")).get("format_name")) or "").split(","))
-    if not names & _LATE_SOUND_CONTAINERS:
-        return payload
     streams = payload.get("streams") or []
-    if not any(_has_no_rate(stream) for stream in streams):
+    if not names & _LATE_SOUND_CONTAINERS or not any(_has_no_rate(stream) for stream in streams):
         return payload
     try:
         deep = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
     except ProbeError:
         return payload
+    return _with_deeper(payload, deep)
+
+
+def _with_deeper(first: Mapping[str, Any], deep: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The answer ``first`` with what :func:`probe_answer` takes from the deeper one, ``deep``."""
+
+    def starts(answer: Any) -> dict[str, Any]:
+        return {key: answer[key] for key in ("start_pts", "start_time") if key in answer}
+
     found = {
         (stream.get("index"), stream.get("id")): stream
         for stream in deep.get("streams") or []
-        if isinstance(stream, Mapping) and not _has_no_rate(stream)
+        if isinstance(stream, Mapping)
     }
-    return {
-        **payload,
-        "streams": [
-            found.get((stream.get("index"), stream.get("id")), stream)
-            if _has_no_rate(stream)
-            else stream
-            for stream in streams
-        ],
-    }
+    streams = []
+    for stream in first.get("streams") or []:
+        if isinstance(stream, Mapping):
+            other = found.get((stream.get("index"), stream.get("id")))
+            if other is not None:
+                late = _has_no_rate(stream) and not _has_no_rate(other)
+                stream = other if late else {**stream, **starts(other)}
+        streams.append(stream)
+    fmt = {**_mapping(first.get("format")), **starts(_mapping(deep.get("format")))}
+    return {**first, "format": fmt, "streams": streams}
 
 
 def _has_no_rate(stream: Any) -> bool:
@@ -310,11 +330,13 @@ def probe_media(
     stream that starts late is analyzed with more of the file (:data:`DEEP_PROBE`).
     """
     executable = find_ffprobe(ffprobe)
-    answer = run_probe(path, ffprobe=executable, timeout=timeout, sound=sound)
-    if not sound:
-        info = parse_probe(_with_late_sounds(answer, path, executable, timeout), path)
+    if sound:
+        answer: str | Mapping[str, Any] = run_probe(
+            path, ffprobe=executable, timeout=timeout, sound=True
+        )
     else:
-        info = parse_probe(answer, path)
+        answer = probe_answer(path, ffprobe=executable, timeout=timeout)
+    info = parse_probe(answer, path)
     video = info.video
     if not sound and video is not None and _is_timed(video):
         length = info.duration_ms or video.duration_ms  # 0: the format says nothing
@@ -491,6 +513,55 @@ class PictureDelay:
 _OWN_CLOCK = frozenset({"mpegts", "mpeg", "ogg"})
 
 
+def has_own_clock(container: str | None) -> bool:
+    """Does ffmpeg count the times of a file of ``container`` (the format that ffprobe names) from
+    the earliest of the streams that a command reads, rather than from the start that the file
+    declares (a transport or program stream)?
+    """
+    return bool(set((container or "").split(",")) & _OWN_CLOCK)
+
+
+@dataclass(frozen=True, slots=True)
+class FileStarts:
+    """When a file and its streams start, in seconds on the clock of the file, as ffmpeg reads
+    them (:func:`probe_answer`)."""
+
+    #: Where the file starts: the earliest of its pictures and sounds, or of a subtitle stream
+    #: that starts less than a second before them (one that starts sooner is left aside).
+    #: ``None``: not said.
+    file_s: float | None = None
+    #: Where each stream starts (index → time). One that the analysis did not reach starts with
+    #: the file; one whose start is not said is left out.
+    streams: Mapping[int, float] = field(default_factory=dict)
+
+    def zero_s(self, read: Iterable[int]) -> float | None:
+        """The time of the file that ffmpeg counts as 0 in a command that reads the streams
+        ``read`` of a transport or program stream (:func:`has_own_clock`): the earliest of their
+        starts, but never before that of the file. ``None``: not said.
+        """
+        found = [self.streams[index] for index in read if index in self.streams]
+        if not found:
+            return self.file_s
+        first = min(found)
+        return first if self.file_s is None else max(first, self.file_s)
+
+
+def file_starts(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> FileStarts:
+    """When ``path`` and each of its streams start, as ffmpeg sees them (:func:`probe_answer`).
+
+    Raises as :func:`probe_answer`.
+    """
+    payload = probe_answer(path, ffprobe=ffprobe, timeout=timeout)
+    streams: dict[int, float] = {}
+    for stream in payload.get("streams") or []:
+        if not isinstance(stream, Mapping):
+            continue
+        index, start = _int(stream.get("index")), _float(stream.get("start_time"))
+        if index is not None and start is not None:
+            streams[index] = start
+    return FileStarts(_float(_mapping(payload.get("format")).get("start_time")), streams)
+
+
 def probe_delay(
     path: Path,
     audio_streams: Collection[int] = (),
@@ -498,8 +569,8 @@ def probe_delay(
     ffprobe: str | None = None,
     timeout: float = 60.0,
 ) -> PictureDelay:
-    """:func:`parse_delay` of what ffprobe says of ``path``."""
-    return parse_delay(run_probe(path, ffprobe=ffprobe, timeout=timeout), path, audio_streams)
+    """:func:`parse_delay` of what ffprobe says of ``path`` (:func:`probe_answer`)."""
+    return parse_delay(probe_answer(path, ffprobe=ffprobe, timeout=timeout), path, audio_streams)
 
 
 def parse_delay(
@@ -518,8 +589,7 @@ def parse_delay(
     picture = _float(video.get("start_time")) if video is not None else None
     if video is None or picture is None:
         return PictureDelay()
-    names = set((_text(fmt.get("format_name")) or "").split(","))
-    own_clock = bool(names & _OWN_CLOCK)
+    own_clock = has_own_clock(_text(fmt.get("format_name")))
     declared = _float(fmt.get("start_time"))
     if own_clock:
         sounds = [
