@@ -114,9 +114,9 @@ QPushButton#paletteColor:hover {{ background: {colors.hover}; }}
 QFrame#palettePreview {{
     background: {colors.canvas}; border: 1px solid {colors.border}; border-radius: 10px;
 }}
-/* The copies of projects to recover, the trace of an error. */
+/* The copies of projects to recover, the trace of an error, the notes of an import. */
 QListWidget#recoveryList::item {{ padding: 7px 10px; }}
-QPlainTextEdit#errorDetails {{
+QPlainTextEdit#errorDetails, QPlainTextEdit#importNotes {{
     background: {colors.canvas}; color: {colors.text_soft}; padding: 8px 10px;
 }}
 """

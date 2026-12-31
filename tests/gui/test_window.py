@@ -144,9 +144,10 @@ PANELS = {
 }
 #: What is run otherwise still.
 ELSEWHERE = {
-    # the "New" and "Open" pages of the File view, and the button of the latter
+    # the "New" and "Open" pages of the File view, and the buttons of the latter
     "act_new",
     "act_open",
+    "act_import_dvdstyler",
     "act_clear_recent",
     # the field of the title bar
     "act_search",
