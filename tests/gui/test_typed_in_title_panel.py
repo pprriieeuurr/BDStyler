@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QTableWidget,
+    QToolButton,
     QWidget,
 )
 
@@ -324,8 +326,12 @@ def test_an_undo_that_removes_what_is_typed_in_drops_it(
     table = window._title_panel.chapters.table
     first = table.visualItemRect(table.item(0, 1)).center()
     QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=first)
-    press(Qt.Key.Key_B)  # a chapter chosen: the keys are those of the window again
-    assert len(element_ids(window)) == len(elements) + 1
+    press(Qt.Key.Key_M)  # a chapter chosen: the keys are those of the table again
+    line = focused_line()
+    assert line is not None and line.text() == "m"  # the start of a new name, as in any table
+    assert element_ids(window) == elements
+    press(Qt.Key.Key_Escape)
+    assert film.chapters[0].name == "D\u00e9but"
     assert raised == []
 
 
@@ -1509,4 +1515,100 @@ def test_a_layer_name_typed_is_entered_before_the_menu_shown_changes(
         window.act_duplicate_menu.trigger()
     QApplication.processEvents()
     assert element.name == "Mon nom"
+    assert raised == []
+
+
+def chapter_list(window: MainWindow, tmp_path: Path) -> QWidget:
+    table = window._title_panel.chapters.table
+    table.selectRow(1)
+    return table
+
+
+def track_list(window: MainWindow, tmp_path: Path) -> QWidget:
+    table = window._title_panel.audio_tracks.table
+    table.selectRow(1)
+    return table
+
+
+def offset_box(window: MainWindow, tmp_path: Path) -> QWidget:
+    window._title_panel.subtitle_tracks.table.selectRow(1)
+    QApplication.processEvents()
+    return window._title_panel.subtitle_track_box.offset_spin
+
+
+#: A control of each kind in the panel of a title, and how to set it up to have the keys.
+KINDS: dict[str, Callable[[MainWindow, Path], QWidget]] = {
+    "panel": lambda window, tmp_path: window._title_panel,
+    "section header": lambda window, tmp_path: window._title_panel.findChildren(
+        QToolButton, "formSectionHeader"
+    )[0],
+    "label of the file": lambda window, tmp_path: window._title_panel.source_label,
+    "button": lambda window, tmp_path: window._title_panel.report_button,
+    "check box": lambda window, tmp_path: window._title_panel.start_check,
+    "drop-down list": lambda window, tmp_path: window._title_panel.encoding_combo,
+    "arrow": arrow("audio_tracks", "up"),
+    "list of chapters": chapter_list,
+    "list of tracks": track_list,
+    "slider": picture_control("slider"),
+    "number box": offset_box,
+    "text field": lambda window, tmp_path: window._title_panel.name_edit,
+}
+
+
+@pytest.mark.parametrize("kind", list(KINDS))
+def test_the_keys_of_a_control_of_the_panel_are_not_those_of_the_menu(
+    kind: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """Delete and the keys that add a button or a text do nothing to the menu from the panel,
+    whatever has the focus in it. Shortcuts with Ctrl or Alt and the function keys still work.
+    """
+    control = KINDS[kind](window, tmp_path)
+    QApplication.processEvents()
+    control.setFocus()
+    assert control.hasFocus()
+    scene = window.current_scene()
+    assert scene is not None
+    selected, elements = scene.selected_ids(), element_ids(window)
+    assert selected  # an element that Delete would remove
+
+    press(Qt.Key.Key_Delete, Qt.Key.Key_Backspace, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements and scene.selected_ids() == selected
+
+    control.setFocus()
+    grid = window.act_grid.isChecked()
+    shortcut(window, Qt.Key.Key_Apostrophe)  # Ctrl+' : the grid
+    assert window.act_grid.isChecked() != grid
+    QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Q, Qt.KeyboardModifier.AltModifier)
+    assert window._header.search.hasFocus()  # Alt+Q: the search of commands
+    control.setFocus()
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
+@pytest.mark.parametrize("kind", ["list of chapters", "list of tracks"])
+def test_delete_in_a_list_of_the_panel_changes_nothing_of_the_title(
+    kind: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """A row selected is not taken out of its list either: the trash and "Remove" do that."""
+    table = KINDS[kind](window, tmp_path)
+    table.setFocus()
+    before, elements = asdict(film_of(window)), element_ids(window)
+    press(Qt.Key.Key_Delete, Qt.Key.Key_Backspace)
+    assert focused_line() is None  # no cell emptied to be typed again
+    assert asdict(film_of(window)) == before and element_ids(window) == elements
+    assert raised == []
+
+
+def test_delete_removes_the_selection_again_once_the_keys_are_back_on_the_menu(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    elements = element_ids(window)
+    window._title_panel.report_button.setFocus()
+    press(Qt.Key.Key_Delete)
+    assert element_ids(window) == elements
+
+    window.current_view().setFocus()
+    press(Qt.Key.Key_Delete)
+    assert len(element_ids(window)) == len(elements) - 1
     assert raised == []
