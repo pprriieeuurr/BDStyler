@@ -17,7 +17,14 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.rate_conversion import Timing, timing_of
-from bdstyler.encoders.ffprobe import parse_probe, parse_timing, probe_media, timing_command
+from bdstyler.encoders.ffprobe import (
+    key_command,
+    parse_key_lead,
+    parse_probe,
+    parse_timing,
+    probe_media,
+    timing_command,
+)
 from bdstyler.models import FPS_23_976, FPS_25, FrameRate
 
 
@@ -157,6 +164,44 @@ class TestTheTimesOfThePackets:
     def test_the_command_can_start_further_into_the_file(self, start: float, interval: str) -> None:
         command = timing_command(Path("film.mkv"), 0, start=start)
         assert command[command.index("-read_intervals") + 1] == interval
+
+
+class TestTheFirstKeyPacket:
+    """``key_lead_s``: what a copy of a video leaves out, ffmpeg copying from its first key
+    packet on."""
+
+    @pytest.mark.parametrize(
+        ("answer", "expected"),
+        [
+            ("pts_time=1.5|flags=K__\nstart_time=1.5\nstart_time=1.5\n", 0.0),
+            # a stream that starts between two key pictures, as a cut recording does
+            (
+                "pts_time=3.156|flags=___\npts_time=3.907|flags=K__|\npts_time=4.9|flags=K__\n"
+                "start_time=3.156\n",
+                0.751,
+            ),
+            # the pictures shown before a key one and coded after it are not what starts it
+            ("pts_time=2.0|flags=K__\npts_time=1.9|flags=___\nstart_time=1.9\n", 0.1),
+            ("pts_time=1.0|flags=K__\nstart_time=1.0000001\n", 0.0),  # never negative
+            ("pts_time=N/A|flags=K__\npts_time=2.0|flags=K__\nstart_time=1.0\n", None),
+            ("pts_time=1.4|flags=___\nstart_time=1.4\n", None),
+            ("pts_time=1.4|flags=K__\n", None),
+            ("", None),
+        ],
+    )
+    def test_it_is_how_long_after_the_start_the_first_key_packet_comes(
+        self, answer: str, expected: float | None
+    ) -> None:
+        found = parse_key_lead(answer)
+        assert found == (None if expected is None else pytest.approx(expected))
+
+    def test_the_command_reads_the_packets_of_the_stream_and_nothing_else(self) -> None:
+        command = key_command(Path("dossier avec espaces/film.ts"), 0, "/opt/ffprobe")
+        assert command[0] == "/opt/ffprobe" and command[-1].endswith("film.ts")
+        assert command[command.index("-select_streams") + 1] == "0"
+        entries = command[command.index("-show_entries") + 1]
+        assert entries == "stream=start_time:packet=pts_time,flags"
+        assert not {"-show_streams", "-show_format", "-count_frames"} & set(command)
 
 
 class TestMeasuringWhileAnalyzing:
