@@ -492,9 +492,11 @@ class TitlePanel(QScrollArea):
     def refresh(self) -> None:
         if self._busy or not isValid(self.audio_tracks.table):
             return
+        focused = self.window().focusWidget()
+        in_use = focused is not None and self.content.isAncestorOf(focused)
         title = self._title()
-        if title is None:
-            self._keep_the_keys_off_the_menu()  # before the content, which has the focus, goes
+        if title is None and in_use:
+            self._keep_the_keys()  # before the content, which has the focus, goes
         self.empty_label.setVisible(title is None)
         self.content.setVisible(title is not None)
         if title is None or self._doc is None:
@@ -538,6 +540,9 @@ class TitlePanel(QScrollArea):
         finally:
             self._loading = False
         self.chapters.refresh()
+        focused = self.window().focusWidget()
+        if in_use and (focused is None or not self.isAncestorOf(focused)):
+            self._keep_the_keys()  # Qt took the focus off a control disabled, to the menu
 
     def _show_status(self, title: Title) -> None:
         """The state of the video, as the list of titles says it: it depends on the encoding and
@@ -1056,33 +1061,32 @@ class TitlePanel(QScrollArea):
         styles, for an ASS or SSA track that is on the disc: its colors come from the file then,
         so the list of colors is disabled (it says so). A control of this box that had the focus
         and that an Undo or a Redo takes away with its track (gone, or no longer on the disc)
-        leaves the keys with the list of tracks.
+        leaves the keys with the list of tracks; so does one other than the offset when another
+        track comes to be shown (the offset stays: typing replaces that of the new track).
         """
         box = self.subtitle_track_box
         focused = self.window().focusWidget()
         in_use = focused if focused is not None and box.isAncestorOf(focused) else None
+        track = box.track_key
         self._show_subtitle_look_of_the_track()
-        # A track on the disc keeps its offset: with it, only a control of its look was taken
-        if (
-            in_use is not None
-            and not (in_use.isEnabled() and in_use.isVisibleTo(self))
-            and not box.offset_spin.isEnabled()
-        ):
-            self._keep_the_keys_with_the_subtitle_tracks()
+        if in_use is not None:
+            taken = not (in_use.isEnabled() and in_use.isVisibleTo(self))
+            another = box.track_key != track and in_use is not box.offset_spin
+            # A track on the disc keeps its offset: with it, only a control of its look was taken
+            if another or (taken and not box.offset_spin.isEnabled()):
+                self._keep_the_keys_with_the_subtitle_tracks()
         # The box has gained or lost sentences, which wrap: the form measures its rows again at
         # the width of the panel (it kept the height that the paragraph under the box needed
         # before, and cut its last lines).
         self._subtitles_form.invalidate()
 
-    def _keep_the_keys_off_the_menu(self) -> None:
-        """Keeps the keys in the panel when an Undo or a Redo takes away the video that it shows:
-        the control that has the focus is hidden with the content, and the keys still coming would
-        be those of the menu (:func:`~.pending_entry.hold_keys`).
+    def _keep_the_keys(self) -> None:
+        """Keeps the keys in the panel when an Undo or a Redo takes away the control that had the
+        focus (the video that it shows, or what a list can choose): those still coming would be
+        those of the menu (:func:`~.pending_entry.hold_keys`).
         """
-        focused = self.window().focusWidget()
-        if focused is not None and self.content.isAncestorOf(focused):
-            self.setFocus()
-            hold_keys(self)
+        self.setFocus()
+        hold_keys(self)
 
     def _keep_the_keys_with_the_subtitle_tracks(self) -> None:
         """Gives the focus to the list of subtitle tracks with no row chosen: the keys still
