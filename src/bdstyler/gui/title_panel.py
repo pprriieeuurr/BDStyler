@@ -27,7 +27,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QModelIndex, Qt, QTimer, Signal
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -84,7 +84,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .design.widgets import FocusRing, repolish
 from .document import ProjectDocument
-from .pending_entry import enter_typed_field
+from .pending_entry import enter_typed_field, hold_keys
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
 from .screen_fit import WheelGuard
@@ -493,6 +493,8 @@ class TitlePanel(QScrollArea):
         if self._busy or not isValid(self.audio_tracks.table):
             return
         title = self._title()
+        if title is None:
+            self._keep_the_keys_off_the_menu()  # before the content, which has the focus, goes
         self.empty_label.setVisible(title is None)
         self.content.setVisible(title is not None)
         if title is None or self._doc is None:
@@ -1052,13 +1054,46 @@ class TitlePanel(QScrollArea):
         every track that is on the disc, a copied one included; the forced flag, for every track
         that is on the disc but a copied one, which keeps the flags it has (it says so); the
         styles, for an ASS or SSA track that is on the disc: its colors come from the file then,
-        so the list of colors is disabled (it says so).
+        so the list of colors is disabled (it says so). A control of this box that had the focus
+        and that an Undo or a Redo takes away with its track (gone, or no longer on the disc)
+        leaves the keys with the list of tracks.
         """
+        box = self.subtitle_track_box
+        focused = self.window().focusWidget()
+        in_use = focused if focused is not None and box.isAncestorOf(focused) else None
         self._show_subtitle_look_of_the_track()
+        # A track on the disc keeps its offset: with it, only a control of its look was taken
+        if (
+            in_use is not None
+            and not (in_use.isEnabled() and in_use.isVisibleTo(self))
+            and not box.offset_spin.isEnabled()
+        ):
+            self._keep_the_keys_with_the_subtitle_tracks()
         # The box has gained or lost sentences, which wrap: the form measures its rows again at
         # the width of the panel (it kept the height that the paragraph under the box needed
         # before, and cut its last lines).
         self._subtitles_form.invalidate()
+
+    def _keep_the_keys_off_the_menu(self) -> None:
+        """Keeps the keys in the panel when an Undo or a Redo takes away the video that it shows:
+        the control that has the focus is hidden with the content, and the keys still coming would
+        be those of the menu (:func:`~.pending_entry.hold_keys`).
+        """
+        focused = self.window().focusWidget()
+        if focused is not None and self.content.isAncestorOf(focused):
+            self.setFocus()
+            hold_keys(self)
+
+    def _keep_the_keys_with_the_subtitle_tracks(self) -> None:
+        """Gives the focus to the list of subtitle tracks with no row chosen: the keys still
+        coming are not those of the menu (Delete would remove an element of it) until a row is
+        chosen, or the list left (:func:`~.pending_entry.hold_keys`).
+        """
+        table = self.subtitle_tracks.table
+        table.clearSelection()
+        table.setCurrentIndex(QModelIndex())
+        table.setFocus()
+        hold_keys(table)
 
     def _show_subtitle_look_of_the_track(self) -> None:
         title = self._title()

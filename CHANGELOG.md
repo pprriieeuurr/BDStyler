@@ -24,6 +24,10 @@ warning of the [README](README.md)).
 * **PGS subtitles of a `.ts`, `.m2ts` or `.mts` video whose track starts before its picture and its
   sound** showed late by as much. Their times are now counted on the clock of the clip: compile such a disc
   again.
+* **Keys typed on after an Undo had taken away what was being typed in** (the offset box of a subtitle
+  track removed or no longer burned, or the whole video of the title panel) acted on the menu: **Delete**
+  removed an element, **B** or **T** added one. The list of subtitle tracks, or the panel, now keeps them
+  until a row is chosen or it is left.
 
 ## 2.10.2 — 2026-12-31
 
