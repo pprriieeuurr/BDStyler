@@ -427,18 +427,21 @@ def describe_briefly(audio: AudioPlan) -> str:
 def changed_sound(
     audio: AudioPlan, stream: AudioStreamInfo | None, avchd: bool = False
 ) -> str | None:
-    """Why a track that the plan keeps (a DTS copied, or an LPCM one) is no longer what the plan
-    says it is, as the file reads now (``stream``: the stream the plan designates, ``None`` if the
-    file has no such one): a sentence, or ``None`` if it is. The plan was made from an analysis
-    that the file may have outlived; the writer asks before it encodes anything, for a track
-    declared wrongly would only be found out when the disc is written. ``avchd`` (a DVD): the
-    plan writes LPCM at 48 kHz at most, whatever the rate of the source.
+    """Why a track that the plan keeps (a DTS or an AC-3 copied, or an LPCM one) is no longer
+    what the plan says it is, as the file reads now (``stream``: the stream the plan designates,
+    ``None`` if the file has no such one): a sentence, or ``None`` if it is. The plan was made from
+    an analysis that the file may have outlived; the writer asks before it encodes anything, for a
+    track declared wrongly would only be found out when the disc is written. ``avchd`` (a DVD):
+    the plan writes LPCM at 48 kHz at most, whatever the rate of the source.
     """
     if stream is None:
         return tr("elle n'existe plus dans le fichier")
     choice = keep_choice(stream, avchd)
-    if isinstance(choice, DtsChoice):
-        now: tuple[str, int, int, int | None] = (choice.codec, choice.channels, choice.rate, None)
+    now: tuple[str, int, int, int | None]
+    if audio.codec == "ac3":  # a copy (what is encoded is not checked)
+        now = (stream.codec, stream.channels, stream.sample_rate, None)
+    elif isinstance(choice, DtsChoice):
+        now = (choice.codec, choice.channels, choice.rate, None)
     elif isinstance(choice, LpcmChoice):
         rate = min(choice.rate, AVCHD_LPCM_RATE) if avchd else choice.rate
         now = ("lpcm", choice.channels, rate, choice.depth)
