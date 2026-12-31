@@ -979,6 +979,37 @@ def test_drawings_that_repeat_one_another_are_cut_short(
     assert noted(imported, "les suivants ne sont pas repris")
 
 
+def test_menus_without_any_video_say_that_one_is_needed(tmp_path: Path) -> None:
+    imported = load(tmp_path, document(menus(menu(button("button01", "Rien")))))
+
+    assert imported.project.titles == []
+    assert noted(imported, "Aucune vidéo n'a été reprise")
+
+
+def test_an_intro_leads_to_the_root_menu_of_a_titleset(tmp_path: Path) -> None:
+    intro = menu(entry="title", post="jump titleset 1 menu entry root;")
+    scenes = menu(button("button01", "Scènes", action(pgci="1")))
+    root = menu(button("button01", "Racine", action(pgci="1")), entry="root")
+    videos = menus(scenes, root) + titles(title(vob("a.mp4")))
+    xml = document(f"<fpc>jump vmgm menu 1;</fpc>{menus(intro)}", videos)
+    imported = load(tmp_path, xml, files=("a.mp4",))
+
+    main = imported.project.main_menu()
+    assert main is not None
+    assert [each.label for each in main.buttons()] == ["Racine"]
+    assert imported.project.first_play == Action(kind=ActionKind.JUMP_MENU)
+
+
+def test_a_titleset_without_menus_goes_to_the_main_menu(tmp_path: Path) -> None:
+    main = menu(button("button01", "Voir", action(pgci="1", tsi="0")), entry="title")
+    videos = titles(title(vob("a.mp4"), post="call menu entry root;"))
+    imported = load(tmp_path, document(menus(main), videos), files=("a.mp4",))
+
+    (only,) = imported.project.titles
+    assert only.end_action == Action(kind=ActionKind.JUMP_MENU)
+    assert not noted(imported, "la cible n'existe pas")
+
+
 def test_no_more_titles_and_menus_than_the_bounds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

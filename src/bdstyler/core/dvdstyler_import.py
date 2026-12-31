@@ -392,6 +392,7 @@ class _Importer:
             self._read_titles(index, titleset)
         for index, element in [(-1, vmgm), *enumerate(titlesets)]:
             self._read_menus(index, self.domains.setdefault(index, _Domain()), element)
+        self._read_onward()
         self._choose_top()
         kept = self._kept_menus()
         self._name_menus(kept)
@@ -404,6 +405,8 @@ class _Importer:
         self._end_actions()
         first_play = self._first_play(vmgm)
         project = self._project(kept, first_play)
+        if project.menus and not project.titles:
+            self.note(tr("Aucune vidéo n'a été reprise : ajoutez-en avant de compiler le disque."))
         _trim_notes(self.notes)
         return DvdStylerImport(
             source=self.source,
@@ -783,13 +786,17 @@ class _Importer:
         entries = tuple(
             entry.strip().lower() for entry in (pgc.get("entry") or "").split(",") if entry.strip()
         )
-        item = _DvdMenu(index, entries, found, music, pre, post, pause, has_buttons)
-        if not has_buttons:
-            for command in (*post, *pre):
+        return _DvdMenu(index, entries, found, music, pre, post, pause, has_buttons)
+
+    def _read_onward(self) -> None:
+        """Where the menus without a button lead, once all the menus are read."""
+        for item in self._all_menus():
+            if item.has_buttons:
+                continue
+            for command in (*item.post, *item.pre):
                 if command.kind in (CommandKind.MENU, CommandKind.TITLE):
-                    item.onward = self._command_ref(command, index)
+                    item.onward = self._command_ref(command, item.domain)
                     break
-        return item
 
     def _menu_at(self, ref: _MenuRef) -> _DvdMenu | None:
         domain = self.domains.get(ref.domain)
@@ -798,9 +805,11 @@ class _Importer:
         return domain.menus[ref.index]
 
     def _entry(self, domain: int, entry: str) -> _MenuRef:
-        """The menu of a domain that has the entry ``entry``, else its first one."""
-        if entry == "title":
-            domain = -1
+        """The menu of a domain that has the entry ``entry``, else its first one; the title menu
+        for a titleset without menus.
+        """
+        if entry == "title" or (domain in self.domains and not self.domains[domain].menus):
+            domain, entry = -1, "title"
         menus = self.domains[domain].menus if domain in self.domains else []
         index = next((i for i, menu in enumerate(menus) if entry in menu.entries), 0)
         return _MenuRef(domain, index)
