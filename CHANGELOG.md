@@ -196,6 +196,34 @@ file do not change.
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
 
+## 2.9.8 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages that had none, as pages that
+  are the disc's menu can get, now has the usual letter size of an arrow rather than that of the chapter
+  buttons. **Update the chapter menu** keeps the size of the letters, so a number that it adds can still be
+  cut.
+
+Nothing was tried on a set-top player.
+
 ## 2.9.7 — 2026-12-31
 
 A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
@@ -452,6 +480,34 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.11 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages that had none, as pages that
+  are the disc's menu can get, now has the usual letter size of an arrow rather than that of the chapter
+  buttons. **Update the chapter menu** keeps the size of the letters, so a number that it adds can still be
+  cut.
+
+Nothing was tried on a set-top player.
 
 ## 2.8.10 — 2026-12-31
 
@@ -755,6 +811,34 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.9 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages that had none, as pages that
+  are the disc's menu can get, now has the usual letter size of an arrow rather than that of the chapter
+  buttons. **Update the chapter menu** keeps the size of the letters, so a number that it adds can still be
+  cut.
+
+Nothing was tried on a set-top player.
+
 ## 2.7.8 — 2026-12-31
 
 A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
@@ -995,6 +1079,34 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.11 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages that had none, as pages that
+  are the disc's menu can get, now has the usual letter size of an arrow rather than that of the chapter
+  buttons. **Update the chapter menu** keeps the size of the letters, so a number that it adds can still be
+  cut.
+
+Nothing was tried on a set-top player.
 
 ## 2.6.10 — 2026-12-31
 
@@ -1302,6 +1414,34 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.11 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages that had none, as pages that
+  are the disc's menu can get, now has the usual letter size of an arrow rather than that of the chapter
+  buttons. **Update the chapter menu** keeps the size of the letters, so a number that it adds can still be
+  cut.
+
+Nothing was tried on a set-top player.
 
 ## 2.5.10 — 2026-12-31
 
@@ -1631,6 +1771,33 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.13 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages whose **Back** buttons were
+  all deleted now has the usual letter size of an arrow rather than that of the chapter buttons. **Update
+  the chapter menu** keeps the size of the letters, so a number that it adds can still be cut.
+
+Nothing was tried on a set-top player.
 
 ## 2.4.12 — 2026-12-31
 
@@ -2082,6 +2249,33 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.13 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages whose **Back** buttons were
+  all deleted now has the usual letter size of an arrow rather than that of the chapter buttons. **Update
+  the chapter menu** keeps the size of the letters, so a number that it adds can still be cut.
+
+Nothing was tried on a set-top player.
+
 ## 2.3.12 — 2026-12-31
 
 A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
@@ -2477,6 +2671,33 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.15 — 2026-12-31
+
+A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
+le…”, “Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A
+menu already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that
+plays from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes
+the same word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages,
+generate it again, point your own buttons, and the end of any video, that led to it at its new first page,
+and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus.** In five columns,
+  and in four in some languages, the button that plays from the start could read “Depuis le…” (“From the…”
+  in English). It now says “Début” (Start, Anfang, Comienzo, Inizio) where its name would be cut, unless a
+  chapter is called that: the letters of the chapter buttons are then made smaller instead. With wide fonts
+  (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs too), “Chapitre 10” could read
+  “Chapitre…”, mostly in five columns: the letters of all the chapter buttons are now smaller there, until
+  such names are whole (the widest fonts can still cut them). Under a picture, these names are measured in
+  the letters that draw them. Menus where no such name was cut come out as before, and a name of your own,
+  typed or read from the video, is still cut when it is too long, unless it is a plain numbered one, such as
+  “Chapter 9”, which is treated like BDStyler's. An arrow added later to pages whose “Retour” buttons were
+  all deleted now has the usual letters of an arrow rather than those of the chapter buttons. **Update the
+  chapter menu** keeps the size of the letters, so a number that it adds can still be cut.
+
+Nothing was tried on a set-top player.
 
 ## 2.2.14 — 2026-12-31
 
