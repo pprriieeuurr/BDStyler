@@ -35,7 +35,8 @@ warning of the [README](README.md)).
   or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
   it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
-  row is chosen or it is left.
+  row is chosen or it is left. One case remains: when the track of the offset box is removed and the track
+  then selected is burned, the box keeps the keys for that track.
 * **The handles of a selected button no longer cover the button's number**, as they did on small buttons,
   such as those of a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a
   handle can still stand right on it.
