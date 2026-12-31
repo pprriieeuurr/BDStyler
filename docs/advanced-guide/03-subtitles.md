@@ -328,9 +328,12 @@ screens…* for a copied track, *n before the start of the video* for a converte
 less than 0.2 s inside the video is dropped like any screen that short, without being counted there. A screen
 of a copied track is counted once, whatever packets of the track show it. A video copied without re-encoding
 starts on its first picture, which can come after its sound: a line already on screen at that picture is shown
-from it, and the other lines keep their times. For a PGS track of the source, the screens that a negative
-offset takes before it are counted too; for a text, DVD or DVB track, a line that it takes between the start
-of the sound and that picture is not said.
+from it, and the other lines keep their times. The screens that a negative offset takes before that picture
+are counted too, for every kind of track.
+
+The end of the video is that of the clip of the disc. When the sound of a video starts before its picture,
+the clip begins with the sound and holds the first picture until it comes, so it lasts that much longer than
+the picture does: a line of the last moments is burned like any other.
 
 ## Forced subtitles
 
