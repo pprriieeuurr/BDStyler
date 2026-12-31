@@ -11,6 +11,24 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+A fix: after an **Undo** or a **Redo** in the panel of a title, **Delete** could still erase the selected
+element of the menu. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.10.3 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound list
+  of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the chapter and
+  picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the arrows do not
+  reach the menu until another control is chosen. The function keys and the shortcuts with **Ctrl** or
+  **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a button takes itself
+  away (**Remove**, an arrow that brings a track to the end of its list), and when an **Undo** turns the panel
+  to the properties of the selection. The other case that those notes name, about the offset box, remains.
+
+Nothing was tried on a set-top player.
+
 ## 2.10.6 — 2026-12-31
 
 Two fixes for the subtitles of a video whose sound starts before its picture, and **Analyze again** in the
