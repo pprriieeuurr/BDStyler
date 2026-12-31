@@ -430,6 +430,169 @@ def test_an_undo_that_removes_the_track_of_an_offset_typed_drops_it(
     assert raised == []
 
 
+@pytest.mark.parametrize("then", ["no track left", "another not burned", "burned no more"])
+def test_an_undo_that_takes_the_offset_box_away_holds_the_keys(
+    then: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    subtitles = tmp_path / "added.srt"
+    subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+    if then == "no track left":
+        film.subtitle_tracks = []  # those of the video cannot be removed
+    elif then == "another not burned":  # the one selected once the file goes
+        ops.set_subtitle_track_enabled(window.document, film.id, 1, False)
+    ops.add_subtitle_files(window.document, film.id, [subtitles])
+    added = len(film.subtitle_tracks) - 1
+    if then == "burned no more":
+        ops.set_subtitle_track_enabled(window.document, film.id, added, False)
+        ops.set_subtitle_track_enabled(window.document, film.id, added, True)
+    QApplication.processEvents()
+    type_in_offset(window, added, "700")
+
+    window.document.undo_stack.undo()  # what the box shows cannot have an offset any more
+    QApplication.processEvents()
+    assert focused_line() is None
+    table = window._title_panel.subtitle_tracks.table
+    assert table.hasFocus() and not table.selectedIndexes()
+    elements = element_ids(window)
+    if then == "no track left":  # no row to go to: the arrows do not let go of the keys
+        press(Qt.Key.Key_Down, Qt.Key.Key_Left, Qt.Key.Key_Home, Qt.Key.Key_PageDown)
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements
+    assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)  # a function key still reaches the window
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
+def test_an_undo_that_takes_only_the_color_away_keeps_the_track(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    subtitles = tmp_path / "added.ass"
+    subtitles.write_text(
+        "[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Oui\n",
+        encoding="utf-8",
+    )
+    ops.add_subtitle_files(window.document, film.id, [subtitles])
+    added = len(film.subtitle_tracks) - 1
+    ops.set_subtitle_track_keep_styles(window.document, film.id, added, True)
+    ops.set_subtitle_track_keep_styles(window.document, film.id, added, False)
+    QApplication.processEvents()
+    panel = window._title_panel
+    panel.subtitle_tracks.table.selectRow(added)
+    QApplication.processEvents()
+    color = panel.subtitle_track_box.color_combo
+    color.setFocus()
+    assert color.hasFocus()
+
+    window.document.undo_stack.undo()  # the file's colors again: the list of colors is disabled
+    QApplication.processEvents()
+    assert not color.isEnabled()
+    assert panel.subtitle_tracks.selected_row() == added
+    assert panel.subtitle_track_box.offset_spin.isEnabled()
+    assert raised == []
+
+
+@pytest.mark.parametrize("control", ["forced_check", "styles_check", "color_combo"])
+def test_an_undo_that_shows_another_track_keeps_its_settings(
+    control: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    subtitles = tmp_path / "added.ass"
+    subtitles.write_text(
+        "[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Oui\n",
+        encoding="utf-8",
+    )
+    panel = window._title_panel
+    panel.subtitle_tracks.table.selectRow(1)  # the track of the video that comes back
+    ops.add_subtitle_files(window.document, film.id, [subtitles])
+    added = len(film.subtitle_tracks) - 1
+    QApplication.processEvents()
+    panel.subtitle_tracks.table.selectRow(added)
+    QApplication.processEvents()
+    focused = getattr(panel.subtitle_track_box, control)
+    focused.setFocus()
+    assert focused.hasFocus()
+
+    window.document.undo_stack.undo()  # the file goes: a track of the video is shown
+    QApplication.processEvents()
+    assert len(film.subtitle_tracks) == added
+    table = panel.subtitle_tracks.table
+    assert table.hasFocus() and not table.selectedIndexes()
+    elements = element_ids(window)
+    looks = [(t.color, t.offset_ms, t.forced) for t in film.subtitle_tracks]
+    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T, Qt.Key.Key_Down)
+    assert element_ids(window) == elements
+    assert [(t.color, t.offset_ms, t.forced) for t in film.subtitle_tracks] == looks
+    assert window.document.undo_stack.canRedo()
+    assert raised == []
+
+
+def test_an_undo_that_leaves_no_default_subtitle_to_choose_holds_the_keys(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    film = film_of(window)
+    film.subtitle_tracks = []
+    subtitles = tmp_path / "added.srt"
+    subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+    ops.add_subtitle_files(window.document, film.id, [subtitles])
+    QApplication.processEvents()
+    panel = window._title_panel
+    combo = panel.default_subtitle_combo
+    combo.setFocus()
+    assert combo.hasFocus()
+
+    window.document.undo_stack.undo()  # nothing left to choose: the list is disabled
+    QApplication.processEvents()
+    assert not combo.isEnabled()
+    assert panel.hasFocus()
+    elements = element_ids(window)
+    press(Qt.Key.Key_Down, Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements
+    assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
+@pytest.mark.parametrize("typed", ["a name", "an offset"])
+def test_an_undo_that_takes_the_video_away_holds_the_keys(
+    typed: str, window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    title_id = ops.add_title(window.document, tmp_path / "other.mkv")
+    window.show_title(title_id)
+    QApplication.processEvents()
+    panel = window._title_panel
+    if typed == "a name":
+        panel.name_edit.setFocus()
+        assert panel.name_edit.hasFocus()
+    else:  # the track first, then the video
+        subtitles = tmp_path / "added.srt"
+        subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+        ops.add_subtitle_files(window.document, title_id, [subtitles])
+        QApplication.processEvents()
+        type_in_offset(window, 0, "700")
+        window.document.undo_stack.undo()
+        QApplication.processEvents()
+    window.document.undo_stack.undo()  # the video is gone
+    QApplication.processEvents()
+    assert window.document.project.get_title(title_id) is None
+    assert panel.hasFocus()
+
+    elements = element_ids(window)
+    press(Qt.Key.Key_Down, Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)
+    assert element_ids(window) == elements
+    assert window.document.undo_stack.canRedo()
+    press(Qt.Key.Key_F5)
+    assert window.act_simulation.isChecked()
+    assert raised == []
+
+
 @pytest.mark.parametrize("name", list(FIELDS))
 def test_another_title_shown_enters_what_is_typed_for_the_one_before(
     name: str, window: MainWindow, raised: list[BaseException]
