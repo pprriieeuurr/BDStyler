@@ -3,6 +3,8 @@ package fr.pprriieeuurr.bdstyler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -153,11 +155,13 @@ internal fun TitleNameField(editor: EditorContext, title: TitleState) {
 
 /** What the analysis says of the video of the title, how to choose another one, and how to read
  * it again. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TitleVideoRow(editor: EditorContext, title: TitleState) {
     Text(title.status, style = MaterialTheme.typography.bodySmall)
     for (line in title.details) Text(line, style = MaterialTheme.typography.bodySmall)
-    ButtonRow {
+    // The two buttons wrap: the inspector of a tablet is too narrow for both in some languages.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
             Text(stringResource(R.string.title_choose_video))
         }
