@@ -99,7 +99,9 @@
     <string name="editor_deselect">Torna al menu</string>
     <string name="editor_move_up">Sposta su</string>
     <string name="editor_move_down">Sposta giù</string>
-    <string name="editor_canvas_hint">Tocca un elemento per selezionarlo, poi trascinalo per spostarlo, o trascina il suo angolo per ridimensionarlo.</string>
+    <string name="editor_canvas_hint">Tocca un elemento per selezionarlo, tienilo premuto per selezionarne diversi; trascina la selezione per spostarla, o l’angolo di un elemento solo per ridimensionarlo.</string>
+    <string name="editor_selection_hint">Tieni premuto un elemento dell’elenco per aggiungerlo alla selezione o toglierlo.</string>
+    <string name="inspector_several">Queste impostazioni riguardano un solo elemento: selezionane uno solo.</string>
     <string name="editor_no_menu">Questo progetto non ha menu.</string>
     <string name="editor_missing_title">File mancanti</string>
     <string name="editor_missing_hint">Copiali sul telefono, poi trovali: va bene un file con lo stesso nome, e il progetto conserva il percorso che legge il computer.</string>
@@ -129,6 +131,11 @@
     <string name="element_duplicate">Duplica</string>
     <string name="element_order">Ordine</string>
     <string name="element_align">Allinea</string>
+    <string name="element_copy">Copia</string>
+    <string name="element_cut">Taglia</string>
+    <string name="element_paste">Incolla</string>
+    <string name="element_select_all">Seleziona tutto</string>
+    <string name="element_distribute">Distribuisci</string>
     <string name="property_name">Nome</string>
     <string name="property_text">Contenuto</string>
     <string name="property_label">Etichetta</string>
@@ -292,6 +299,16 @@
         <item quantity="many">Rimuovi %d di slot vuoti</item>
         <item quantity="other">Rimuovi %d slot vuoti</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d elemento selezionato</item>
+        <item quantity="many">%d di elementi selezionati</item>
+        <item quantity="other">%d elementi selezionati</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d elemento copiato.</item>
+        <item quantity="many">%d di elementi copiati.</item>
+        <item quantity="other">%d elementi copiati.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Modifiche non salvate</string>
@@ -306,6 +323,7 @@
     <string name="toolbar_media">Media e menu</string>
     <string name="toolbar_new_menu">Nuovo menu</string>
     <string name="toolbar_arrange">Organizza</string>
+    <string name="toolbar_clipboard">Appunti</string>
     <string name="gauge_disc">Disco</string>
     <string name="gauge_title">Disco: %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s GB / %2$s GB</string>

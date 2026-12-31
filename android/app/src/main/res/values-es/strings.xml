@@ -99,7 +99,9 @@
     <string name="editor_deselect">Volver al menú</string>
     <string name="editor_move_up">Subir</string>
     <string name="editor_move_down">Bajar</string>
-    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo; luego arrástralo para moverlo, o su esquina para cambiar su tamaño.</string>
+    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo, mantenlo pulsado para seleccionar varios; arrastra la selección para moverla, o la esquina de un elemento solo para cambiar su tamaño.</string>
+    <string name="editor_selection_hint">Mantén pulsado un elemento de la lista para añadirlo a la selección o quitarlo de ella.</string>
+    <string name="inspector_several">Estos ajustes son de un solo elemento: selecciona solo uno.</string>
     <string name="editor_no_menu">Este proyecto no tiene ningún menú.</string>
     <string name="editor_missing_title">Archivos no encontrados</string>
     <string name="editor_missing_hint">Cópialos en el teléfono y búscalos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
@@ -129,6 +131,11 @@
     <string name="element_duplicate">Duplicar</string>
     <string name="element_order">Orden</string>
     <string name="element_align">Alinear</string>
+    <string name="element_copy">Copiar</string>
+    <string name="element_cut">Cortar</string>
+    <string name="element_paste">Pegar</string>
+    <string name="element_select_all">Seleccionar todo</string>
+    <string name="element_distribute">Distribuir</string>
     <string name="property_name">Nombre</string>
     <string name="property_text">Contenido</string>
     <string name="property_label">Etiqueta</string>
@@ -292,6 +299,16 @@
         <item quantity="many">Quitar %d de huecos vacíos</item>
         <item quantity="other">Quitar %d huecos vacíos</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d elemento seleccionado</item>
+        <item quantity="many">%d de elementos seleccionados</item>
+        <item quantity="other">%d elementos seleccionados</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d elemento copiado.</item>
+        <item quantity="many">%d de elementos copiados.</item>
+        <item quantity="other">%d elementos copiados.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Cambios sin guardar</string>
@@ -306,6 +323,7 @@
     <string name="toolbar_media">Medios y menús</string>
     <string name="toolbar_new_menu">Nuevo menú</string>
     <string name="toolbar_arrange">Organizar</string>
+    <string name="toolbar_clipboard">Portapapeles</string>
     <string name="gauge_disc">Disco</string>
     <string name="gauge_title">Disco: %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s GB / %2$s GB</string>

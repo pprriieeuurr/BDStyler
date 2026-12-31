@@ -12,6 +12,8 @@ data class ProjectState(
     val dirty: Boolean,
     val canUndo: Boolean,
     val canRedo: Boolean,
+    /** Whether elements were copied or cut, to be pasted into a menu of this project or another. */
+    val canPaste: Boolean,
     val disc: DiscState,
     val firstPlay: ActionState,
     val topMenuId: String?,
@@ -85,8 +87,17 @@ data class MenuState(
     val fadeOut: Int,
     val defaultButtonId: String?,
     val shownDefaultId: String?,
+    /** The groups of elements (made on the computer), each the identifiers of its members. */
+    val groups: List<List<String>>,
     val elements: List<ElementState>,
-)
+) {
+    /** The elements selected with the one of that identifier: those of its group that are seen,
+     * itself among them, in the order of the drawing; a group goes together, as on the computer. */
+    fun withGroup(id: String): List<String> {
+        val members = groups.firstOrNull { id in it } ?: return listOf(id)
+        return elements.filter { it.id == id || (it.visible && it.id in members) }.map { it.id }
+    }
+}
 
 data class BackgroundState(
     val kind: String,
@@ -331,6 +342,7 @@ fun parseProject(state: JSONObject): ProjectState {
         dirty = state.getBoolean("dirty"),
         canUndo = state.getBoolean("can_undo"),
         canRedo = state.getBoolean("can_redo"),
+        canPaste = state.getBoolean("can_paste"),
         disc = DiscState(
             volumeLabel = disc.getString("volume_label"),
             videoFormat = disc.getString("video_format"),
@@ -406,6 +418,7 @@ private fun parseMenu(menu: JSONObject): MenuState {
         fadeOut = menu.getInt("fade_out"),
         defaultButtonId = menu.stringOrNull("default_button_id"),
         shownDefaultId = menu.stringOrNull("shown_default_id"),
+        groups = menu.getJSONArray("groups").let { all -> List(all.length()) { all.getJSONArray(it).strings() } },
         elements = menu.list("elements", ::parseElement),
     )
 }

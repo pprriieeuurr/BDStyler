@@ -200,7 +200,8 @@ def test_a_typed_size_takes_the_label_with_it(editor: ModuleType, side: str) -> 
 )
 def test_aligning_keeps_the_label_inside_the_menu(editor: ModuleType, side: str, mode: str) -> None:
     session = session_of(editor, button_of(label_rect=SIDES[side]))
-    change(session, "align_element", mode=mode)
+    menu_id = session.project.menus[0].id
+    session.apply("align_elements", {"menu_id": menu_id, "element_ids": ["b"], "mode": mode})
     footprint = stored(session).footprint()
     assert Rect(0, 0, 1920, 1080).contains(footprint)
     assert {

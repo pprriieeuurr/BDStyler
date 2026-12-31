@@ -65,8 +65,8 @@ sealed interface Purpose {
     data class Relink(val path: String, val kind: String) : Purpose
 }
 
-/** Something told in passing: the status bar of the tablet shows it for a few seconds. A new
- * message is a new object, even with the same words. */
+/** Something told in passing: the status bar of the tablet shows it for a few seconds, the phone
+ * a passing notice. A new message is a new object, even with the same words. */
 class Message(val text: String)
 
 /** The videos of the phone offered for `purpose`; `videos` null while they are read. */
@@ -117,7 +117,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _recoverable = MutableStateFlow<List<RecoveryEntry>>(emptyList())
     private val _check = MutableStateFlow<CheckState?>(null)
     private val _menuId = MutableStateFlow<String?>(null)
-    private val _elementId = MutableStateFlow<String?>(null)
+    private val _selection = MutableStateFlow<List<String>>(emptyList())
     private val _buttonState = MutableStateFlow("normal")
     private val _pictures = MutableStateFlow<Map<String, ElementPicture>>(emptyMap())
     private val _videos = MutableStateFlow<VideoChoice?>(null)
@@ -140,7 +140,9 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     val recoverable: StateFlow<List<RecoveryEntry>> = _recoverable
     val check: StateFlow<CheckState?> = _check
     val menuId: StateFlow<String?> = _menuId
-    val elementId: StateFlow<String?> = _elementId
+
+    /** The identifiers of the elements selected in the menu shown: none, one or several. */
+    val selection: StateFlow<List<String>> = _selection
 
     /** The state of the buttons shown: normal, selected or activated. */
     val buttonState: StateFlow<String> = _buttonState
@@ -258,7 +260,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     private fun opened(state: JSONObject) {
         _menuId.value = null
-        _elementId.value = null
+        _selection.value = emptyList()
         _titleId.value = null
         _message.value = null
         _usage.value = null
@@ -269,14 +271,15 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         show(state)
     }
 
-    /** Shows the project, keeping the menu and the element selected if they are still there. */
+    /** Shows the project, keeping the menu and the elements selected that are still there. */
     private fun show(state: JSONObject) {
         val project = parseProject(state)
         val menu = project.menu(_menuId.value)
             ?: project.menus.firstOrNull { it.id == project.topMenuId }
             ?: project.menus.firstOrNull()
         _menuId.value = menu?.id
-        if (menu?.elements?.any { it.id == _elementId.value } != true) _elementId.value = null
+        val there = menu?.elements?.map { it.id }.orEmpty().toSet()
+        _selection.update { selected -> selected.filter { it in there } }
         if (project.titles.none { it.id == _titleId.value }) _titleId.value = null
         _check.value = null // of the project as it was
         _project.value = project
@@ -323,14 +326,42 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     fun selectMenu(id: String) {
         _menuId.value = id
-        _elementId.value = null
+        _selection.value = emptyList()
         _titleId.value = null // the inspector shows the menu, as on the computer
         refreshPictures()
     }
 
+    /** The menu shown, as the project has it. */
+    private fun shownMenu(): MenuState? = _project.value?.menu(_menuId.value)
+
+    private fun choose(ids: List<String>) {
+        _selection.value = ids
+        if (ids.isNotEmpty()) _titleId.value = null // one thing is chosen at a time: the inspector shows it
+    }
+
+    /** Selects the element of that identifier with the others of its group (null: nothing). When
+     * they are all selected already, it selects that one alone, as a double click does on the
+     * computer. */
     fun select(id: String?) {
-        _elementId.value = id
-        if (id != null) _titleId.value = null // one thing is chosen at a time: the inspector shows it
+        if (id == null) return choose(emptyList())
+        val whole = shownMenu()?.withGroup(id) ?: listOf(id)
+        choose(if (whole.size > 1 && _selection.value == whole) listOf(id) else whole)
+    }
+
+    /** Selects that element alone, from a list of the elements or a problem (null: nothing). */
+    fun selectAlone(id: String?) = choose(listOfNotNull(id))
+
+    /** Adds the element to the selection, or takes it out of it: with its group, unless `alone`
+     * (from the list of the elements). */
+    fun toggle(id: String, alone: Boolean = false) {
+        val whole = if (alone) listOf(id) else shownMenu()?.withGroup(id) ?: listOf(id)
+        val selected = _selection.value
+        choose(if (id in selected) selected - whole.toSet() else selected + (whole - selected.toSet()))
+    }
+
+    /** Selects every element of the menu shown that is seen. */
+    fun selectAll() {
+        choose(shownMenu()?.elements?.filter { it.visible }?.map { it.id }.orEmpty())
     }
 
     /** Chooses the title whose properties are shown (null: none). */
@@ -356,16 +387,61 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     fun addElement(menuId: String, kind: String, shape: String = "rectangle") =
         edit("add_element", "menu_id" to menuId, "kind" to kind, "shape" to shape, then = ::selectResult)
 
+    /** Selects what an operation made: one element, or several (a paste, copies). */
     private fun selectResult(result: Any?) {
-        (result as? JSONObject)?.stringOrNull("element_id")?.let { select(it) }
+        (result as? JSONObject)?.stringOrNull("element_id")?.let { choose(listOf(it)) }
+        (result as? JSONObject)?.optJSONArray("element_ids")?.let { choose(it.strings()) }
     }
 
-    fun duplicateElement(menuId: String, elementId: String) = edit(
-        "duplicate_element",
+    // -- commands on the elements selected ---------------------------------------------
+
+    fun duplicateSelection(menuId: String) = edit(
+        "duplicate_elements",
         "menu_id" to menuId,
-        "element_id" to elementId,
+        "element_ids" to _selection.value,
         then = ::selectResult,
     )
+
+    fun deleteSelection(menuId: String) =
+        edit("delete_elements", "menu_id" to menuId, "element_ids" to _selection.value)
+
+    /** `mode`: a key of the list `orders` of the choices. */
+    fun orderSelection(menuId: String, mode: String) =
+        edit("reorder_elements", "menu_id" to menuId, "element_ids" to _selection.value, "mode" to mode)
+
+    /** `mode`: a key of the list `alignments`. */
+    fun alignSelection(menuId: String, mode: String) =
+        edit("align_elements", "menu_id" to menuId, "element_ids" to _selection.value, "mode" to mode)
+
+    /** `axis`: a key of the list `distributions`; nothing moves with fewer than three elements. */
+    fun distributeSelection(menuId: String, axis: String) =
+        edit("distribute_elements", "menu_id" to menuId, "element_ids" to _selection.value, "axis" to axis)
+
+    /** Moves the elements selected by these pixels of the menu, as one block; the arrows of a
+     * keyboard pressed again and again are undone in one step. */
+    fun moveSelection(menuId: String, dx: Int, dy: Int, merge: String = "") = edit(
+        "move_elements",
+        "menu_id" to menuId,
+        "element_ids" to _selection.value,
+        "dx" to dx,
+        "dy" to dy,
+        merge = merge,
+    )
+
+    /** Keeps the elements selected, to be pasted into a menu of this project or of another. */
+    fun copySelection(menuId: String) {
+        val count = _selection.value.size
+        edit("copy_elements", "menu_id" to menuId, "element_ids" to _selection.value) {
+            val said = context.resources.getQuantityString(R.plurals.editor_copied, count, count)
+            _message.value = Message(said)
+        }
+    }
+
+    fun cutSelection(menuId: String) =
+        edit("cut_elements", "menu_id" to menuId, "element_ids" to _selection.value)
+
+    /** Pastes what was copied or cut into the menu, and selects it. */
+    fun paste(menuId: String) = edit("paste_elements", "menu_id" to menuId, then = ::selectResult)
 
     fun addMenu(menuId: String? = null) {
         val then: (Any?) -> Unit = { result ->
@@ -459,7 +535,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _closing.value = false
         _videos.value = null
         _project.value = null
-        _elementId.value = null
+        _selection.value = emptyList()
         _menuId.value = null
         _titleId.value = null
         _message.value = null

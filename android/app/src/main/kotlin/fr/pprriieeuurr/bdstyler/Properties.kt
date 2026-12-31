@@ -1,6 +1,8 @@
 package fr.pprriieeuurr.bdstyler
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,23 +93,54 @@ fun MenuProperties(editor: EditorContext, menu: MenuState) {
 
     SectionTitle(stringResource(R.string.menu_elements))
     if (menu.elements.isEmpty()) Text(stringResource(R.string.menu_no_element))
-    for (element in menu.elements.asReversed()) { // the front one first
+    ElementList(editor, menu, emptyList())
+}
+
+/** The elements of the menu, the front one first: a touch selects one alone, a long press adds it
+ * to the selection or takes it out; those selected stand out. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ElementList(editor: EditorContext, menu: MenuState, chosen: List<ElementState>) {
+    val selected = chosen.map { it.id }.toSet()
+    for (element in menu.elements.asReversed()) {
         val marks = buildString {
             if (element.id == menu.shownDefaultId) append(" ★")
             if (!element.visible) append(" ◌")
             if (element.locked) append(" 🔒")
         }
+        val ground = if (element.id in selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
         Text(
             "${kindName(element.kind)} · ${element.summary}$marks",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { editor.model.select(element.id) }
+                .background(ground)
+                .combinedClickable(
+                    onClick = { editor.model.selectAlone(element.id) },
+                    onLongClick = { editor.model.toggle(element.id, alone = true) },
+                )
                 .padding(vertical = 10.dp),
         )
         HorizontalDivider()
     }
+}
+
+/** What several elements selected show on the phone: how many they are, and the elements of the
+ * menu, to add others or to take some out. Their commands are above the menu. */
+@Composable
+fun SelectionProperties(editor: EditorContext, menu: MenuState, chosen: List<ElementState>) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(R.plurals.editor_selected, chosen.size, chosen.size),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        SymbolButton("✕", stringResource(R.string.editor_deselect)) { editor.model.select(null) }
+    }
+    SectionTitle(stringResource(R.string.menu_elements))
+    Text(stringResource(R.string.editor_selection_hint), style = MaterialTheme.typography.bodySmall)
+    ElementList(editor, menu, chosen)
 }
 
 @Composable

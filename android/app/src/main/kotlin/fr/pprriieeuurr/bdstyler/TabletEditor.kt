@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -65,6 +66,14 @@ private val WIDE_WINDOW = 1000.dp
 
 /** How long a message stays in the status bar. */
 private const val MESSAGE_MS = 4_000L
+
+/** The arrows of a keyboard, and the step of a pixel of the menu each makes. */
+private val ARROWS = mapOf(
+    Key.DirectionLeft to IntOffset(-1, 0),
+    Key.DirectionRight to IntOffset(1, 0),
+    Key.DirectionUp to IntOffset(0, -1),
+    Key.DirectionDown to IntOffset(0, 1),
+)
 
 /**
  * The editor on a large screen: the window of 2.0 (`gui/shell`): a title bar with the search for a
@@ -80,13 +89,14 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     val model = editor.model
     val project = editor.project
     val menuId by model.menuId.collectAsState()
-    val elementId by model.elementId.collectAsState()
+    val selection by model.selection.collectAsState()
     val titleId by model.titleId.collectAsState()
     val usage by model.usage.collectAsState()
     val message by model.message.collectAsState()
     val closing by model.closing.collectAsState()
     val menu = project.menu(menuId)
-    val element = menu?.elements?.firstOrNull { it.id == elementId }
+    val chosen = menu?.elements?.filter { it.id in selection }.orEmpty()
+    val chosenIds = chosen.joinToString(",") { it.id } // one value, which a screen turned keeps
     // The title that the side panel marks: the one chosen there or, a pop-up menu not being among the menus,
     // the one that the menu on the screen is shown over.
     val markedTitle = titleId ?: project.popupOwner(menuId)?.id
@@ -119,11 +129,11 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     LaunchedEffect(menu?.id) { view.fit() }
     // Choosing an element takes the inspector off the tab of a title. It is the change that counts,
     // not what is chosen when the window comes back after the screen has turned.
-    var seenElement by rememberSaveable { mutableStateOf(elementId) }
-    LaunchedEffect(elementId) {
-        if (elementId == seenElement) return@LaunchedEffect
-        seenElement = elementId
-        if (elementId != null && tab == INSPECTOR_TITLE) tab = INSPECTOR_PROPERTIES
+    var seenElements by rememberSaveable { mutableStateOf(chosenIds) }
+    LaunchedEffect(chosenIds) {
+        if (chosenIds == seenElements) return@LaunchedEffect
+        seenElements = chosenIds
+        if (chosenIds.isNotEmpty() && tab == INSPECTOR_TITLE) tab = INSPECTOR_PROPERTIES
     }
     // And a title that is no longer chosen (an element took its place, or the title is gone) leaves
     // the tab of the title: it has nothing to show.
@@ -137,7 +147,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     // dialog that is done with) leaves it to the window. A touch on the menu or on the side panel
     // does so first (`takingKeyboardOnPress`), so that a value typed and not yet confirmed is applied
     // to the element it was typed for before another is chosen.
-    LaunchedEffect(menuId, elementId, titleId, tab, closing) { if (!closing) toWindow() }
+    LaunchedEffect(menuId, chosenIds, titleId, tab, closing) { if (!closing) toWindow() }
     LaunchedEffect(message) {
         val shown = message ?: return@LaunchedEffect
         delay(MESSAGE_MS)
@@ -158,15 +168,15 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     val commands = windowCommands(
         editor,
         menu,
-        element,
+        chosen,
         view,
         toggleSidebar = toggleSidebar,
         toggleInspector = toggleInspector,
         openCompile = { compile = true },
     )
 
-    // Undo, redo, duplicate, delete and escape are the window's only while no field has the
-    // keyboard: in a field they are the field's own.
+    // Undo, redo, the clipboard, the selection and its arrows, delete and escape are the window's
+    // only while no field has the keyboard: in a field they are the field's own.
     fun shortcut(event: KeyEvent): Boolean {
         if (covered || event.type != KeyEventType.KeyDown) return false
         val control = event.isCtrlPressed || event.isMetaPressed
@@ -185,7 +195,23 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                 true
             }
             control && event.key == Key.D && rootFocused -> {
-                if (menu != null && element != null) model.duplicateElement(menu.id, element.id)
+                if (menu != null && chosen.isNotEmpty()) model.duplicateSelection(menu.id)
+                true
+            }
+            control && event.key == Key.C && rootFocused -> {
+                if (menu != null && chosen.isNotEmpty()) model.copySelection(menu.id)
+                true
+            }
+            control && event.key == Key.X && rootFocused -> {
+                if (menu != null && chosen.isNotEmpty()) model.cutSelection(menu.id)
+                true
+            }
+            control && event.key == Key.V && rootFocused -> {
+                if (menu != null && project.canPaste) model.paste(menu.id)
+                true
+            }
+            control && event.key == Key.A && rootFocused -> {
+                model.selectAll()
                 true
             }
             control && event.key == Key.Zero -> {
@@ -200,13 +226,21 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                 runCatching { searchFocus.requestFocus() }
                 true
             }
-            event.key == Key.Delete && rootFocused && menu != null && element != null -> {
-                model.edit("delete_element", "menu_id" to menu.id, "element_id" to element.id)
+            event.key == Key.Delete && rootFocused && menu != null && chosen.isNotEmpty() -> {
+                model.deleteSelection(menu.id)
                 true
             }
             event.key == Key.Escape && rootFocused -> {
                 model.select(null)
                 model.selectTitle(null)
+                true
+            }
+            // the arrows move what is selected by a pixel of the menu, by 10 with Shift
+            !control && !event.isAltPressed && rootFocused && menu != null && chosen.isNotEmpty() &&
+                event.key in ARROWS -> {
+                val step = ARROWS.getValue(event.key)
+                val times = if (event.isShiftPressed) 10 else 1
+                model.moveSelection(menu.id, step.x * times, step.y * times, merge = "nudge-$chosenIds")
                 true
             }
             else -> false
@@ -237,13 +271,13 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                     openCompile = { compile = true },
                 )
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-                TabletToolbar(editor, menu, element, usage, metrics) { compile = true }
+                TabletToolbar(editor, menu, chosen, usage, metrics) { compile = true }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (sidebar) {
                         TabletSidebar(
                             editor,
                             menu,
-                            element,
+                            chosen,
                             markedTitle,
                             metrics,
                             showTitle = {
@@ -261,7 +295,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                             CanvasViewport(
                                 editor,
                                 menu,
-                                element,
+                                chosen,
                                 view,
                                 Modifier.weight(1f).fillMaxWidth().takingKeyboardOnPress(toWindow),
                             )
@@ -274,7 +308,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                         TabletInspector(
                             editor,
                             menu,
-                            element,
+                            chosen,
                             title,
                             tab,
                             { tab = it },
@@ -285,7 +319,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                 TabletStatusBar(
                     editor = editor,
                     menu = menu,
-                    element = element,
+                    chosen = chosen,
                     message = message,
                     view = view,
                     metrics = metrics,
@@ -317,7 +351,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
             when {
                 issue.menuId != null -> {
                     model.selectMenu(issue.menuId)
-                    model.select(issue.elementId)
+                    model.selectAlone(issue.elementId)
                     if (issue.elementId == null) {
                         // A problem of the menu is listed with the properties of the menu.
                         tab = INSPECTOR_PROPERTIES
@@ -424,6 +458,9 @@ private fun CompileDialog(
 /** The icon of an alignment: `align_` and its key (left, hcenter, right, top, vcenter, bottom). */
 private fun alignmentIcon(key: String) = "align_$key"
 
+/** The icon of a distribution: `distribute_h` or `distribute_v`, as the desktop names them. */
+private fun distributionIcon(key: String) = if (key == "vertical") "distribute_v" else "distribute_h"
+
 /**
  * What the search for a command offers (`gui/shell/commands.py`): the main actions of the window,
  * each in its group, those that cannot be done now being dimmed.
@@ -432,7 +469,7 @@ private fun alignmentIcon(key: String) = "align_$key"
 private fun windowCommands(
     editor: EditorContext,
     menu: MenuState?,
-    element: ElementState?,
+    chosen: List<ElementState>,
     view: CanvasView,
     toggleSidebar: () -> Unit,
     toggleInspector: () -> Unit,
@@ -448,7 +485,8 @@ private fun windowCommands(
     val menus = stringResource(R.string.command_group_menu)
     val display = stringResource(R.string.command_group_view)
     val menuId = menu?.id
-    val elementId = element?.id
+    val some = menuId != null && chosen.isNotEmpty()
+    val movable = some && chosen.any { !it.locked }
     val ofDisc = menuId != null && project.popupOwner(menuId) == null // and not the pop-up menu of a title
     val commands = mutableListOf<Command>()
 
@@ -464,20 +502,28 @@ private fun windowCommands(
 
     commands += Command(stringResource(R.string.editor_undo), edit, icon = "undo", enabled = project.canUndo) { model.undo() }
     commands += Command(stringResource(R.string.editor_redo), edit, icon = "redo", enabled = project.canRedo) { model.redo() }
-    commands += Command(
-        stringResource(R.string.element_duplicate), edit, icon = "duplicate",
-        enabled = menuId != null && elementId != null,
-    ) {
-        if (menuId != null && elementId != null) model.duplicateElement(menuId, elementId)
+    commands += Command(stringResource(R.string.element_duplicate), edit, icon = "duplicate", enabled = some) {
+        if (menuId != null) model.duplicateSelection(menuId)
+    }
+    commands += Command(stringResource(R.string.editor_delete), edit, icon = "delete", enabled = some) {
+        if (menuId != null) model.deleteSelection(menuId)
+    }
+    commands += Command(stringResource(R.string.element_copy), edit, icon = "copy", enabled = some) {
+        if (menuId != null) model.copySelection(menuId)
+    }
+    commands += Command(stringResource(R.string.element_cut), edit, icon = "cut", enabled = some) {
+        if (menuId != null) model.cutSelection(menuId)
     }
     commands += Command(
-        stringResource(R.string.editor_delete), edit, icon = "delete",
-        enabled = menuId != null && elementId != null,
+        stringResource(R.string.element_paste), edit, icon = "paste",
+        enabled = menuId != null && project.canPaste,
     ) {
-        if (menuId != null && elementId != null) {
-            model.edit("delete_element", "menu_id" to menuId, "element_id" to elementId)
-        }
+        if (menuId != null) model.paste(menuId)
     }
+    commands += Command(
+        stringResource(R.string.element_select_all), edit, icon = "select_all",
+        enabled = menu?.elements?.any { it.visible } == true,
+    ) { model.selectAll() }
 
     commands += Command(stringResource(R.string.element_text), add, icon = "text", enabled = menuId != null) {
         if (menuId != null) model.addElement(menuId, "text")
@@ -501,32 +547,22 @@ private fun windowCommands(
     }
     commands += Command(stringResource(R.string.toolbar_new_menu), add, icon = "menu_new", enabled = true) { model.addMenu() }
 
-    val arranged = menuId != null && elementId != null
     for (alignment in editor.choices.list("alignments")) {
+        commands += Command(alignment.name, arrange, icon = alignmentIcon(alignment.key), enabled = movable) {
+            if (menuId != null) model.alignSelection(menuId, alignment.key)
+        }
+    }
+    for (distribution in editor.choices.list("distributions")) {
         commands += Command(
-            alignment.name, arrange, icon = alignmentIcon(alignment.key),
-            enabled = arranged && element?.locked == false,
+            distribution.name, arrange, icon = distributionIcon(distribution.key),
+            enabled = movable && chosen.size >= 3,
         ) {
-            if (menuId != null && elementId != null) {
-                model.edit(
-                    "align_element",
-                    "menu_id" to menuId,
-                    "element_id" to elementId,
-                    "mode" to alignment.key,
-                )
-            }
+            if (menuId != null) model.distributeSelection(menuId, distribution.key)
         }
     }
     for (order in editor.choices.list("orders")) {
-        commands += Command(order.name, arrange, icon = order.key, enabled = arranged) {
-            if (menuId != null && elementId != null) {
-                model.edit(
-                    "reorder_element",
-                    "menu_id" to menuId,
-                    "element_id" to elementId,
-                    "mode" to order.key,
-                )
-            }
+        commands += Command(order.name, arrange, icon = order.key, enabled = some) {
+            if (menuId != null) model.orderSelection(menuId, order.key)
         }
     }
 

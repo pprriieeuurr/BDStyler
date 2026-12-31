@@ -164,9 +164,10 @@ def test_the_dots_of_the_layer_icons_are_those_of_the_window() -> None:
 def computed_icons(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     """The icons that the Kotlin code names without spelling out each call: the toolbar draws a
     move in depth as its key (the four ``Triple`` of ``orderButtons``), the commands draw an
-    alignment as ``align_`` and its key (``alignmentIcon`` of ``TabletEditor.kt``) and a move in
-    depth as its key, the sidebar draws a chevron and the status bar a state. Each is checked
-    against the code that makes it."""
+    alignment as ``align_`` and its key (``alignmentIcon`` of ``TabletEditor.kt``), a
+    distribution by the first letter of its axis (``distributionIcon``) and a move in depth as its
+    key, the sidebar draws a chevron and the status bar a state. Each is checked against the code
+    that makes it."""
     monkeypatch.syspath_prepend(str(ROOT / "android" / "app" / "src" / "main" / "python"))
     from bdstyler_android import editor
 
@@ -174,6 +175,12 @@ def computed_icons(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     assert 'private fun alignmentIcon(key: String) = "align_$key"' in commands
     assert "icon = alignmentIcon(alignment.key)" in commands
     assert "icon = order.key" in commands
+    assert (
+        'private fun distributionIcon(key: String) = if (key == "vertical") "distribute_v" '
+        'else "distribute_h"'
+    ) in commands
+    assert "icon = distributionIcon(distribution.key)" in commands
+    assert set(editor._distribution_names()) == {"horizontal", "vertical"}
     sidebar = without_comments(kotlin("TabletSidebar.kt"))
     assert 'GlyphIcon(if (open) "chevron_down" else "chevron_right"' in sidebar
     bars = without_comments(kotlin("TabletBars.kt"))
@@ -188,6 +195,7 @@ def computed_icons(monkeypatch: pytest.MonkeyPatch) -> set[str]:
         {f"align_{key}" for key in editor._alignment_names()}
         | {icon for _, icon, _ in buttons}
         | set(editor._order_names())
+        | {f"distribute_{axis[0]}" for axis in editor._distribution_names()}
         | {"chevron_down", "chevron_right"}
         | states
     )

@@ -108,7 +108,9 @@
     <string name="editor_deselect">Back to the menu</string>
     <string name="editor_move_up">Move up</string>
     <string name="editor_move_down">Move down</string>
-    <string name="editor_canvas_hint">Touch an element to select it; then drag it to move it, or drag its corner to resize it.</string>
+    <string name="editor_canvas_hint">Touch an element to select it, touch and hold to select several; drag to move what is selected, or drag the corner of a single element to resize it.</string>
+    <string name="editor_selection_hint">Touch and hold an element of the list to add it to the selection or to take it out.</string>
+    <string name="inspector_several">These properties belong to one element: select a single one.</string>
     <string name="editor_no_menu">This project has no menu.</string>
     <string name="editor_missing_title">Missing files</string>
     <string name="editor_missing_hint">Copy them to the phone, then find them: a file of the same name is taken, and the project keeps the path that the computer reads.</string>
@@ -138,6 +140,11 @@
     <string name="element_duplicate">Duplicate</string>
     <string name="element_order">Order</string>
     <string name="element_align">Align</string>
+    <string name="element_copy">Copy</string>
+    <string name="element_cut">Cut</string>
+    <string name="element_paste">Paste</string>
+    <string name="element_select_all">Select all</string>
+    <string name="element_distribute">Distribute</string>
     <string name="property_name">Name</string>
     <string name="property_text">Content</string>
     <string name="property_label">Label</string>
@@ -298,6 +305,14 @@
         <item quantity="one">Remove %d empty slot</item>
         <item quantity="other">Remove %d empty slots</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d element selected</item>
+        <item quantity="other">%d elements selected</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d element copied.</item>
+        <item quantity="other">%d elements copied.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Unsaved changes</string>
@@ -312,6 +327,7 @@
     <string name="toolbar_media">Media &amp; menus</string>
     <string name="toolbar_new_menu">New menu</string>
     <string name="toolbar_arrange">Arrange</string>
+    <string name="toolbar_clipboard">Clipboard</string>
     <string name="gauge_disc">Disc</string>
     <string name="gauge_title">Disc: %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s GB / %2$s GB</string>

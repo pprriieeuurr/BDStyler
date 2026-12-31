@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path, PurePath, PureWindowsPath
-from typing import Any, TypeVar
+from typing import Any, ClassVar, TypeVar
 
 from bdstyler.bdmv.audio_chain import describe
 from bdstyler.bdmv.plan import (
@@ -36,8 +36,7 @@ from bdstyler.bdmv.plan import (
     subtitle_styled,
     without_forced_copy_box,
 )
-from bdstyler.core import media_import
-from bdstyler.core.alignment import aligned
+from bdstyler.core import arrange, media_import
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.chapter_menus import ChapterMenuError
 from bdstyler.core.chapters import (
@@ -49,6 +48,7 @@ from bdstyler.core.chapters import (
     parse_timecode,
     remove_chapters,
 )
+from bdstyler.core.clipboard import decode_elements, encode_elements, named_elements
 from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_TYPE,
@@ -65,7 +65,7 @@ from bdstyler.core.disc_choices import (
     frame_rate_setting,
 )
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
-from bdstyler.core.groups import fresh_group_ids
+from bdstyler.core.groups import group_of, groups_of, reordered
 from bdstyler.core.label_placement import PLACEMENTS, PlacementMemory
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
@@ -104,7 +104,7 @@ from bdstyler.core.slots import (
 from bdstyler.core.standard_popup import popups_follow, standard_popup, standard_titles
 from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
 from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
-from bdstyler.core.title_names import name_following_actions, rename_title
+from bdstyler.core.title_names import name_following_actions, rename_title, showing_names
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -148,7 +148,6 @@ from bdstyler.models import (
     Menu,
     MenuElement,
     MenuResolution,
-    Navigation,
     Project,
     Rect,
     ShapeElement,
@@ -164,7 +163,6 @@ from bdstyler.models import (
     VideoFormat,
     VideoQuality,
     label_after_resize,
-    new_id,
     normalize_color,
     to_jsonable,
     valid_subtitle_offset,
@@ -293,6 +291,11 @@ class Editor:
     never saved); ``uri``: where the application writes it back; ``folder``: the folder of that
     file, if the application knows it; ``stored``: how the file writes each of its paths.
     """
+
+    #: What was copied last (``core.clipboard``), and how the project that it was copied from
+    #: writes the files of what was copied. Kept by the class, so that a copy can be pasted into
+    #: another project opened after it; it goes when Android stops the application.
+    clipboard: ClassVar[tuple[bytes, Mapping[Path, Path]]] = (b"", {})
 
     def __init__(
         self,
@@ -890,26 +893,114 @@ class Editor:
         menu.elements.append(element)
         return {"element_id": element.id}
 
-    def op_delete_element(self, menu_id: str, element_id: str) -> None:
-        menu, _ = self._element(menu_id, element_id)
-        menu.elements = [element for element in menu.elements if element.id != element_id]
+    def _elements(self, menu_id: str, element_ids: Sequence[str]) -> tuple[Menu, list[MenuElement]]:
+        """A menu and those of its elements that ``element_ids`` name, in stacking order;
+        ``KeyError`` for one that it lacks.
+        """
+        menu = self._menu(menu_id)
+        elements = arrange.selected(menu, element_ids)
+        missing = set(element_ids) - {element.id for element in elements}
+        if missing:
+            raise KeyError(", ".join(sorted(missing)))
+        return menu, elements
+
+    def op_delete_elements(self, menu_id: str, element_ids: Sequence[str]) -> None:
+        """Deletes elements as the desktop does: the buttons lose the ways that led to them, and
+        the menu its default button if it goes.
+        """
+        menu, elements = self._elements(menu_id, element_ids)
+        gone = {element.id for element in elements}
+        menu.elements = [element for element in menu.elements if element.id not in gone]
         for button in menu.buttons():
-            button.navigation.clear_target(element_id)
-        if menu.default_button_id == element_id:
+            for element_id in gone:
+                button.navigation.clear_target(element_id)
+        if menu.default_button_id in gone:
             menu.default_button_id = None
 
-    def op_duplicate_element(self, menu_id: str, element_id: str) -> dict[str, str]:
-        menu, element = self._element(menu_id, element_id)
-        [clone] = _copies([element], (STEP, STEP), menu.bounds)
-        menu.elements.append(clone)
-        return {"element_id": clone.id}
+    def op_duplicate_elements(
+        self, menu_id: str, element_ids: Sequence[str]
+    ) -> dict[str, list[str]]:
+        """Adds shifted copies of elements in the foreground, as the desktop duplicates a
+        selection (:func:`~bdstyler.core.arrange.copies_of`).
+        """
+        menu, sources = self._elements(menu_id, element_ids)
+        copies = arrange.copies_of(sources, (STEP, STEP), menu.bounds)
+        menu.elements.extend(copies)
+        return {"element_ids": [element.id for element in copies]}
 
-    def op_reorder_element(self, menu_id: str, element_id: str, mode: str) -> None:
-        menu, _ = self._element(menu_id, element_id)
+    def op_copy_elements(self, menu_id: str, element_ids: Sequence[str]) -> None:
+        """Puts elements on the clipboard of the application, as the desktop puts them on that of
+        the system; the project does not change.
+        """
+        _, elements = self._elements(menu_id, element_ids)
+        if not elements:
+            return
+        copied = set(project_paths(elements))
+        stored = {
+            path: original for path, original in self._kept_elsewhere().items() if path in copied
+        }
+        content = encode_elements(elements, showing_names(self.project, elements))
+        Editor.clipboard = (content, stored)
+
+    def op_cut_elements(self, menu_id: str, element_ids: Sequence[str]) -> None:
+        self.op_copy_elements(menu_id, element_ids)
+        self.op_delete_elements(menu_id, element_ids)
+
+    def op_paste_elements(self, menu_id: str) -> dict[str, list[str]]:
+        """Adds what was copied, from any menu of any project, placed as the desktop pastes it
+        (:func:`~bdstyler.core.arrange.pasted`).
+        """
+        menu = self._menu(menu_id)
+        content, stored = Editor.clipboard
+        elements = decode_elements(content)
+        copies = arrange.pasted(self.project, menu, elements, named_elements(content))
+        menu.elements.extend(copies)
+        # the file keeps naming the files as the project that they come from did, for the computer
+        for path, original in stored.items():
+            self._stored.setdefault(path, original)
+        return {"element_ids": [element.id for element in copies]}
+
+    def op_reorder_elements(self, menu_id: str, element_ids: Sequence[str], mode: str) -> None:
+        """Changes the stacking order as the desktop does: a group moves as one
+        (:func:`~bdstyler.core.groups.reordered`).
+        """
+        menu, _ = self._elements(menu_id, element_ids)
         if mode not in _order_names():
             raise EditError(f"unknown order: {mode}")
         by_id = {element.id: element for element in menu.elements}
-        menu.elements = [by_id[each] for each in _reordered(list(by_id), element_id, mode)]
+        order = reordered(
+            list(by_id),
+            set(element_ids),
+            mode,  # type: ignore[arg-type]
+            group_of(menu.elements),
+        )
+        menu.elements = [by_id[each] for each in order]
+
+    def op_align_elements(self, menu_id: str, element_ids: Sequence[str], mode: str) -> None:
+        """Aligns elements as the desktop does with them selected: several on the box that holds
+        them all, a single one on the menu; the locked ones stay, but count in that box.
+        """
+        menu, _ = self._elements(menu_id, element_ids)
+        if mode not in _alignment_names():
+            raise EditError(f"unknown alignment: {mode}")
+        rects = arrange.aligned_rects(menu, element_ids, mode)  # type: ignore[arg-type]
+        arrange.apply_rects(menu, rects)
+
+    def op_distribute_elements(self, menu_id: str, element_ids: Sequence[str], axis: str) -> None:
+        """Leaves equal gaps between at least three elements, as the desktop does."""
+        menu, _ = self._elements(menu_id, element_ids)
+        if axis not in _distribution_names():
+            raise EditError(f"unknown distribution: {axis}")
+        rects = arrange.distributed_rects(menu, element_ids, axis)  # type: ignore[arg-type]
+        arrange.apply_rects(menu, rects)
+
+    def op_move_elements(self, menu_id: str, element_ids: Sequence[str], dx: int, dy: int) -> None:
+        """Moves elements by ``(dx, dy)`` as one block that stays inside the menu, as the desktop
+        moves a selection: the locked ones stay, and the hidden members of the groups that move
+        whole go with them.
+        """
+        menu, _ = self._elements(menu_id, element_ids)
+        arrange.apply_rects(menu, arrange.nudged_rects(menu, element_ids, int(dx), int(dy)))
 
     def op_set_rect(
         self, menu_id: str, element_id: str, x: int, y: int, width: int, height: int
@@ -995,18 +1086,6 @@ class Editor:
         button.rect, button.label_rect = self._placement_memory.place(
             menu_id, button, placement, bounds
         )
-
-    def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
-        """Aligns an element on the menu, as the desktop does with one element selected."""
-        menu, element = self._element(menu_id, element_id)
-        if mode not in _alignment_names():
-            raise EditError(f"unknown alignment: {mode}")
-        if element.locked:
-            return
-        extent = element.extent
-        target = aligned({element.id: extent}, mode, menu.bounds)[element.id]  # type: ignore[arg-type]
-        rect = element.rect.moved(target.x - extent.x, target.y - extent.y)
-        element.rect = element.kept_inside(rect, menu.bounds)
 
     def op_set_element(self, menu_id: str, element_id: str, field: str, value: Any) -> None:
         menu, element = self._element(menu_id, element_id)
@@ -1336,6 +1415,7 @@ class Editor:
             "dirty": self.dirty,
             "can_undo": bool(self._undo),
             "can_redo": bool(self._redo),
+            "can_paste": bool(Editor.clipboard[0]),
             "disc": {
                 "volume_label": project.disc.volume_label,
                 "video_format": project.disc.video_format.value,
@@ -1426,6 +1506,9 @@ def choices() -> dict[str, Any]:
         "shapes": [{"key": shape.value, "name": name} for shape, name in _shape_names().items()],
         "orders": [{"key": key, "name": name} for key, name in _order_names().items()],
         "alignments": [{"key": key, "name": name} for key, name in _alignment_names().items()],
+        "distributions": [
+            {"key": key, "name": name} for key, name in _distribution_names().items()
+        ],
         "video_formats": _options(VIDEO_FORMAT),
         # the rates of each video format; ``frame_rates`` stays the 1080 list, as it always was
         "frame_rates": _options(frame_rate_setting(VideoFormat.HD_1080)),
@@ -1534,6 +1617,13 @@ def _alignment_names() -> dict[str, str]:
     }
 
 
+def _distribution_names() -> dict[str, str]:
+    return {
+        "horizontal": tr("Répartir horizontalement"),
+        "vertical": tr("Répartir verticalement"),
+    }
+
+
 def _shape_names() -> dict[ShapeKind, str]:
     return {
         ShapeKind.RECTANGLE: tr("Rectangle"),
@@ -1625,47 +1715,6 @@ def _kept(start: int, length: int, was: int, was_length: int, low: int, high: in
     room = high - length
     first, last = min(low, room), max(low, room)
     return max(min(first, was), min(start, max(last, was + was_length - length)))
-
-
-def _copies(
-    sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
-) -> list[MenuElement]:
-    """Copies of ``sources`` with new identifiers, moved by ``offset``; the navigation between
-    them is kept, that to other buttons is cleared, and the copies of the members of a group
-    form a group of their own (``gui.operations``).
-    """
-    ids = {source.id: new_id() for source in sources}
-    copies: list[MenuElement] = []
-    for source in sources:
-        clone = copy.deepcopy(source)
-        clone.id = ids[source.id]
-        clone.rect = source.kept_inside(source.rect.moved(*offset), bounds)
-        if isinstance(clone, Button):
-            old = clone.navigation
-            clone.navigation = Navigation(
-                up=ids.get(old.up or ""),
-                down=ids.get(old.down or ""),
-                left=ids.get(old.left or ""),
-                right=ids.get(old.right or ""),
-            )
-        copies.append(clone)
-    fresh_group_ids(copies)
-    return copies
-
-
-def _reordered(order: list[str], chosen: str, mode: str) -> list[str]:
-    """The stacking order with ``chosen`` moved (``gui.operations``): the last is in front."""
-    result = list(order)
-    position = result.index(chosen)
-    result.pop(position)
-    target = {
-        "front": len(result),
-        "back": 0,
-        "forward": min(len(result), position + 1),
-        "backward": max(0, position - 1),
-    }[mode]
-    result.insert(target, chosen)
-    return result
 
 
 def _with_field(obj: Any, parts: Sequence[str], value: Any) -> Any:
@@ -1944,6 +1993,8 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
         "fade_out": math.ceil(fades[1] / 1000),
         "default_button_id": menu.default_button_id,
         "shown_default_id": default.id if default is not None else None,
+        # the members of each group of two elements or more: the phone selects a group whole
+        "groups": list(groups_of(menu.elements).values()),
         "elements": [_element_state(element, lost) for element in menu.elements],
     }
 

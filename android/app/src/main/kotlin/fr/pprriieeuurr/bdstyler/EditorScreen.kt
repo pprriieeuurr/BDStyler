@@ -3,6 +3,7 @@ package fr.pprriieeuurr.bdstyler
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -168,6 +169,14 @@ private fun EditorPages(
 ) {
     val model = editor.model
     val project = editor.project
+    // What the tablet says in its status bar (a copy, a save), the phone says in a passing notice.
+    val context = LocalContext.current
+    val message by model.message.collectAsState()
+    LaunchedEffect(message) {
+        val said = message ?: return@LaunchedEffect
+        Toast.makeText(context, said.text, Toast.LENGTH_SHORT).show()
+        model.dismissMessage(said)
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         EditorHeader(model, project)
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -197,7 +206,7 @@ private fun EditorPages(
                     when {
                         issue.menuId != null -> {
                             model.selectMenu(issue.menuId)
-                            model.select(issue.elementId)
+                            model.selectAlone(issue.elementId)
                             show(MENUS)
                         }
                         issue.titleId != null -> show(TITLES)

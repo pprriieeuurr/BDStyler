@@ -3463,3 +3463,143 @@ def test_the_texts_of_the_chapter_menu_are_there_in_every_language(
             assert not re.search(r"[çâêîôûëïÿœæ]| :", text), name
     # the text that offers the pages says that they were not tried on a player
     assert player in found["chapter_menu_generate_hint"][0]
+
+
+# --------------------------------------------------------------------------- #
+# Several elements selected, and the clipboard
+# --------------------------------------------------------------------------- #
+def squeezed(text: str) -> str:
+    """The text with each run of blanks made one space, to read lines split for their length."""
+    return " ".join(text.split())
+
+
+def test_each_command_on_the_selection_is_sent_every_element_of_it() -> None:
+    """Duplicate, delete, copy, cut, order, align, distribute and move act on all that is
+    selected: the canvas sends the elements it was given, and the commands of the phone and of the
+    tablet those that the model keeps.
+    """
+    sent = [
+        (file, operation, values["element_ids"])
+        for file, operation, values in edits()
+        if "element_ids" in values
+    ]
+    verbs = ("duplicate", "delete", "copy", "cut", "reorder", "align", "distribute", "move")
+    assert {operation for _, operation, _ in sent} == {f"{verb}_elements" for verb in verbs}
+    canvas = [(operation, ids) for file, operation, ids in sent if file == "MenuCanvas.kt"]
+    assert canvas == [("move_elements", "chosen.map { it.id }")]
+    model = [(file, ids) for file, _, ids in sent if file != "MenuCanvas.kt"]
+    assert model == [("Editor.kt", "_selection.value")] * len(verbs)
+
+
+def test_a_touch_takes_the_group_with_it_and_a_list_one_element_alone() -> None:
+    """A touch on the menu selects an element with its group, and the element alone once the whole
+    group is selected; a long press adds it to the selection or takes it out. The lists of the
+    elements, on the phone and on the tablet, choose the element of their row and nothing more.
+    """
+    text = dict(sources())
+    model = text["Editor.kt"]
+    select = squeezed(block(model, "fun select("))
+    assert "if (id == null) return choose(emptyList())" in select
+    assert "val whole = shownMenu()?.withGroup(id) ?: listOf(id)" in select
+    assert (
+        "choose(if (whole.size > 1 && _selection.value == whole) listOf(id) else whole)" in select
+    )
+    toggle = squeezed(block(model, "fun toggle("))
+    assert (
+        "val whole = if (alone) listOf(id) else shownMenu()?.withGroup(id) ?: listOf(id)" in toggle
+    )
+    assert "choose(if (id in selected) selected - whole.toSet()" in toggle
+    assert "fun selectAlone(id: String?) = choose(listOfNotNull(id))" in model
+
+    canvas = squeezed(function(text["MenuCanvas.kt"], "MenuCanvas"))
+    assert "model.select(touched?.id)" in canvas
+    assert canvas.count("model.toggle(touched.id)") == 2  # added, or taken out
+    for file, name, chooses in (
+        ("Properties.kt", "ElementList", "editor.model"),
+        ("TabletSidebar.kt", "LayersSection", "model"),
+    ):
+        rows = squeezed(function(text[file], name))
+        element = "element" if file == "Properties.kt" else "each"
+        assert f"onClick = {{ {chooses}.selectAlone({element}.id) }}" in rows, file
+        assert f"onLongClick = {{ {chooses}.toggle({element}.id, alone = true) }}" in rows, file
+
+
+def test_the_clipboard_is_offered_once_there_is_something_to_paste() -> None:
+    text = dict(sources())
+    assert 'canPaste = state.getBoolean("can_paste")' in text["EditorState.kt"]
+    workspace = squeezed(function(text["MenuCanvas.kt"], "MenuWorkspace"))
+    assert "if (project.canPaste) { TextButton(onClick = { model.paste(menu.id) })" in workspace
+    assert "enabled = menuId != null && editor.project.canPaste" in text["TabletBars.kt"]
+    window = squeezed(function(text["TabletEditor.kt"], "windowCommands"))
+    assert "enabled = menuId != null && project.canPaste" in window
+    keyboard = squeezed(block(text["TabletEditor.kt"], "fun shortcut("))
+    assert "if (menu != null && project.canPaste) model.paste(menu.id)" in keyboard
+
+
+def test_a_command_of_the_selection_is_offered_when_it_has_what_it_needs() -> None:
+    """Aligning needs an element that is not locked, distributing three elements, and resizing
+    one element alone.
+    """
+    text = dict(sources())
+    workspace = squeezed(function(text["MenuCanvas.kt"], "MenuWorkspace"))
+    assert "val unlocked = chosen.any { !it.locked }" in workspace
+    assert "MenuButton(stringResource(R.string.element_align), enabled = unlocked)" in workspace
+    assert (
+        "if (chosen.size >= 3) { "
+        "MenuButton(stringResource(R.string.element_distribute), enabled = unlocked)"
+    ) in workspace
+    toolbar = squeezed(function(text["TabletBars.kt"], "TabletToolbar"))
+    assert "val unlocked = free && chosen.any { !it.locked }" in toolbar
+    assert "enabled = unlocked && chosen.size >= 3" in toolbar
+    window = squeezed(function(text["TabletEditor.kt"], "windowCommands"))
+    assert "val movable = some && chosen.any { !it.locked }" in window
+    assert "enabled = movable && chosen.size >= 3" in window
+    canvas = squeezed(function(text["MenuCanvas.kt"], "MenuCanvas"))
+    assert "selected.singleOrNull()?.takeIf { !it.locked }?.let" in canvas  # the handle
+    assert "val corner = chosen.singleOrNull()?.takeIf { !it.locked &&" in canvas  # its drag
+
+
+def test_the_keyboard_of_the_tablet_has_the_shortcuts_of_the_selection() -> None:
+    """They are those of the window only while no field has the keyboard: a field has its own."""
+    text = dict(sources())["TabletEditor.kt"]
+    keyboard = squeezed(block(text, "fun shortcut("))
+    for key, action in (
+        ("D", "model.duplicateSelection(menu.id)"),
+        ("C", "model.copySelection(menu.id)"),
+        ("X", "model.cutSelection(menu.id)"),
+        ("V", "model.paste(menu.id)"),
+        ("A", "model.selectAll()"),
+    ):
+        branch = re.search(
+            rf"control && event\.key == Key\.{key} && rootFocused -> \{{.*?true \}}", keyboard
+        )
+        assert branch is not None and action in branch[0], key
+    assert (
+        "event.key == Key.Delete && rootFocused && menu != null && chosen.isNotEmpty()" in keyboard
+    )
+    assert (
+        "!control && !event.isAltPressed && rootFocused && menu != null && chosen.isNotEmpty() "
+        "&& event.key in ARROWS"
+    ) in keyboard
+    assert "val times = if (event.isShiftPressed) 10 else 1" in keyboard
+    assert (
+        'model.moveSelection(menu.id, step.x * times, step.y * times, merge = "nudge-$chosenIds")'
+        in keyboard
+    )
+    for key, x, y in (("Left", -1, 0), ("Right", 1, 0), ("Up", 0, -1), ("Down", 0, 1)):
+        assert f"Key.Direction{key} to IntOffset({x}, {y})" in text
+
+
+def test_the_inspector_of_the_tablet_says_when_several_elements_are_selected() -> None:
+    """The properties say how many; the style and the navigation are those of one element."""
+    inspector = squeezed(function(dict(sources())["InspectorTabs.kt"], "TabletInspector"))
+    assert "val element = chosen.singleOrNull()" in inspector
+    order = [
+        "tab == INSPECTOR_TITLE -> TitleTab(editor, title)",
+        "several && menu != null && tab == INSPECTOR_PROPERTIES"
+        " -> SelectionTab(editor, menu, chosen)",
+        "several -> Hint(stringResource(R.string.inspector_several))",
+        "tab == INSPECTOR_NAVIGATION -> NavigationTab(editor, menu, element)",
+    ]
+    places = [inspector.index(line) for line in order]
+    assert places == sorted(places)
