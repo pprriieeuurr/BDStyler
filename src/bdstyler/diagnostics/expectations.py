@@ -42,6 +42,8 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 return f"chapter:{target.number}:{target.chapter}"
             case DestinationKind.MENU:
                 return f"menu:{slugs[target.number]}"
+            case DestinationKind.RESUME:
+                return "resume"
             case _:
                 return "stop"
 
