@@ -25,7 +25,8 @@ RATES = [rate for rate in Ac3BitRate if rate is not Ac3BitRate.AUTO]
 #: one copied, as the writer made it before the bit rate could be chosen (recorded from the tree
 #: that precedes it, ffmpeg arguments of bdmvkit 0.8.0): a default disc must still ask for this.
 #: Its picture starts with the filter of release 1.2.1, which gives square pixels to a picture
-#: that has others (and does nothing to one that has square pixels).
+#: that has others (and does nothing to one that has square pixels); ``-metadata service_name``
+#: keeps the title of the file, which can be too long, out of the clip.
 GOLDEN_COMMAND = (
     "ffmpeg -hide_banner -nostdin -v error -y -i film.mkv -filter_complex "
     f"[0:0]{SQUARE_1080},"
@@ -38,7 +39,8 @@ GOLDEN_COMMAND = (
     "-colorspace bt709 -forced-idr 1 -force_key_frames 600.000000 "
     "-c:a:0 ac3 -b:a:0 192000 -ar:a:0 48000 -ac:a:0 2 "
     "-c:a:1 ac3 -b:a:1 448000 -ar:a:1 48000 -ac:a:1 6 -c:a:2 copy "
-    "-streamid 0:4113 -streamid 1:4352 -streamid 2:4353 -streamid 3:4354 -t 59.500 -f mpegts "
+    "-streamid 0:4113 -streamid 1:4352 -streamid 2:4353 -streamid 3:4354 "
+    "-metadata service_name=BDStyler -t 59.500 -f mpegts "
     "-mpegts_m2ts_mode 1 -mpegts_pmt_start_pid 256 out.m2ts"
 )
 

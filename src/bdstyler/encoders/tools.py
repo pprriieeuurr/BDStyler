@@ -22,6 +22,7 @@ from bdstyler.encoders.console import NO_WINDOW
 from bdstyler.i18n import tr, tr_noop
 
 __all__ = [
+    "SERVICE_NAME",
     "SOUND_FORMATS",
     "SOUND_INPUT",
     "TOOLS",
@@ -50,6 +51,10 @@ SOUND_FORMATS: Final = (
 )
 #: Given to ffmpeg or ffprobe before the input that is the music of a menu.
 SOUND_INPUT: Final = ("-format_whitelist", SOUND_FORMATS)
+#: Given to ffmpeg with the output of a clip that it writes from a file of the user: the name of the
+#: service in the table that describes the clip (SDT). Without it, ffmpeg takes the title of its
+#: first input and refuses one longer than 255 bytes ("Too long service or provider name").
+SERVICE_NAME: Final = ("-metadata", "service_name=BDStyler")
 #: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"
 _VERSION = re.compile(r"\bversion\s+(\S+)")
