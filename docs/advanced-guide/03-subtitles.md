@@ -322,14 +322,15 @@ It applies to every kind of track, and an offset of `0` changes nothing: the sam
   the picture of the video is the exception: with an offset of 0 or later, what its shifted screens show at the
   first picture is shown from it.
 
-What the shift took out of the video is said in the log of the compilation and in its warnings, only when there
-is something to say: *n subtitles pushed out of the video by the +1500 ms offset: not burned*, *n screens…* for
-a copied track, *n before the start of the video* for a converted one. A cue that is left with less than 0.2 s
-inside the video is dropped like any screen that short, without being counted there. A screen of a copied
-track is counted once, whatever packets of the track show it. A video copied without re-encoding starts on
-its first picture, which can come after its sound: its subtitles are timed from that picture. For a PGS track
-of the source, the screens that a negative offset takes before it are counted too; for a text or DVD track, a
-line that it takes between the start of the sound and that picture is not said.
+What the shift took out of the video is said in the log of the compilation and in its warnings, only when
+there is something to say: *n subtitles pushed out of the video by the +1500 ms offset: not burned*, *n
+screens…* for a copied track, *n before the start of the video* for a converted one. A cue that is left with
+less than 0.2 s inside the video is dropped like any screen that short, without being counted there. A screen
+of a copied track is counted once, whatever packets of the track show it. A video copied without re-encoding
+starts on its first picture, which can come after its sound: a line already on screen at that picture is shown
+from it, and the other lines keep their times. For a PGS track of the source, the screens that a negative
+offset takes before it are counted too; for a text, DVD or DVB track, a line that it takes between the start
+of the sound and that picture is not said.
 
 ## Forced subtitles
 
