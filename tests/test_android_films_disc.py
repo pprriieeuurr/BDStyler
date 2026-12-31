@@ -97,17 +97,11 @@ def test_the_videos_fill_the_slots_and_the_empty_ones_go(films_disc: ModuleType)
     assert [title.source_path for title in project.titles] == [v.path for v in videos]
     assert empty_slots(project) == []
     main = project.menus[0]
-    leads_to = [
-        action.title_id
-        for button in main.buttons()
-        for action in button.actions
-        if action.kind is ActionKind.JUMP_TITLE
-    ]
-    assert leads_to == [project.titles[0].id] + [title.id for title in project.titles]  # all + 3
-    # The third episode went on to the fourth, which is gone: it goes on to what ended the
-    # series, the menu.
-    assert project.titles[2].end_action.kind is ActionKind.JUMP_MENU
-    assert project.titles[1].end_action.title_id == project.titles[2].id
+    ids = [title.id for title in project.titles]
+    leads_to = [action.played_titles() for button in main.buttons() for action in button.actions]
+    # "Play all" plays the three videos, then a button for each
+    assert leads_to == [tuple(ids), *((title_id,) for title_id in ids)]
+    assert {title.end_action.kind for title in project.titles} == {ActionKind.JUMP_MENU}
     # The navigation leads only to buttons that are still there, and one of them is selected first.
     kept = {button.id for button in main.buttons()}
     for button in main.buttons():

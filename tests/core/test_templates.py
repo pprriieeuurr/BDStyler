@@ -4,7 +4,6 @@ their videos are chosen — in every variant, the same project in other colors.
 
 from __future__ import annotations
 
-import itertools
 from pathlib import Path
 
 import pytest
@@ -69,11 +68,7 @@ def title_targets(project: Project) -> set[str]:
     """Titles that the disc can reach: buttons, end of the titles, startup."""
     actions = [project.first_play, *(title.end_action for title in project.titles)]
     actions += [action for menu in project.menus for b in menu.buttons() for action in b.actions]
-    return {
-        action.title_id
-        for action in actions
-        if action.kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER) and action.title_id
-    }
+    return {title_id for action in actions for title_id in action.played_titles()}
 
 
 def content(project: Project) -> list[object]:
@@ -293,12 +288,15 @@ def test_direct_play_starts_the_movie() -> None:
 
 
 @pytest.mark.parametrize("key", ["series", "wedding", "travel", "baby"])
-def test_the_titles_follow_one_another_then_the_menu(key: str) -> None:
-    titles = build_template(key).titles
-    for title, following in itertools.pairwise(titles):
-        assert title.end_action.kind is ActionKind.JUMP_TITLE
-        assert title.end_action.title_id == following.id
-    assert titles[-1].end_action.kind is ActionKind.JUMP_MENU
+def test_play_all_plays_every_title_and_each_returns_to_the_menu(key: str) -> None:
+    project = build_template(key)
+    [play_all] = [
+        button
+        for button in project.menus[0].buttons()
+        if button.actions[0].kind is ActionKind.PLAY_TITLES
+    ]
+    assert play_all.actions[0].title_ids == [title.id for title in project.titles]
+    assert {title.end_action.kind for title in project.titles} == {ActionKind.JUMP_MENU}
 
 
 def test_after_a_bonus_comes_the_menu_of_the_bonuses() -> None:
