@@ -1910,12 +1910,17 @@ class BdmvkitWriter:
         their timestamps — and their time offset: one file for each stream and offset that the
         tracks ask for, named as it has always been when the offset is 0. A video to copy whose
         picture comes after the start of its clip has a second file for each, ``-copy``, timed
-        from there. A job without such a track comes back as it is. ``at``: the progress where
-        the clips begin (what the measure of the loudness has taken, 0 without it), so that the
-        bar never goes back.
+        from there, and so has each track that BDStyler made (:meth:`_drawn_for_a_copy`). A job
+        without a track to take from its video comes back with the others alone. ``at``: the
+        progress where the clips begin (what the measure of the loudness has taken, 0 without
+        it), so that the bar never goes back.
 
         Also returns what the user must know: the screens that an offset took out of the video.
         """
+        # a copy starts its playlist on its first picture: what is timed before it, a player drops
+        first_s = self._copy_start_s(job) if job.copy and job.subtitles else 0.0
+        if first_s > 0:
+            job = self._drawn_for_a_copy(plan, job, work_dir, first_s)
         wanted = list(
             dict.fromkeys((s.stream, s.offset_ms) for s in job.subtitles if s.stream is not None)
         )
@@ -2021,8 +2026,6 @@ class BdmvkitWriter:
             track = job.title.subtitles[number - 1]
             return [lost_note(title.number, number, track.language, offset, stats.lost)]
 
-        # a copy starts its playlist on its first picture: what is timed before it, a player drops
-        first_s = self._copy_start_s(job) if job.copy else 0.0
         copies: dict[tuple[int, int], Path] = {}
         lost: list[str] = []
         lost_if_copied: list[str] = []
@@ -2055,6 +2058,25 @@ class BdmvkitWriter:
         that does not start on a key picture, which its clip starts on all the same.
         """
         return job.picture_s + (key_lead_s(job.title.source, job.video_stream) or 0.0)
+
+    def _drawn_for_a_copy(
+        self, plan: DiscPlan, job: _ClipJob, work_dir: Path, first_s: float
+    ) -> _ClipJob:
+        """``job`` with, for each subtitle track that BDStyler made (from a text, or the pictures
+        of a DVD), the file of a copy whose first picture comes ``first_s`` after the start of its
+        clip: a second one, that the encoding of the same title does not take.
+        """
+        subtitles = list(job.subtitles)
+        for position, subtitle in enumerate(subtitles):
+            if subtitle.sup is None:
+                continue
+            out = work_dir / f"title{job.title.number:02d}-sub{position + 1}-copy.sup"
+            try:
+                rewrite_pgs(subtitle.sup, out, plan.frame_size, first_s=first_s)
+            except PgsError as exc:  # the file is BDStyler's own: it says why, and what
+                raise BackendError(str(exc)) from exc
+            subtitles[position] = replace(subtitle, copy_sup=out)
+        return replace(job, subtitles=tuple(subtitles))
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
