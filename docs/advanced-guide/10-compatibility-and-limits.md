@@ -562,8 +562,9 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **The new behavior of the interface was tried by hand for a few minutes only**, on one computer (Windows 11
   on Arm), with a sample project and a draft compilation. On macOS and Linux it was exercised by automated
   tests only, and no screen reader was tried.
-* **The handles of a selected button can cover part of its number** when the button is small, as in a pop-up
-  menu: zoom in, or select something else, to read it.
+* **The number of a button can still be under a resize handle** when the button is very small on screen (under
+  about 16 pixels high) between close buttons, or when a handle of its selected label, laid over the picture,
+  stands on it: zoom in, or select something else, to read it.
 
 ## Known limits of 2.8.0
 
