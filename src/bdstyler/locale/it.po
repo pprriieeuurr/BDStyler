@@ -4498,6 +4498,11 @@ msgstr "Questo file non ha tracce audio: non è possibile rilevare i silenzi."
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Ricerca dei capitoli in «{name}»…"
 
+#: bdstyler/core/chapter_menu_update.py bdstyler/core/chapter_menus.py
+msgctxt "bouton de menu"
+msgid "Début"
+msgstr "Inizio"
+
 #: bdstyler/core/chapter_menus.py
 msgid "Ce titre n'existe pas dans le projet."
 msgstr "Questo titolo non esiste nel progetto."

@@ -3895,6 +3895,11 @@ msgstr ""
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr ""
 
+#: bdstyler/core/chapter_menu_update.py bdstyler/core/chapter_menus.py
+msgctxt "bouton de menu"
+msgid "Début"
+msgstr ""
+
 #: bdstyler/core/chapter_menus.py
 msgid "Ce titre n'existe pas dans le projet."
 msgstr ""
