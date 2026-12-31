@@ -18,7 +18,11 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.5.** It fixes the names that BDStyler writes, such as “Depuis le début” or
+> **Version 2.10.6.** It fixes subtitle lines missing at the end of a video whose sound starts before
+> its picture (from a subtitle file, or a text, DVD or DVB track), and warns of the lines that a negative
+> time offset takes before the first picture of a copied video; compile such a disc again if a line was
+> missing at the end of its film. It also adds **Analyze again** to the Android application.
+> 2.10.5 fixed the names that BDStyler writes, such as “Depuis le début” or
 > “Chapitre 10”, cut inside the buttons of chapter menus, or below or above their pictures, mostly in
 > five columns: delete the pages of such a menu, generate it again, point at its new first page the
 > buttons and the ends of videos that led to it, and compile again.
