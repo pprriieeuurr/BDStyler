@@ -1,8 +1,8 @@
 """A transport stream, or a Matroska file, whose PGS tracks start before its picture and its
 sound, or after them: the subtitles of the disc fall on the pictures that they were on (real
 ffmpeg, x264 and ``bdmvkit``). ffmpeg counts the times of an extraction from the earliest stream
-that it reads, before the start of the file or not according to its version (6.1 does, 9 does
-not), and its ``.sup`` muxer would move each file on its own.
+that it reads, before the start of the file or not according to its version (up to 7.1 it does,
+9 does not), and its ``.sup`` muxer would move each file on its own.
 """
 
 from __future__ import annotations
@@ -37,15 +37,20 @@ def without_opening(sup: Path) -> None:
     sup.write_bytes(data[at:])
 
 
-def film_with(root: Path, tracks: Sequence[tuple[float, Path]], container: str = "ts") -> Path:
-    """A video whose picture and sound start at :data:`PICTURE`, with a PGS track for each
+def film_with(
+    root: Path,
+    tracks: Sequence[tuple[float, Path]],
+    container: str = "ts",
+    picture: float = PICTURE,
+) -> Path:
+    """A video whose picture and sound start at ``picture``, with a PGS track for each
     ``(start, sup)``: the file given to ffmpeg, its first packet placed at ``start``."""
     assert FFMPEG is not None
     film = root / f"film.{container}"
     inputs = [
-        "-itsoffset", str(PICTURE), "-f", "lavfi", "-i",
+        "-itsoffset", str(picture), "-f", "lavfi", "-i",
         f"color=c=0x203040:size=1920x1080:rate=24000/1001:duration={SECONDS}",
-        "-itsoffset", str(PICTURE), "-f", "lavfi", "-i",
+        "-itsoffset", str(picture), "-f", "lavfi", "-i",
         f"sine=frequency=440:sample_rate=48000:duration={SECONDS}",
     ]  # fmt: skip
     maps = ["-map", "0:v", "-map", "1:a"]
@@ -89,7 +94,9 @@ def test_the_subtitles_fall_on_the_pictures_that_they_were_on(
 
 @pytest.mark.parametrize(
     ("container", "early"),
-    [("ts", 2.0), ("ts", 0.5), ("mkv", 2.0)],  # more, or less, than a second before the picture
+    # more, or less, than a second before the picture, and more than the 10 s from which
+    # ffmpeg takes a gap for a jump of the clock
+    [("ts", 2.0), ("ts", 0.5), ("mkv", 2.0), ("ts", 15.0)],
 )
 def test_each_track_keeps_its_own_times(
     tmp_path: Path, qapp: QApplication, container: str, early: float
@@ -102,8 +109,9 @@ def test_each_track_keeps_its_own_times(
     without_opening(first)
     write_pgs(second, [Display(1.0, 2.0, bar())])
     without_opening(second)
-    tracks = [(PICTURE - early, first), (PICTURE + 4.0, second)]
-    film = film_with(tmp_path, tracks, container)
+    picture = max(PICTURE, early + 1.0)  # the file given to ffmpeg starts at 0 or later
+    tracks = [(picture - early, first), (picture + 4.0, second)]
+    film = film_with(tmp_path, tracks, container, picture)
 
     early_track, late_track = screens_on_the_disc(film, tmp_path, 2)
     assert early_track == pytest.approx([1.0], abs=0.01)
