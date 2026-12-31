@@ -55,8 +55,13 @@ NAMES_FILE_LIMIT = 64 * 1024
 NAME_LIMIT = 200
 
 #: The jumps of a button, of which a disc makes the first one.
-_JUMPS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER, ActionKind.JUMP_MENU)
-#: Those that play a video.
+_JUMPS = (
+    ActionKind.JUMP_TITLE,
+    ActionKind.PLAY_CHAPTER,
+    ActionKind.JUMP_MENU,
+    ActionKind.PLAY_TITLES,
+)
+#: Those that play one video, whose name a button may show.
 _PLAYS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 
 

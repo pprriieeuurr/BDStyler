@@ -623,7 +623,7 @@ def _field_names(cls: type[Any]) -> tuple[str, ...] | None:
 
 def _asks(button: Button) -> tuple[object, ...]:
     return tuple(
-        (each.kind, each.title_id, each.chapter_number, each.stream_number)
+        (each.kind, each.title_id, each.chapter_number, each.stream_number, tuple(each.title_ids))
         for each in button.actions
     )
 
@@ -704,4 +704,5 @@ def _same(action: Action) -> Action:
         menu_id=action.menu_id,
         chapter_number=action.chapter_number,
         stream_number=action.stream_number,
+        title_ids=list(action.title_ids),
     )

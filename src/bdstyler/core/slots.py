@@ -16,8 +16,8 @@ import copy
 import re
 import unicodedata
 from collections import deque
-from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,7 @@ __all__ = [
     "empty_slots",
     "even_chapters",
     "is_slot",
+    "lists_without",
     "moments_following",
     "natural_order",
     "picture_following_actions",
@@ -58,7 +59,7 @@ _PAST_THE_START_MS = 1000
 _TITLE_KINDS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 
 #: Actions that lead somewhere; the others (a stop, a setting alone) cannot start a disc.
-_DESTINATION_KINDS = (*_TITLE_KINDS, ActionKind.JUMP_MENU)
+_DESTINATION_KINDS = (*_TITLE_KINDS, ActionKind.JUMP_MENU, ActionKind.PLAY_TITLES)
 
 #: What the order of the names leaves aside: the accents of the Latin and Greek letters (in other
 #: scripts a mark makes another letter: "й" is not "и", nor "ガ" "カ"), and the ligatures.
@@ -276,8 +277,8 @@ def picture_following_actions(
 
 
 def _played(actions: Sequence[Action]) -> str | None:
-    """The title that ``actions`` play."""
-    return next((action.title_id for action in actions if action.kind in _TITLE_KINDS), None)
+    """The title that ``actions`` play, the first one of a list of titles."""
+    return next((played[0] for action in actions if (played := action.played_titles())), None)
 
 
 def _moment_of(actions: Sequence[Action], title: Title) -> int:
@@ -368,9 +369,38 @@ class SlotRemoval:
 
 
 def _leads_to(button: Button, removed: set[str]) -> bool:
-    return any(
-        action.kind in _TITLE_KINDS and action.title_id in removed for action in button.actions
-    )
+    """Whether ``button`` goes with the titles ``removed``: it plays them, and nothing else
+    (a button that plays several titles stays while one of them does).
+    """
+    return any(action.leads_only_to(removed) for action in button.actions)
+
+
+def _without_titles(actions: Sequence[Action], removed: Collection[str]) -> list[Action]:
+    """``actions`` with the titles ``removed`` taken out of the lists of titles that they play;
+    a list of removed titles only stays as it is, and leads nowhere, as the jump to one of them.
+    """
+    changed = []
+    for action in actions:
+        if action.kind is ActionKind.PLAY_TITLES and not action.leads_only_to(removed):
+            left = [title_id for title_id in action.title_ids if title_id not in removed]
+            action = replace(action, title_ids=left)
+        changed.append(action)
+    return changed
+
+
+def lists_without(
+    project: Project, removed: Collection[str]
+) -> dict[tuple[str, str], list[Action]]:
+    """New actions of the buttons, those of the pop-up menus too, whose lists of titles to play
+    in turn lose the titles ``removed``, by (menu, button): for when these titles are removed.
+    """
+    found: dict[tuple[str, str], list[Action]] = {}
+    for menu in project.every_menu():
+        for button in menu.buttons():
+            actions = _without_titles(button.actions, removed)
+            if actions != button.actions:
+                found[menu.id, button.id] = actions
+    return found
 
 
 def _skipping(project: Project, action: Action, removed: set[str]) -> Action:
@@ -425,6 +455,15 @@ def plan_slot_removal(project: Project, *, relink_series: bool = False) -> SlotR
     removal.relinks = list(series.edits)
     removal.top_menu_id = series.top_menu_id
     emptied = set(removal.menus)
+    for menu in [*joined.menus, *popups]:
+        out = set(removal.buttons.get(menu.id, ()))
+        for button in menu.buttons():
+            if menu.id in emptied or button.id in out:
+                continue
+            key = (menu.id, button.id)
+            actions = removal.actions.get(key, button.actions)
+            if (left := _without_titles(actions, removed)) != actions:
+                removal.actions[key] = left
     removal.thumbnails = [
         (menu_id, button_id)
         for menu_id, button_id in removal.thumbnails
@@ -599,10 +638,10 @@ def _ways(
     menus = {menu.id: menu for menu in project.menus}
     titles = {title.id: title for title in project.titles if title.id not in removed}
 
-    def destination(action: Action) -> str | None:
+    def destinations(action: Action) -> tuple[str | None, ...]:
         if action.kind is ActionKind.JUMP_MENU:
-            return action.menu_id or main_id
-        return action.title_id if action.kind in _TITLE_KINDS else None
+            return (action.menu_id or main_id,)
+        return action.played_titles()
 
     def pressed(menu: Menu) -> list[Action]:
         out = set(buttons.get(menu.id, ()))
@@ -610,8 +649,10 @@ def _ways(
         return [jump for jump in jumps if jump is not None]
 
     found: dict[str, str | None] = {}
-    start = destination(_skipping(project, project.first_play, removed))
-    todo: deque[tuple[str | None, str | None]] = deque([(main_id, None), (start, None)])
+    starts = destinations(_skipping(project, project.first_play, removed))
+    todo: deque[tuple[str | None, str | None]] = deque(
+        [(main_id, None), *((start, None) for start in starts)]
+    )
     while todo:
         node, source = todo.popleft()
         if node is None or node in found or node in without:
@@ -626,7 +667,7 @@ def _ways(
         else:
             continue
         found[node] = source
-        todo.extend((destination(action), node) for action in actions)
+        todo.extend((each, node) for action in actions for each in destinations(action))
     return found
 
 
