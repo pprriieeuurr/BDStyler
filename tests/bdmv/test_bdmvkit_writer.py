@@ -50,7 +50,7 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
-from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.ffprobe import DEEP_PROBE, ProbeError
 from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import (
     FPS_23_976,
@@ -2141,3 +2141,52 @@ class TestMenuMusic:
         movies = [job for job in fake_kit.encodes if job["out"].suffix not in (".wav", ".flac")]
         used = tuple(int(option(job["command"], "-b:v")) for job in movies)
         assert used == expected
+
+
+class TestASoundThatStartsLate:
+    """A transport stream whose sound starts after what ffmpeg reads to analyze it."""
+
+    @staticmethod
+    def late(monkeypatch: pytest.MonkeyPatch, names: tuple[str, ...] = ("film.mkv",)) -> None:
+        monkeypatch.setattr(
+            BdmvkitWriter,
+            "_probing",
+            lambda self, source, info: DEEP_PROBE if source.name in names else (),
+        )
+
+    def test_the_encoding_reads_more_of_the_source(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self.late(monkeypatch)
+        BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+        film, bonus = (call["command"] for call in fake_kit.encodes)
+        source = str(prepared.plan.titles[0].source)
+        assert film[6:12] == [*DEEP_PROBE, "-i", source]
+        assert "-probesize" not in bonus
+
+    def test_a_copied_ac3_that_the_project_took_for_stereo_asks_for_a_new_analysis(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        film, bonus = prepared.plan.titles
+        copied = dataclasses.replace(film.audio[0], copy=True)  # stream 2, in stereo
+        plan = dataclasses.replace(
+            prepared.plan, titles=(dataclasses.replace(film, audio=(copied,)), bonus)
+        )
+        fake_kit.media["film.mkv"] = media(
+            Path("film.mkv"), audio=(1, AudioStreamInfo(index=2, codec="ac3", channels=6))
+        )
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out)  # not late: as it always was
+        self.late(monkeypatch)
+        with pytest.raises(BackendError, match="Analysez à nouveau le titre"):
+            BdmvkitWriter().write(plan, prepared.assets, prepared.out.with_name("again"))
+        fake_kit.media["film.mkv"] = media(
+            Path("film.mkv"), audio=(1, AudioStreamInfo(index=2, codec="ac3", channels=2))
+        )
+        BdmvkitWriter().write(plan, prepared.assets, prepared.out.with_name("same"))
+
+    def test_only_a_transport_stream_is_read_for_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(bdmvkit_writer, "late_sound_probing", lambda source: DEEP_PROBE)
+        writer = BdmvkitWriter()
+        for container, expected in (("mpegts", DEEP_PROBE), ("matroska,webm", ()), (None, ())):
+            info = MediaInfo(path=Path("a"), container=container)
+            assert writer._probing(Path("a"), info) == expected
