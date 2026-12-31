@@ -105,6 +105,8 @@ _PROTOCOLS: Final = frozenset(
      "subfile", "tcp", "tls", "udp", "unix"}
 )  # fmt: skip
 _YES: Final = ("1", "on", "yes", "true")
+#: The settings of the DVD that have no sense for a Blu-ray.
+_DVD_SETTINGS: Final = ("audioFormat", "videoBitrate", "audioBitrate", "capacity")
 
 
 @dataclass(kw_only=True)
@@ -392,6 +394,13 @@ class _Importer:
             self._read_titles(index, titleset)
         for index, element in [(-1, vmgm), *enumerate(titlesets)]:
             self._read_menus(index, self.domains.setdefault(index, _Domain()), element)
+        if any(self.root.get(name) for name in _DVD_SETTINGS):
+            self.note(
+                tr(
+                    "Les réglages d'encodage du DVD (formats, débits, capacité) ne sont pas "
+                    "repris : le projet a ceux de BDStyler, pour un Blu-ray."
+                )
+            )
         self._read_onward()
         self._choose_top()
         kept = self._kept_menus()

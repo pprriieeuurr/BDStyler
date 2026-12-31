@@ -304,9 +304,9 @@ def test_a_simple_disc(tmp_path: Path) -> None:
     imported = example(tmp_path)
     project = imported.project
 
-    # only what every DVD button loses: its highlight is drawn another way
-    (highlight,) = imported.notes
-    assert "surlignage" in highlight
+    # only what every DVD loses: its encoding settings, and highlights drawn another way
+    settings, highlight = imported.notes
+    assert "encodage du DVD" in settings and "surlignage" in highlight
     assert project.name == "Holidays"
     assert project.disc.volume_label == "HOLIDAYS"
     assert project.disc.frame_rate == FPS_25
