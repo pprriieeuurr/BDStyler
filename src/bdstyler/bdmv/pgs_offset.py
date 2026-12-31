@@ -11,11 +11,11 @@ the offset) and decides which sets must go:
   composition cannot be shown before the stream starts; a screen that the offset makes start
   before 0 is thus lost whole, where a screen drawn from a text is shown from 0 (the difference is
   stated in the guide);
-* but the screen that the video itself shows from its first picture, its track starting before it,
-  is shown from 0 with an offset of 0 or later: the sets before 0, from the last one that a decoder
-  can start from, are presented at 0, only the composition that the screen is showing. They are
-  kept, composing nothing, when no screen is on at 0 but a later set of their epoch composes an
-  object, which they may define;
+* but the screen on at 0 of a track that starts before the video is shown from 0 with an offset of
+  0 or later (the one on at the first picture, or the one that a later offset brings there): the
+  sets before 0, from the last one that a decoder can start from, are presented at 0, only the
+  composition that the screen is showing. They are kept, composing nothing, when no screen is on at
+  0 but a later set of their epoch composes an object, which they may define;
 * so is every set of the **normal** kind that follows a dropped set, up to the next set that a
   decoder can start from (an epoch start, or an acquisition point): the clearing that follows a
   dropped screen would show nothing, and an update of the objects of a dropped screen shows an
@@ -65,6 +65,21 @@ def has_objects(display_set: Sequence[Segment]) -> bool:
     return any(kind == _ODS for kind, _pts, _payload in display_set)
 
 
+def _appears(sets: Sequence[Sequence[Segment]], position: int) -> bool:
+    """True if the set at ``position`` makes a screen appear: it brings an object, or composes one
+    where the screen showed none (an object that an earlier set defined, composed again)."""
+    if has_objects(sets[position]):
+        return True
+    composition = sets[position][0][2]
+    if composition[_PALETTE_ONLY] or not composition[_OBJECTS]:
+        return False
+    before = next(  # what the screen showed
+        (sets[k][0][2] for k in reversed(range(position)) if not sets[k][0][2][_PALETTE_ONLY]),
+        None,
+    )
+    return before is None or not before[_OBJECTS]
+
+
 def is_opening(display_set: Sequence[Segment]) -> bool:
     """True if the set is an empty composition at 0 s that starts an epoch: what opens a stream
     that must start at 0 (the one that ``pgs.write_pgs`` writes first)."""
@@ -81,11 +96,12 @@ def shift_sets(
 ) -> tuple[list[list[Segment]], int]:
     """The display sets ``sets`` moved by ``base_ticks`` onto the clock of the video, then shifted
     by ``ticks`` (positive: later), without the ones that this takes out of the video (see the
-    module), and how many screens the shift lost: the sets with an object that the video would
-    show without it. ``end_ticks``: the end of the video, when it is known; only a set that the
-    shift moved there is counted, a set that was already past it is dropped without a word (as
-    it is cut without a word when the track is not shifted). Without a move or a shift, and with
-    no set before 0, the sets come back as they are.
+    module), and how many screens the shift lost: the sets that make one appear
+    (:func:`_appears`) in what the video would show without it, and are left out. ``end_ticks``:
+    the end of the video, when it is known; only a set that the shift moved there is counted, a
+    set that was already past it is dropped without a word (as it is cut without a word when the
+    track is not shifted). Without a move or a shift, and with no set before 0, the sets come
+    back as they are.
     """
     if not ticks and not base_ticks and all(each[0][1] >= 0 for each in sets):
         return [list(each) for each in sets], 0
@@ -102,16 +118,14 @@ def shift_sets(
         for position in early:
             moved[position] = 0
         # what the video shows without the shift: the screen on at its first picture, one whatever
-        # updated it (the last of its sets that brings an object), and what comes in it after
-        shown = [k for k in early if has_objects(sets[k])][-1:] if on else []
+        # updated it (the last of its sets that makes one appear), and what comes in it after
+        shown = [k for k in early if _appears(sets, k)][-1:] if on else []
         shown += [k for k in _inside(sets, moved, None) if k not in early]
         there = set(kept)
         lost = sum(
             1
             for k in shown
-            if k not in there
-            and has_objects(sets[k])
-            and (end_ticks is None or moved[k] < end_ticks)
+            if k not in there and _appears(sets, k) and (end_ticks is None or moved[k] < end_ticks)
         )
     return _written(sets, times, kept, set(kept_early) - set(kept_on)), lost
 
