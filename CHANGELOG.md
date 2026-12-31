@@ -11,6 +11,22 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+**Android: Analyze again.** The editor of projects can read the video of a title again, as the applications for
+computers do. The project file and the `.bdtemplate` file do not change.
+
+### Added
+
+* **Analyze again in the Android application**, on phones and tablets, next to **Choose the video…** of a
+  title. It reads the same video once more and keeps what you chose: the audio and subtitle tracks and their
+  settings (as long as the file still holds those tracks), the chapters and the other settings of the title.
+  Choosing a video makes the tracks anew. A video that cannot be read changes nothing. Where the notes of
+  2.10.3 say to **Choose the video…** again on Android, **Analyze again** does it and keeps your tracks, and
+  the messages that ask to analyze a title again can now be followed on the phone.
+
+Nothing was tried on a phone, a tablet or a set-top player.
+
 ## 2.10.5 — 2026-12-31
 
 A fix: chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis le…”,
@@ -61,8 +77,8 @@ keys pressed after an Undo editing the menu or another subtitle track (not all o
 the handles of a button hiding its number. The project file and the `.bdtemplate` file do not change.
 Compile a disc again if its PGS subtitles showed late, or a line was missing at the start of a copied
 video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo, use **Analyze
-again** on its title (on Android, **Choose the video…** and pick the same file, then set its tracks
-again), then compile the disc again.
+again** on its title (on an Android application without that button, **Choose the video…** and pick the
+same file, then set its tracks again), then compile the disc again.
 
 ### Fixed
 

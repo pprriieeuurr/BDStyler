@@ -151,13 +151,20 @@ internal fun TitleNameField(editor: EditorContext, title: TitleState) {
     })
 }
 
-/** What the analysis says of the video of the title, and how to choose another one. */
+/** What the analysis says of the video of the title, how to choose another one, and how to read
+ * it again. */
 @Composable
 internal fun TitleVideoRow(editor: EditorContext, title: TitleState) {
     Text(title.status, style = MaterialTheme.typography.bodySmall)
     for (line in title.details) Text(line, style = MaterialTheme.typography.bodySmall)
-    OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
-        Text(stringResource(R.string.title_choose_video))
+    ButtonRow {
+        OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
+            Text(stringResource(R.string.title_choose_video))
+        }
+        // Choosing a video makes the tracks again; reading this one again keeps the choices.
+        TextButton(onClick = { editor.model.analyzeAgain(title.id) }, enabled = title.path != null) {
+            Text(stringResource(R.string.title_analyze_again))
+        }
     }
 }
 

@@ -195,6 +195,7 @@
     <string name="titles_add_videos">Ajouter des vidéos</string>
     <string name="titles_none">Aucun titre : ajoutez des vidéos.</string>
     <string name="title_choose_video">Choisir la vidéo…</string>
+    <string name="title_analyze_again">Analyser à nouveau</string>
     <string name="title_encoding">Encodage</string>
     <string name="title_deinterlace">Désentrelacement</string>
     <string name="title_end">À la fin</string>

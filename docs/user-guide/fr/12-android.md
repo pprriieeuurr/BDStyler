@@ -88,7 +88,9 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
     exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
     reprises à partir de l'endroit où se trouve alors l'élément.
-  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des chapitres
+  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre ou relisez-la (**Analyser à nouveau** : vos
+    pistes et leurs réglages sont gardés, alors que choisir une vidéo les refait ; absent des versions plus
+    anciennes de l'application), réglez ses chapitres (aussi des chapitres
     automatiques, ou ceux du fichier), les pages de son menu de chapitres (**Générer le menu de chapitres**,
     puis **Mettre à jour le menu de chapitres** quand les chapitres changent : des pages de 3 colonnes sur 2
     lignes, **Retour** au menu principal, l'aspect du menu principal, pas d'image de la vidéo ; voir [Les

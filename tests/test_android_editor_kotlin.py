@@ -2958,6 +2958,27 @@ def test_the_title_makes_opens_makes_again_and_removes_its_pop_up_menu() -> None
     assert "showMenu = { tab = MENUS }" in text["EditorScreen.kt"]
 
 
+def test_the_video_of_a_title_can_be_analyzed_again_on_the_phone_and_the_tablet() -> None:
+    """One row, on the phone and in the inspector of the tablet: beside the choice of the video,
+    which makes the tracks anew, **Analyze again** reads the same video and keeps the choices.
+    """
+    text = dict(sources())
+    row = function(text["TitlesTab.kt"], "TitleVideoRow")
+    assert re.search(
+        r"onClick = \{ editor\.model\.analyzeAgain\(title\.id\) \}, enabled = title\.path != null",
+        row,
+    )
+    assert "stringResource(R.string.title_analyze_again)" in row
+    assert "TitleVideoRow(editor, title)" in function(text["TitlesTab.kt"], "TitleDetails")
+    assert "TitleVideoRow(editor, title)" in function(text["InspectorTabs.kt"], "TitleTab")
+    # a slow change, whose errors are reported as those of a video chosen
+    assert re.search(
+        r'fun analyzeAgain\(titleId: String\) =\s+edit\("reanalyze_title", "title_id" to titleId,'
+        r" slow = true, then = ::reportAnalyses\)",
+        text["Editor.kt"],
+    )
+
+
 def test_the_answer_of_a_pop_up_menu_made_is_the_menu_to_show(bridge: ModuleType) -> None:
     bridge.editor_new("movie", "")
     film = json.loads(bridge.editor_state())["state"]["titles"][0]["id"]
