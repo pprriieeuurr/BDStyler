@@ -36,6 +36,8 @@ pytestmark = [
 FILM, BONUS, MAIN, SCENES = 1, 2, 3, 4
 #: How far from where it was left a film may resume: it starts at a key picture.
 CLOSE_S = 2.5
+#: Reads that are enough to play the film to its end (about 3 600 of them, as encoded here).
+TO_THE_END = 10_000
 Play = Callable[[], AbstractContextManager["Viewer"]]
 
 
@@ -194,7 +196,7 @@ def test_resume_does_nothing_without_a_film_to_resume(play: Play) -> None:
         viewer.watch(2)
         viewer.top_menu()
         viewer.choose(MAIN_MENU, "Reprendre", until=("PLAYLIST", FILM))
-        viewer.player.read(4000, until=("PLAYLIST", MAIN))
+        viewer.player.read(TO_THE_END, until=("PLAYLIST", MAIN))
         viewer.wait_for_menu(MAIN)
         viewer.choose(MAIN_MENU, "Reprendre", until=None)
         assert viewer.clip == f"{MAIN:05d}"
@@ -335,7 +337,7 @@ def test_the_pop_up_menu_suspends_the_film_and_resume_brings_back_its_tracks(pla
         viewer.press_popup("Menu principal", until=("PLAYLIST", MAIN))
         viewer.wait_for_menu(MAIN)
         viewer.choose(MAIN_MENU, "Reprendre", until=("PLAYLIST", FILM))
-        viewer.player.read(8000, until=("PLAYLIST", MAIN))
+        viewer.player.read(TO_THE_END, until=("PLAYLIST", MAIN))
         viewer.wait_for_menu(MAIN)
         viewer.choose(MAIN_MENU, "Reprendre", until=None)
         assert viewer.clip == f"{MAIN:05d}"
