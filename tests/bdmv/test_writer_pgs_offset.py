@@ -19,7 +19,13 @@ import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
 from bdstyler.bdmv.backend import WriteOptions
-from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_subtitle, _ClipJob, _ClipSubtitle
+from bdstyler.bdmv.bdmvkit_writer import (
+    BdmvkitWriter,
+    _clip_subtitle,
+    _ClipJob,
+    _ClipSubtitle,
+    _ClipTrack,
+)
 from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.pgs_offset import lost_note
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
@@ -29,7 +35,7 @@ from bdstyler.models import MediaInfo
 from bdstyler.tasks import BackendError, TaskContext
 
 from .test_pgs import block
-from .writer_support import Prepared, media
+from .writer_support import Prepared, media, real_clip_command
 
 kit = pytest.importorskip("bdmvkit.pgs")
 
@@ -101,10 +107,15 @@ def job(*tracks: tuple[int | None, int], duration: float = 60.0) -> tuple[Any, _
     )
 
 
-def own(tmp_path: Path, plan: Any, clip: _ClipJob) -> tuple[_ClipJob, list[str]]:
+def own_all(tmp_path: Path, plan: Any, clip: _ClipJob) -> Any:
     work = tmp_path / "work"
     work.mkdir(exist_ok=True)
     return BdmvkitWriter()._own_subtitles("ffmpeg", plan, clip, work, TaskContext(), 0.0)
+
+
+def own(tmp_path: Path, plan: Any, clip: _ClipJob) -> tuple[_ClipJob, list[str]]:
+    found = own_all(tmp_path, plan, clip)
+    return found.job, found.lost
 
 
 def moved(sup: bytes, seconds: float) -> bytes:
@@ -405,6 +416,84 @@ class TestTheClockOfTheClip:
         for container, expected in containers:
             info = MediaInfo(path=FILM, container=container)
             assert writer._starts(FILM, info) == expected
+
+
+class TestACopyWhosePictureComesLate:
+    """A copy starts its playlist on its first picture: a player drops what is timed before it."""
+
+    @pytest.fixture(autouse=True)
+    def no_lead(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The video of the file starts on a key picture: ffprobe is not asked."""
+        monkeypatch.setattr(bdmvkit_writer, "key_lead_s", lambda *_: 0.0)
+
+    def copy_of(
+        self, *tracks: tuple[int, int], picture_s: float = 1.5, **changes: Any
+    ) -> tuple[Any, _ClipJob]:
+        plan, clip = job(*tracks)
+        sound = (SimpleNamespace(stream=1),)  # the clip starts with it, the picture after
+        return plan, dataclasses.replace(
+            clip, copy=True, picture_s=picture_s, tracks=sound, **changes
+        )
+
+    def test_its_files_are_timed_from_its_first_picture(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = self.copy_of((3, 0))
+        found = own_all(tmp_path, plan, clip)
+        (track,) = found.job.subtitles
+        assert track.sup == tmp_path / "work" / "title01-pgs3.sup"  # for an encoding, if refused
+        assert track.copy_sup == tmp_path / "work" / "title01-pgs3-copy.sup"
+        assert screens_of(track.sup) == [1.0, 3.0, 5.0]
+        assert screens_of(track.copy_sup) == [1.5, 3.0, 5.0]  # the screen on at its first one
+        assert found.lost == found.lost_if_copied == []
+
+    def test_the_screens_that_the_offset_takes_before_it_are_told_of_the_copy_alone(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = self.copy_of((3, -1000))  # the first screen, from 0 to 1 s
+        found = own_all(tmp_path, plan, clip)
+        assert found.lost == []
+        assert found.lost_if_copied == [lost_note(1, 1, "fre", -1000, 1)]
+
+    @pytest.mark.parametrize(("copy", "picture_s"), [(False, 1.5), (True, 0.0)])
+    def test_an_encoding_or_a_picture_that_is_not_late_has_one_file(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, copy: bool, picture_s: float
+    ) -> None:
+        plan, clip = self.copy_of((3, 0), picture_s=picture_s)
+        found = own_all(tmp_path, plan, dataclasses.replace(clip, copy=copy))
+        assert [track.copy_sup for track in found.job.subtitles] == [None]
+
+    def test_a_video_cut_between_key_pictures_starts_on_the_next(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[tuple[Path, int]] = []
+
+        def key_lead_s(path: Path, stream: int) -> float:
+            asked.append((path, stream))
+            return 1.0
+
+        monkeypatch.setattr(bdmvkit_writer, "key_lead_s", key_lead_s)
+        plan, clip = self.copy_of((3, 0), picture_s=0.5)
+        found = own_all(tmp_path, plan, clip)
+        assert asked == [(FILM, 0)]
+        assert screens_of(found.job.subtitles[0].copy_sup) == [1.5, 3.0, 5.0]
+
+    def test_a_first_key_picture_that_is_not_found_changes_nothing(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(bdmvkit_writer, "key_lead_s", lambda *_: None)
+        plan, clip = self.copy_of((3, 0))
+        found = own_all(tmp_path, plan, clip)
+        assert screens_of(found.job.subtitles[0].copy_sup) == [1.5, 3.0, 5.0]
+
+    def test_the_clip_of_a_copy_takes_its_files_and_that_of_an_encoding_the_others(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = self.copy_of((3, 0))
+        track = own_all(tmp_path, plan, clip).job.subtitles[0]
+        for copy, expected in ((True, track.copy_sup), (False, track.sup)):
+            command = real_clip_command((_ClipTrack(1, "ac3", 2),), subtitles=(track,), copy=copy)
+            assert str(expected) in command
 
 
 class TestFailures:
