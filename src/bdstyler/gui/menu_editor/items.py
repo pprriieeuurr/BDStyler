@@ -502,6 +502,11 @@ class GroupHandle(QGraphicsRectItem):
 
 def _paint_handle(painter: QPainter, handle: QGraphicsRectItem) -> None:
     painter.save()
+    owner = handle.parentItem()
+    if isinstance(owner, ButtonItem):  # painted after the button, over its number
+        clear = owner.clear_of_the_number(handle)
+        if clear is not None:
+            painter.setClipPath(clear, Qt.ClipOperation.IntersectClip)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.setPen(QPen(QColor(current().accent), 1.5))  # the main color of now
     painter.setBrush(handle.brush())
@@ -885,6 +890,9 @@ class ButtonItem(ElementItem):
     _label_selected = False
     _label_grip: _LabelGrip | None = None
     _label_handles: tuple[_LabelHandle, ...] = ()
+    #: The number last drawn: its place (item coordinates), its radius (pixels of the screen) and
+    #: the zoom; None when none was drawn.
+    _number: tuple[QPointF, float, float] | None = None
 
     # -- the label apart from the picture ------------------------------------
     def label_box(self) -> QRectF | None:
@@ -1009,7 +1017,27 @@ class ButtonItem(ElementItem):
         frame = scene.thumbnail_frame(element) if scene is not None else None
         paint_button(painter, element, state, frame=frame)
 
+    def clear_of_the_number(self, handle: QGraphicsRectItem) -> QPainterPath | None:
+        """What of ``handle`` (its coordinates: pixels of the screen) does not cover the number
+        of the button; None when it stands clear of it, or stands right on it, as one of a label
+        laid over the picture can: cut out, it could not be seen, and the mouse would still take
+        it. A number that stays in a small button, between its neighbors, is under the handles:
+        they are painted after it.
+        """
+        if self._number is None:
+            return None
+        place, radius, zoom = self._number
+        center = (place - handle.pos()) * zoom
+        if math.hypot(center.x(), center.y()) <= radius:
+            return None
+        number = QPainterPath()
+        number.addEllipse(center, radius + 1, radius + 1)
+        box = QPainterPath()
+        box.addRect(handle.boundingRect())
+        return box.subtracted(number) if box.intersects(number) else None
+
     def paint_overlays(self, painter: QPainter, option: QStyleOptionGraphicsItem) -> None:
+        self._number = None
         scene = self.menu_scene()
         if scene is None or scene.simulation or not scene.show_badges:
             return
@@ -1030,6 +1058,7 @@ class ButtonItem(ElementItem):
         )
         if self._reaches_another(place, radius / lod):
             place, radius = badge_place(element, self._size, lod, inside=True)
+        self._number = (place, radius, lod)
         center = painter.worldTransform().map(place)
         default = scene.is_default_button(self.element_id)
         painter.save()
