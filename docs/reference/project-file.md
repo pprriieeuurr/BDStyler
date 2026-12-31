@@ -477,7 +477,7 @@ shown; the other elements are left out:
 {
   "format": "bdstyler-project",
   "schema_version": 11,
-  "app_version": "2.5.8",
+  "app_version": "2.5.9",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
