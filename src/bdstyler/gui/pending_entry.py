@@ -33,8 +33,10 @@ __all__ = [
     "LineState",
     "enter_typed_field",
     "hold_keys",
+    "is_plain_key",
     "put_cell_entry",
     "take_cell_entry",
+    "view_of_editor",
 ]
 
 #: The focus lent to a menu or to another window, and given back to the same field.
@@ -150,6 +152,15 @@ def _open_editor(table: QTableWidget) -> tuple[QModelIndex, QLineEdit] | None:
     return None
 
 
+def is_plain_key(event: QKeyEvent) -> bool:
+    """Whether the key of ``event`` is one that a part of the window may keep from its shortcuts:
+    neither a shortcut with Ctrl, Alt or Meta, nor a function key (help, the simulation).
+    """
+    return not (
+        event.modifiers() & _SHORTCUT_MODIFIERS or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35
+    )
+
+
 class _HeldKeys(QObject):
     """See :func:`hold_keys`."""
 
@@ -163,10 +174,7 @@ class _HeldKeys(QObject):
             QEvent.Type.ShortcutOverride,
             QEvent.Type.KeyPress,
         ):
-            if (
-                event.modifiers() & _SHORTCUT_MODIFIERS
-                or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35  # help, the simulation
-            ):
+            if not is_plain_key(event):
                 return False
             table = self._widget if isinstance(self._widget, QTableWidget) else None
             # an arrow chooses a cell of a table that has rows, and only there
@@ -227,7 +235,7 @@ def enter_typed_field(window: QWidget) -> None:
     if field is None or not isinstance(line, QLineEdit) or not line.isModified():
         return
     state = LineState.of(line)
-    view = _view_of_editor(field)
+    view = view_of_editor(field)
     if view is not None:
         view.commitData(field)  # written, and the editor stays open
         if isValid(line):
@@ -245,7 +253,7 @@ def _is_in(widget: QWidget, window: QWidget) -> bool:
     return parent is window
 
 
-def _view_of_editor(field: QWidget) -> QAbstractItemView | None:
+def view_of_editor(field: QWidget) -> QAbstractItemView | None:
     """The view that ``field`` is the editor of a cell of, if it is one."""
     viewport = field.parentWidget()
     view = viewport.parentWidget() if viewport is not None else None
