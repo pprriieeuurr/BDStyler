@@ -91,6 +91,15 @@ def recomposition(seconds: float) -> bytes:
     return out + raw(pts, WDS, pgs._window(100, 900, 8, 8)) + raw(pts, END, b"")
 
 
+def preload(seconds: float) -> bytes:
+    """An epoch start that defines the object and composes nothing yet: a later set does."""
+    pts = round(seconds * 90_000)
+    whole = display_set(seconds)
+    composed = raw(pts, PCS, pgs._composition(SIZE, 1, EPOCH, (100, 900)))
+    assert whole.startswith(composed)
+    return raw(pts, PCS, pgs._composition(SIZE, 1, EPOCH, None)) + whole[len(composed) :]
+
+
 def stream(*sets: bytes) -> bytes:
     return b"".join(sets)
 
@@ -584,6 +593,27 @@ class TestRewriteWithAnOffset:
         path.write_bytes(b"not a pgs stream at all")
         with pytest.raises(PgsError):
             rewrite_pgs(path, path, offset_ms=500)
+
+
+class TestWhatCountsAsAScreen:
+    def lost(self, *sets: bytes, shift: int = -2000) -> int:
+        return shift_sets(sets_of(stream(*sets)), shift * TICKS_PER_MS)[1]
+
+    def test_an_object_composed_again_after_a_clearing_is_one(self) -> None:
+        clearing = display_set(1.5, NORMAL, picture=False)
+        assert self.lost(display_set(1.0), clearing, recomposition(3.0)) == 2
+        assert self.lost(display_set(1.0), recomposition(1.5), clearing) == 1  # it moves the one up
+        assert self.lost(display_set(1.0), palette_update(1.2), recomposition(1.5)) == 1
+
+    def test_the_screen_on_at_the_first_picture_is_the_one_that_composes_it(self) -> None:
+        # the object is defined before it is shown: at the end of the video, only the definition
+        # is left of the screen that the first picture showed
+        sets = sets_of(stream(preload(0.5), recomposition(1.0)))
+        result, lost = shift_sets(
+            sets, 3000 * TICKS_PER_MS, end_ticks=162_000, base_ticks=-2000 * TICKS_PER_MS
+        )
+        assert [(each[0][1], each[0][2][10]) for each in result] == [(135_000, 0)]
+        assert lost == 1
 
 
 class TestTheNotes:
