@@ -266,12 +266,12 @@ class TestTheClockOfTheClip:
         ]
         assert notes == []  # what the clock takes out of the clip is not lost by an offset
 
-    @pytest.mark.parametrize("zero", [0.0, 2.0], ids=["ffmpeg-6.1", "ffmpeg-9"])
+    @pytest.mark.parametrize("zero", [0.0, 2.0], ids=["ffmpeg-7.1", "ffmpeg-9"])
     def test_a_track_that_starts_long_before_the_picture_keeps_its_place(
         self, tmp_path: Path, ffmpeg: Ffmpeg, zero: float
     ) -> None:
         """The track starts 2 s before the picture, so the file starts with its picture: ffmpeg
-        6.1 counts the extraction from the track, ffmpeg 9 from the picture."""
+        up to 7.1 counts the extraction from the track, later versions from the picture."""
         plan, clip = job((3, 0))
         ffmpeg.sources[3] = moved(ffmpeg.sources[3], -zero)  # its opening: the start of the track
         clip = dataclasses.replace(
@@ -279,6 +279,51 @@ class TestTheClockOfTheClip:
         )
         result, _ = own(tmp_path, plan, clip)
         assert screens_of(result.subtitles[0].sup) == [1.0, 3.0]  # type: ignore[arg-type]
+        assert len(ffmpeg.calls) == 1
+
+    def test_a_packet_that_ffmpeg_moved_by_a_jump_of_the_clock_says_nothing(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        """Two files put end to end: the second brings the track, with lower times than the
+        first, and ffmpeg moves its packets onto the clock of the first."""
+        plan, clip = job((3, 0))
+        ffmpeg.sources[3] = moved(ffmpeg.sources[3], 10.0)
+        clip = dataclasses.replace(
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(20.0, {0: 20.0, 1: 20.0, 3: 2.0}),
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert screens_of(result.subtitles[0].sup) == [11.0, 13.0, 15.0]  # type: ignore[arg-type]
+
+    def test_a_track_more_than_10_s_before_the_picture_is_read_again_alone(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """ffmpeg up to 7.1, which counts from the track, takes the picture for a jump of the
+        clock: it moves it back, and the subtitles after it. Alone, they keep their times."""
+        plan, clip = job((3, 0))
+        screen = block(40, 20)
+        written = {}
+        for name, start in (("alone", 13.0), ("moved", 2.0)):
+            path = tmp_path / f"{name}.sup"
+            write_pgs(
+                path, [Display(start, start + 1, screen), Display(start + 2, start + 3, screen)]
+            )
+            written[name] = path.read_bytes()
+
+        def with_or_without_the_picture(command: list[str], **kwargs: Any) -> None:
+            ffmpeg.sources[3] = written["moved" if "null" in command else "alone"]
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", with_or_without_the_picture)
+        clip = dataclasses.replace(
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(15.0, {0: 15.0, 1: 15.0, 3: 4.0}),
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert ["null" in command for command in ffmpeg.calls] == [True, False]
+        assert screens_of(result.subtitles[0].sup) == [2.0, 4.0]  # type: ignore[arg-type]
 
     def test_a_track_that_the_analysis_did_not_reach_is_not_read_for_the_zero(
         self, tmp_path: Path, ffmpeg: Ffmpeg

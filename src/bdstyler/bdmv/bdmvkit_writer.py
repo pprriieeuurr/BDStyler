@@ -316,6 +316,10 @@ _MUX_OVERHEAD = 1.08
 #: Least peak rate that the sound of a movie may leave to its picture: with less, the movie is not
 #: written (it would be a picture of a few Mbit/s a second, however long the disc is).
 _MIN_VIDEO_PEAK_BPS = 4_000_000
+#: A subtitle track read this long (s) or more before the pictures and the sounds: ffmpeg, which
+#: up to 7.1 counts from the track then, takes their first packet, more than 10 s later
+#: (``-dts_delta_threshold``), for a jump of the clock and moves it back.
+_CLOCK_JUMP_S = 9.0
 #: Room allowed for what has no rate of its own: a subtitle stream (real ones stay far below),
 #: a menu clip (one second of picture and its buttons), the navigation files of a movie, and
 #: those of the disc with its file system.
@@ -867,36 +871,45 @@ def _extraction_zero_s(
     """The time of the file that the command that wrote the ``.sup`` files ``extracted`` (stream →
     file), and that read the streams ``read``, counts as 0. ``None``: not said.
 
-    ffmpeg does not agree with itself here: 6.1 counts from the earliest of the streams that a
-    command reads even before the start of the file (a subtitle track that starts a second or
-    more before the picture and the sounds), ffmpeg 9 never before it. A track that is read and
-    starts before the file says which: the first packet of its ``.sup`` is written at its start
-    less that zero. One that the analysis did not reach starts with the file, so a track that
-    does not start before it by 1 ms or more says nothing.
+    ffmpeg does not agree with itself here: up to 7.1 it counts from the earliest of the streams
+    that a command reads even before the start of the file (a subtitle track that starts a second
+    or more before the picture and the sounds), later versions never before it. The ``.sup`` of
+    the earliest track says which: counted from it, its first packet is written at 0. Anything
+    else there says nothing: a track that the analysis did not reach (it starts with the file), or
+    a packet that ffmpeg moved by a jump of the clock (files put end to end).
     """
-    if starts.file_s is not None:
-        for stream, sup in extracted.items():
-            start = starts.streams.get(stream)
-            if start is not None and start < starts.file_s - 0.001:
-                first = first_time(sup)
-                if first is not None:
-                    return start - first / 90_000
-    return starts.zero_s(read)
+    zero = starts.zero_s(read)
+    found = [starts.streams[index] for index in read if index in starts.streams]
+    if zero is None or not found or min(found) > zero - 0.001:
+        return zero
+    earliest = min(found)
+    for stream, sup in extracted.items():
+        if starts.streams.get(stream) == earliest:
+            first = first_time(sup)
+            if first is not None and abs(first) <= 90:  # 1 ms
+                return earliest
+    return zero
 
 
-def _extraction_lead_ms(
-    starts: FileStarts, clip: Sequence[int], read: Sequence[int], extracted: Mapping[int, Path]
-) -> int:
-    """By how much (ms) the clock of the command that wrote the ``.sup`` files ``extracted``, and
-    that read the streams ``read``, starts after that of the clip, which takes the streams
-    ``clip``: what its times are moved by to fall on the clip's. Below 0 when a subtitle track
-    starts before the picture and the sounds and ffmpeg counts from it, above 0 when the
-    subtitles are read alone. 0 without ``starts`` (:attr:`_ClipJob.starts`).
+def _long_before(starts: FileStarts, zero_s: float | None) -> bool:
+    """Does ``zero_s``, what a command counts as 0, come long before the pictures and the sounds
+    (:data:`_CLOCK_JUMP_S`)?"""
+    if zero_s is None or starts.file_s is None:
+        return False
+    return zero_s < starts.file_s - _CLOCK_JUMP_S
+
+
+def _extraction_lead_ms(starts: FileStarts, clip: Sequence[int], zero_s: float | None) -> int:
+    """By how much (ms) the clock of the extraction, which counts from ``zero_s`` of the file
+    (:func:`_extraction_zero_s`), starts after that of the clip, which takes the streams
+    ``clip``: what its times are moved by to fall on the clip's. Below 0 when ffmpeg counted from
+    a subtitle track that starts before the picture and the sounds, above 0 when the subtitles
+    are read alone. 0 when either is not said (:attr:`_ClipJob.starts`).
     """
-    of_clip, of_read = starts.zero_s(clip), _extraction_zero_s(starts, read, extracted)
-    if of_clip is None or of_read is None:
+    of_clip = starts.zero_s(clip)
+    if of_clip is None or zero_s is None:
         return 0
-    return round((of_read - of_clip) * 1000)
+    return round((zero_s - of_clip) * 1000)
 
 
 def _with_crf(video: list[str], crf: str) -> list[str]:
@@ -2245,8 +2258,14 @@ class BdmvkitWriter:
             for copied, decoded in tries():
                 try:
                     extract(copied, decoded)
-                    read = [*copied, *decoded, *streams]
-                    base_ms = _extraction_lead_ms(job.starts, clip, read, extracted)
+                    zero_s = _extraction_zero_s(
+                        job.starts, [*copied, *decoded, *streams], extracted
+                    )
+                    if (copied or decoded) and _long_before(job.starts, zero_s):
+                        # ffmpeg takes the first picture or sound for a jump of the clock, and
+                        # moves it back with the subtitles after it: alone, they keep their times
+                        extract([], [])
+                        zero_s = _extraction_zero_s(job.starts, streams, extracted)
                     break
                 except FfmpegError:
                     if not copied and not decoded:
@@ -2258,6 +2277,7 @@ class BdmvkitWriter:
                     "({error})."
                 ).format(title=title.name, file=title.source.name, error=exc)
             ) from exc
+        base_ms = _extraction_lead_ms(job.starts, clip, zero_s)
         notes: list[str] = []
         for stream, offset in wanted:
             context.check()
