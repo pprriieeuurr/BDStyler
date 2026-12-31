@@ -165,7 +165,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from bdstyler.bdmv import avchd, disc_720
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
@@ -241,6 +241,7 @@ from bdstyler.encoders.ffprobe import (
     ProbeError,
     file_starts,
     has_own_clock,
+    key_lead_s,
     late_sound_probing,
     probe_delay,
     probe_media,
@@ -483,6 +484,18 @@ class _ClipSubtitle:
     stream: int | None = None
     #: With ``stream``: how much later (earlier, if negative) its screens are shown (ms).
     offset_ms: int = 0
+    #: What ``sup`` is for a copy of the video, when its playlist starts after the clip does.
+    copy_sup: Path | None = None
+
+
+class _OwnSubtitles(NamedTuple):
+    """What :meth:`BdmvkitWriter._own_subtitles` makes of the copied PGS tracks of a movie."""
+
+    job: _ClipJob
+    #: The warnings of the screens that an offset took out of the video, encoded...
+    lost: list[str]
+    #: ...and copied, its playlist starting on its first picture.
+    lost_if_copied: list[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -515,6 +528,9 @@ class _ClipJob:
     #: What a time of the chapter editor is added to, to be one of the clip before that move
     #: (:attr:`~bdstyler.encoders.ffprobe.PictureDelay.editor_s`).
     editor_s: float = 0.0
+    #: When the picture comes after the start of the clip (s),
+    #: :attr:`~bdstyler.encoders.ffprobe.PictureDelay.picture_s`.
+    picture_s: float = 0.0
     #: Pictures a second of the video, as the analysis just made of it says; ``None``: unknown.
     source_rate: Fraction | None = None
     #: What ffmpeg is told before the source: more of it read when one of its sounds starts late
@@ -771,8 +787,9 @@ def _clip_command(
     subtitles: list[str] = []
     for subtitle in job.subtitles:  # produced .sup: inputs after the audio (as in bdmvkit)
         if subtitle.sup is not None:
+            sup = subtitle.copy_sup if job.copy and subtitle.copy_sup else subtitle.sup
             subtitles += ["-map", f"{command.count('-i')}:s:0"]
-            command += ["-i", str(subtitle.sup)]
+            command += ["-i", str(sup)]
         else:
             subtitles += ["-map", f"0:{subtitle.stream}"]
     if graph:
@@ -1702,7 +1719,9 @@ class BdmvkitWriter:
             taken = [track.stream for track in job.tracks if track.stream is not None]
             fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
             delay = self._probe_delay(title.source, taken)
-            job = replace(job, late=delay.picture_s > 0, editor_s=delay.editor_s)
+            job = replace(
+                job, late=delay.picture_s > 0, editor_s=delay.editor_s, picture_s=delay.picture_s
+            )
             jobs.append(_late_picture(job, delay, fps))
         return jobs
 
@@ -1786,9 +1805,11 @@ class BdmvkitWriter:
         slugs = {menu.number: menu.slug for menu in plan.menus}
         notes: list[str] = []
         owned = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
-        jobs = [job for job, _ in owned]
-        for _, found in owned:
-            notes += found
+        jobs = [each.job for each in owned]
+        dropped = {each.job.title.number: each for each in owned}  # screens lost by an offset
+        for each in owned:
+            if not each.job.copy:  # those of a copy are said once it is made, or refused
+                notes += each.lost
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -1827,6 +1848,7 @@ class BdmvkitWriter:
             if isinstance(outcome, _Copy):
                 made[job.title.number] = (clip, outcome.chapters)
                 measured[job.title.number] = outcome.video_bps
+                notes += dropped[job.title.number].lost_if_copied
                 if outcome.idr is not None:  # the first thing that was done to the clip
                     notes.append(_idr_note(name, outcome.idr))
                 if outcome.largest_shift >= _SHIFT_NOTED:
@@ -1876,6 +1898,7 @@ class BdmvkitWriter:
                         "a été ré-encodée."
                     ).format(name=name, problems=reasons)
                 )
+                notes += dropped[job.title.number].lost
                 if outcome.forceable and (hint := forced_copy_hint(name)) is not None:
                     notes.append(hint)
         todo = [replace(job, copy=False) for job in jobs if job.title.number not in measured]
@@ -1945,14 +1968,16 @@ class BdmvkitWriter:
         work_dir: Path,
         context: TaskContext,
         at: float,
-    ) -> tuple[_ClipJob, list[str]]:
+    ) -> _OwnSubtitles:
         """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
         written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
         them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
         their timestamps — and their time offset: one file for each stream and offset that the
-        tracks ask for, named as it has always been when the offset is 0. A job without such a
-        track comes back as it is. ``at``: the progress where the clips begin (what the measure
-        of the loudness has taken, 0 without it), so that the bar never goes back.
+        tracks ask for, named as it has always been when the offset is 0. A video to copy whose
+        picture comes after the start of its clip has a second file for each, ``-copy``, timed
+        from there. A job without such a track comes back as it is. ``at``: the progress where
+        the clips begin (what the measure of the loudness has taken, 0 without it), so that the
+        bar never goes back.
 
         Also returns what the user must know: the screens that an offset took out of the video.
         """
@@ -1960,7 +1985,7 @@ class BdmvkitWriter:
             dict.fromkeys((s.stream, s.offset_ms) for s in job.subtitles if s.stream is not None)
         )
         if not wanted:
-            return job, []
+            return _OwnSubtitles(job, [], [])
         streams = list(dict.fromkeys(stream for stream, _ in wanted))
         title = job.title
         context.report(
@@ -2030,17 +2055,19 @@ class BdmvkitWriter:
                 ).format(title=title.name, file=title.source.name, error=exc)
             ) from exc
         base_ms = _extraction_lead_ms(job.starts, clip, zero_s)
-        notes: list[str] = []
-        for stream, offset in wanted:
-            context.check()
+
+        def written(stream: int, offset: int, out: Path, first_s: float) -> list[str]:
+            """Writes into ``out`` the track of ``stream`` shifted by ``offset``, and returns what
+            the user must know of it."""
             try:
                 stats = rewrite_pgs(
                     extracted[stream],
-                    ready[stream, offset],
+                    out,
                     plan.frame_size,
                     offset_ms=offset,
                     end_s=job.clip_s,
                     base_ms=base_ms,
+                    first_s=first_s,
                 )
             except PgsError as exc:
                 raise BackendError(
@@ -2049,23 +2076,50 @@ class BdmvkitWriter:
                         "est illisible ({error})."
                     ).format(title=title.name, stream=stream, file=title.source.name, error=exc)
                 ) from exc
-            if stats.lost:
-                number = next(
-                    k
-                    for k, each in enumerate(job.subtitles, 1)
-                    if (each.stream, each.offset_ms) == (stream, offset)
+            if not stats.lost:
+                return []
+            number = next(
+                k
+                for k, each in enumerate(job.subtitles, 1)
+                if (each.stream, each.offset_ms) == (stream, offset)
+            )
+            track = job.title.subtitles[number - 1]
+            return [lost_note(title.number, number, track.language, offset, stats.lost)]
+
+        # a copy starts its playlist on its first picture: what is timed before it, a player drops
+        first_s = self._copy_start_s(job) if job.copy else 0.0
+        copies: dict[tuple[int, int], Path] = {}
+        lost: list[str] = []
+        lost_if_copied: list[str] = []
+        for stream, offset in wanted:
+            context.check()
+            found = written(stream, offset, ready[stream, offset], 0.0)
+            lost += found
+            if first_s > 0:
+                copies[stream, offset] = out = ready[stream, offset].with_name(
+                    f"{stem}{stream}{shifted_suffix(offset)}-copy.sup"
                 )
-                track = job.title.subtitles[number - 1]
-                notes.append(lost_note(title.number, number, track.language, offset, stats.lost))
+                found = written(stream, offset, out, first_s)
+            lost_if_copied += found
         for stream in streams:
             extracted[stream].unlink(missing_ok=True)
         subtitles = tuple(
             subtitle
             if subtitle.stream is None
-            else _ClipSubtitle(sup=ready[subtitle.stream, subtitle.offset_ms])
+            else _ClipSubtitle(
+                sup=ready[subtitle.stream, subtitle.offset_ms],
+                copy_sup=copies.get((subtitle.stream, subtitle.offset_ms)),
+            )
             for subtitle in job.subtitles
         )
-        return replace(job, subtitles=subtitles), notes
+        return _OwnSubtitles(replace(job, subtitles=subtitles), lost, lost_if_copied)
+
+    def _copy_start_s(self, job: _ClipJob) -> float:
+        """When the first picture of a copy of the video of ``job`` comes in its clip (s), where
+        its playlist starts: the delay of its picture, plus what ffmpeg leaves out of a video
+        that does not start on a key picture, which its clip starts on all the same.
+        """
+        return job.picture_s + (key_lead_s(job.title.source, job.video_stream) or 0.0)
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
