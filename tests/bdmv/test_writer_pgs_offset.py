@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import struct
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -104,6 +105,17 @@ def own(tmp_path: Path, plan: Any, clip: _ClipJob) -> tuple[_ClipJob, list[str]]
     work = tmp_path / "work"
     work.mkdir(exist_ok=True)
     return BdmvkitWriter()._own_subtitles("ffmpeg", plan, clip, work, TaskContext(), 0.0)
+
+
+def moved(sup: bytes, seconds: float) -> bytes:
+    """``sup`` with its times moved by ``seconds``, as ffmpeg writes them from another zero: one
+    before 0 as 2**32 ticks minus itself."""
+    data, at, ticks = bytearray(sup), 0, round(seconds * 90_000)
+    while at < len(data):
+        times = struct.unpack_from(">II", data, at + 2)
+        struct.pack_into(">II", data, at + 2, *((time + ticks) % (1 << 32) for time in times))
+        at += 13 + struct.unpack_from(">H", data, at + 11)[0]
+    return bytes(data)
 
 
 def screens_of(path: Path) -> list[float]:
@@ -254,16 +266,19 @@ class TestTheClockOfTheClip:
         ]
         assert notes == []  # what the clock takes out of the clip is not lost by an offset
 
-    def test_a_track_that_starts_long_before_the_picture_stays_where_ffmpeg_counted_it(
-        self, tmp_path: Path, ffmpeg: Ffmpeg
+    @pytest.mark.parametrize("zero", [0.0, 2.0], ids=["ffmpeg-6.1", "ffmpeg-9"])
+    def test_a_track_that_starts_long_before_the_picture_keeps_its_place(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, zero: float
     ) -> None:
+        """The track starts 2 s before the picture, so the file starts with its picture: ffmpeg
+        6.1 counts the extraction from the track, ffmpeg 9 from the picture."""
         plan, clip = job((3, 0))
-        # more than a second before: the file starts with its picture, and so does the extraction
+        ffmpeg.sources[3] = moved(ffmpeg.sources[3], -zero)  # its opening: the start of the track
         clip = dataclasses.replace(
             clip, tracks=(SimpleNamespace(stream=1),), starts=FileStarts(2.0, {0: 2.0, 3: 0.0})
         )
         result, _ = own(tmp_path, plan, clip)
-        assert screens_of(result.subtitles[0].sup) == [1.0, 3.0, 5.0]  # type: ignore[arg-type]
+        assert screens_of(result.subtitles[0].sup) == [1.0, 3.0]  # type: ignore[arg-type]
 
     def test_the_subtitles_alone_are_moved_later(
         self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch

@@ -1,8 +1,8 @@
 """A transport stream, or a Matroska file, whose PGS tracks start before its picture and its
 sound, or after them: the subtitles of the disc fall on the pictures that they were on (real
 ffmpeg, x264 and ``bdmvkit``). ffmpeg counts the times of an extraction from the earliest stream
-that it reads, never before the start of the file, and its ``.sup`` muxer would move each file
-on its own.
+that it reads, before the start of the file or not according to its version (6.1 does, 9 does
+not), and its ``.sup`` muxer would move each file on its own.
 """
 
 from __future__ import annotations
