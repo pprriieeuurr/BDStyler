@@ -252,7 +252,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     formats.PG_PID = 0x1200  # type: ignore[attr-defined]
 
     @contextmanager
-    def remembered_streams(disc_dir: Path) -> Iterator[None]:
+    def remembered_streams(disc_dir: Path, languages: object = None) -> Iterator[None]:
         """The real one completes bdmvkit's navigation (test_stream_memory.py)."""
         FakeDisc.remembering = True
         try:

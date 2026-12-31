@@ -205,7 +205,9 @@ class TestTheSteps:
         """What the writer asks of the modules of the pop-up menus, in its order."""
         done: list[tuple[str, Any]] = []
 
-        def declare(disc: Any, titles: Any, action: Callable[[Any], str]) -> None:
+        def declare(
+            disc: Any, titles: Any, action: Callable[[Any], str], languages: object = None
+        ) -> None:
             assert disc.write_call is None  # the navigation is made as the disc is written
             done.append(("declare", (len(disc.titles), len(disc.menus))))
 

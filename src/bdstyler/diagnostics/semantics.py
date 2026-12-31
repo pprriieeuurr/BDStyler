@@ -97,6 +97,11 @@ class ExpectedButton:
     subtitle: int | None = None
     neighbors: Mapping[str, str] = field(default_factory=dict)
     sequence: tuple[int, ...] = ()
+    #: The languages that the button chooses by language (ISO 639-2); ``audio`` and ``subtitle``
+    #: are then ``None``, but for a button of a pop-up menu, which also asks for the track of its
+    #: own movie.
+    audio_language: str | None = None
+    subtitle_language: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -140,6 +145,9 @@ class ExpectedTitle:
     #: The menu that the pop-up key shows over the movie (EXPERIMENTAL); ``None``: none. A jump of
     #: one of its buttons to this very movie changes the chapter without starting it again.
     popup: ExpectedMenu | None = None
+    #: The language of each sound and subtitle track, in their order (``None``: none given).
+    sound_languages: tuple[str | None, ...] = ()
+    text_languages: tuple[str | None, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -364,6 +372,23 @@ def _choice(wanted: ExpectedButton) -> str:
     elif wanted.audio is not None:
         chosen.append("leaves the subtitles as they are")
     return ", ".join(chosen) or "leaves the tracks as they are"
+
+
+def _sound_choice(wanted: ExpectedButton) -> int | str | None:
+    """The sound that a button keeps for the movies to come: a language, a track number or
+    ``None``.
+    """
+    return wanted.audio_language or wanted.audio
+
+
+def _text_choice(wanted: ExpectedButton) -> int | str | None:
+    """The same for the subtitles (0: none shown)."""
+    return wanted.subtitle_language or wanted.subtitle
+
+
+def _track_in(language: str, languages: Sequence[str | None]) -> int | None:
+    """The first track (from 1) of those of these ``languages`` in ``language``; ``None``: none."""
+    return languages.index(language) + 1 if language in languages else None
 
 
 def _in_playlists(wrong: set[int]) -> str:
@@ -917,7 +942,7 @@ class _Judge(_Files):
             self.check(not ends, f"{tag}: {what}{_in_playlists(ends)}")
         else:
             self.check_jump(tag, wanted.jump, jumps[0])
-            if wanted.audio is not None and wanted.subtitle is None:
+            if wanted.audio is not None and _text_choice(wanted) is None:
                 self.check_own_subtitles(tag, main)
             self.check_movies_of(tag, wanted, main)
         if len(commands) > 1:
@@ -925,10 +950,10 @@ class _Judge(_Files):
             same = same and all(jump == jumps[0] for jump in jumps)
             self.check(same, f"{tag}: the same in the {len(commands)} PlayLists of the movie")
         # what the movies to come play may not depend on the number that the track had here
-        if wanted.subtitle is not None:
-            self.check_memory(tag, wanted.subtitle, *commands.values())
-        if wanted.audio is not None:
-            self.check_sound(tag, wanted.audio, *commands.values())
+        if (text := _text_choice(wanted)) is not None:
+            self.check_memory(tag, text, *commands.values())
+        if (sound := _sound_choice(wanted)) is not None:
+            self.check_sound(tag, sound, *commands.values())
         self.check_others(tag, wanted, kept)
 
     def check_own_subtitles(self, tag: str, commands: list[Command]) -> None:
@@ -1140,45 +1165,58 @@ class _Judge(_Files):
         if placed:
             self.check(not unlisted, f"{tag}: {what} listed first by what plays{where(unlisted)}")
 
-    def check_memory(self, tag: str, chosen: int, *commands: list[Command]) -> None:
-        """The subtitles a button chooses (0: off) are kept: the movie it starts shows them, and
-        so does every movie started afterwards that has them; the others show their own.
-        ``commands``: as :meth:`check_kept` takes them.
+    def check_memory(self, tag: str, chosen: int | str, *commands: list[Command]) -> None:
+        """The subtitles a button chooses (a track number, 0: off, or a language) are kept: the
+        movie it starts shows them, and so does every movie started afterwards that has them; the
+        others show their own. ``commands``: as :meth:`check_kept` takes them.
         """
         titles = {n: title for n, title in enumerate(self.expected.titles, 1) if title.subtitles}
         if not titles:
             return
 
+        def shown_of(title: ExpectedTitle) -> int | None:
+            if isinstance(chosen, str):
+                return _track_in(chosen, title.text_languages) or title.default_subtitle
+            return (chosen or None) if chosen <= title.subtitles else title.default_subtitle
+
         def judge(movie: int, state: _Machine, playlist: int | None) -> tuple[bool, bool]:
-            title = titles[movie]
-            track = (chosen or None) if chosen <= title.subtitles else title.default_subtitle
-            return self.shows(state, playlist, track)
+            return self.shows(state, playlist, shown_of(titles[movie]))
 
-        what = f"subtitle track {chosen}" if chosen else "subtitles off"
-        # a movie without the track, started by the button itself, shows nothing of it
-        has_it = [n for n, title in titles.items() if chosen <= title.subtitles]
-        self.check_kept(
-            tag, what, commands, list(titles), judge, at_launch=has_it, placed=chosen > 0
-        )
+        if isinstance(chosen, str):
+            what = f"subtitles in {chosen}"
+            has_it = list(titles)  # its track of the language, else its own
+            placed = True
+        else:
+            what = f"subtitle track {chosen}" if chosen else "subtitles off"
+            # a movie without the track, started by the button itself, shows nothing of it
+            has_it = [n for n, title in titles.items() if chosen <= title.subtitles]
+            placed = chosen > 0
+        self.check_kept(tag, what, commands, list(titles), judge, at_launch=has_it, placed=placed)
 
-    def check_sound(self, tag: str, chosen: int, *commands: list[Command]) -> None:
-        """The sound track a button chooses is kept: the movie it starts plays it, and so does
-        every movie started afterwards that has it; the others play their first one, which they
-        have to ask for on a disc whose pop-up menus choose sounds. ``commands``: as
-        :meth:`check_kept` takes them.
+    def check_sound(self, tag: str, chosen: int | str, *commands: list[Command]) -> None:
+        """The sound a button chooses (a track number or a language) is kept: the movie it
+        starts plays it, and so does every movie started afterwards that has it; the others play
+        their first one, which they have to ask for on a disc whose pop-up menus choose sounds,
+        or whose buttons choose languages. ``commands``: as :meth:`check_kept` takes them.
         """
         titles = {n: title for n, title in enumerate(self.expected.titles, 1) if title.audio > 1}
         if not titles:
             return
 
         most = max(title.audio for title in titles.values())
-        left = chosen > most or not self.sounds_over_a_movie
 
         def judge(movie: int, state: _Machine, playlist: int | None) -> tuple[bool, bool]:
-            track = chosen if chosen <= titles[movie].audio else 1
+            title = titles[movie]
+            if isinstance(chosen, str):
+                track = _track_in(chosen, title.sound_languages) or 1
+                # asked for by number, whatever the player had chosen before
+                asked, first = self.hears(state, playlist, track, left=False)
+                return asked and state.audio is not None, first
+            left = chosen > most or not self.sounds_over_a_movie
+            track = chosen if chosen <= title.audio else 1
             return self.hears(state, playlist, track, left=left)
 
-        what = f"sound track {chosen}"
+        what = f"sound in {chosen}" if isinstance(chosen, str) else f"sound track {chosen}"
         movies = list(titles)
         self.check_kept(tag, what, commands, movies, judge, at_launch=movies, placed=True)
 
@@ -1196,8 +1234,8 @@ class _Judge(_Files):
         judged = False
         wrong: set[int] = set()
         for number, title in enumerate(self.expected.titles, 1):
-            sound = wanted.audio is None and title.audio > 1
-            subtitles = wanted.subtitle is None and title.subtitles > 0
+            sound = _sound_choice(wanted) is None and title.audio > 1
+            subtitles = _text_choice(wanted) is None and title.subtitles > 0
             judged = judged or sound or subtitles
             for register, values in held.items():
                 starts = [self.starts_with(number, register, value) for value in values]
@@ -1392,10 +1430,10 @@ class _Judge(_Files):
         self.check_streams(tag, wanted, found["commands"])
         self.check_destination(tag, wanted.jump, found["commands"])
         self.check_movies_of(tag, wanted, found["commands"])
-        if wanted.subtitle is not None:
-            self.check_memory(tag, wanted.subtitle, found["commands"])
-        if wanted.audio is not None:
-            self.check_sound(tag, wanted.audio, found["commands"])
+        if (text := _text_choice(wanted)) is not None:
+            self.check_memory(tag, text, found["commands"])
+        if (sound := _sound_choice(wanted)) is not None:
+            self.check_sound(tag, sound, found["commands"])
 
     def check_look(
         self,

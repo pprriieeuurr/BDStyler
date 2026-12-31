@@ -36,14 +36,20 @@ class Action:
     ``JUMP_TITLE``    ``title_id``
     ``JUMP_MENU``     ``menu_id`` (``None`` → main menu of the project)
     ``PLAY_CHAPTER``  ``title_id`` + ``chapter_number`` (1 = first)
-    ``SET_AUDIO``     ``stream_number`` (1 = first audio track)
-    ``SET_SUBTITLE``  ``stream_number`` (``None`` → subtitles off)
+    ``SET_AUDIO``     ``stream_number`` (1 = first audio track) or ``language``
+    ``SET_SUBTITLE``  ``stream_number`` (``None`` → subtitles off) or ``language``
     ``PLAY_TITLES``   ``title_ids``, in the order of play
     ================  ==================================================
 
     ``PLAY_TITLES`` is an action of buttons only (of the menus and of the pop-up menus): each
     of the titles goes on to the next one, and the last one then does what its own end action
     says. A title started by any other button does what its own end action says.
+
+    ``language`` (ISO 639-2, such as "fre" or "eng") chooses the sound or the subtitles by
+    their language instead of their number, ``stream_number`` being ``None``: every title
+    played afterwards takes its first track of that language, whatever the order of its
+    tracks; a title without it plays its first sound track, and shows what its own setting
+    "at start" says.
     """
 
     kind: ActionKind = ActionKind.NONE
@@ -52,6 +58,7 @@ class Action:
     chapter_number: int = 1
     stream_number: int | None = None
     title_ids: list[str] = field(default_factory=list)
+    language: str | None = None
 
     def played_titles(self) -> tuple[str, ...]:
         """The titles that the action plays, in order: none for an action that plays none."""

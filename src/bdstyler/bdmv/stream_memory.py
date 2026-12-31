@@ -16,6 +16,11 @@ then for that title only. BDStyler completes the commands that ``bdmvkit`` write
 The registers are zero when a disc is loaded: until a button chooses, a title starts with its own
 subtitles and the sound track of the player.
 
+A button may choose a language instead of a track number (:mod:`bdstyler.bdmv.language_choices`):
+the registers then hold the value of the language, and each title plays its own first sound track
+of it, else its first one; it shows its own first subtitles of it, else its own "at start" ones.
+A choice by number made later replaces it, and the other way round.
+
 A track number is not enough for every player: a set-top player (an LG BD350, see
 docs/QUALIFICATION.md §5) turned the subtitles on or off as asked, but kept showing the first
 track that the PlayList lists, whatever number the commands asked for; it played the first sound
@@ -43,6 +48,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.language_choices import LANGUAGE_BASE, DiscLanguages
+
 __all__ = [
     "AUDIO_REGISTER",
     "SUBTITLES_OFF",
@@ -51,10 +58,12 @@ __all__ = [
     "remembered_streams",
 ]
 
-#: General register that holds the subtitle choice: 0 while none is made, a track number, or
-#: :data:`SUBTITLES_OFF`. ``bdmvkit`` keeps its own state in the first ones (``bdmvkit.nav.*_REG``).
+#: General register that holds the subtitle choice: 0 while none is made, a track number,
+#: :data:`SUBTITLES_OFF` or the value of a language. ``bdmvkit`` keeps its own state in the first
+#: ones (``bdmvkit.nav.*_REG``).
 SUBTITLE_REGISTER = 100
-#: General register that holds the sound track chosen: 0 while none is made, else its number.
+#: General register that holds the sound track chosen: 0 while none is made, else its number or the
+#: value of a language.
 AUDIO_REGISTER = 102
 #: Value of the subtitle register for "subtitles off": above any track number, and without a byte
 #: 0xFF. The buttons carry it in the IG stream of their menu, which ffmpeg does not know: with
@@ -89,10 +98,13 @@ _Code = list[bytes | _Forward]
 
 
 @contextmanager
-def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
+def remembered_streams(
+    disc_dir: Path, languages: DiscLanguages | None = None
+) -> Iterator[Relisted]:
     """Within this context, the navigation that ``bdmvkit`` writes keeps the tracks chosen (see
     the module). On leaving it without an error, the copies of PlayLists that this navigation plays
     are added to ``disc_dir``, the folder that ``bdmvkit`` has written its disc into.
+    ``languages``: those that the buttons choose, and the tracks of each title in them.
 
     ``bdmvkit`` makes the commands of the menu buttons (``Disc.write``) and the movie objects
     (``nav.write_program``) from two instances of one class: completing the class covers both.
@@ -104,6 +116,7 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
     program: Any = importlib.import_module("bdmvkit.program")
     kit_nav: Any = importlib.import_module("bdmvkit.nav")
     navigation: Any = kit_nav.Navigation
+    languages = languages if languages is not None else DiscLanguages()
     copies: dict[int, tuple[int, _Order, _Order]] = {}
 
     def chosen_by(action: str | None, kind: str, argument: int | None) -> int | None:
@@ -114,13 +127,22 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
         chosen: int | None = number if found == kind else argument
         return chosen
 
+    def numbered(button: Any, kind: str, argument: int | None) -> int | None:
+        """:func:`chosen_by`, ``None`` for a button that chooses that kind by its language."""
+        if getattr(button.action, f"{kind}_value", None) is not None:
+            return None
+        return chosen_by(button.action, kind, argument)
+
     def sounds_kept(nav: Any) -> list[int]:
-        """Sound tracks that the buttons of the disc choose, when the disc keeps the choice: when
-        a title has one of them after its first; else none.
+        """Sound tracks that the buttons of the disc choose by number, when the disc keeps the
+        choice: when a title has one of them after its first, or when some button chooses a
+        language, that a number chosen later has to replace; else none.
         """
         buttons = nav.program.buttons()
-        chosen = {chosen_by(button.action, "audio", button.audio) for button in buttons}
+        chosen = {numbered(button, "audio", button.audio) for button in buttons}
         numbers = sorted(number for number in chosen if number)
+        if languages.audio:
+            return numbers
         most = max((len(title.audio) for title in nav.program.titles), default=0)
         return numbers if any(2 <= number <= most for number in numbers) else []
 
@@ -137,19 +159,25 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
             commands: list[bytes] = link(self, action, override, audio, subtitle)
             kept: list[bytes] = []
             shown = chosen_by(action, "subtitle", subtitle)
-            if shown is not None:
+            if (value := getattr(action, "subtitle_value", None)) is not None:
+                kept.append(hdmv.move(SUBTITLE_REGISTER, value))
+            elif shown is not None:
                 kept.append(hdmv.move(SUBTITLE_REGISTER, shown or SUBTITLES_OFF))
             sound = chosen_by(action, "audio", audio)
-            if sound and sounds_kept(self):
+            if (value := getattr(action, "audio_value", None)) is not None:
+                kept.append(hdmv.move(AUDIO_REGISTER, value))
+            elif sound and sounds_kept(self):
                 kept.append(hdmv.move(AUDIO_REGISTER, sound))
-            # right after the SET_STREAM: before any jump, which would leave the commands
-            commands[1:1] = kept
+            # right after the SET_STREAM, if the button has one: before any jump, which would
+            # leave the commands
+            at = 1 if sound or shown is not None else 0
+            commands[at:at] = kept
             return commands
 
         def with_memory(self: Any, menus: Any = None) -> list[list[bytes]]:
             written: list[list[bytes]] = objects(self, menus)
             buttons = self.program.buttons()
-            chosen = {chosen_by(button.action, "subtitle", button.subtitle) for button in buttons}
+            chosen = {numbered(button, "subtitle", button.subtitle) for button in buttons}
             subtitles = sorted(number for number in chosen if number is not None)
             sounds = sounds_kept(self)
             # A pop-up menu asks for a sound track by its place in the PlayList that plays, and the
@@ -179,14 +207,21 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
 
             for index, title, playlist, play in _starts(hdmv, self):
                 count = len(title.audio)
-                voices = [number for number in sounds if 2 <= number <= count]
+                # the values of the sound register that need another track than the first one
+                voices = [(number, number) for number in sounds if 2 <= number <= count]
+                own_voices = languages.audio_tracks.get(title.id, {})
+                voices += [(value, track) for value, track in own_voices.items() if track >= 2]
                 first_again: bytes | None = None
-                if over_a_movie and count > 1 and set(sounds) - set(voices):
+                if count > 1 and languages.audio:
+                    # any choice: the movie may lack the language, or have it first
+                    first_again = hdmv.if_at_least(AUDIO_REGISTER, 1)
+                elif over_a_movie and count > 1 and set(sounds) - {value for value, _ in voices}:
                     first_again = hdmv.if_at_least(AUDIO_REGISTER, 1)
                 elif 1 in sounds and voices:
                     first_again = hdmv.if_equal(AUDIO_REGISTER, 1)
                 if not title.subtitles and not voices and first_again is None:
                     continue
+                texts = languages.subtitle_tracks.get(title.id, {})
                 commands = written[index]
                 at = commands.index(play(playlist))  # after the title's own settings
                 written[index] = _completed(
@@ -200,6 +235,8 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
                     playlist,
                     play,
                     copy_of,
+                    texts=sorted(texts.items()),
+                    lacking=len(languages.subtitle) > len(texts),
                     links_reset=[hdmv.move(kit_nav.STREAMS_REG, 0)] if self.stream_links else [],
                     links_chose=(
                         hdmv.if_equal(kit_nav.STREAMS_REG, 1) if self.stream_links else None
@@ -245,12 +282,14 @@ def _completed(
     start: list[bytes],
     ends: list[bytes],
     choices: Sequence[int],
-    voices: Sequence[int],
+    voices: Sequence[tuple[int, int]],
     first_again: bytes | None,
     playlist: int,
     play: Callable[[int], bytes],
     copy_of: Callable[[int, _Order, _Order], int],
     *,
+    texts: Sequence[tuple[int, int]],
+    lacking: bool,
     links_reset: list[bytes],
     links_chose: bytes | None,
 ) -> list[bytes]:
@@ -258,16 +297,19 @@ def _completed(
 
     ``start`` and ``ends`` are what ``bdmvkit`` writes before and after playing its PlayList
     (``playlist``, with ``play``); ``choices`` the subtitle tracks that the buttons of the disc
-    choose (0: off); ``voices`` the sound tracks after the first that they choose and the title
-    has, ``first_again`` the condition of asking for its first one before any of them (``None``:
+    choose by number (0: off), ``texts`` the values of the languages that they choose with the
+    track that the title has of each, ``lacking`` when it lacks one of them; ``voices`` the values
+    of the sound register that need a track after the first one, each with that track,
+    ``first_again`` the condition of asking for its first one before any of them (``None``:
     never). ``links_reset`` and ``links_chose``: how ``bdmvkit`` notes that a link chose the streams
     (``None``: no link of the disc does).
     """
     count = len(title.subtitles)
     own = next((k for k, sub in enumerate(title.subtitles, 1) if sub.default), 0)
-    tracks = [k for k in choices if 1 <= k <= count]
+    # the values of the subtitle register that show a track of the title, each with that track
+    tracks = [(k, k) for k in choices if 1 <= k <= count] + list(texts)
     # a subtitle track after the first one is shown by listing it first
-    relisted = max((own, *tracks)) > 1
+    relisted = max((own, *(track for _, track in tracks))) > 1
 
     def subtitled(sound: _Order) -> _Code:
         """The subtitles set, then the movie played, its sound tracks listed in ``sound`` order."""
@@ -278,11 +320,16 @@ def _completed(
         if not relisted:
             # the first track only: its number is enough, set after the title's own setting
             kept: list[bytes] = []
-            for number in ([0] if 0 in choices and count else []) + tracks:
+            if lacking and links_chose is not None and count:
+                # a language that the title lacks: its own subtitles, even where the start did
+                # not set them (a link chose the streams)
                 kept += [
-                    hdmv.if_equal(SUBTITLE_REGISTER, number or SUBTITLES_OFF),
-                    hdmv.set_subtitles(number),
+                    hdmv.if_at_least(SUBTITLE_REGISTER, LANGUAGE_BASE),
+                    hdmv.set_subtitles(own),
                 ]
+            off = [(SUBTITLES_OFF, 0)] if 0 in choices and count else []
+            for value, number in off + tracks:
+                kept += [hdmv.if_equal(SUBTITLE_REGISTER, value), hdmv.set_subtitles(number)]
             return [*start, *kept, playing(())]
 
         def showing(track: int) -> _Code:
@@ -292,10 +339,13 @@ def _completed(
             order = _listed(track, count) if track else ()
             return [hdmv.set_subtitles(1 if track else 0), *links_reset, playing(order)]
 
-        branches = [(hdmv.if_equal(SUBTITLE_REGISTER, k), showing(k)) for k in tracks]
+        branches = [(hdmv.if_equal(SUBTITLE_REGISTER, v), showing(k)) for v, k in tracks]
         if 0 in choices:
             branches.append((hdmv.if_equal(SUBTITLE_REGISTER, SUBTITLES_OFF), showing(0)))
         if links_chose is not None:  # nothing kept, but the link that started the title chose
+            if lacking:  # a language that the title lacks: its own subtitles all the same
+                condition = hdmv.if_at_least(SUBTITLE_REGISTER, LANGUAGE_BASE)
+                branches.append((condition, showing(own)))
             branches.append((links_chose, [*links_reset, playing(())]))
         return _one_of(branches, showing(own))  # without any of these, the title's own subtitles
 
@@ -307,10 +357,10 @@ def _completed(
         code = _one_of(
             [
                 (
-                    hdmv.if_equal(AUDIO_REGISTER, k),
+                    hdmv.if_equal(AUDIO_REGISTER, value),
                     [hdmv.set_streams(audio=1), *subtitled(_listed(k, sounds))],
                 )
-                for k in voices
+                for value, k in voices
             ],
             subtitled(()),
         )

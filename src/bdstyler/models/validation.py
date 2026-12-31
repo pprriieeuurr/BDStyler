@@ -687,6 +687,14 @@ def _check_action(
             return error("action.target_missing", tr("le menu cible n'existe pas."))
         if action.menu_id is None and project.main_menu() is None:
             return error("action.target_missing", tr("il n'y a aucun menu vers lequel aller."))
+    elif kind in (ActionKind.SET_AUDIO, ActionKind.SET_SUBTITLE) and action.language is not None:
+        if action.stream_number is not None:
+            text = tr("un numéro de piste et une langue à la fois : gardez l'un des deux.")
+            return error("action.stream_invalid", text)
+        code = action.language.strip().lower()
+        if len(code) not in (2, 3) or not (code.isascii() and code.isalpha()) or code == "und":
+            text = tr("« {code} » ne désigne aucune langue (ISO 639-2 : « fre », « eng »…).")
+            return error("action.language_invalid", text.format(code=action.language))
     elif kind is ActionKind.SET_AUDIO and action.stream_number is None:
         return error("action.stream_invalid", tr("numéro de piste audio manquant."))
     elif kind is ActionKind.PLAY_TITLES:

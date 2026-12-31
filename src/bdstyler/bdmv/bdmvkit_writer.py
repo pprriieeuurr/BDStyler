@@ -210,6 +210,7 @@ from bdstyler.bdmv.idr_start import (
 )
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.kit_consoles import hide_consoles
+from bdstyler.bdmv.language_choices import DiscLanguages
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.off_standard import (
     PROGRESSIVE_CODES,
@@ -449,24 +450,26 @@ def _action(destination: Destination, slugs: dict[int, str]) -> str:
 
 
 def _button_arguments(
-    button: ButtonPlan, slugs: dict[int, str]
+    button: ButtonPlan, slugs: dict[int, str], languages: DiscLanguages | None = None
 ) -> tuple[str | None, int | None, int | None]:
     """(action, audio, subtitles) of a ``MenuButton``: bdmvkit executes *one* jump, preceded by
     the settings; without a jump, a setting itself becomes the action (the button stays in the
     menu). The jump of a button that plays several titles in turn carries their list
-    (:func:`~bdstyler.bdmv.title_sequences.starting`).
+    (:func:`~bdstyler.bdmv.title_sequences.starting`); the action of one that chooses a language
+    carries it (``languages``: those of the disc).
     """
+    action: str | None = None
+    audio, subtitle = button.audio, button.subtitle
     if button.jump is not None:
-        return starting(_action(button.jump, slugs), button.sequence), button.audio, button.subtitle
-    if button.audio is not None:
-        return f"audio:{button.audio}", None, button.subtitle
-    if button.subtitle is not None:
-        return (
-            ("subtitle:off" if button.subtitle == 0 else f"subtitle:{button.subtitle}"),
-            None,
-            None,
-        )
-    return None, None, None
+        action = starting(_action(button.jump, slugs), button.sequence)
+    elif audio is not None:
+        action, audio = f"audio:{audio}", None
+    elif subtitle is not None:
+        action = "subtitle:off" if subtitle == 0 else f"subtitle:{subtitle}"
+        subtitle = None
+    languages = languages or DiscLanguages()
+    action = languages.choosing(action, button.audio_language, button.subtitle_language)
+    return action, audio, subtitle
 
 
 def _turned_reason(degrees: int) -> str:
@@ -1755,7 +1758,7 @@ class BdmvkitWriter:
                         whole_program_maps(),
                         bounded_graphics(),
                         played_in_turn(plan.sequences),  # before remembered_streams
-                        remembered_streams(out_dir) as relisted,
+                        remembered_streams(out_dir, DiscLanguages.of(plan)) as relisted,
                     ):
                         disc_720.write_disc(
                             disc,
@@ -2165,11 +2168,12 @@ class BdmvkitWriter:
             )  # fmt: skip
             made[job.title.number] = (clip, chapters)
             add_ready()
+        languages = DiscLanguages.of(plan)
         for menu in plan.menus:
             context.check()
             buttons = []
             for button in menu.buttons:
-                action, audio, subtitle = _button_arguments(button, slugs)
+                action, audio, subtitle = _button_arguments(button, slugs, languages)
                 buttons.append(
                     kit.MenuButton(
                         button.id,
@@ -2213,7 +2217,7 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-        declare_buttons(disc, plan.titles, partial(_action, slugs=slugs))
+        declare_buttons(disc, plan.titles, partial(_action, slugs=slugs), languages)
         return disc, notes, bar.end
 
     def _own_subtitles(
