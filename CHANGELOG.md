@@ -21,13 +21,14 @@ warning of the [README](README.md)).
   further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
   before. A title analyzed by an earlier version keeps its stereo until **Analyze again**, and an AC-3 that
   it copies asks for it.
-* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts`, `.mts`
-  or `.mkv` video showed late by as much. Their times are now counted on the clock of the clip, a screen
-  already on at the first picture showing from it: compile such a disc again, after removing a time offset set
-  on the track to make up for the delay.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts` or `.mts`
+  video, or a second or more before those of an `.mkv` video, showed late by as much. Their times are now
+  counted on the clock of the clip, a screen already on at the first picture showing from it: compile such a
+  disc again, after removing a time offset set on the track to make up for the delay.
 * **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was cut
-  between two key pictures: a line already on screen at the first picture did not show. The subtitles of such
-  a copy (PGS, text or DVD) are now timed from that picture: compile such a disc again.
+  between two key pictures: a line already on screen at the first picture did not show. The subtitles of
+  such a copy (PGS, text, DVD or DVB) now take that picture into account: a line already on screen there is
+  shown from it, and the other lines keep their times. Compile such a disc again.
 * **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
   screen that the track shows again without drawing it anew was dropped without a word, and one that it
   sends again could be counted twice.
@@ -35,8 +36,11 @@ warning of the [README](README.md)).
   or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
   it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
-  row is chosen or it is left. One case remains: when the track of the offset box is removed and the track
-  then selected is burned, the box keeps the keys for that track.
+  row is chosen or it is left. Other cases remain: when the Undo disables or hides another control that had
+  the keys (**Force the copy** once the video is no longer copied, the sound list of an audio track no
+  longer burned, **Remove** under the subtitle tracks), another control of the panel gets them, and
+  **Delete** still removes the selected element of the menu; and when the track of the offset box is removed
+  and the track then selected is burned, the box keeps the keys for that track.
 * **The handles of a selected button no longer cover the button's number**, as they did on one that is small
   on screen, except on a button 15 pixels or less high or wide on screen, where a handle can still stand
   right on it.
