@@ -21,6 +21,9 @@ warning of the [README](README.md)).
   further into such a file (up to 100 MB or 100 seconds of it); a sound that starts later still is as
   before. A title analyzed by an earlier version keeps its stereo until **Analyze again**, and an AC-3 that
   it copies asks for it.
+* **PGS subtitles of a track that starts before the picture and the sound** of its `.ts`, `.m2ts`, `.mts`
+  or `.mkv` video showed late by as much. Their times are now counted on the clock of the clip: compile such
+  a disc again, after removing a time offset set on the track to make up for the delay.
 
 ## 2.2.12 — 2026-12-31
 
