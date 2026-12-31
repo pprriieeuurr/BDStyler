@@ -325,7 +325,10 @@ It applies to every kind of track, and an offset of `0` changes nothing: the sam
 What the shift took out of the video is said in the log of the compilation and in its warnings, only when there
 is something to say: *n subtitles pushed out of the video by the +1500 ms offset: not burned*, *n screens…* for
 a copied track, *n before the start of the video* for a converted one. A cue that is left with less than 0.2 s
-inside the video is dropped like any screen that short, without being counted there.
+inside the video is dropped like any screen that short, without being counted there. A screen is counted
+once, whatever packets of the track show it. A video copied without re-encoding starts on its first picture,
+which can come after its sound: its subtitles are timed from that picture, and the screens that a negative
+offset takes before it are counted too, for every kind of track.
 
 ## Forced subtitles
 

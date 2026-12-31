@@ -502,6 +502,20 @@ class TestACopyWhosePictureComesLate:
         assert ffmpeg.calls == []  # no track of the video to read
         assert found.lost == found.lost_if_copied == []
 
+    @pytest.mark.parametrize(("offset", "count"), [(-1000, 1), (-400, 0), (1000, 0)])
+    def test_a_drawn_track_tells_what_its_offset_took_before_the_picture(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, offset: int, count: int
+    ) -> None:
+        drawn = tmp_path / "t01_s01.sup"
+        write_pgs(drawn, DISPLAYS)  # as drawn, the offset already in its times
+        plan, clip = self.copy_of((None, offset), picture_s=2.5)
+        found = own_all(
+            tmp_path, plan, dataclasses.replace(clip, subtitles=(_ClipSubtitle(sup=drawn),))
+        )
+        assert found.lost == []  # the draw of the track told what it left out itself
+        note = [lost_note(1, 1, "fre", offset, count)] if count else []
+        assert found.lost_if_copied == note
+
     def test_the_clip_of_a_copy_takes_its_files_and_that_of_an_encoding_the_others(
         self, tmp_path: Path, ffmpeg: Ffmpeg
     ) -> None:
