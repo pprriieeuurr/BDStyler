@@ -176,32 +176,45 @@ def subtitle_segments(clip: Path) -> list[tuple[int, int, int]]:
 
 
 @pytest.mark.parametrize(
-    ("cut", "screens"),
+    ("track", "cut", "screens"),
     [
-        (False, ((0.2, 6.0), (7.0, 8.0))),  # the sound leads by half a second
-        (True, ((1.7, 6.0), (7.0, 8.0))),  # and the stream starts between two key pictures
+        ("pgs", False, ((0.2, 6.0), (7.0, 8.0))),  # the sound leads by half a second
+        ("pgs", True, ((1.7, 6.0), (7.0, 8.0))),  # and the stream starts between two key pictures
+        ("text", False, ((0.2, 6.0), (7.0, 8.0))),  # a track that BDStyler draws
     ],
-    ids=["sound ahead", "cut between key pictures"],
+    ids=["sound ahead", "cut between key pictures", "text track"],
 )
 def test_a_copied_video_times_no_subtitle_before_its_first_picture(
     tmp_path: Path,
     qapp: QApplication,
+    track: str,
     cut: bool,
     screens: tuple[tuple[float, float], ...],
 ) -> None:
     """A copy starts its playlist on its first picture, which comes after the start of its clip:
     a player drops what is timed before it, so the screen on then is shown from it."""
     video = bluray_source(tmp_path / "video.mkv", frames=240)
-    sup = tmp_path / "piste.sup"
-    write_pgs(sup, [Display(start, end, bar()) for start, end in screens])
-    whole = tmp_path / "entier.ts"
+    if track == "pgs":
+        subtitles = tmp_path / "piste.sup"
+        write_pgs(subtitles, [Display(start, end, bar()) for start, end in screens])
+        muxed = ["-c:s", "copy", "-f", "mpegts", "-mpegts_m2ts_mode", "1"]
+        suffix = ".ts"
+    else:
+        subtitles = tmp_path / "piste.srt"
+        lines = [
+            f"{number}\n00:00:{start:06.3f} --> 00:00:{end:06.3f}\nLigne {number}\n"
+            for number, (start, end) in enumerate(screens, 1)
+        ]
+        subtitles.write_text("\n".join(lines).replace(".", ","), encoding="utf-8")
+        muxed, suffix = ["-c:s", "srt"], ".mkv"
+    whole = tmp_path / f"entier{suffix}"
     run(
         FFMPEG, "-hide_banner", "-v", "error", "-y", "-itsoffset", "0.5", "-i", str(video),
-        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=11", "-i", str(sup),
-        "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "ac3", "-c:s", "copy",
-        "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(whole),
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=11",
+        "-i", str(subtitles), "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy",
+        "-c:a", "ac3", *muxed, str(whole),
     )  # fmt: skip
-    film = tmp_path / "film.ts"
+    film = tmp_path / f"film{suffix}"
     if cut:
         cut_between_key_pictures(whole, film)
     else:
