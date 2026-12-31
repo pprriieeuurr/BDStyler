@@ -585,7 +585,8 @@ def _new_link(
             source = scaled_menu(source_page, page.resolution).get_button(source.id) or source
         size = made.font.size
         made.style, made.font = copy.deepcopy(source.style), copy.deepcopy(source.font)
-        if source.active_label() is not None:  # a chapter button with its name beside
+        chapter = bool(source.actions) and source.actions[0].kind in _TITLE_KINDS
+        if chapter or source.active_label() is not None:
             made.font.size = size  # not the letters made small for the names
     if same is not None:
         made.label = same[1].label
