@@ -49,13 +49,16 @@ from bdstyler.models import (
 from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
+    "DEEP_PROBE",
     "PictureDelay",
     "ProbeError",
     "find_ffprobe",
+    "late_sound_probing",
     "parse_delay",
     "parse_probe",
     "parse_rotation",
     "parse_timing",
+    "probe_answer",
     "probe_command",
     "probe_delay",
     "probe_media",
@@ -76,6 +79,14 @@ _FIELD_ORDERS = {
     "bb": FieldOrder.BFF,
     "bt": FieldOrder.BFF,
 }
+#: The containers in which ffprobe finds the format of a stream in its packets only, listed
+#: before by a table: a sound that starts after what it reads to analyze the file (5 MB, about
+#: 1.5 s at the rate of a Blu-ray) has no sample rate and no number of channels.
+_LATE_SOUND_CONTAINERS = frozenset({"mpegts"})
+#: What ffprobe and ffmpeg are told before such a file to read more of it, up to 100 MB and to
+#: 100 s of its sounds and pictures: ffmpeg stops as soon as it has every format, and keeps what
+#: it has read in memory until then.
+DEEP_PROBE = ("-probesize", "100M", "-analyzeduration", "100M")
 #: MPEG-2 levels as ffprobe numbers them.
 _MPEG2_LEVELS = {4: "High", 6: "High 1440", 8: "Main", 10: "Low"}
 #: ``DURATION`` tag of Matroska streams: ``HH:MM:SS.nnnnnnnnn``.
@@ -114,14 +125,17 @@ class ProbeError(ToolError):
     """ffprobe could not analyze the file (missing, unreadable, unexpected answer)."""
 
 
-def probe_command(path: Path, ffprobe: str = "ffprobe", *, sound: bool = False) -> list[str]:
+def probe_command(
+    path: Path, ffprobe: str = "ffprobe", *, sound: bool = False, deep: bool = False
+) -> list[str]:
     """Analysis command line: everything as JSON, without decoding anything. ``sound``: the file
     is the music of a menu, read in the formats of :data:`~bdstyler.encoders.tools.SOUND_FORMATS`
-    only.
+    only; ``deep``: more of the file is read (:data:`DEEP_PROBE`).
     """
     return [
         ffprobe, "-v", "error", "-print_format", "json",
         "-show_format", "-show_streams", "-show_chapters",
+        *(DEEP_PROBE if deep else ()),
         *(SOUND_INPUT if sound else ()), str(path),
     ]  # fmt: skip
 
@@ -158,8 +172,81 @@ def sounds_of_unknown_rate(path: Path, *, ffprobe: str | None = None) -> frozens
     )
 
 
+def late_sound_probing(path: Path, *, ffprobe: str | None = None) -> tuple[str, ...]:
+    """What ffmpeg is told before ``-i path`` for it to find every sound of the file:
+    :data:`DEEP_PROBE` if a first analysis leaves one without a sample rate
+    (:func:`sounds_of_unknown_rate`), else nothing. An analysis that fails says nothing: what
+    reads the file then says why.
+    """
+    try:
+        return DEEP_PROBE if sounds_of_unknown_rate(path, ffprobe=ffprobe) else ()
+    except ToolError:
+        return ()
+
+
+def probe_answer(
+    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
+) -> Mapping[str, Any]:
+    """ffprobe's answer about ``path``, read, as the encoding of the disc sees the file. For a
+    transport stream with a sound that a first analysis leaves without a sample rate, a deeper
+    one (:data:`DEEP_PROBE`, which ffmpeg is then given too, :func:`late_sound_probing`) says
+    where the file and its streams start, and what that sound is, where it finds it; the rest is
+    what the first one says (ffprobe takes the channels of an AC-3 from the last frame that it
+    reads, so that a deeper analysis can say other channels of a sound that changes). A deeper
+    analysis that fails leaves the first answer.
+
+    Raises as :func:`run_probe`, and :class:`ProbeError` for an answer that it cannot read.
+    """
+    payload = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout), path)
+    names = set((_text(_mapping(payload.get("format")).get("format_name")) or "").split(","))
+    streams = payload.get("streams") or []
+    if not names & _LATE_SOUND_CONTAINERS or not any(_has_no_rate(stream) for stream in streams):
+        return payload
+    try:
+        deep = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
+    except ProbeError:
+        return payload
+    return _with_deeper(payload, deep)
+
+
+def _with_deeper(first: Mapping[str, Any], deep: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The answer ``first`` with what :func:`probe_answer` takes from the deeper one, ``deep``."""
+
+    def starts(answer: Any) -> dict[str, Any]:
+        return {key: answer[key] for key in ("start_pts", "start_time") if key in answer}
+
+    found = {
+        (stream.get("index"), stream.get("id")): stream
+        for stream in deep.get("streams") or []
+        if isinstance(stream, Mapping)
+    }
+    streams = []
+    for stream in first.get("streams") or []:
+        if isinstance(stream, Mapping):
+            other = found.get((stream.get("index"), stream.get("id")))
+            if other is not None:
+                late = _has_no_rate(stream) and not _has_no_rate(other)
+                stream = other if late else {**stream, **starts(other)}
+        streams.append(stream)
+    fmt = {**_mapping(first.get("format")), **starts(_mapping(deep.get("format")))}
+    return {**first, "format": fmt, "streams": streams}
+
+
+def _has_no_rate(stream: Any) -> bool:
+    return (
+        isinstance(stream, Mapping)
+        and stream.get("codec_type") == "audio"
+        and not _int(stream.get("sample_rate"))
+    )
+
+
 def run_probe(
-    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
+    path: Path,
+    *,
+    ffprobe: str | None = None,
+    timeout: float = 60.0,
+    sound: bool = False,
+    deep: bool = False,
 ) -> str:
     """Runs ffprobe on ``path`` and returns its JSON answer (:func:`probe_command`), unread;
     ``ffprobe``: executable to use (by default, the one on the ``PATH``).
@@ -172,7 +259,7 @@ def run_probe(
         raise ProbeError(tr("Fichier introuvable : {path}").format(path=path))
     try:
         done = subprocess.run(
-            probe_command(path, executable, sound=sound),
+            probe_command(path, executable, sound=sound, deep=deep),
             capture_output=True,
             encoding="utf-8",  # the JSON answer is UTF-8, whatever the system language
             errors="replace",
@@ -236,10 +323,16 @@ def probe_media(
     path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
 ) -> MediaInfo:
     """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``).
-    ``sound``: as :func:`probe_sound`, without the timing of the pictures.
+    ``sound``: as :func:`probe_sound`, without the timing of the pictures. A sound of a transport
+    stream that starts late is analyzed with more of the file (:data:`DEEP_PROBE`).
     """
     executable = find_ffprobe(ffprobe)
-    answer = run_probe(path, ffprobe=executable, timeout=timeout, sound=sound)
+    if sound:
+        answer: str | Mapping[str, Any] = run_probe(
+            path, ffprobe=executable, timeout=timeout, sound=True
+        )
+    else:
+        answer = probe_answer(path, ffprobe=executable, timeout=timeout)
     info = parse_probe(answer, path)
     video = info.video
     if not sound and video is not None and _is_timed(video):
