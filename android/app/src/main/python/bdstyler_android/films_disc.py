@@ -26,7 +26,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from bdstyler.bdmv.plan import without_forced_copy_box
+from bdstyler.bdmv.plan import DiscPlan, without_forced_copy_box
+from bdstyler.bdmv.slideshow_clip import work_bytes
 from bdstyler.core import media_import
 from bdstyler.core.media_import import disc_frame_rate
 from bdstyler.core.pipeline import assess, default_iso_backend, default_writer
@@ -136,9 +137,12 @@ def plan_disc(
     }
 
 
-def room(folder: Path, size_bound: int | None) -> dict[str, int] | None:
+def room(
+    folder: Path, size_bound: int | None, plan: DiscPlan | None = None
+) -> dict[str, int] | None:
     """The ``free`` bytes where ``folder`` is, and the most that a compilation may ``need`` there:
-    the disc folder and its image side by side, until the folder is removed. ``None``: unknown.
+    the disc folder and its image side by side, until the folder is removed, and the videos made
+    of the slideshows of ``plan``. ``None``: unknown.
 
     The image goes elsewhere (``Download``), but on the same storage of the phone, even where
     Android gives them two device numbers (its folder of the application mounted apart): the
@@ -151,7 +155,8 @@ def room(folder: Path, size_bound: int | None) -> dict[str, int] | None:
         free = shutil.disk_usage(folder).free
     except OSError:
         return None
-    return {"free": free, "needed": 2 * size_bound + IMAGE_MARGIN}
+    made = 0 if plan is None else work_bytes(plan)
+    return {"free": free, "needed": 2 * size_bound + IMAGE_MARGIN + made}
 
 
 def build_project(template: str, analyses: Sequence[media_import.Analysis]) -> Project:
