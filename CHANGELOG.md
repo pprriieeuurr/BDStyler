@@ -11,6 +11,27 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.3.14 — 2026-12-31
+
+Two fixes, those of 2.10.6, for the subtitles of a video whose sound starts before its picture. The
+project file and the `.bdtemplate` file do not change. Compile such a disc again if a line was missing at
+the end of its film. For a line missing at the start of a copied one, reduce the track's negative time
+offset: the compilation now says what it takes there.
+
+### Fixed
+
+* **The last subtitle lines of a video whose sound starts before its picture could be missing.** The disc
+  holds the first picture until it comes, so its film lasts that much longer than the picture, but the
+  subtitles that BDStyler draws (from a text, or from the pictures of a DVD or a TV recording) were cut at
+  the length of the picture: a line of the last moments, as long as the sound's lead, was missing or cut
+  short, and one that a time offset moved there was reported as pushed out of the video. A television
+  capture in a `.ts` could show it, and so could an `.mp4` or a `.vob`; an `.mkv` written by ffmpeg did not.
+* **A negative time offset could take a line of a text, DVD or DVB track before the first picture of a
+  video copied without re-encoding without a word**, when that picture comes after the sound. The
+  compilation now warns of it, as it does for a PGS track copied from the video.
+
+Nothing was tried on a set-top player.
+
 ## 2.3.13 — 2026-12-31
 
 A fix, that of 2.10.5. Chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis
