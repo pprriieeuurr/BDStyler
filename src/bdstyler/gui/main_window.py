@@ -1398,8 +1398,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         title = self._selected_title()
         for action in (self.act_title_video, self.act_title_rename, self.act_title_delete):
             action.setEnabled(title is not None)
-        for action in (self.act_title_analyze, self.act_title_report):
-            action.setEnabled(title is not None and not is_slot(title))
+        self.act_title_analyze.setEnabled(title is not None and title.source_path is not None)
+        self.act_title_report.setEnabled(title is not None and not is_slot(title))
         self._update_chapter_menu_action(title.id if title is not None else None)
         self.act_title_start.setEnabled(title is not None)
         self.act_title_start.setChecked(

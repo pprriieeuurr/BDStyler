@@ -53,9 +53,13 @@ def fill_context_menu(
         )
         _says_keys(delete, Qt.Key.Key_Delete)
     elif kind == "title":
-        slot = _slot(doc, identifier)
+        slot, slideshow = _slot(doc, identifier), _slideshow(doc, identifier)
         menu.addAction(
-            tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
+            tr("Choisir la vidéo…")
+            if slot
+            else tr("Remplacer par une vidéo…")
+            if slideshow
+            else tr("Remplacer la vidéo…"),
             lambda: view.chooseVideoRequested.emit(identifier),
         )
         menu.addSeparator()
@@ -65,8 +69,8 @@ def fill_context_menu(
         analyze = menu.addAction(
             tr("Analyser à nouveau"), lambda: view.analyzeRequested.emit(identifier)
         )
-        for action in (report, analyze):
-            action.setEnabled(not slot)
+        report.setEnabled(not slot)
+        analyze.setEnabled(not slot and not slideshow)
         menu.addSeparator()
         _add_chapter_menu(menu, view, doc, identifier)
         menu.addSeparator()
@@ -122,6 +126,12 @@ def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
     """Whether the title ``title_id`` is a free slot, still without its video."""
     title = doc.project.get_title(title_id) if doc is not None else None
     return title is not None and is_slot(title)
+
+
+def _slideshow(doc: ProjectDocument | None, title_id: str) -> bool:
+    """Whether the title ``title_id`` plays a slideshow."""
+    title = doc.project.get_title(title_id) if doc is not None else None
+    return title is not None and title.slideshow is not None
 
 
 def _has_popup(doc: ProjectDocument | None, title_id: str) -> bool:

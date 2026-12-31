@@ -59,6 +59,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.media_import import title_status
+from bdstyler.core.slots import is_slot
 from bdstyler.core.subtitle_choices import look_summary
 from bdstyler.core.tracks import TrackError, disc_numbers
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
@@ -506,14 +507,23 @@ class TitlePanel(QScrollArea):
             if self.name_edit.text() != title.name:
                 self.name_edit.setText(title.name)
             # The name alone: a path would take many lines; it is in the tooltip.
-            source = title.source_path
-            self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
+            source, show, slot = title.source_path, title.slideshow, is_slot(title)
+            if show is not None:
+                count = len(show.slides)
+                said = trn("diaporama de {count} photo", "diaporama de {count} photos", count)
+                self.source_label.setText(said.format(count=count))
+            else:
+                self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
             self.source_label.setToolTip(literal_tooltip(str(source or "")))
             self.video_button.setText(
-                tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
+                tr("Choisir la vidéo…")
+                if slot
+                else tr("Remplacer par une vidéo…")
+                if show is not None
+                else tr("Remplacer la vidéo…")
             )
             # the one thing to do with a title that has none: it stands out
-            self.video_button.setProperty("variant", "primary" if source is None else "")
+            self.video_button.setProperty("variant", "primary" if slot else "")
             repolish(self.video_button)
             self.video_button.setToolTip(
                 tr(
@@ -523,14 +533,16 @@ class TitlePanel(QScrollArea):
             )
             self._show_status(title)
             self.analyze_button.setEnabled(source is not None)
-            self.report_button.setEnabled(source is not None)
+            self.report_button.setEnabled(not slot)
             # without a file there is nothing to analyze: the two buttons give their room up
-            self._identity_form.setRowVisible(self._analysis_buttons, source is not None)
+            self._identity_form.setRowVisible(self._analysis_buttons, not slot)
             self.start_check.setChecked(starts_disc(self._doc.project, title.id))
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
+            self.encoding_combo.setEnabled(show is None)  # a slideshow is always encoded
             self._show_forced_copy(title)
             self.deinterlace_combo.select_value(title.deinterlace)
+            self.deinterlace_combo.setEnabled(show is None)
             self._show_deinterlace_hint()
             self._show_popup(title)
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
@@ -712,7 +724,9 @@ class TitlePanel(QScrollArea):
         self._show_audio_mode()
         if not title.audio_tracks:
             self.audio_tracks.show_message(
-                tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
+                tr("Le son d'un diaporama est sa musique ; sans musique, il est silencieux.")
+                if title.slideshow is not None
+                else tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
                 if title.media is None
                 else tr("Le fichier n'a pas de piste audio : un silence sera ajouté.")
             )
