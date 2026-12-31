@@ -21,7 +21,7 @@ import pytest
 from bdstyler.bdmv import bdmvkit_writer, writer_loudness
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_command, _ClipJob, _ClipSubtitle
 from bdstyler.bdmv.plan import AudioPlan, DiscPlan, TitlePlan, compile_project
-from bdstyler.encoders.ffmpeg import FfmpegError
+from bdstyler.encoders.ffmpeg import FfmpegError, PictureTimes
 from bdstyler.encoders.ffprobe import PictureDelay
 from bdstyler.encoders.loudness import Loudness
 from bdstyler.models import (
@@ -283,6 +283,12 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
     monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
     monkeypatch.setattr(BdmvkitWriter, "_probe_delay", lambda self, source, streams: PictureDelay())
+    # no file is read: every chapter stays at its instant (tests/integration checks the pictures)
+    monkeypatch.setattr(
+        BdmvkitWriter,
+        "_picture_times",
+        lambda self, job, time_s, count, ffmpeg, context: PictureTimes(first=None, shown=()),
+    )
     monkeypatch.setattr(BdmvkitWriter, "_rotation", rotation)
     monkeypatch.setattr(BdmvkitWriter, "_decoded_length", decoded)
     return state

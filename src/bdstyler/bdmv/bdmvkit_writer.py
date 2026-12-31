@@ -40,6 +40,12 @@ pixels are not square (a copy of a DVD, HDV), first given the shape it is shown 
 then declares them square; and the times, the sound packets and the service name of
 :data:`~bdstyler.bdmv.clip_layout.MUX_OPTIONS`, for the layout of a disc's clip.
 
+The chapters of an encoded movie go on key frames of the clip: each on the picture that the
+chapter editor shows at its instant, which ffmpeg is asked for, and placed as the encoding
+places it (:meth:`BdmvkitWriter._on_shown_pictures`). The instant alone would not do: kept in
+milliseconds, it can fall just after its picture, and the disc can run at another rate than the
+video, or the video start late.
+
 Encoding of the movies (``DiscPlan.video_quality``): the standard one is bdmvkit's, at constant
 quality (CRF 19); "high" lowers the CRF to 17 and changes nothing else (preset, x264 Blu-ray
 settings, peak rate and buffer); "fit to disc" gives each movie the average rate that fills the
@@ -181,6 +187,7 @@ import tempfile
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, replace
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -256,7 +263,9 @@ from bdstyler.bdmv.video_copy import (
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import (
     FfmpegError,
+    PictureTimes,
     pgs_extraction_command,
+    picture_times,
     run_ffmpeg,
     sound_length,
 )
@@ -271,6 +280,7 @@ from bdstyler.encoders.ffprobe import (
     probe_sound,
     sounds_of_unknown_rate,
 )
+from bdstyler.encoders.runner import ProcessTimeout
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
@@ -385,6 +395,14 @@ _IDR_COST = 0.05
 _IDR_WORK_SHARE = 0.75
 #: Smallest move of a chapter worth a word to the user (s).
 _SHIFT_NOTED = 0.001
+#: The picture that the chapter editor shows at an instant is the first one at or after it. Farther
+#: after it than this (s), or than a picture and a half of the video when that is more, it is not
+#: the picture that shows at the instant (a video with a hole, or with pictures held for a long
+#: time) and the chapter is left at its instant.
+_NEARBY_S = 0.25
+#: What asking ffmpeg for the picture of one chapter may take (s): it decodes from a few seconds
+#: before it, or from further back in a file where it cannot be sure of where it lands.
+_CHAPTER_TIMEOUT_S = 600.0
 #: The bitstream filters of the second copy of a clip whose key pictures lack the parameter sets
 #: (:meth:`BdmvkitWriter._repeat_parameter_sets`): the stream in the byte stream form that the
 #: other two need (a Matroska or MP4 file keeps its pictures in another; one in the byte stream
@@ -552,6 +570,11 @@ class _ClipJob:
     #: The picture comes after the start of the clip: the encoding first moves its times so that
     #: its first picture falls on a whole picture (:func:`~bdstyler.bdmv.video_chain.pre_filters`).
     late: bool = False
+    #: What a time of the chapter editor is added to, to be one of the clip before that move
+    #: (:attr:`~bdstyler.encoders.ffprobe.PictureDelay.editor_s`).
+    editor_s: float = 0.0
+    #: Pictures a second of the video, as the analysis just made of it says; ``None``: unknown.
+    source_rate: Fraction | None = None
 
     @property
     def clip_s(self) -> float:
@@ -665,6 +688,52 @@ def _on_clip_clock(job: _ClipJob) -> _ClipJob:
         title=replace(job.title, chapters=chapters),
         editor_chapters=job.title.chapters,
     )
+
+
+def _half_up(value: Fraction) -> int:
+    """``value`` to the nearest whole number, a half up, as ffmpeg rounds a time that is not
+    negative.
+    """
+    return math.floor(value + Fraction(1, 2))
+
+
+def _disc_picture(job: _ClipJob, shown: Fraction, first: Fraction, fps: tuple[int, int]) -> int:
+    """The number of the picture of the disc at ``fps`` that shows the picture of the source that
+    shows at ``shown``, on the clock of the chapter editor; ``first``: when the first picture of
+    the video shows, on the same clock (read for a late picture only). As the ``fps`` filter of the
+    fit brings the pictures to its rate: each to the one nearest its time on the clock of the clip,
+    after the move of a late picture (:func:`~bdstyler.bdmv.video_chain.pre_filters`). Built
+    fields are fitted at twice the rate of the disc, then woven two by two: the picture of the disc
+    is the one that holds the picture of the source.
+    """
+    rate = Fraction(fps[0], fps[1])
+    fit = rate * 2 if job.title.fields_built else rate
+    editor = Fraction(round(job.editor_s * 1_000_000), 1_000_000)
+    clip = shown + editor
+    start = 0  # the picture of the fit that the first one of the video falls on
+    if job.late:  # as video_chain._start_on_picture moves it, from whole microseconds
+        begun = _half_up((first + editor) * 1_000_000)
+        start = _half_up(Fraction(begun) * fit / 1_000_000)
+        moved = _half_up(Fraction(start) * 1_000_000 / fit)
+        clip = Fraction(_half_up(clip * 1_000_000) - begun + moved, 1_000_000)
+    number = _half_up(clip * fit)
+    if not job.title.fields_built:
+        return number
+    return (number - start) // 2 + (start + 1) // 2
+
+
+def _kept(
+    shown: Sequence[Fraction], first: Fraction | None, source: Fraction | None, pick: int
+) -> Fraction:
+    """The picture, among ``shown`` (that of the editor and the ones that follow it), that the
+    encoding keeps: the first of them that is one in ``pick``, counted from the first picture of the
+    video (``frame_pick``); the first of all when none can be told.
+    """
+    if pick > 1 and first is not None and source:
+        for time in shown:
+            if round((time - first) * source) % pick == 0:
+                return time
+    return shown[0]
 
 
 def _as_typed(job: _ClipJob, aligned: ChapterAlignment) -> ChapterAlignment:
@@ -1779,7 +1848,8 @@ class BdmvkitWriter:
                         title=title.name, file=title.source.name
                     )
                 )
-            _check_chapters(title, duration_ms / 1000)
+            # a picture that comes late ends that much later on the clock of the editor
+            _check_chapters(title, (info.video.end_ms or duration_ms) / 1000)
             _check_sound(title, info, plan.disc_type.avchd)
             # a copy cannot turn pictures, and a phone often records its video turned: a forced
             # copy of it stops here, before anything is made; any other is not made, and the
@@ -1802,11 +1872,18 @@ class BdmvkitWriter:
                 ),
                 copy=title.copy_video,
                 turned=turned,
+                source_rate=(
+                    None
+                    if info.video.frame_rate is None
+                    else Fraction(
+                        info.video.frame_rate.numerator, info.video.frame_rate.denominator
+                    )
+                ),
             )
             taken = [track.stream for track in job.tracks if track.stream is not None]
             fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
             delay = self._probe_delay(title.source, taken)
-            job = replace(job, late=delay.picture_s > 0)
+            job = replace(job, late=delay.picture_s > 0, editor_s=delay.editor_s)
             jobs.append(_late_picture(job, delay, fps))
         return jobs
 
@@ -2040,12 +2117,11 @@ class BdmvkitWriter:
             start = base + span * elapsed / total
             elapsed += job.duration_s
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
-            timed = _on_clip_clock(job)
-            self._encode_clip(
-                encode, formats, ffmpeg, plan, timed, clip, options, context, start,
+            chapters = self._encode_clip(
+                encode, formats, ffmpeg, plan, job, clip, options, context, start,
                 base + span * elapsed / total,
             )  # fmt: skip
-            made[job.title.number] = (clip, timed.title.chapters)
+            made[job.title.number] = (clip, chapters)
             add_ready(base + span * elapsed / total)
         for menu in plan.menus:
             context.check()
@@ -2788,13 +2864,17 @@ class BdmvkitWriter:
         context: TaskContext,
         start: float,
         end: float,
-    ) -> None:
+    ) -> tuple[float, ...]:
+        """Encodes the clip of ``job`` and returns the chapter times of the clip, each on the
+        picture that the chapter editor shows at its instant (:meth:`_on_shown_pictures`).
+        """
         title = job.title
         message = tr("Encodage du film {number}/{count} : {name}").format(
             number=title.number, count=len(plan.titles), name=title.name
         )
         context.report(message, start)
         fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+        job = self._on_shown_pictures(job, fps, ffmpeg, context)
         command = _clip_command(
             encode, formats, ffmpeg, job, clip, fps=fps, draft=options.draft,
             high=plan.video_quality is VideoQuality.HIGH, video_format=plan.video_format,
@@ -2815,6 +2895,74 @@ class BdmvkitWriter:
         except BaseException:
             clip.unlink(missing_ok=True)  # partial clip of a canceled encoding
             raise
+        return job.title.chapters
+
+    def _on_shown_pictures(
+        self, job: _ClipJob, fps: tuple[int, int], ffmpeg: str, context: TaskContext
+    ) -> _ClipJob:
+        """``job``, a movie to encode, with each chapter on the picture of the disc that shows what
+        the chapter editor shows at its instant: the picture that the editor shows is asked of
+        ffmpeg (:func:`~bdstyler.encoders.ffmpeg.picture_times`), then placed as the encoding
+        places it (:func:`_disc_picture`), and the key frame of the chapter goes on it. Where it
+        cannot be told, or comes long after the instant (:data:`_NEARBY_S`), the chapter stays
+        where :func:`_on_clip_clock` puts it. A chapter placed goes neither on the first picture
+        of the clip, where the chapter at 0 is, nor on that of an earlier one.
+        """
+        timed = _on_clip_clock(job)
+        if not any(time > 0 for time in job.title.chapters):
+            return timed
+        rate = Fraction(fps[0], fps[1])
+        pick = job.title.frame_pick
+        first: Fraction | None = None  # the first picture of the video, when it is needed
+        if job.late or pick > 1:
+            opening = self._picture_times(job, 0.0, 1, ffmpeg, context)
+            first = opening.first if opening.first is not None else next(iter(opening.shown), None)
+            if first is None:
+                return timed
+        nearby = max(_NEARBY_S, 1.5 / float(job.source_rate)) if job.source_rate else _NEARBY_S
+        last = math.ceil(Fraction(f"{job.clip_s:.3f}") * rate) - 1  # of the clip
+        taken = 0  # the picture of the chapter before
+        chapters: list[float] = []
+        for asked, moved in zip(job.title.chapters, timed.title.chapters, strict=True):
+            if asked <= 0:
+                chapters.append(asked)
+                continue
+            # where the time of the editor itself falls: the first picture of the disc from there,
+            # which the key frame of this time is on
+            picture = math.ceil(Fraction(f"{moved:.6f}") * rate)
+            shown = self._picture_times(job, asked, pick, ffmpeg, context).shown
+            time = _kept(shown, first, job.source_rate, pick) if shown else None
+            if time is None or time - Fraction(f"{asked:.6f}") > nearby:
+                taken = max(taken + 1, picture)
+                chapters.append(moved)
+                continue
+            found = _disc_picture(job, time, first or Fraction(0), fps)
+            # the first picture of the video is held from the start of the clip
+            picture = min(found, max(1, picture)) if time == first else found
+            taken = max(taken + 1, min(picture, last))
+            # down to the microsecond, as bdmvkit writes the key frame times
+            chapters.append(math.floor(taken * 1_000_000 / rate) / 1_000_000)
+        return replace(timed, title=replace(timed.title, chapters=tuple(chapters)))
+
+    def _picture_times(
+        self, job: _ClipJob, time_s: float, count: int, ffmpeg: str, context: TaskContext
+    ) -> PictureTimes:
+        """:func:`~bdstyler.encoders.ffmpeg.picture_times` of the video of ``job``; no time when
+        ffmpeg cannot say it (the chapter is then left at its instant: the encoding, which reads
+        the same file next, is what says why a file cannot be read).
+        """
+        try:
+            return picture_times(
+                job.title.source,
+                time_s,
+                stream=job.video_stream,
+                count=count,
+                ffmpeg=ffmpeg,
+                timeout=_CHAPTER_TIMEOUT_S,
+                cancel=context.cancel,
+            )
+        except (FfmpegError, ProcessTimeout):
+            return PictureTimes(first=None, shown=())
 
     def _add_title(
         self,

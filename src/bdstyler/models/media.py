@@ -141,6 +141,11 @@ class VideoStreamInfo:
     #: Duration of the video stream itself (ms), when the file gives it: it can be shorter than
     #: that of the file (audio longer than the video). ``None``: unknown.
     duration_ms: int | None = None
+    #: Where the picture ends (ms) on the clock of the chapter editor, when that is later than
+    #: its duration: the picture comes after the start of the file (an MP4 whose picture starts
+    #: a second after its sound). ``None``: the duration says it, or the analysis predates it
+    #: (analyze the file again).
+    end_ms: int | None = None
 
     @property
     def disc_scan(self) -> ScanType:

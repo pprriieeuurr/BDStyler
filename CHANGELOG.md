@@ -37,6 +37,33 @@ is not known. The project file does not change. Compile a disc again to have it.
 * A video whose title, as its file gives it, is longer than 255 bytes no longer stops the compilation,
   whether it is a movie of the disc or the video behind a menu.
 
+## 2.10.1 — 2026-12-31
+
+Fixes for the chapters and the preview of a title: a chapter could open a picture away from the one that the
+chapter editor shows, the arrows of the preview could skip a picture, and the end of a video whose picture
+starts after its sound was out of reach. The project file keeps its schema (the analysis of a video has one
+more field, `end_ms`, which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a
+disc again for its chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
+
 ## 2.10.0 — 2026-12-30
 
 **Two additions to the menus, asked for on the forum**: a chapter menu can put the name of each chapter

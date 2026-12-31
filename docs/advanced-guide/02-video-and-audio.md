@@ -75,6 +75,11 @@ BDStyler builds the same command as `bdmvkit` 0.8.0 (a test compares them) and r
 progress bar and an immediate stop. The streams are chosen by their index in the file, which leaves out
 the cover pictures that some files carry.
 
+The time that a chapter gets in that command is not its own but that of the picture of the disc that shows
+what the chapter editor shows at it, which ffmpeg is asked for first: a chapter is kept in whole
+milliseconds, which can fall just after its picture, and a disc can run at another rate than its video. Where a
+change of rate leaves that picture out, the chapter goes on the next one.
+
 ### Fitted to the disc
 
 **Fitted to the disc** encodes each movie at an average rate (`-b:v`) instead of a constant quality, so

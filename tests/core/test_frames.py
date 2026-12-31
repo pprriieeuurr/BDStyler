@@ -201,6 +201,37 @@ def test_the_duration_is_that_of_the_video_stream_when_it_is_known(
     assert found.duration_ms == expected
 
 
+def test_a_picture_that_comes_late_is_reached_to_its_end(analysed_title: TitleFactory) -> None:
+    title = analysed_title(91_000, duration_ms=90_000)  # an MP4 whose picture starts 1 s late
+    assert title.media is not None and title.media.video is not None
+    title.media.video.end_ms = 91_000
+
+    found = frame_source(title)
+
+    assert isinstance(found, FrameSource)
+    assert found.duration_ms == 91_000
+    assert found.late
+
+
+@pytest.mark.parametrize(
+    ("video", "irregular"),
+    [
+        ({}, False),  # the average rate is unknown
+        ({"average_frame_rate": FrameRate(24_000, 1001)}, False),
+        ({"average_frame_rate": FrameRate(12)}, True),  # a screen recording
+        ({"frame_rate": None}, True),
+        ({"frame_rate": FrameRate(90_000)}, True),  # a rate that no millisecond can tell
+    ],
+)
+def test_the_pictures_of_a_variable_rate_are_not_on_the_grid(
+    analysed_title: TitleFactory, video: dict[str, object], irregular: bool
+) -> None:
+    found = frame_source(analysed_title(**video))
+    assert isinstance(found, FrameSource)
+    assert found.irregular is irregular
+    assert not found.late
+
+
 def test_a_replaced_file_has_another_stamp(analysed_title: TitleFactory) -> None:
     title = analysed_title()
     first = frame_source(title)
@@ -379,6 +410,96 @@ def test_a_step_from_an_instant_between_two_pictures_keeps_its_offset() -> None:
     assert keep_offset(source, 10, step_frames(source, 10, -1)) == 0
     last = last_frame_ms(source)
     assert keep_offset(source, last - 1, step_frames(source, last - 1, 10)) == last - 1  # there
+
+
+def picture_shown(pictures: list[Fraction], time_ms: int) -> int:
+    """The picture that shows at ``time_ms``: the first at or after it, within half a
+    millisecond (``frame_command``).
+    """
+    return next(n for n, time in enumerate(pictures) if time * 1000 >= time_ms - Fraction(1, 2))
+
+
+@pytest.mark.parametrize("rate", [Fraction(24_000, 1001), Fraction(30_000, 1001), Fraction(50)])
+# 10 ms and half a second: a picture that starts after its sound, the grid then not being that of
+# the pictures
+@pytest.mark.parametrize("late_ms", [0, 10, 500])
+@pytest.mark.parametrize("rounded", [False, True], ids=["exact times", "milliseconds"])
+def test_a_step_from_the_picture_that_shows_goes_to_each_picture_once(
+    rate: Fraction, late_ms: int, rounded: bool
+) -> None:
+    source = source_at(rate, duration_ms=30_000)
+    pictures = [Fraction(late_ms, 1000) + n / rate for n in range(int(30 * rate))]
+    if rounded:  # a Matroska file keeps its times in whole milliseconds
+        pictures = [Fraction(math.floor(time * 1000 + Fraction(1, 2)), 1000) for time in pictures]
+    for picture in (25, 100, 101, 143, 250):
+        # an instant at its picture, just after it (the next one then shows), between two
+        at = math.floor(pictures[picture] * 1000)
+        for offset in (-20, -1, 0, 1, 2, 10):
+            here = at + offset
+            start = picture_shown(pictures, here)
+            for step in (1, -1, 24, -24):
+                target = step_frames(source, here, step)
+                there = keep_offset(source, here, target, pictures[start])
+                assert picture_shown(pictures, there) == start + step, (picture, offset, step)
+            # one picture after another, forward then back
+            instant, shown = here, start
+            for step in (1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1):
+                target = step_frames(source, instant, step)
+                instant = keep_offset(source, instant, target, pictures[shown])
+                shown += step
+                assert picture_shown(pictures, instant) == shown, (picture, offset)
+
+
+def held(source: FrameSource, pictures: list[Fraction], start_ms: int, step: int) -> list[int]:
+    """The pictures that an arrow held from ``start_ms`` shows, press after press, until the
+    cursor stops.
+    """
+    instant, shown = start_ms, [picture_shown(pictures, start_ms)]
+    while True:
+        target = step_frames(source, instant, step)
+        there = keep_offset(source, instant, target, pictures[shown[-1]])
+        if there == instant:
+            return shown
+        instant = there
+        shown.append(picture_shown(pictures, instant))
+        assert len(shown) < 10 * len(pictures), "the arrow never stops"
+
+
+@pytest.mark.parametrize(
+    "rate", [FPS_23_976, Fraction(25), Fraction(30_000, 1001), Fraction(60_000, 1001)]
+)
+@pytest.mark.parametrize("late_ms", [1, 39, 500, 1213, 2251])
+def test_the_arrows_go_through_a_late_video_to_both_its_ends(rate: Fraction, late_ms: int) -> None:
+    count = 100
+    pictures = [Fraction(late_ms, 1000) + n / rate for n in range(count)]
+    end = math.floor(late_ms + count * 1000 / rate + Fraction(1, 2))  # as the analysis reads it
+    source = replace(source_at(rate, duration_ms=end), late=True)
+
+    assert picture_shown(pictures, last_frame_ms(source)) == count - 1  # the slider's end
+    assert snap(source, end) == last_frame_ms(source)
+    assert held(source, pictures, 0, 1) == list(range(count))
+    back = held(source, pictures, last_frame_ms(source), -1)
+    assert back[:count] == list(reversed(range(count)))
+    assert set(back[count:]) <= {0}  # through the time before the first picture, to 0
+
+
+def test_a_step_of_a_picture_goes_to_the_next_one_of_a_variable_rate() -> None:
+    # a screen recording: the base rate is 30000/1001, the pictures come now and then
+    rate = Fraction(30_000, 1001)
+    pictures = [n / rate for n in (0, 1, 2, 5, 6, 12, 13, 14, 20)]
+    source = replace(source_at(rate, duration_ms=701), irregular=True)  # 21 periods
+
+    seen = held(source, pictures, 0, 1)
+
+    assert seen[: len(pictures)] == list(range(len(pictures)))
+    assert set(seen[len(pictures) :]) <= {len(pictures) - 1}  # then to the slider's end
+
+
+def test_a_step_before_the_first_picture_goes_back_in_time() -> None:
+    source = source_at()
+    first = Fraction(1)  # the picture starts one second after the sound
+    assert keep_offset(source, 200, step_frames(source, 200, -1), first) == 158
+    assert keep_offset(source, 200, step_frames(source, 200, 1), first) == 1040
 
 
 def test_a_step_starts_from_the_picture_that_is_shown() -> None:

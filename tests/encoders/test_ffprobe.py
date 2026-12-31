@@ -482,6 +482,72 @@ class TestParse:
             parse_probe("[" * 200_000, Path("x.mkv"))
 
 
+class TestPictureEnd:
+    """Where the picture ends on the clock of the chapter editor, when it is later than its
+    duration: the picture comes after the start of the file.
+    """
+
+    MP4 = "mov,mp4,m4a,3gp,3g2,mj2"
+    MKV = "matroska,webm"
+
+    @staticmethod
+    def end(
+        container: str,
+        video: dict[str, object],
+        start: str | None = "0.000000",
+        muxer: str | None = None,
+    ) -> int | None:
+        fmt: dict[str, object] = {"format_name": container, "duration": "11.000000"}
+        if start is not None:
+            fmt["start_time"] = start
+        if muxer is not None:
+            fmt["tags"] = {"ENCODER": muxer}
+        streams = [{"codec_type": "video", **video}]
+        info = parse_probe({"format": fmt, "streams": streams}, Path("x"))
+        assert info.video is not None
+        return info.video.end_ms
+
+    def test_a_picture_that_starts_after_its_sound_ends_that_much_later(self) -> None:
+        late = {"start_time": "1.000000", "duration": "10.000000"}
+        assert self.end(self.MP4, late) == 11_000
+        # as mkvmerge writes it: the DURATION tag is the length of the stream
+        tags = {"DURATION": "00:00:10.000000000", "_STATISTICS_WRITING_APP": "mkvmerge"}
+        video = {"start_time": "1.000000", "tags": tags}
+        assert self.end(self.MKV, video) == 11_000
+        assert self.end(self.MKV, video, muxer="libebml v1.4.5 + libmatroska v1.7.1") == 11_000
+
+    def test_statistics_copied_by_ffmpeg_do_not_make_its_duration_a_length(self) -> None:
+        # a remux keeps the tags of mkvmerge but writes its own DURATION: where the stream ends
+        tags = {"DURATION": "00:00:11.000000000", "_STATISTICS_WRITING_APP": "mkvmerge"}
+        video = {"start_time": "1.000000", "tags": tags}
+        assert self.end(self.MKV, video, muxer="Lavf61.7.100") is None
+
+    def test_a_start_of_the_file_below_zero_counts(self) -> None:
+        # the priming of a sound: the picture at 0 comes after the start of the file
+        video = {"start_time": "0.000000", "duration": "10.000000"}
+        assert self.end(self.MP4, video, "-0.023220") == 10_023
+
+    @pytest.mark.parametrize(
+        ("container", "video"),
+        [
+            (MP4, {"start_time": "0.000000", "duration": "10.000000"}),
+            # the length that ffmpeg writes in Matroska is the end of the stream
+            (MKV, {"start_time": "1.000000", "tags": {"DURATION": "00:00:11.000000000"}}),
+            # the editor starts the clock of a transport stream at its first picture
+            ("mpegts", {"start_time": "2.400000", "duration": "10.000000"}),
+            # ASF says when the stream ends, not how long it lasts
+            ("asf", {"start_time": "1.000000", "duration": "11.000000"}),
+            ("avi", {"start_time": "1.000000", "duration": "10.000000"}),
+            (MP4, {"duration": "10.000000"}),  # it does not say where it starts
+            (MP4, {"start_time": "1.000000"}),  # nor how long it lasts
+        ],
+    )
+    def test_no_end_is_told_where_the_duration_says_it(
+        self, container: str, video: dict[str, object]
+    ) -> None:
+        assert self.end(container, video) is None
+
+
 class TestRotation:
     """What a phone writes in a video recorded upright or upside down."""
 
