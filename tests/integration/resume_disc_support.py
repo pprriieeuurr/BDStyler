@@ -41,7 +41,7 @@ MAIN_MENU = (
     "VO sous-titrée",
     "Français, sans sous-titres",
 )
-CHAPTERS_MENU = ("Scène 3", "Reprendre", "Retour", "Reprendre en VO")
+CHAPTERS_MENU = ("Scène 3", "Reprendre", "Retour", "Reprendre en VO", "Tout lire")
 POPUP = ("VO sous-titrée", "Menu principal", "Scènes", "Fermer")
 
 
@@ -69,8 +69,8 @@ def disc_that_resumes(root: Path) -> PopupDisc:
     * « Film »: two sounds, two subtitle tracks, three chapters (0, 8 and 16 s) and a pop-up menu;
     * « Bonus »: one sound;
 
-    a main menu with a button that resumes and another menu, « Scènes », with one too, and one
-    that chooses the second sound and subtitles besides.
+    a main menu with a button that resumes and another menu, « Scènes », with one too, one that
+    chooses the second sound and subtitles besides, and one that plays both videos in a row.
     """
     project = Project.new("Reprise")
     project.disc.frame_rate = FPS_23_976
@@ -122,7 +122,8 @@ def _main_menu(project: Project, film: Title, bonus: Title) -> None:
         [sound(1), subtitles(None)],
     ]
     _column(main, list(zip(MAIN_MENU, main_actions, strict=True)), 180)
-    scene_actions = [[chapter(3)], [resume], [menu()], [*english, resume]]
+    both = Action(kind=ActionKind.PLAY_TITLES, title_ids=[film.id, bonus.id])
+    scene_actions = [[chapter(3)], [resume], [menu()], [*english, resume], [both]]
     _column(scenes, list(zip(CHAPTERS_MENU, scene_actions, strict=True)), 340)
     popup = Menu(name="Pendant le film")
     popup_actions = [[sound(2), subtitles(2)], [menu()], [menu(scenes)], []]

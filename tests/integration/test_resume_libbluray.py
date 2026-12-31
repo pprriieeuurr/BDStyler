@@ -341,3 +341,21 @@ def test_the_pop_up_menu_suspends_the_film_and_resume_brings_back_its_tracks(pla
         viewer.wait_for_menu(MAIN)
         viewer.choose(MAIN_MENU, "Reprendre", until=None)
         assert viewer.clip == f"{MAIN:05d}"
+
+
+def test_a_film_of_a_list_resumed_goes_on_with_the_list(play: Play) -> None:
+    with play() as viewer:
+        viewer.choose(MAIN_MENU, "Scènes", until=("PLAYLIST", SCENES))
+        viewer.wait_for_menu(SCENES)
+        viewer.choose(CHAPTERS_MENU, "Tout lire", until=("PLAYMARK", 0))
+        assert viewer.clip == f"{FILM:05d}"
+        left = viewer.watch(5)
+        viewer.top_menu()
+        viewer.choose(MAIN_MENU, "Reprendre", until=("PLAYLIST", FILM))
+        viewer.assert_resumed(left)
+        # the bonus comes next, then the menu, with nothing left to resume
+        viewer.player.read(TO_THE_END, until=("PLAYLIST", BONUS))
+        viewer.player.read(TO_THE_END, until=("PLAYLIST", MAIN))
+        viewer.wait_for_menu(MAIN)
+        viewer.choose(MAIN_MENU, "Reprendre", until=None)
+        assert viewer.clip == f"{MAIN:05d}"
