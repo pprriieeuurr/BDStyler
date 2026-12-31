@@ -28,8 +28,8 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
-from PySide6.QtCore import QModelIndex, Qt, QTimer, Signal
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtCore import QEvent, QModelIndex, Qt, QTimer, Signal
+from PySide6.QtGui import QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -85,7 +85,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .design.widgets import FocusRing, repolish
 from .document import ProjectDocument
-from .pending_entry import enter_typed_field, hold_keys, view_of_editor
+from .pending_entry import enter_typed_field, hold_keys, is_plain_key, view_of_editor
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
 from .screen_fit import WheelGuard
@@ -242,6 +242,22 @@ class TitlePanel(QScrollArea):
         self._wheel = WheelGuard(self, always=True)  # the wheel changes what has the focus
         self._wheel.protect(host)
         self.refresh()
+
+    # --------------------------------------------------------------------- keys
+    def event(self, event: QEvent) -> bool:
+        """The plain keys and Delete of the panel are no shortcuts of the window: they would
+        change the menu behind it (Delete removes an element, T and B add a text or a button).
+        A field takes its own before they get here; the function keys and the shortcuts with
+        Ctrl, Alt or Meta go on to the window.
+        """
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and is_plain_key(event)
+        ):
+            event.accept()
+            return True
+        return super().event(event)
 
     # -------------------------------------------------------------- construction
     def _build_identity(self) -> FormSection:
