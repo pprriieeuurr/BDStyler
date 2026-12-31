@@ -108,7 +108,9 @@
     <string name="editor_deselect">Back to the menu</string>
     <string name="editor_move_up">Move up</string>
     <string name="editor_move_down">Move down</string>
-    <string name="editor_canvas_hint">Touch an element to select it; then drag it to move it, or drag its corner to resize it.</string>
+    <string name="editor_canvas_hint">Touch an element to select it, touch and hold to select several; drag to move what is selected, or drag the corner of a single element to resize it.</string>
+    <string name="editor_selection_hint">Touch and hold an element of the list to add it to the selection or to take it out.</string>
+    <string name="inspector_several">These properties belong to one element: select a single one.</string>
     <string name="editor_no_menu">This project has no menu.</string>
     <string name="editor_missing_title">Missing files</string>
     <string name="editor_missing_hint">Copy them to the phone, then find them: a file of the same name is taken, and the project keeps the path that the computer reads.</string>
@@ -138,6 +140,11 @@
     <string name="element_duplicate">Duplicate</string>
     <string name="element_order">Order</string>
     <string name="element_align">Align</string>
+    <string name="element_copy">Copy</string>
+    <string name="element_cut">Cut</string>
+    <string name="element_paste">Paste</string>
+    <string name="element_select_all">Select all</string>
+    <string name="element_distribute">Distribute</string>
     <string name="property_name">Name</string>
     <string name="property_text">Content</string>
     <string name="property_label">Label</string>
@@ -298,6 +305,14 @@
         <item quantity="one">Remove %d empty slot</item>
         <item quantity="other">Remove %d empty slots</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d element selected</item>
+        <item quantity="other">%d elements selected</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d element copied.</item>
+        <item quantity="other">%d elements copied.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Unsaved changes</string>
@@ -312,6 +327,7 @@
     <string name="toolbar_media">Media &amp; menus</string>
     <string name="toolbar_new_menu">New menu</string>
     <string name="toolbar_arrange">Arrange</string>
+    <string name="toolbar_clipboard">Clipboard</string>
     <string name="gauge_disc">Disc</string>
     <string name="gauge_title">Disc: %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s GB / %2$s GB</string>
@@ -368,4 +384,44 @@
     <string name="command_appearance_light">Light mode</string>
     <string name="command_appearance_system">System mode</string>
     <string name="command_close">Close the search</string>
+    <string name="menu_simulate">Simulate</string>
+    <string name="simulation_title">Simulation</string>
+    <string name="simulation_stop">Back to editing</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Pop-up menu</string>
+    <string name="remote_up">Up</string>
+    <string name="remote_left">Left</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Right</string>
+    <string name="remote_down">Down</string>
+    <string name="remote_previous_chapter">Previous chapter</string>
+    <string name="remote_next_chapter">Next chapter</string>
+    <string name="remote_end">End of the title</string>
+    <string name="template_mine">My templates</string>
+    <string name="template_import">Import a template…</string>
+    <string name="template_export">Export…</string>
+    <string name="template_rename">Rename…</string>
+    <string name="template_rename_title">Rename template</string>
+    <string name="template_rename_confirm">Rename</string>
+    <string name="template_delete_title">Delete template</string>
+    <string name="template_delete_question">Delete the template “%1$s”? The projects made from it do not change.</string>
+    <string name="template_save_as">Save as template…</string>
+    <string name="template_save_title">Save as template</string>
+    <string name="template_save_note">The template keeps the menus, with their pictures and music. Videos, subtitles, chapters and pop-up menus are not part of it: each title becomes a slot to fill.</string>
+    <string name="template_name">Name</string>
+    <string name="template_description">Description</string>
+    <string name="template_save">Save template</string>
+    <string name="template_replace_question">The template “%1$s” already has this name. Replace it?</string>
+    <string name="template_replace">Replace</string>
+    <string name="template_saved">Template “%1$s” saved: it is offered for a new project.</string>
+    <string name="template_imported">Template “%1$s” added: it is offered for a new project.</string>
+    <string name="template_already">The template “%1$s” is already among your templates.</string>
+    <string name="template_exported">Template “%1$s” exported.</string>
+    <string name="template_deleted">Template “%1$s” deleted.</string>
+    <string name="template_not_saved">Template not saved</string>
+    <string name="template_not_imported">Cannot import</string>
+    <string name="template_not_exported">Cannot export</string>
+    <string name="template_not_renamed">Cannot rename</string>
+    <string name="template_not_deleted">Cannot delete</string>
+    <string name="template_too_large">%1$s is too large to be a BDStyler template.</string>
 </resources>

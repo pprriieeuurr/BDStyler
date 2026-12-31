@@ -44,8 +44,9 @@ class EditorFiles(private val context: Context) {
         return (uri.lastPathSegment?.substringAfterLast('/') ?: "file") to null
     }
 
-    /** Copies a file chosen into `target`, `limit` bytes at most. */
-    fun read(uri: Uri, target: File, limit: Long = Long.MAX_VALUE) {
+    /** Copies a file chosen into `target`, `limit` bytes at most; `tooLarge` says a larger one,
+     * with its name. */
+    fun read(uri: Uri, target: File, limit: Long = Long.MAX_VALUE, tooLarge: Int = R.string.editor_not_project) {
         val source = context.contentResolver.openInputStream(uri) ?: throw IOException(uri.toString())
         source.use { input ->
             target.outputStream().use { output ->
@@ -55,9 +56,7 @@ class EditorFiles(private val context: Context) {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > limit) {
-                        throw IOException(context.getString(R.string.editor_not_project, describe(uri).first))
-                    }
+                    if (total > limit) throw IOException(context.getString(tooLarge, describe(uri).first))
                     output.write(buffer, 0, count)
                 }
             }
@@ -123,11 +122,11 @@ class EditorFiles(private val context: Context) {
         val name = safeName(describe(uri).first)
         val temporary = File(context.cacheDir, "import.tmp")
         read(uri, temporary)
-        val shared = File(discImagesFolder(), "Media")
+        val shared = sharedMediaFolder()
         val base = if (shared.isDirectory || shared.mkdirs()) {
             shared
         } else {
-            File(context.getExternalFilesDir(null) ?: context.filesDir, "media").apply { mkdirs() }
+            ownMediaFolder(context).apply { mkdirs() }
         }
         try {
             for (number in 1..100) {

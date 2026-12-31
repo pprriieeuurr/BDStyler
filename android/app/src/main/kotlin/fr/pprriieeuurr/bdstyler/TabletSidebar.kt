@@ -54,7 +54,7 @@ import kotlin.math.max
 internal fun TabletSidebar(
     editor: EditorContext,
     menu: MenuState?,
-    element: ElementState?,
+    chosen: List<ElementState>,
     titleId: String?,
     metrics: BdMetrics,
     showTitle: (String) -> Unit,
@@ -73,7 +73,7 @@ internal fun TabletSidebar(
         TitlesSection(editor, titleId, showTitle)
         if (menu != null) {
             Hairline(Modifier.padding(vertical = 8.dp))
-            LayersSection(editor, menu, element)
+            LayersSection(editor, menu, chosen)
         }
     }
 }
@@ -374,9 +374,11 @@ private fun TitlesSection(editor: EditorContext, titleId: String?, showTitle: (S
 
 // -- the layers -------------------------------------------------------------------------
 
-/** The elements of the menu shown, the one in front first: its eye and its padlock, a touch chooses it. */
+/** The elements of the menu shown, the one in front first: its eye and its padlock; a touch
+ * chooses it, a long press adds it to the selection or takes it out. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LayersSection(editor: EditorContext, menu: MenuState, element: ElementState?) {
+private fun LayersSection(editor: EditorContext, menu: MenuState, chosen: List<ElementState>) {
     val bd = LocalBd.current
     val model = editor.model
     var open by rememberSaveable { mutableStateOf(true) }
@@ -421,13 +423,16 @@ private fun LayersSection(editor: EditorContext, menu: MenuState, element: Eleme
         )
     }
     for (each in shown) {
-        val selected = each.id == element?.id
+        val selected = chosen.any { it.id == each.id }
         val tint = if (each.visible) bd.textSoft else bd.faint
         Row(
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) bd.accentSoft else Color.Transparent)
-                .clickable { model.select(each.id) }
+                .combinedClickable(
+                    onClick = { model.selectAlone(each.id) },
+                    onLongClick = { model.toggle(each.id, alone = true) },
+                )
                 .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

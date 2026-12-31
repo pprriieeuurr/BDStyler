@@ -713,13 +713,15 @@ def name_key(name: str) -> str:
 
 class TemplateStore:
     """The folder of the templates of the user, below ``base``; ``None``: there is none (no
-    template, none can be saved).
+    template, none can be saved). ``files``: where the pictures and musics of the templates are
+    copied for the projects made from them; below ``base`` by default.
     """
 
-    def __init__(self, base: Path | None) -> None:
+    def __init__(self, base: Path | None, files: Path | None = None) -> None:
         # absolute, as the projects made from a template name its copies: a relative one would
         # be read from the folder of each project
         self.base = None if base is None else base.absolute()
+        self._files = None if files is None else files.absolute()
 
     @property
     def available(self) -> bool:
@@ -730,13 +732,17 @@ class TemplateStore:
             raise TemplateError(tr("Aucun dossier de modèles."))
         return self.base / name
 
+    def _files_folder(self) -> Path:
+        """Where the copies of the pictures and musics of the templates are."""
+        return self._folder("template-files") if self._files is None else self._files
+
     def _template(self, path: Path, content: TemplateContent) -> UserTemplate:
         return UserTemplate(
             key=KEY_PREFIX + path.stem,
             name=content.name,
             description=content.description,
             path=path,
-            files=self._folder("template-files"),
+            files=self._files_folder(),
         )
 
     def _paths(self) -> list[Path]:
@@ -891,7 +897,7 @@ class TemplateStore:
         links = self.links_of(template)
         if links is None or not (links.current or stale):
             return {}
-        folder = self._folder("template-files")
+        folder = self._files_folder()
         found = {target: target for target in links.targets.values()}
         for inside, target in links.targets.items():
             for name in links.copies.get(inside, ()):
@@ -905,7 +911,7 @@ class TemplateStore:
 
     def is_copy(self, file: Path) -> bool:
         """``file`` is a copy that a template of the user gave to a project."""
-        return self.base is not None and file.is_relative_to(self._folder("template-files"))
+        return self.base is not None and file.is_relative_to(self._files_folder())
 
     def apply_links(
         self,
@@ -958,7 +964,7 @@ class TemplateStore:
         name or under one so numbered, is returned instead.
         """
         content = read_template(source)
-        project = extract_template(source, self._folder("template-files"))
+        project = extract_template(source, self._files_folder())
         fingerprint = _fingerprint(source)
         for template in self.templates():
             if _came_as(template.name, content.name) and _fingerprint(template.path) == fingerprint:

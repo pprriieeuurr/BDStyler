@@ -154,9 +154,16 @@ class Pictures:
         self._budget = budget
         self._pictures: OrderedDict[str, _Picture] = OrderedDict()
 
-    def of_menu(self, menu: Menu, state: ButtonState) -> dict[str, dict[str, Any]]:
+    def of_menu(
+        self,
+        menu: Menu,
+        state: ButtonState,
+        focus: str = "",
+        focused: ButtonState = ButtonState.SELECTED,
+    ) -> dict[str, dict[str, Any]]:
         """For each visible element of ``menu`` that has a picture, by identifier: its ``key``,
-        or the ``error`` that keeps it from being drawn. The buttons are drawn in ``state``.
+        or the ``error`` that keeps it from being drawn. The buttons are drawn in ``state``, but
+        the button ``focus``, the one that has the keys of a simulated player, in ``focused``.
 
         With the key come the ``width`` and the ``height`` of the picture, and where its corner
         is from the corner of the box of its element in the editor (``left`` and ``top``: 0,
@@ -171,12 +178,13 @@ class Pictures:
         for element in menu.elements:
             if not element.visible:
                 continue
-            key = picture_key(element, state)
+            drawn_in = focused if element.id == focus else state
+            key = picture_key(element, drawn_in)
             if key is None:
                 continue
             if key not in self._pictures:
                 try:
-                    self._pictures[key] = _drawn(element, state)
+                    self._pictures[key] = _drawn(element, drawn_in)
                 except (RasterError, OSError) as exc:
                     found[element.id] = {"error": str(exc)}
                     continue

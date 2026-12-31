@@ -153,14 +153,14 @@ class CanvasView {
 
 /**
  * The middle of the window: the menu on its gray ground, as large as `view` says. A pinch zooms it,
- * a finger on the ground (or a mouse wheel) moves it, a touch on the ground lets go of the element
+ * a finger on the ground (or a mouse wheel) moves it, a touch on the ground lets go of what is
  * selected; on the menu itself the touches are those of [MenuCanvas].
  */
 @Composable
 internal fun CanvasViewport(
     editor: EditorContext,
     menu: MenuState,
-    element: ElementState?,
+    chosen: List<ElementState>,
     view: CanvasView,
     modifier: Modifier = Modifier,
 ) {
@@ -232,7 +232,7 @@ internal fun CanvasViewport(
             MenuCanvas(
                 model,
                 menu,
-                element,
+                chosen,
                 pictures,
                 Modifier.fillMaxSize(),
                 film = editor.project.popupOwner(menu.id),

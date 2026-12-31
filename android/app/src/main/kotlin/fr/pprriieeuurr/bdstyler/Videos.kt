@@ -124,6 +124,12 @@ private operator fun <T> List<T>.component6(): T = this[5]
 fun discImagesFolder(): File =
     File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "BDStyler")
 
+/** Where the pictures, sounds and subtitles that the editor copies go: Download/BDStyler/Media. */
+fun sharedMediaFolder(): File = File(discImagesFolder(), "Media")
+
+/** Where they go when [sharedMediaFolder] cannot be written: storage of the application. */
+fun ownMediaFolder(context: Context): File = File(context.getExternalFilesDir(null) ?: context.filesDir, "media")
+
 /** Where a disc is prepared and compiled before its image is written: storage of the application,
  * as large as the shared one, emptied each time. */
 fun discWorkFolder(context: Context): File =

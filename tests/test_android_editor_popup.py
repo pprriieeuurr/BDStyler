@@ -202,13 +202,14 @@ class TestEditing:
         session.apply("set_rect", {**where, "x": 100, "y": 60, "width": 400, "height": 80})
         shown = element(session, text)
         assert (shown["text"], shown["x"], shown["y"]) == ("Un film", 100, 60)
-        session.apply("align_element", {**where, "mode": "right"})
+        chosen = {"menu_id": menu_id, "element_ids": [text]}
+        session.apply("align_elements", {**chosen, "mode": "right"})
         assert element(session, text)["x"] == 1920 - 400
-        session.apply("reorder_element", {**where, "mode": "back"})
+        session.apply("reorder_elements", {**chosen, "mode": "back"})
         assert popup(session)["elements"][0]["id"] == text
-        clone = session.apply("duplicate_element", where)["element_id"]
+        [clone] = session.apply("duplicate_elements", chosen)["element_ids"]
         assert element(session, clone)["text"] == "Un film"
-        session.apply("delete_element", where)
+        session.apply("delete_elements", chosen)
         assert text not in {each["id"] for each in popup(session)["elements"]}
         # and the menu of the disc has none of it
         assert session.state()["menus"][0]["elements"] == []
@@ -454,8 +455,8 @@ class TestTheProblems:
         """What a tap on the problem needs: the menu to open, and what to select in it."""
         menu_id = make(session)
         sound = buttons(popup(session))[0]
-        where = {"menu_id": menu_id, "element_id": sound["id"]}
-        clone = session.apply("duplicate_element", where)["element_id"]  # over its model
+        where = {"menu_id": menu_id, "element_ids": [sound["id"]]}
+        [clone] = session.apply("duplicate_elements", where)["element_ids"]  # over its model
         issues = [each for each in session.state()["issues"] if each["title_id"]]
         [overlap] = [each for each in issues if each["severity"] == "error"]
         assert overlap["code"] == "popup.buttons_overlap"

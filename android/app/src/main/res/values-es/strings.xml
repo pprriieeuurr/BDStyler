@@ -99,7 +99,9 @@
     <string name="editor_deselect">Volver al menú</string>
     <string name="editor_move_up">Subir</string>
     <string name="editor_move_down">Bajar</string>
-    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo; luego arrástralo para moverlo, o su esquina para cambiar su tamaño.</string>
+    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo, mantenlo pulsado para seleccionar varios; arrastra la selección para moverla, o la esquina de un elemento solo para cambiar su tamaño.</string>
+    <string name="editor_selection_hint">Mantén pulsado un elemento de la lista para añadirlo a la selección o quitarlo de ella.</string>
+    <string name="inspector_several">Estos ajustes son de un solo elemento: selecciona solo uno.</string>
     <string name="editor_no_menu">Este proyecto no tiene ningún menú.</string>
     <string name="editor_missing_title">Archivos no encontrados</string>
     <string name="editor_missing_hint">Cópialos en el teléfono y búscalos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
@@ -129,6 +131,11 @@
     <string name="element_duplicate">Duplicar</string>
     <string name="element_order">Orden</string>
     <string name="element_align">Alinear</string>
+    <string name="element_copy">Copiar</string>
+    <string name="element_cut">Cortar</string>
+    <string name="element_paste">Pegar</string>
+    <string name="element_select_all">Seleccionar todo</string>
+    <string name="element_distribute">Distribuir</string>
     <string name="property_name">Nombre</string>
     <string name="property_text">Contenido</string>
     <string name="property_label">Etiqueta</string>
@@ -292,6 +299,16 @@
         <item quantity="many">Quitar %d de huecos vacíos</item>
         <item quantity="other">Quitar %d huecos vacíos</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d elemento seleccionado</item>
+        <item quantity="many">%d de elementos seleccionados</item>
+        <item quantity="other">%d elementos seleccionados</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d elemento copiado.</item>
+        <item quantity="many">%d de elementos copiados.</item>
+        <item quantity="other">%d elementos copiados.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Cambios sin guardar</string>
@@ -306,6 +323,7 @@
     <string name="toolbar_media">Medios y menús</string>
     <string name="toolbar_new_menu">Nuevo menú</string>
     <string name="toolbar_arrange">Organizar</string>
+    <string name="toolbar_clipboard">Portapapeles</string>
     <string name="gauge_disc">Disco</string>
     <string name="gauge_title">Disco: %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s GB / %2$s GB</string>
@@ -362,4 +380,44 @@
     <string name="command_appearance_light">Modo claro</string>
     <string name="command_appearance_system">Modo del sistema</string>
     <string name="command_close">Cerrar la búsqueda</string>
+    <string name="menu_simulate">Simular</string>
+    <string name="simulation_title">Simulación</string>
+    <string name="simulation_stop">Volver a editar</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Menú emergente</string>
+    <string name="remote_up">Arriba</string>
+    <string name="remote_left">Izquierda</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Derecha</string>
+    <string name="remote_down">Abajo</string>
+    <string name="remote_previous_chapter">Capítulo anterior</string>
+    <string name="remote_next_chapter">Capítulo siguiente</string>
+    <string name="remote_end">Final del título</string>
+    <string name="template_mine">Mis plantillas</string>
+    <string name="template_import">Importar una plantilla…</string>
+    <string name="template_export">Exportar…</string>
+    <string name="template_rename">Renombrar…</string>
+    <string name="template_rename_title">Renombrar la plantilla</string>
+    <string name="template_rename_confirm">Renombrar</string>
+    <string name="template_delete_title">Eliminar la plantilla</string>
+    <string name="template_delete_question">¿Eliminar la plantilla «%1$s»? Los proyectos creados a partir de ella no cambian.</string>
+    <string name="template_save_as">Guardar como plantilla…</string>
+    <string name="template_save_title">Guardar como plantilla</string>
+    <string name="template_save_note">La plantilla conserva los menús, con sus imágenes y su música. Los vídeos, los subtítulos, los capítulos y los menús emergentes no forman parte de ella: cada título se convierte en un hueco por llenar.</string>
+    <string name="template_name">Nombre</string>
+    <string name="template_description">Descripción</string>
+    <string name="template_save">Guardar la plantilla</string>
+    <string name="template_replace_question">La plantilla «%1$s» ya tiene este nombre. ¿Sustituirla?</string>
+    <string name="template_replace">Sustituir</string>
+    <string name="template_saved">Plantilla «%1$s» guardada: se ofrece para un proyecto nuevo.</string>
+    <string name="template_imported">Plantilla «%1$s» añadida: se ofrece para un proyecto nuevo.</string>
+    <string name="template_already">La plantilla «%1$s» ya está entre tus plantillas.</string>
+    <string name="template_exported">Plantilla «%1$s» exportada.</string>
+    <string name="template_deleted">Plantilla «%1$s» eliminada.</string>
+    <string name="template_not_saved">Plantilla no guardada</string>
+    <string name="template_not_imported">No se puede importar</string>
+    <string name="template_not_exported">No se puede exportar</string>
+    <string name="template_not_renamed">No se puede renombrar</string>
+    <string name="template_not_deleted">No se puede eliminar</string>
+    <string name="template_too_large">%1$s es demasiado grande para ser una plantilla de BDStyler.</string>
 </resources>

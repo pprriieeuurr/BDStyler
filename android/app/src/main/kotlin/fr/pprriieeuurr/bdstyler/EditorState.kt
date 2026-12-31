@@ -12,6 +12,8 @@ data class ProjectState(
     val dirty: Boolean,
     val canUndo: Boolean,
     val canRedo: Boolean,
+    /** Whether elements were copied or cut, to be pasted into a menu of this project or another. */
+    val canPaste: Boolean,
     val disc: DiscState,
     val firstPlay: ActionState,
     val topMenuId: String?,
@@ -85,8 +87,17 @@ data class MenuState(
     val fadeOut: Int,
     val defaultButtonId: String?,
     val shownDefaultId: String?,
+    /** The groups of elements (made on the computer), each the identifiers of its members. */
+    val groups: List<List<String>>,
     val elements: List<ElementState>,
-)
+) {
+    /** The elements selected with the one of that identifier: those of its group that are seen,
+     * itself among them, in the order of the drawing; a group goes together, as on the computer. */
+    fun withGroup(id: String): List<String> {
+        val members = groups.firstOrNull { id in it } ?: return listOf(id)
+        return elements.filter { it.id == id || (it.visible && it.id in members) }.map { it.id }
+    }
+}
 
 data class BackgroundState(
     val kind: String,
@@ -271,7 +282,14 @@ data class VariantState(val key: String, val name: String, val current: Boolean)
 /** A value that a list of the editor offers, with its name in the language of the phone. */
 data class Choice(val key: String, val name: String)
 
-data class TemplateChoice(val key: String, val name: String, val description: String)
+/** A template offered for a new project; `user`: one of the user's, that `fileName` shares. */
+data class TemplateChoice(
+    val key: String,
+    val name: String,
+    val description: String,
+    val user: Boolean,
+    val fileName: String,
+)
 
 /** A language of tracks: its ISO 639-2 code and the two letters that Android names. */
 data class Language(val code: String, val two: String)
@@ -315,6 +333,27 @@ data class UsageState(
 /** Unsaved changes kept from before (`bridge.editor_recoverable`). */
 data class RecoveryEntry(val session: String, val name: String, val savedAt: String)
 
+/** What the disc tried with the remote control shows (`bridge.editor_simulate`). */
+data class SimulationState(
+    /** `menu`, `movie` or `stopped`. */
+    val screen: String,
+    /** The menu on the screen, a pop-up menu over its film; null: a film, or the stop. */
+    val menuId: String?,
+    /** The button of that menu that has the keys of the remote. */
+    val focus: String?,
+    /** What stands for the film, or for the stop, in sentences. */
+    val lines: List<String>,
+    /** The chapter playing, from 1, and where each one is on a timeline of the film, from 0 to 1. */
+    val chapter: Int,
+    val chapters: List<Pair<Float, Float>>,
+    /** What the last key did. */
+    val message: String,
+    /** Why only the menus are simulated; empty: the whole disc is. */
+    val problem: String,
+    /** Whether the button that has the keys is drawn activated, for a moment after a press. */
+    val pressed: Boolean = false,
+)
+
 fun JSONObject.stringOrNull(name: String): String? = if (isNull(name)) null else getString(name)
 
 private fun JSONObject.intOrNull(name: String): Int? = if (isNull(name)) null else getInt(name)
@@ -331,6 +370,7 @@ fun parseProject(state: JSONObject): ProjectState {
         dirty = state.getBoolean("dirty"),
         canUndo = state.getBoolean("can_undo"),
         canRedo = state.getBoolean("can_redo"),
+        canPaste = state.getBoolean("can_paste"),
         disc = DiscState(
             volumeLabel = disc.getString("volume_label"),
             videoFormat = disc.getString("video_format"),
@@ -406,6 +446,7 @@ private fun parseMenu(menu: JSONObject): MenuState {
         fadeOut = menu.getInt("fade_out"),
         defaultButtonId = menu.stringOrNull("default_button_id"),
         shownDefaultId = menu.stringOrNull("shown_default_id"),
+        groups = menu.getJSONArray("groups").let { all -> List(all.length()) { all.getJSONArray(it).strings() } },
         elements = menu.list("elements", ::parseElement),
     )
 }
@@ -557,7 +598,13 @@ fun parseChoices(choices: JSONObject): Choices {
         choices.list(name) { Choice(it.getString("key"), it.getString("name")) }
     return Choices(
         templates = choices.list("templates") {
-            TemplateChoice(it.getString("key"), it.getString("name"), it.getString("description"))
+            TemplateChoice(
+                it.getString("key"),
+                it.getString("name"),
+                it.getString("description"),
+                it.getBoolean("user"),
+                it.getString("file_name"),
+            )
         },
         languages = choices.list("languages") { Language(it.getString("code"), it.getString("two")) },
         lists = choices.keys().asSequence()
@@ -565,6 +612,22 @@ fun parseChoices(choices: JSONObject): Choices {
             .associateWith { values(it) },
     )
 }
+
+fun parseSimulation(played: JSONObject) = SimulationState(
+    screen = played.getString("screen"),
+    menuId = played.getString("menu").ifEmpty { null },
+    focus = played.getString("focus").ifEmpty { null },
+    lines = played.getJSONArray("lines").strings(),
+    chapter = played.getInt("chapter"),
+    chapters = played.getJSONArray("chapters").let { all ->
+        List(all.length()) { index ->
+            val span = all.getJSONArray(index)
+            span.getDouble(0).toFloat() to span.getDouble(1).toFloat()
+        }
+    },
+    message = played.getString("message"),
+    problem = played.getString("problem"),
+)
 
 fun parseUsage(usage: JSONObject) = UsageState(
     disc = usage.getString("disc"),

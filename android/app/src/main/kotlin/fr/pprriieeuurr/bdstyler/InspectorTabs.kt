@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,19 +39,22 @@ internal const val INSPECTOR_STYLE = 3
 
 /**
  * The inspector: `tab` says which of its four tabs is open. What a tab shows follows what is
- * selected: the element, else the menu; the title chosen in the side panel has its own tab.
+ * selected (`chosen`): one element, several, else the menu; the title chosen in the side panel has
+ * its own tab.
  */
 @Composable
 internal fun TabletInspector(
     editor: EditorContext,
     menu: MenuState?,
-    element: ElementState?,
+    chosen: List<ElementState>,
     title: TitleState?,
     tab: Int,
     selectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bd = LocalBd.current
+    val element = chosen.singleOrNull()
+    val several = chosen.size > 1
     // What another tab, another element or another title shows starts at its top.
     val scroll = key(tab, menu?.id, element?.id, title?.id) { rememberScrollState() }
     Column(modifier.fillMaxHeight().background(bd.panel)) {
@@ -64,10 +68,12 @@ internal fun TabletInspector(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            when (tab) {
-                INSPECTOR_TITLE -> TitleTab(editor, title)
-                INSPECTOR_NAVIGATION -> NavigationTab(editor, menu, element)
-                INSPECTOR_STYLE -> StyleTab(editor, menu, element)
+            when {
+                tab == INSPECTOR_TITLE -> TitleTab(editor, title)
+                several && menu != null && tab == INSPECTOR_PROPERTIES -> SelectionTab(editor, menu, chosen)
+                several -> Hint(stringResource(R.string.inspector_several))
+                tab == INSPECTOR_NAVIGATION -> NavigationTab(editor, menu, element)
+                tab == INSPECTOR_STYLE -> StyleTab(editor, menu, element)
                 else -> PropertiesTab(editor, menu, element)
             }
         }
@@ -170,7 +176,7 @@ private fun MenuPropertiesTab(editor: EditorContext, menu: MenuState) {
                     (if (error) "✗ " else "⚠ ") + issue.message,
                     color = if (error) bd.danger else bd.warning,
                     fontSize = 12.sp,
-                    modifier = Modifier.clickable { issue.elementId?.let(editor.model::select) },
+                    modifier = Modifier.clickable { issue.elementId?.let(editor.model::selectAlone) },
                 )
             }
         }
@@ -192,6 +198,39 @@ private fun InfoRow(label: String, value: String, color: Color = Color.Unspecifi
     }
 }
 
+/** Duplicate and delete what is selected, or select nothing: beside its name. */
+@Composable
+private fun SelectionIcons(model: EditorModel, menu: MenuState) {
+    IconAction(
+        icon = "duplicate",
+        description = stringResource(R.string.element_duplicate),
+        onClick = { model.duplicateSelection(menu.id) },
+    )
+    IconAction(
+        icon = "delete",
+        description = stringResource(R.string.editor_delete),
+        onClick = { model.deleteSelection(menu.id) },
+    )
+    IconAction(icon = "close", description = stringResource(R.string.editor_deselect), onClick = { model.select(null) })
+}
+
+/** Several elements selected: how many, and how to add others or take some out. Their other
+ * commands are in the toolbar. */
+@Composable
+private fun SelectionTab(editor: EditorContext, menu: MenuState, chosen: List<ElementState>) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(R.plurals.editor_selected, chosen.size, chosen.size),
+            color = LocalBd.current.text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        SelectionIcons(editor.model, menu)
+    }
+    Hint(stringResource(R.string.editor_selection_hint))
+}
+
 /** The element selected: what it is made of, where it is, its name, whether it shows and moves. */
 @Composable
 private fun ElementPropertiesTab(editor: EditorContext, menu: MenuState, element: ElementState) {
@@ -210,17 +249,7 @@ private fun ElementPropertiesTab(editor: EditorContext, menu: MenuState, element
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconAction(
-            icon = "duplicate",
-            description = stringResource(R.string.element_duplicate),
-            onClick = { model.duplicateElement(menu.id, element.id) },
-        )
-        IconAction(
-            icon = "delete",
-            description = stringResource(R.string.editor_delete),
-            onClick = { model.edit("delete_element", "menu_id" to menu.id, "element_id" to element.id) },
-        )
-        IconAction(icon = "close", description = stringResource(R.string.editor_deselect), onClick = { model.select(null) })
+        SelectionIcons(model, menu)
     }
     when (val content = element.content) {
         is ElementContent.Words -> FormSection(stringResource(R.string.element_text)) {

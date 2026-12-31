@@ -3,6 +3,7 @@ package fr.pprriieeuurr.bdstyler
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -62,6 +63,7 @@ class EditorContext(
     val findFiles: () -> Unit,
     val compile: (draft: Boolean) -> Unit,
     val showMenu: () -> Unit,
+    val saveAsTemplate: () -> Unit,
 )
 
 /** The editor of a project, the whole screen. `busy`: the sample disc is being compiled. */
@@ -72,6 +74,7 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
     val generation by model.generation.collectAsState()
     val tasks by model.busy.collectAsState()
     val videos by model.videos.collectAsState()
+    val simulation by model.simulation.collectAsState()
     val saveAsWanted by model.saveAsWanted.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(MENUS) }
 
@@ -146,15 +149,19 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         findFiles = { askMedia.launch(mediaPermissions()) },
         compile = compile,
         showMenu = { tab = MENUS },
+        saveAsTemplate = model::askTemplate,
     )
-    // The videos cover the editor, which stays as it was.
+    val templateDraft by model.templateDraft.collectAsState()
+    templateDraft?.let { SaveTemplateDialog(model, it) }
+    // The videos, and the simulation of the disc, cover the editor, which stays as it was.
     Box(Modifier.fillMaxSize()) {
         if (LocalTablet.current) {
-            TabletEditor(editor, busy, tasks > 0, covered = videos != null)
+            TabletEditor(editor, busy, tasks > 0, covered = videos != null || simulation != null)
         } else {
             EditorPages(editor, tab, busy, tasks > 0) { tab = it }
         }
         videos?.let { chosen -> Surface(Modifier.fillMaxSize()) { EditorVideos(model, chosen) } }
+        simulation?.let { played -> Surface(Modifier.fillMaxSize()) { SimulationScreen(editor, played) } }
     }
 }
 
@@ -168,8 +175,16 @@ private fun EditorPages(
 ) {
     val model = editor.model
     val project = editor.project
+    // What the tablet says in its status bar (a copy, a save), the phone says in a passing notice.
+    val context = LocalContext.current
+    val message by model.message.collectAsState()
+    LaunchedEffect(message) {
+        val said = message ?: return@LaunchedEffect
+        Toast.makeText(context, said.text, Toast.LENGTH_SHORT).show()
+        model.dismissMessage(said)
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        EditorHeader(model, project)
+        EditorHeader(model, project, editor.saveAsTemplate)
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
         EditorTabs(tab, show)
         if (project.missing.isNotEmpty() && tab != DISC) {
@@ -197,7 +212,7 @@ private fun EditorPages(
                     when {
                         issue.menuId != null -> {
                             model.selectMenu(issue.menuId)
-                            model.select(issue.elementId)
+                            model.selectAlone(issue.elementId)
                             show(MENUS)
                         }
                         issue.titleId != null -> show(TITLES)
@@ -234,7 +249,7 @@ private fun EditorTabs(tab: Int, show: (Int) -> Unit) {
 }
 
 @Composable
-private fun EditorHeader(model: EditorModel, project: ProjectState) {
+private fun EditorHeader(model: EditorModel, project: ProjectState, saveAsTemplate: () -> Unit) {
     val focus = LocalFocusManager.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -273,6 +288,10 @@ private fun EditorHeader(model: EditorModel, project: ProjectState) {
             MenuEntry(stringResource(R.string.editor_save_as), close) {
                 focus.clearFocus()
                 model.saveAsNew()
+            }
+            MenuEntry(stringResource(R.string.template_save_as), close) {
+                focus.clearFocus()
+                saveAsTemplate()
             }
             MenuEntry(stringResource(R.string.editor_close), close) {
                 focus.clearFocus()

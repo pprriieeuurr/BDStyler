@@ -32,6 +32,8 @@ from bdstyler.core.disc_start import title_start
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.subtitle_look import font_note
 from bdstyler.core.templates import build_template
+from bdstyler.core.title_names import showing_names
+from bdstyler.gui import clipboard
 from bdstyler.gui import operations as ops
 from bdstyler.gui.chapter_menu_entry import chapter_menu_entry
 from bdstyler.gui.chapter_menu_ops import generate_chapter_menu, update_chapter_menu
@@ -85,6 +87,7 @@ def editor(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
     monkeypatch.syspath_prepend(str(ANDROID_PYTHON))
     from bdstyler_android import editor
 
+    monkeypatch.setattr(editor.Editor, "clipboard", (b"", {}))  # kept by the class
     yield editor
 
 
@@ -125,52 +128,169 @@ def selected(elements: list[MenuElement]) -> list[str]:
     return [element.id for element in elements]
 
 
-@pytest.mark.parametrize("target", ["btn-play", "btn-scenes", "btn-extras"])
-@pytest.mark.parametrize(
-    "command",
-    [
-        ("delete", {}),
-        ("duplicate", {}),
-        ("reorder", {"mode": "front"}),
-        ("reorder", {"mode": "back"}),
-        ("reorder", {"mode": "forward"}),
-        ("reorder", {"mode": "backward"}),
-        ("align", {"mode": "left"}),
-        ("align", {"mode": "hcenter"}),
-        ("align", {"mode": "bottom"}),
-        ("navigation", {}),
+def on_desktop(
+    doc: ProjectDocument, menu_id: str, targets: list[str], name: str, options: dict[str, Any]
+) -> None:
+    """The command ``name`` of the desktop on the elements ``targets``."""
+    if name == "delete":
+        ops.delete_elements(doc, menu_id, targets)
+    elif name == "duplicate":
+        ops.duplicate_elements(doc, menu_id, targets)
+    elif name == "reorder":
+        ops.reorder_elements(doc, menu_id, targets, options["mode"])
+    elif name == "align":
+        ops.align_elements(doc, menu_id, targets, options["mode"])
+    elif name == "distribute":
+        ops.distribute_elements(doc, menu_id, targets, options["axis"])
+    elif name == "move":
+        ops.nudge_elements(doc, menu_id, targets, options["dx"], options["dy"])
+    else:
+        ops.apply_auto_navigation(doc, menu_id)
+
+
+def on_phone(
+    session: Any, menu_id: str, targets: list[str], name: str, options: dict[str, Any]
+) -> None:
+    """The command ``name`` of the phone on the elements ``targets``."""
+    if name == "navigation":
+        session.apply("auto_navigation", {"menu_id": menu_id})
+    else:
+        where = {"menu_id": menu_id, "element_ids": targets}
+        session.apply(f"{name}_elements", {**where, **options})
+
+
+COMMANDS: list[tuple[str, dict[str, Any]]] = [
+    ("delete", {}),
+    ("duplicate", {}),
+    *[("reorder", {"mode": mode}) for mode in ("front", "back", "forward", "backward")],
+    *[
+        ("align", {"mode": mode})
+        for mode in ("left", "hcenter", "right", "top", "vcenter", "bottom")
     ],
+    *[("distribute", {"axis": axis}) for axis in ("horizontal", "vertical")],
+    ("move", {"dx": 7, "dy": -3}),
+    ("move", {"dx": 5000, "dy": 5000}),
+    ("navigation", {}),
+]
+
+
+@pytest.mark.parametrize(
+    "picked",
+    [(3,), (4,), (5,), (3, 5), (1, 3, 4), (0, 1, 2, 3, 4, 5)],
+    ids=["play", "scenes", "extras", "play-extras", "title-play-scenes", "all"],
+)
+@pytest.mark.parametrize(
+    "command", COMMANDS, ids=[f"{name}-{'-'.join(map(str, o.values()))}" for name, o in COMMANDS]
 )
 def test_the_same_command_gives_the_same_menu(
     editor: ModuleType,
     doc: ProjectDocument,
     sample_project: Project,
-    target: str,
+    picked: tuple[int, ...],
     command: tuple[str, dict[str, Any]],
 ) -> None:
     name, options = command
     session = editor.Editor(copy.deepcopy(sample_project))
     menu_id = sample_project.menus[0].id
-    where = {"menu_id": menu_id, "element_id": target}
-    if name == "delete":
-        ops.delete_elements(doc, menu_id, [target])
-        session.apply("delete_element", where)
-    elif name == "duplicate":
-        ops.duplicate_elements(doc, menu_id, [target])
-        session.apply("duplicate_element", where)
-    elif name == "reorder":
-        ops.reorder_elements(doc, menu_id, [target], options["mode"])
-        session.apply("reorder_element", {**where, **options})
-    elif name == "align":
-        ops.align_elements(doc, menu_id, [target], options["mode"])
-        session.apply("align_element", {**where, **options})
-    else:
-        ops.apply_auto_navigation(doc, menu_id)
-        session.apply("auto_navigation", {"menu_id": menu_id})
+    targets = [sample_project.menus[0].elements[rank].id for rank in picked]
+    on_desktop(doc, menu_id, targets, name, options)
+    on_phone(session, menu_id, targets, name, options)
     expected = doc.require_menu(menu_id)
     got = session.project.get_menu(menu_id)
     assert got is not None
     assert without_ids(got) == without_ids(expected)
+
+
+@pytest.mark.parametrize("command", COMMANDS[:-1], ids=str)
+def test_the_same_command_leaves_the_locked_elements_alike(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    command: tuple[str, dict[str, Any]],
+) -> None:
+    for element in sample_project.menus[0].elements:
+        if element.name in ("titre", "bandeau") or element.id == "btn-scenes":
+            element.locked = True
+    name, options = command
+    session = editor.Editor(copy.deepcopy(sample_project))
+    menu_id = sample_project.menus[0].id
+    targets = [element.id for element in sample_project.menus[0].elements[1:]]
+    on_desktop(doc, menu_id, targets, name, options)
+    on_phone(session, menu_id, targets, name, options)
+    got = session.project.get_menu(menu_id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu_id))
+
+
+def labelled_apart(project: Project) -> list[str]:
+    """The buttons of the main menu made video buttons whose labels stand apart from their
+    pictures, under, beside and above them; their identifiers.
+    """
+    film = project.titles[0]
+    buttons = project.menus[0].buttons()
+    places = (
+        lambda rect: Rect(0, rect.height + 4, rect.width, 40),
+        lambda rect: Rect(rect.width + 8, 0, 200, rect.height),
+        lambda rect: Rect(0, -44, rect.width, 40),
+    )
+    for button, place in zip(buttons, places, strict=True):
+        button.thumbnail_title_id = film.id
+        button.label_rect = place(button.rect)
+    return [button.id for button in buttons]
+
+
+@pytest.mark.parametrize("command", COMMANDS[:-1], ids=str)
+def test_the_same_command_places_labels_apart_alike(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    command: tuple[str, dict[str, Any]],
+) -> None:
+    targets = labelled_apart(sample_project)
+    name, options = command
+    session = editor.Editor(copy.deepcopy(sample_project))
+    menu_id = sample_project.menus[0].id
+    on_desktop(doc, menu_id, targets, name, options)
+    on_phone(session, menu_id, targets, name, options)
+    got = session.project.get_menu(menu_id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu_id))
+
+
+@pytest.mark.parametrize("same_menu", [True, False], ids=["same-menu", "other-menu"])
+@pytest.mark.parametrize(
+    "picked", [(3,), (3, 4), (0, 1, 2, 3, 4, 5)], ids=["play", "play-scenes", "all"]
+)
+def test_the_same_copy_and_paste_give_the_same_menu(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    picked: tuple[int, ...],
+    same_menu: bool,
+) -> None:
+    """Copied and pasted twice, into the same menu or the other one, a text that shows the name
+    of a video among them.
+    """
+    film = sample_project.titles[0]
+    title = sample_project.menus[0].elements[1]
+    assert isinstance(title, TextElement)
+    title.text, title.name_title_id = film.name, film.id
+    labelled_apart(sample_project)
+    menu_id, chapters = (menu.id for menu in sample_project.menus)
+    into = menu_id if same_menu else chapters
+    targets = [sample_project.menus[0].elements[rank].id for rank in picked]
+    session = editor.Editor(copy.deepcopy(sample_project))
+    for _ in range(2):
+        sources = [e for e in doc.require_menu(menu_id).elements if e.id in targets]
+        data = clipboard.encode_elements(sources, showing_names(doc.project, sources))
+        ops.paste_elements(
+            doc, into, clipboard.decode_elements(data), clipboard.named_elements(data)
+        )
+        session.apply("copy_elements", {"menu_id": menu_id, "element_ids": targets})
+        session.apply("paste_elements", {"menu_id": into})
+    got = session.project.get_menu(into)
+    assert got is not None
+    assert with_group_ranks(got) == with_group_ranks(doc.require_menu(into))
 
 
 @pytest.mark.parametrize("rotation", [0, 30, 90, 180, 270])
@@ -194,13 +314,12 @@ def test_the_same_command_places_a_turned_shape_at_the_same_place(
         ShapeElement(id="arrow", shape=ShapeKind.ARROW, rect=lying, rotation=rotation)
     )
     session = editor.Editor(copy.deepcopy(sample_project))
-    where = {"menu_id": menu.id, "element_id": "arrow"}
     if command == "duplicate":
-        ops.duplicate_elements(doc, menu.id, ["arrow"])
-        session.apply("duplicate_element", where)
+        on_desktop(doc, menu.id, ["arrow"], "duplicate", {})
+        on_phone(session, menu.id, ["arrow"], "duplicate", {})
     else:
-        ops.align_elements(doc, menu.id, ["arrow"], command)
-        session.apply("align_element", {**where, "mode": command})
+        on_desktop(doc, menu.id, ["arrow"], "align", {"mode": command})
+        on_phone(session, menu.id, ["arrow"], "align", {"mode": command})
     got = session.project.get_menu(menu.id)
     assert got is not None
     assert without_ids(got) == without_ids(doc.require_menu(menu.id))
@@ -675,30 +794,42 @@ def grouped(sample_project: Project) -> Project:
 def test_the_copies_of_a_whole_group_are_a_group_of_their_own(
     editor: ModuleType, grouped: Project
 ) -> None:
-    menu = grouped.menus[0]
+    session = editor.Editor(copy.deepcopy(grouped))
+    menu_id = grouped.menus[0].id
+    where = {"menu_id": menu_id, "element_ids": list(BUTTONS)}
+    made = session.apply("duplicate_elements", where)["element_ids"]
+    menu = session.project.get_menu(menu_id)
+    assert menu is not None
+    copies = [element for element in menu.elements if element.id in made]
+    assert len({each.group_id for each in copies}) == 1
+    assert copies[0].group_id not in (None, GROUP)
     sources = [element for element in menu.elements if element.id in BUTTONS]
-    desktop = ops._copies(sources, (24, 24), menu.bounds)
-    android = editor._copies(sources, (24, 24), menu.bounds)
-    assert len({copy_.group_id for copy_ in android}) == 1
-    assert android[0].group_id not in (None, GROUP)
-    assert with_group_ranks(Menu(elements=android)) == with_group_ranks(Menu(elements=desktop))
     assert all(source.group_id == GROUP for source in sources)  # the sources are untouched
 
 
-@pytest.mark.parametrize("target", BUTTONS)
-@pytest.mark.parametrize("name", ["delete", "duplicate"])
+@pytest.mark.parametrize(
+    "targets",
+    [("btn-play",), ("btn-scenes",), BUTTONS, (*BUTTONS, "logo")],
+    ids=["play", "scenes", "group", "group-logo"],
+)
+@pytest.mark.parametrize("command", COMMANDS[:-1], ids=str)
 def test_the_same_command_gives_the_same_grouped_menu(
-    editor: ModuleType, doc: ProjectDocument, grouped: Project, target: str, name: str
+    editor: ModuleType,
+    doc: ProjectDocument,
+    grouped: Project,
+    targets: tuple[str, ...],
+    command: tuple[str, dict[str, Any]],
 ) -> None:
+    for element in grouped.menus[0].elements:
+        if element.name == "logo":
+            element.id = "logo"
+        if element.id == "btn-extras":
+            element.visible = False  # a hidden member, which follows a move of its group
+    name, options = command
     session = editor.Editor(copy.deepcopy(grouped))
     menu_id = grouped.menus[0].id
-    where = {"menu_id": menu_id, "element_id": target}
-    if name == "delete":
-        ops.delete_elements(doc, menu_id, [target])
-        session.apply("delete_element", where)
-    else:
-        ops.duplicate_elements(doc, menu_id, [target])  # one member: a copy outside the group
-        session.apply("duplicate_element", where)
+    on_desktop(doc, menu_id, list(targets), name, options)
+    on_phone(session, menu_id, list(targets), name, options)
     got = session.project.get_menu(menu_id)
     assert got is not None
     assert with_group_ranks(got) == with_group_ranks(doc.require_menu(menu_id))
@@ -1480,22 +1611,10 @@ def test_the_same_command_gives_the_same_pop_up_menu(
     doc = ProjectDocument(copy.deepcopy(sample_project))
     session = editor.Editor(copy.deepcopy(sample_project))
     target = popup.buttons()[0].id
-    where = {"menu_id": popup.id, "element_id": target}
-    if name == "duplicate":
-        ops.duplicate_elements(doc, popup.id, [target])
-        session.apply("duplicate_element", where)
-    elif name == "front":
-        ops.reorder_elements(doc, popup.id, [target], "front")
-        session.apply("reorder_element", {**where, "mode": "front"})
-    elif name == "left":
-        ops.align_elements(doc, popup.id, [target], "left")
-        session.apply("align_element", {**where, "mode": "left"})
-    elif name == "navigation":
-        ops.apply_auto_navigation(doc, popup.id)
-        session.apply("auto_navigation", {"menu_id": popup.id})
-    else:
-        ops.delete_elements(doc, popup.id, [target])
-        session.apply("delete_element", where)
+    command = {"front": ("reorder", {"mode": "front"}), "left": ("align", {"mode": "left"})}
+    kind, options = command.get(name, (name, {}))
+    on_desktop(doc, popup.id, [target], kind, options)
+    on_phone(session, popup.id, [target], kind, options)
     assert popups(session.project) == popups(doc.project) != popups(sample_project)
 
 

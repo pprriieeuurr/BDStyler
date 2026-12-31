@@ -95,6 +95,7 @@ def editor(monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
     monkeypatch.syspath_prepend(str(ANDROID_PYTHON))
     from bdstyler_android import editor
 
+    monkeypatch.setattr(editor.Editor, "clipboard", (b"", {}))  # kept by the class
     yield editor
 
 
@@ -346,7 +347,7 @@ def test_a_change_refused_or_that_changes_nothing_adds_no_step(editor: ModuleTyp
     with pytest.raises(editor.EditError):
         session.apply("no_such_operation", {})
     with pytest.raises(KeyError):
-        session.apply("delete_element", {"menu_id": menu["id"], "element_id": "nowhere"})
+        session.apply("delete_elements", {"menu_id": menu["id"], "element_ids": ["nowhere"]})
     assert session.state()["menus"][0] == menu
     assert session.dirty is False and session.state()["can_undo"] is False
 
@@ -438,14 +439,15 @@ def test_two_elements_added_alike_do_not_hide_each_other(editor: ModuleType) -> 
 def test_deleting_and_duplicating_a_button(editor: ModuleType, sample_project: Project) -> None:
     session = editor.Editor(sample_project)
     menu_id = sample_project.menus[0].id
-    session.apply("delete_element", {"menu_id": menu_id, "element_id": "btn-play"})
+    session.apply("delete_elements", {"menu_id": menu_id, "element_ids": ["btn-play"]})
     menu = session.state()["menus"][0]
     assert menu["default_button_id"] is None
     scenes = element_of(session, menu_id, "btn-scenes")
     assert scenes["navigation"]["up"] is None and scenes["navigation"]["down"] == "btn-extras"
 
-    copy = session.apply("duplicate_element", {"menu_id": menu_id, "element_id": "btn-scenes"})
-    clone = element_of(session, menu_id, copy["element_id"])
+    where = {"menu_id": menu_id, "element_ids": ["btn-scenes"]}
+    [made] = session.apply("duplicate_elements", where)["element_ids"]
+    clone = element_of(session, menu_id, made)
     assert (clone["x"], clone["y"]) == (scenes["x"] + 24, scenes["y"] + 24)
     assert clone["label"] == scenes["label"] and clone["actions"] == scenes["actions"]
     assert clone["navigation"] == dict.fromkeys(("up", "down", "left", "right"))
@@ -460,7 +462,7 @@ def test_the_stacking_order(editor: ModuleType, mode: str, expected: str) -> Non
     project.menus[0].elements = [TextElement(id=name, text=name) for name in "abcd"]
     session = editor.Editor(project)
     menu_id = project.menus[0].id
-    session.apply("reorder_element", {"menu_id": menu_id, "element_id": "b", "mode": mode})
+    session.apply("reorder_elements", {"menu_id": menu_id, "element_ids": ["b"], "mode": mode})
     assert "".join(element.id for element in session.project.menus[0].elements) == expected
 
 
@@ -480,11 +482,11 @@ def test_moving_resizing_and_aligning(editor: ModuleType) -> None:
     session.apply("set_rect", {**move, "element_id": "s"})
     assert rect("s") == (0, 0, 1920, 1)
     session.apply("set_rect", {**move, "element_id": "l"})
-    session.apply("align_element", {"menu_id": menu_id, "element_id": "l", "mode": "right"})
+    session.apply("align_elements", {"menu_id": menu_id, "element_ids": ["l"], "mode": "right"})
     assert rect("l") == (10, 20, 200, 100)  # locked: it stays
     session.apply("set_rect", {**move, "element_id": "s", "x": 0, "width": 300, "height": 200})
-    session.apply("align_element", {"menu_id": menu_id, "element_id": "s", "mode": "right"})
-    session.apply("align_element", {"menu_id": menu_id, "element_id": "s", "mode": "vcenter"})
+    session.apply("align_elements", {"menu_id": menu_id, "element_ids": ["s"], "mode": "right"})
+    session.apply("align_elements", {"menu_id": menu_id, "element_ids": ["s"], "mode": "vcenter"})
     assert rect("s") == (1620, 440, 300, 200)
 
 
@@ -668,16 +670,16 @@ def test_a_shape_turned_a_quarter_turn_is_handled_by_the_box_it_fills(
         ("left", (0, 340, 120, 400)),
         ("bottom", (0, 680, 120, 400)),
     ):
-        session.apply("align_element", {"menu_id": menu.id, "element_id": "a", "mode": mode})
+        session.apply("align_elements", {"menu_id": menu.id, "element_ids": ["a"], "mode": mode})
         assert box() == aligned, mode
 
     place(1790, 670, 120, 400)
-    copy = session.apply("duplicate_element", {"menu_id": menu.id, "element_id": "a"})
-    assert box(copy["element_id"]) == (1800, 680, 120, 400)  # 24 further, but inside
+    copy = session.apply("duplicate_elements", {"menu_id": menu.id, "element_ids": ["a"]})
+    assert box(copy["element_ids"][0]) == (1800, 680, 120, 400)  # 24 further, but inside
     assert box() == (1790, 670, 120, 400)
 
     place(500, 300, 120, 400, element_id="l")
-    session.apply("align_element", {"menu_id": menu.id, "element_id": "l", "mode": "left"})
+    session.apply("align_elements", {"menu_id": menu.id, "element_ids": ["l"], "mode": "left"})
     assert box("l") == standing  # locked: it stays
 
 
@@ -1143,7 +1145,7 @@ def test_a_shape_turned_by_another_angle_is_handled_by_its_own_box(editor: Modul
     assert box() == (1619, 0, 301, 100)  # its box stays inside; what it draws beyond is cut
     session.apply("set_element", {**where, "field": "rotation", "value": 90})
     assert box() == (1719, -101, 100, 301)  # turned on the spot: the phone shows where it is
-    session.apply("align_element", {**where, "mode": "top"})
+    session.apply("align_elements", {"menu_id": menu_id, "element_ids": ["a"], "mode": "top"})
     assert box() == (1719, 0, 100, 301)
 
 
@@ -1392,7 +1394,7 @@ def test_editing_a_member_of_a_group_leaves_the_group_and_the_guides(
         "set_element",
         {"menu_id": menu_id, "element_id": "btn-scenes", "field": "label", "value": "Scènes"},
     )
-    session.apply("delete_element", {"menu_id": menu_id, "element_id": "btn-extras"})
+    session.apply("delete_elements", {"menu_id": menu_id, "element_ids": ["btn-extras"]})
     menu = session.project.menus[0]
     assert groups(menu) == {GROUP: ["btn-play", "btn-scenes"]}
     assert len(menu.guides) == 2
@@ -1409,8 +1411,9 @@ def test_duplicating_one_element_of_a_group_gives_an_ungrouped_copy(
 ) -> None:
     session = editor.Editor(grouped(sample_project))
     menu = session.project.menus[0]
-    copy = session.apply("duplicate_element", {"menu_id": menu.id, "element_id": "btn-scenes"})
-    clone = next(element for element in menu.elements if element.id == copy["element_id"])
+    copy = session.apply("duplicate_elements", {"menu_id": menu.id, "element_ids": ["btn-scenes"]})
+    [made] = copy["element_ids"]
+    clone = next(element for element in menu.elements if element.id == made)
     assert clone.group_id is None
     assert groups(menu) == {GROUP: list(BUTTONS)}
 
@@ -1434,29 +1437,234 @@ def test_duplicating_a_menu_gives_the_copy_groups_of_its_own(
     assert groups(source) == {GROUP: list(BUTTONS), "decor": ["titre", "logo"]}
 
 
-def test_the_stacking_order_moves_one_element_and_the_desktop_gathers_the_group_again(
+def test_the_stacking_order_moves_a_group_as_one(
     editor: ModuleType, sample_project: Project
 ) -> None:
-    """The phone has no notion of group: "backward" moves the one element it is given, out of
-    its group's run if that is where it leads. The desktop application puts the group back
-    together at its next change of the stacking order.
-    """
-    project = grouped(sample_project)
+    """As on the desktop: one member sends the whole group, in its order (``core.groups``)."""
+    session = editor.Editor(grouped(sample_project))
+    menu_id = session.project.menus[0].id
+
+    def order() -> list[str]:
+        return [element.id for element in session.project.menus[0].elements]
+
+    session.apply(
+        "reorder_elements", {"menu_id": menu_id, "element_ids": ["logo"], "mode": "front"}
+    )
+    assert order() == ["bandeau", "titre", "btn-play", "btn-scenes", "btn-extras", "logo"]
+    where = {"menu_id": menu_id, "element_ids": ["btn-play"], "mode": "front"}
+    session.apply("reorder_elements", where)
+    assert order() == ["bandeau", "titre", "logo", "btn-play", "btn-scenes", "btn-extras"]
+    session.apply("reorder_elements", {**where, "mode": "back"})
+    assert order() == ["btn-play", "btn-scenes", "btn-extras", "bandeau", "titre", "logo"]
+    assert groups(session.project.menus[0]) == {GROUP: list(BUTTONS)}
+    assert session.state()["menus"][0]["groups"] == [list(BUTTONS)]
+
+
+# --------------------------------------------------------------------------- #
+# Several elements, and copies of them
+# --------------------------------------------------------------------------- #
+def ids_of(session: Any, menu_id: str) -> list[str]:
+    return [element.id for element in session.project.get_menu(menu_id).elements]
+
+
+def boxes(session: Any, menu_id: str, *element_ids: str) -> list[tuple[int, int, int, int]]:
+    found = [element_of(session, menu_id, each) for each in element_ids]
+    return [(e["x"], e["y"], e["width"], e["height"]) for e in found]
+
+
+def test_several_elements_are_duplicated_and_deleted_in_one_step_each(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    before = session.state()["menus"][0]
+    where = {"menu_id": menu_id, "element_ids": ["btn-scenes", "btn-play"]}
+    made = session.apply("duplicate_elements", where)["element_ids"]
+    # in the order of their originals, in the foreground, the links between them kept
+    assert ids_of(session, menu_id)[-2:] == made
+    play, scenes = (element_of(session, menu_id, each) for each in made)
+    assert (play["label"], scenes["label"]) == ("Lire le film", "Chapitres")
+    assert play["navigation"]["down"] == scenes["id"] and scenes["navigation"]["up"] == play["id"]
+    assert scenes["navigation"]["down"] is None  # "extras" was not duplicated
+    session.undo()
+    assert session.state()["menus"][0] == before and session.state()["can_undo"] is False
+
+    session.apply("delete_elements", where)
+    assert ids_of(session, menu_id)[-1] == "btn-extras"
+    assert session.state()["menus"][0]["default_button_id"] is None
+    assert element_of(session, menu_id, "btn-extras")["navigation"]["up"] is None
+    session.undo()
+    assert session.state()["menus"][0] == before and session.state()["can_undo"] is False
+
+
+def test_several_elements_align_on_their_box_and_the_locked_ones_count(
+    editor: ModuleType,
+) -> None:
+    project = Project.new("Align")
+    project.menus[0].elements = [
+        ShapeElement(id="a", rect=Rect(100, 100, 100, 50)),
+        ShapeElement(id="b", rect=Rect(300, 200, 200, 50)),
+        ShapeElement(id="l", rect=Rect(40, 400, 50, 50), locked=True),
+    ]
     session = editor.Editor(project)
     menu_id = project.menus[0].id
-    session.apply("reorder_element", {"menu_id": menu_id, "element_id": "logo", "mode": "front"})
-    session.apply(
-        "reorder_element", {"menu_id": menu_id, "element_id": "btn-play", "mode": "front"}
-    )
-    order = [element.id for element in session.project.menus[0].elements]
-    assert order == ["bandeau", "titre", "btn-scenes", "btn-extras", "logo", "btn-play"]
-    assert groups(session.project.menus[0]) == {GROUP: ["btn-scenes", "btn-extras", "btn-play"]}
+    where = {"menu_id": menu_id, "element_ids": ["a", "b", "l"], "mode": "left"}
+    session.apply("align_elements", where)
+    assert [box[0] for box in boxes(session, menu_id, "a", "b", "l")] == [40, 40, 40]
+    session.undo()
+    assert [box[0] for box in boxes(session, menu_id, "a", "b", "l")] == [100, 300, 40]
+    assert session.state()["can_undo"] is False  # one step for the two
 
-    desktop = ProjectDocument(session.project)
-    assert ops.reorder_elements(desktop, menu_id, ["btn-play"], "forward") is False  # in front
-    assert ops.reorder_elements(desktop, menu_id, ["btn-scenes"], "backward")
-    run = [e.id for e in desktop.project.menus[0].elements]
-    assert run == ["bandeau", "titre", "btn-scenes", "btn-extras", "btn-play", "logo"]
+
+def test_distribution_needs_three_elements(editor: ModuleType) -> None:
+    project = Project.new("Spread")
+    project.menus[0].elements = [
+        ShapeElement(id=name, rect=Rect(x, 100, 100, 100))
+        for name, x in (("a", 0), ("b", 150), ("c", 800))
+    ]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    where = {"menu_id": menu_id, "axis": "horizontal"}
+    session.apply("distribute_elements", {**where, "element_ids": ["a", "b"]})
+    assert session.state()["can_undo"] is False  # two: nothing to spread
+    session.apply("distribute_elements", {**where, "element_ids": ["a", "b", "c"]})
+    assert [box[0] for box in boxes(session, menu_id, "a", "b", "c")] == [0, 400, 800]
+    with pytest.raises(editor.EditError):
+        session.apply("distribute_elements", {**where, "element_ids": ["a"], "axis": "up"})
+
+
+def test_a_selection_moves_as_one_block_and_hidden_members_follow(editor: ModuleType) -> None:
+    project = Project.new("Move")
+    project.menus[0].elements = [
+        ShapeElement(id="a", rect=Rect(1700, 100, 100, 100), group_id="g"),
+        ShapeElement(id="b", rect=Rect(1500, 400, 100, 100), group_id="g"),
+        ShapeElement(id="h", rect=Rect(1600, 600, 50, 50), group_id="g", visible=False),
+        ShapeElement(id="l", rect=Rect(0, 0, 10, 10), locked=True),
+    ]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    where = {"menu_id": menu_id, "element_ids": ["a", "b", "l"]}
+    session.apply("move_elements", {**where, "dx": 300, "dy": 20})
+    # the block stops at the edge; the hidden member goes with it, the locked element stays
+    assert boxes(session, menu_id, "a", "b", "h", "l") == [
+        (1820, 120, 100, 100),
+        (1620, 420, 100, 100),
+        (1720, 620, 50, 50),
+        (0, 0, 10, 10),
+    ]
+    session.undo()
+    assert boxes(session, menu_id, "a", "b", "h")[0] == (1700, 100, 100, 100)
+    # a member alone moves alone: the hidden one stays where it is
+    session.apply("move_elements", {"menu_id": menu_id, "element_ids": ["a"], "dx": -5, "dy": 0})
+    assert boxes(session, menu_id, "a", "h") == [(1695, 100, 100, 100), (1600, 600, 50, 50)]
+
+
+def test_a_copy_changes_nothing_and_pastes_into_another_menu(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    main, chapters = (menu.id for menu in sample_project.menus)
+    assert session.state()["can_paste"] is False
+    assert session.apply("paste_elements", {"menu_id": chapters}) == {"element_ids": []}
+    assert session.state()["can_undo"] is False
+
+    session.apply("copy_elements", {"menu_id": main, "element_ids": ["btn-play", "btn-scenes"]})
+    state = session.state()
+    assert state["can_paste"] is True and state["dirty"] is False and state["can_undo"] is False
+
+    before = ids_of(session, chapters)
+    made = session.apply("paste_elements", {"menu_id": chapters})["element_ids"]
+    assert ids_of(session, chapters) == [*before, *made]
+    play, scenes = (element_of(session, chapters, each) for each in made)
+    # where they were, as nothing is there; their links kept, those to others cleared
+    assert (play["x"], play["y"]) == (160, 400)
+    assert play["navigation"]["down"] == scenes["id"] and scenes["navigation"]["down"] is None
+    assert play["actions"] == element_of(session, main, "btn-play")["actions"]
+    session.undo()
+    assert ids_of(session, chapters) == before and session.state()["can_undo"] is False
+
+
+def test_a_paste_on_the_originals_moves_one_step_per_layer(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    session.apply("copy_elements", {"menu_id": menu_id, "element_ids": ["btn-play"]})
+    places = []
+    for _ in range(2):
+        [made] = session.apply("paste_elements", {"menu_id": menu_id})["element_ids"]
+        element = element_of(session, menu_id, made)
+        places.append((element["x"], element["y"]))
+    assert places == [(184, 424), (208, 448)]
+
+
+def test_cut_then_paste_brings_the_elements_back(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    before = session.state()["menus"][0]
+    session.apply("cut_elements", {"menu_id": menu_id, "element_ids": ["btn-extras"]})
+    assert "btn-extras" not in ids_of(session, menu_id)
+    session.apply("paste_elements", {"menu_id": menu_id})
+    extras = session.state()["menus"][0]["elements"][-1]
+    assert (extras["label"], extras["x"], extras["y"]) == ("Bonus", 160, 640)
+    session.undo()
+    session.undo()
+    assert session.state()["menus"][0] == before
+
+
+def test_a_copy_pastes_into_another_project_opened_after(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """A text that shows the name of a video takes the name that the video has at the paste; a
+    video or a menu that the other project lacks stays named by the buttons, as on the desktop.
+    """
+    main = sample_project.menus[0]
+    film = sample_project.titles[0]
+    text = next(element for element in main.elements if element.name == "titre")
+    assert isinstance(text, TextElement)
+    text.text, text.name_title_id = film.name, film.id
+    source = editor.Editor(copy.deepcopy(sample_project))
+    where = {"menu_id": main.id, "element_ids": [text.id, "btn-play"]}
+    source.apply("copy_elements", where)
+    source.apply("set_title", {"title_id": film.id, "field": "name", "value": "Renamed"})
+    source.apply("paste_elements", {"menu_id": main.id})
+    assert source.project.get_menu(main.id).elements[-2].text == "Renamed"
+
+    other = editor.Editor.new("blank")
+    menu_id = other.project.menus[0].id
+    made = other.apply("paste_elements", {"menu_id": menu_id})["element_ids"]
+    shown, play = (element_of(other, menu_id, each) for each in made)
+    assert shown["text"] == film.name  # no video of that identifier: the text as it was
+    assert play["actions"][0]["title_id"] == film.id
+    assert {issue["element_id"] for issue in other.state()["issues"]} >= {play["id"]}
+
+
+def test_a_copy_keeps_the_path_that_the_computer_reads(editor: ModuleType, tmp_path: Path) -> None:
+    """A picture of the computer, found elsewhere on the phone: pasted into another project, the
+    file of that project names it as the computer reads it.
+    """
+    computer = "C:/Users/me/Pictures/logo.png"
+    project = Project.new("Source")
+    project.menus[0].elements = [ImageElement(id="logo", rect=Rect(10, 10, 100, 100))]
+    project.menus[0].elements[0].path = Path(computer)
+    file = tmp_path / "disc" / "source.bdstyler"
+    file.parent.mkdir()
+    save_project(project, file)
+    source = opened(editor, file, file.parent)
+    [entry] = source.state()["missing"]
+    found = touch(tmp_path / "phone" / "logo.png")
+    source.apply("relink", {"old": entry["path"], "new": found.as_posix()})
+    source.apply("copy_elements", {"menu_id": project.menus[0].id, "element_ids": ["logo"]})
+
+    other = editor.Editor.new("blank")
+    other.apply("paste_elements", {"menu_id": other.project.menus[0].id})
+    [pasted] = other.project.menus[0].elements
+    assert pasted.path == found  # the phone reads the file it found
+    written = tmp_path / "other.bdstyler"
+    other.export(written, None)
+    assert read(written)["project"]["menus"][0]["elements"][0]["path"] == computer
 
 
 def test_the_background_and_the_music_of_a_menu(
@@ -2872,12 +3080,14 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
     project.menus[0].elements = [TextElement(id="a"), TextElement(id="b")]
     session = editor.Editor(project)
     menu_id = project.menus[0].id
+    where = {"menu_id": menu_id, "element_ids": ["a"]}
     for order in choices["orders"]:
-        where = {"menu_id": menu_id, "element_id": "a"}
-        session.apply("reorder_element", {**where, "mode": order["key"]})
+        session.apply("reorder_elements", {**where, "mode": order["key"]})
     for alignment in choices["alignments"]:
-        where = {"menu_id": menu_id, "element_id": "a"}
-        session.apply("align_element", {**where, "mode": alignment["key"]})
+        session.apply("align_elements", {**where, "mode": alignment["key"]})
+    assert [each["key"] for each in choices["distributions"]] == ["horizontal", "vertical"]
+    for distribution in choices["distributions"]:
+        session.apply("distribute_elements", {**where, "axis": distribution["key"]})
 
 
 @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])

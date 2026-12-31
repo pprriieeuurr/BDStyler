@@ -99,7 +99,9 @@
     <string name="editor_deselect">Revenir au menu</string>
     <string name="editor_move_up">Monter</string>
     <string name="editor_move_down">Descendre</string>
-    <string name="editor_canvas_hint">Touchez un élément pour le sélectionner, puis faites-le glisser pour le déplacer, ou son coin pour le redimensionner.</string>
+    <string name="editor_canvas_hint">Touchez un élément pour le sélectionner, appuyez longuement pour en sélectionner plusieurs ; faites glisser la sélection pour la déplacer, ou le coin d’un élément seul pour le redimensionner.</string>
+    <string name="editor_selection_hint">Appuyez longuement sur un élément de la liste pour l’ajouter à la sélection ou l’en retirer.</string>
+    <string name="inspector_several">Ces réglages sont propres à un élément : sélectionnez-en un seul.</string>
     <string name="editor_no_menu">Ce projet n’a pas de menu.</string>
     <string name="editor_missing_title">Fichiers introuvables</string>
     <string name="editor_missing_hint">Copiez-les sur le téléphone, puis retrouvez-les : un fichier du même nom convient, et le projet garde le chemin que lit l’ordinateur.</string>
@@ -129,6 +131,11 @@
     <string name="element_duplicate">Dupliquer</string>
     <string name="element_order">Disposition</string>
     <string name="element_align">Aligner</string>
+    <string name="element_copy">Copier</string>
+    <string name="element_cut">Couper</string>
+    <string name="element_paste">Coller</string>
+    <string name="element_select_all">Tout sélectionner</string>
+    <string name="element_distribute">Répartir</string>
     <string name="property_name">Nom</string>
     <string name="property_text">Contenu</string>
     <string name="property_label">Libellé</string>
@@ -292,6 +299,16 @@
         <item quantity="many">Retirer %d d’emplacements vides</item>
         <item quantity="other">Retirer %d emplacements vides</item>
     </plurals>
+    <plurals name="editor_selected">
+        <item quantity="one">%d élément sélectionné</item>
+        <item quantity="many">%d d’éléments sélectionnés</item>
+        <item quantity="other">%d éléments sélectionnés</item>
+    </plurals>
+    <plurals name="editor_copied">
+        <item quantity="one">%d élément copié.</item>
+        <item quantity="many">%d d’éléments copiés.</item>
+        <item quantity="other">%d éléments copiés.</item>
+    </plurals>
     <!-- The window of 2.0 on a tablet -->
     <string name="tablet_title">BDStyler — %1$s</string>
     <string name="tablet_state_unsaved">Modifications non enregistrées</string>
@@ -306,6 +323,7 @@
     <string name="toolbar_media">Médias &amp; menus</string>
     <string name="toolbar_new_menu">Nouveau menu</string>
     <string name="toolbar_arrange">Organiser</string>
+    <string name="toolbar_clipboard">Presse-papiers</string>
     <string name="gauge_disc">Disque</string>
     <string name="gauge_title">Disque : %1$s (%2$s)</string>
     <string name="gauge_amounts">≤ %1$s Go / %2$s Go</string>
@@ -362,4 +380,44 @@
     <string name="command_appearance_light">Mode clair</string>
     <string name="command_appearance_system">Mode du système</string>
     <string name="command_close">Fermer la recherche</string>
+    <string name="menu_simulate">Simuler</string>
+    <string name="simulation_title">Simulation</string>
+    <string name="simulation_stop">Revenir à l’édition</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Menu pop-up</string>
+    <string name="remote_up">Haut</string>
+    <string name="remote_left">Gauche</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Droite</string>
+    <string name="remote_down">Bas</string>
+    <string name="remote_previous_chapter">Chapitre précédent</string>
+    <string name="remote_next_chapter">Chapitre suivant</string>
+    <string name="remote_end">Fin du titre</string>
+    <string name="template_mine">Mes modèles</string>
+    <string name="template_import">Importer un modèle…</string>
+    <string name="template_export">Exporter…</string>
+    <string name="template_rename">Renommer…</string>
+    <string name="template_rename_title">Renommer le modèle</string>
+    <string name="template_rename_confirm">Renommer</string>
+    <string name="template_delete_title">Supprimer le modèle</string>
+    <string name="template_delete_question">Supprimer le modèle « %1$s » ? Les projets créés à partir de lui ne changent pas.</string>
+    <string name="template_save_as">Enregistrer comme modèle…</string>
+    <string name="template_save_title">Enregistrer comme modèle</string>
+    <string name="template_save_note">Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, les sous-titres, les chapitres et les menus pop-up n’en font pas partie : chaque titre devient un emplacement à remplir.</string>
+    <string name="template_name">Nom</string>
+    <string name="template_description">Description</string>
+    <string name="template_save">Enregistrer le modèle</string>
+    <string name="template_replace_question">Le modèle « %1$s » porte déjà ce nom. Le remplacer ?</string>
+    <string name="template_replace">Remplacer</string>
+    <string name="template_saved">Modèle « %1$s » enregistré : il est proposé pour un nouveau projet.</string>
+    <string name="template_imported">Modèle « %1$s » ajouté : il est proposé pour un nouveau projet.</string>
+    <string name="template_already">Le modèle « %1$s » est déjà dans vos modèles.</string>
+    <string name="template_exported">Modèle « %1$s » exporté.</string>
+    <string name="template_deleted">Modèle « %1$s » supprimé.</string>
+    <string name="template_not_saved">Modèle non enregistré</string>
+    <string name="template_not_imported">Import impossible</string>
+    <string name="template_not_exported">Export impossible</string>
+    <string name="template_not_renamed">Renommage impossible</string>
+    <string name="template_not_deleted">Suppression impossible</string>
+    <string name="template_too_large">%1$s est trop volumineux pour un modèle BDStyler.</string>
 </resources>

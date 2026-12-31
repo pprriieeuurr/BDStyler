@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -209,6 +210,7 @@ private fun FileMenu(editor: EditorContext, saveable: Boolean, toWindow: () -> U
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Entry(icon = "save", text = R.string.editor_save, enabled = saveable) { model.save() }
             Entry(icon = "save_as", text = R.string.editor_save_as) { model.saveAsNew() }
+            Entry(icon = "template", text = R.string.template_save_as) { editor.saveAsTemplate() }
             Entry(icon = "compile", text = R.string.disc_compile) { openCompile() }
             Entry(icon = "arrow_left", text = R.string.editor_close) { model.requestClose() }
         }
@@ -218,16 +220,17 @@ private fun FileMenu(editor: EditorContext, saveable: Boolean, toWindow: () -> U
 // -- the toolbar ------------------------------------------------------------------------
 
 /**
- * What to add, the media and the menus, how to arrange the element selected; the gauge of the disc
- * and the button that compiles it stay at the right.
+ * What to add, the media and the menus, the clipboard, how to arrange the elements selected; the
+ * gauge of the disc and the button that compiles it stay at the right.
  */
 @Composable
 internal fun TabletToolbar(
     editor: EditorContext,
     menu: MenuState?,
-    element: ElementState?,
+    chosen: List<ElementState>,
     usage: UsageState?,
     metrics: BdMetrics,
+    simulate: () -> Unit,
     openCompile: () -> Unit,
 ) {
     val bd = LocalBd.current
@@ -290,23 +293,50 @@ internal fun TabletToolbar(
                     )
                 }
                 GroupDivider()
+                ToolGroup(stringResource(R.string.toolbar_clipboard)) {
+                    val some = menuId != null && chosen.isNotEmpty()
+                    ToolButton(
+                        icon = "copy",
+                        label = stringResource(R.string.element_copy),
+                        enabled = some,
+                        onClick = { if (menuId != null) model.copySelection(menuId) },
+                    )
+                    ToolButton(
+                        icon = "cut",
+                        label = stringResource(R.string.element_cut),
+                        enabled = some,
+                        onClick = { if (menuId != null) model.cutSelection(menuId) },
+                    )
+                    ToolButton(
+                        icon = "paste",
+                        label = stringResource(R.string.element_paste),
+                        enabled = menuId != null && editor.project.canPaste,
+                        onClick = { if (menuId != null) model.paste(menuId) },
+                    )
+                }
+                GroupDivider()
                 ToolGroup(stringResource(R.string.toolbar_arrange)) {
-                    val free = menuId != null && element != null
+                    val free = menuId != null && chosen.isNotEmpty()
+                    val unlocked = free && chosen.any { !it.locked }
                     ToolMenuButton(
                         icon = "align_left",
                         label = stringResource(R.string.element_align),
-                        enabled = free && element?.locked == false,
+                        enabled = unlocked,
                     ) { close ->
                         for (alignment in editor.choices.list("alignments")) {
                             MenuEntry(alignment.name, close) {
-                                if (menuId != null && element != null) {
-                                    model.edit(
-                                        "align_element",
-                                        "menu_id" to menuId,
-                                        "element_id" to element.id,
-                                        "mode" to alignment.key,
-                                    )
-                                }
+                                if (menuId != null) model.alignSelection(menuId, alignment.key)
+                            }
+                        }
+                    }
+                    ToolMenuButton(
+                        icon = "distribute_h",
+                        label = stringResource(R.string.element_distribute),
+                        enabled = unlocked && chosen.size >= 3,
+                    ) { close ->
+                        for (distribution in editor.choices.list("distributions")) {
+                            MenuEntry(distribution.name, close) {
+                                if (menuId != null) model.distributeSelection(menuId, distribution.key)
                             }
                         }
                     }
@@ -315,20 +345,17 @@ internal fun TabletToolbar(
                             icon = icon,
                             label = name,
                             enabled = free,
-                            onClick = {
-                                if (menuId != null && element != null) {
-                                    model.edit(
-                                        "reorder_element",
-                                        "menu_id" to menuId,
-                                        "element_id" to element.id,
-                                        "mode" to mode,
-                                    )
-                                }
-                            },
+                            onClick = { if (menuId != null) model.orderSelection(menuId, mode) },
                         )
                     }
                 }
             }
+            ToolButton(
+                icon = "simulation",
+                label = stringResource(R.string.menu_simulate),
+                enabled = menuId != null,
+                onClick = simulate,
+            )
             DiscMeter(usage, openCompile, Modifier.padding(horizontal = 8.dp))
             CompileButton(openCompile, Modifier.padding(end = 12.dp))
         }
@@ -465,14 +492,14 @@ private fun DiscMeter(usage: UsageState?, click: () -> Unit, modifier: Modifier 
 // -- the status bar ---------------------------------------------------------------------
 
 /**
- * What to say now (a message, the element selected, or a hint), the menu shown, what to display,
- * and the zoom of the menu.
+ * What to say now (a message, what is selected, or a hint), the menu shown, what to display, and
+ * the zoom of the menu.
  */
 @Composable
 internal fun TabletStatusBar(
     editor: EditorContext,
     menu: MenuState?,
-    element: ElementState?,
+    chosen: List<ElementState>,
     message: Message?,
     view: CanvasView,
     metrics: BdMetrics,
@@ -483,10 +510,12 @@ internal fun TabletStatusBar(
 ) {
     val bd = LocalBd.current
     val project = editor.project
+    val element = chosen.singleOrNull()
     val said = when {
         message != null -> message.text
         element != null ->
             "${kindName(element.kind)} · ${element.summary}   X ${element.x} · Y ${element.y} · ${element.width} × ${element.height}"
+        chosen.size > 1 -> pluralStringResource(R.plurals.editor_selected, chosen.size, chosen.size)
         else -> stringResource(R.string.editor_canvas_hint)
     }
 

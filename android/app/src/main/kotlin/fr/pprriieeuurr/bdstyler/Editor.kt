@@ -35,6 +35,12 @@ private const val PROJECT_LIMIT = 20L * 1024 * 1024
 /** How long after a change the size of the disc is asked for: an edit often follows another. */
 private const val USAGE_DELAY_MS = 250L
 
+/** How long a button pressed in the simulation is drawn activated, as on the computer. */
+private const val ACTIVATED_MS = 250L
+
+/** The largest template file imported: the core takes 512 MiB of pictures and musics. */
+private const val TEMPLATE_LIMIT = 600L * 1024 * 1024
+
 /** What a dialog says: a failure, or what a long change found. `offerSaveAs`: the file could not
  * be written, so the dialog offers to write it elsewhere. */
 data class Notice(@param:StringRes val title: Int, val text: String, val offerSaveAs: Boolean = false)
@@ -65,9 +71,13 @@ sealed interface Purpose {
     data class Relink(val path: String, val kind: String) : Purpose
 }
 
-/** Something told in passing: the status bar of the tablet shows it for a few seconds. A new
- * message is a new object, even with the same words. */
+/** Something told in passing: the status bar of the tablet shows it for a few seconds, the phone
+ * a passing notice. A new message is a new object, even with the same words. */
 class Message(val text: String)
+
+/** A template being made of the project: its name and description, and, once found, the name of
+ * the template that has it already (`taken`), which it would replace. */
+data class TemplateDraft(val name: String, val description: String = "", val taken: String? = null)
 
 /** The videos of the phone offered for `purpose`; `videos` null while they are read. */
 data class VideoChoice(
@@ -117,7 +127,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _recoverable = MutableStateFlow<List<RecoveryEntry>>(emptyList())
     private val _check = MutableStateFlow<CheckState?>(null)
     private val _menuId = MutableStateFlow<String?>(null)
-    private val _elementId = MutableStateFlow<String?>(null)
+    private val _selection = MutableStateFlow<List<String>>(emptyList())
     private val _buttonState = MutableStateFlow("normal")
     private val _pictures = MutableStateFlow<Map<String, ElementPicture>>(emptyMap())
     private val _videos = MutableStateFlow<VideoChoice?>(null)
@@ -126,6 +136,8 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _usage = MutableStateFlow<UsageState?>(null)
     private val _titleId = MutableStateFlow<String?>(null)
     private val _message = MutableStateFlow<Message?>(null)
+    private val _simulation = MutableStateFlow<SimulationState?>(null)
+    private val _templateDraft = MutableStateFlow<TemplateDraft?>(null)
 
     /** The open project, null without one. */
     val project: StateFlow<ProjectState?> = _project
@@ -140,7 +152,9 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     val recoverable: StateFlow<List<RecoveryEntry>> = _recoverable
     val check: StateFlow<CheckState?> = _check
     val menuId: StateFlow<String?> = _menuId
-    val elementId: StateFlow<String?> = _elementId
+
+    /** The identifiers of the elements selected in the menu shown: none, one or several. */
+    val selection: StateFlow<List<String>> = _selection
 
     /** The state of the buttons shown: normal, selected or activated. */
     val buttonState: StateFlow<String> = _buttonState
@@ -164,10 +178,17 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     /** What is told in passing; the screen calls [dismissMessage] once it has shown it. */
     val message: StateFlow<Message?> = _message
 
+    /** The disc tried with the remote control; null: the editor. */
+    val simulation: StateFlow<SimulationState?> = _simulation
+
+    /** The template being made of the project; null: none. */
+    val templateDraft: StateFlow<TemplateDraft?> = _templateDraft
+
     /** What the file being chosen is for: set by the screen, kept while it turns. */
     var purpose: Purpose? = null
 
     private var afterSave: () -> Unit = {}
+    private var playedMenu: String? = null // the last one that the simulation showed
     private val drawn = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
@@ -258,25 +279,28 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     private fun opened(state: JSONObject) {
         _menuId.value = null
-        _elementId.value = null
+        _selection.value = emptyList()
         _titleId.value = null
         _message.value = null
         _usage.value = null
         _videos.value = null
         _closing.value = false
+        _simulation.value = null
+        _templateDraft.value = null
         _pictures.value = emptyMap()
         _generation.update { it + 1 }
         show(state)
     }
 
-    /** Shows the project, keeping the menu and the element selected if they are still there. */
+    /** Shows the project, keeping the menu and the elements selected that are still there. */
     private fun show(state: JSONObject) {
         val project = parseProject(state)
         val menu = project.menu(_menuId.value)
             ?: project.menus.firstOrNull { it.id == project.topMenuId }
             ?: project.menus.firstOrNull()
         _menuId.value = menu?.id
-        if (menu?.elements?.any { it.id == _elementId.value } != true) _elementId.value = null
+        val there = menu?.elements?.map { it.id }.orEmpty().toSet()
+        _selection.update { selected -> selected.filter { it in there } }
         if (project.titles.none { it.id == _titleId.value }) _titleId.value = null
         _check.value = null // of the project as it was
         _project.value = project
@@ -323,14 +347,42 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     fun selectMenu(id: String) {
         _menuId.value = id
-        _elementId.value = null
+        _selection.value = emptyList()
         _titleId.value = null // the inspector shows the menu, as on the computer
         refreshPictures()
     }
 
+    /** The menu shown, as the project has it. */
+    private fun shownMenu(): MenuState? = _project.value?.menu(_menuId.value)
+
+    private fun choose(ids: List<String>) {
+        _selection.value = ids
+        if (ids.isNotEmpty()) _titleId.value = null // one thing is chosen at a time: the inspector shows it
+    }
+
+    /** Selects the element of that identifier with the others of its group (null: nothing). When
+     * they are all selected already, it selects that one alone, as a double click does on the
+     * computer. */
     fun select(id: String?) {
-        _elementId.value = id
-        if (id != null) _titleId.value = null // one thing is chosen at a time: the inspector shows it
+        if (id == null) return choose(emptyList())
+        val whole = shownMenu()?.withGroup(id) ?: listOf(id)
+        choose(if (whole.size > 1 && _selection.value == whole) listOf(id) else whole)
+    }
+
+    /** Selects that element alone, from a list of the elements or a problem (null: nothing). */
+    fun selectAlone(id: String?) = choose(listOfNotNull(id))
+
+    /** Adds the element to the selection, or takes it out of it: with its group, unless `alone`
+     * (from the list of the elements). */
+    fun toggle(id: String, alone: Boolean = false) {
+        val whole = if (alone) listOf(id) else shownMenu()?.withGroup(id) ?: listOf(id)
+        val selected = _selection.value
+        choose(if (id in selected) selected - whole.toSet() else selected + (whole - selected.toSet()))
+    }
+
+    /** Selects every element of the menu shown that is seen. */
+    fun selectAll() {
+        choose(shownMenu()?.elements?.filter { it.visible }?.map { it.id }.orEmpty())
     }
 
     /** Chooses the title whose properties are shown (null: none). */
@@ -356,16 +408,61 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     fun addElement(menuId: String, kind: String, shape: String = "rectangle") =
         edit("add_element", "menu_id" to menuId, "kind" to kind, "shape" to shape, then = ::selectResult)
 
+    /** Selects what an operation made: one element, or several (a paste, copies). */
     private fun selectResult(result: Any?) {
-        (result as? JSONObject)?.stringOrNull("element_id")?.let { select(it) }
+        (result as? JSONObject)?.stringOrNull("element_id")?.let { choose(listOf(it)) }
+        (result as? JSONObject)?.optJSONArray("element_ids")?.let { choose(it.strings()) }
     }
 
-    fun duplicateElement(menuId: String, elementId: String) = edit(
-        "duplicate_element",
+    // -- commands on the elements selected ---------------------------------------------
+
+    fun duplicateSelection(menuId: String) = edit(
+        "duplicate_elements",
         "menu_id" to menuId,
-        "element_id" to elementId,
+        "element_ids" to _selection.value,
         then = ::selectResult,
     )
+
+    fun deleteSelection(menuId: String) =
+        edit("delete_elements", "menu_id" to menuId, "element_ids" to _selection.value)
+
+    /** `mode`: a key of the list `orders` of the choices. */
+    fun orderSelection(menuId: String, mode: String) =
+        edit("reorder_elements", "menu_id" to menuId, "element_ids" to _selection.value, "mode" to mode)
+
+    /** `mode`: a key of the list `alignments`. */
+    fun alignSelection(menuId: String, mode: String) =
+        edit("align_elements", "menu_id" to menuId, "element_ids" to _selection.value, "mode" to mode)
+
+    /** `axis`: a key of the list `distributions`; nothing moves with fewer than three elements. */
+    fun distributeSelection(menuId: String, axis: String) =
+        edit("distribute_elements", "menu_id" to menuId, "element_ids" to _selection.value, "axis" to axis)
+
+    /** Moves the elements selected by these pixels of the menu, as one block; the arrows of a
+     * keyboard pressed again and again are undone in one step. */
+    fun moveSelection(menuId: String, dx: Int, dy: Int, merge: String = "") = edit(
+        "move_elements",
+        "menu_id" to menuId,
+        "element_ids" to _selection.value,
+        "dx" to dx,
+        "dy" to dy,
+        merge = merge,
+    )
+
+    /** Keeps the elements selected, to be pasted into a menu of this project or of another. */
+    fun copySelection(menuId: String) {
+        val count = _selection.value.size
+        edit("copy_elements", "menu_id" to menuId, "element_ids" to _selection.value) {
+            val said = context.resources.getQuantityString(R.plurals.editor_copied, count, count)
+            _message.value = Message(said)
+        }
+    }
+
+    fun cutSelection(menuId: String) =
+        edit("cut_elements", "menu_id" to menuId, "element_ids" to _selection.value)
+
+    /** Pastes what was copied or cut into the menu, and selects it. */
+    fun paste(menuId: String) = edit("paste_elements", "menu_id" to menuId, then = ::selectResult)
 
     fun addMenu(menuId: String? = null) {
         val then: (Any?) -> Unit = { result ->
@@ -459,20 +556,161 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _closing.value = false
         _videos.value = null
         _project.value = null
-        _elementId.value = null
+        _selection.value = emptyList()
         _menuId.value = null
         _titleId.value = null
         _message.value = null
         _usage.value = null
         _check.value = null
+        _simulation.value = null
+        _templateDraft.value = null
         _pictures.value = emptyMap()
         readRecoverable()
+    }
+
+    // -- the templates of the user ---------------------------------------------------------
+
+    /** Proposes to make a template of the project, under a name asked ([saveTemplate]). */
+    fun askTemplate() = task {
+        _templateDraft.value = TemplateDraft(call("editor_template_name").getString("name"))
+    }
+
+    fun editTemplate(draft: TemplateDraft) {
+        _templateDraft.value = draft
+    }
+
+    fun dropTemplate() {
+        _templateDraft.value = null
+    }
+
+    /** Makes a template of the project; where another has this name, it asks first, unless
+     * `replace`. */
+    fun saveTemplate(name: String, description: String, replace: Boolean) =
+        task(R.string.template_not_saved, slow = true) {
+            val response = call("editor_save_template", name, description, replace)
+            if (response.getBoolean("exists")) {
+                _templateDraft.value = TemplateDraft(name, description, taken = response.getString("name"))
+            } else {
+                _templateDraft.value = null
+                if (succeeded(response, R.string.template_not_saved)) {
+                    _message.value = Message(context.getString(R.string.template_saved, response.getString("name")))
+                    readChoices()
+                }
+            }
+        }
+
+    /** Adds the template of the file chosen to those of the user. */
+    fun importTemplate(uri: Uri) = task(R.string.template_not_imported, slow = true) {
+        val (name, size) = files.describe(uri)
+        if (size != null && size > TEMPLATE_LIMIT) {
+            throw IOException(context.getString(R.string.template_too_large, name))
+        }
+        val copy = File(context.cacheDir, "import.bdtemplate")
+        try {
+            files.read(uri, copy, TEMPLATE_LIMIT, R.string.template_too_large)
+            val response = call("editor_import_template", copy.path)
+            val error = response.stringOrNull("error")
+            if (error != null) {
+                _notice.value = Notice(R.string.template_not_imported, "$name\n\n$error")
+            } else {
+                val said = if (response.getBoolean("new")) R.string.template_imported else R.string.template_already
+                _message.value = Message(context.getString(said, response.getString("name")))
+                readChoices()
+            }
+        } finally {
+            copy.delete()
+        }
+    }
+
+    /** Writes the template `key` to the file chosen, to share it. */
+    fun exportTemplate(key: String, uri: Uri) = task(R.string.template_not_exported, slow = true) {
+        val copy = File(context.cacheDir, "export.bdtemplate")
+        try {
+            val response = call("editor_export_template", key, copy.path)
+            if (succeeded(response, R.string.template_not_exported)) {
+                files.write(copy, uri)
+                _message.value = Message(context.getString(R.string.template_exported, response.getString("name")))
+            }
+        } finally {
+            copy.delete()
+        }
+    }
+
+    fun renameTemplate(key: String, name: String, description: String) = task(R.string.template_not_renamed) {
+        succeeded(call("editor_rename_template", key, name, description), R.string.template_not_renamed)
+        readChoices()
+    }
+
+    fun deleteTemplate(key: String) = task(R.string.template_not_deleted) {
+        val response = call("editor_delete_template", key)
+        if (succeeded(response, R.string.template_not_deleted)) {
+            _message.value = Message(context.getString(R.string.template_deleted, response.getString("name")))
+        }
+        readChoices()
+    }
+
+    /** Whether what was asked was done; if not, its error is shown in a dialog titled `title`. */
+    private fun succeeded(response: JSONObject, @StringRes title: Int): Boolean {
+        val error = response.stringOrNull("error") ?: return true
+        _notice.value = Notice(title, error)
+        return false
+    }
+
+    /** The lists of the editor read again: the templates of the user have changed. */
+    private fun readChoices() {
+        _choices.value = parseChoices(call("editor_choices"))
+    }
+
+    // -- the disc tried with the remote control -------------------------------------------
+
+    /** Tries the disc from the menu `menuId` (`bdstyler_android.simulation`). */
+    fun simulate(menuId: String) = task(slow = true) {
+        playedMenu = null
+        played(parseSimulation(call("editor_simulate", "start", menuId)))
+    }
+
+    /** A key of the remote but a press on a button: an arrow, Top Menu, a chapter… */
+    fun remote(key: String) = task {
+        if (_simulation.value != null) played(parseSimulation(call("editor_simulate", key)))
+    }
+
+    /** OK, or a touch, on a button of the menu shown. A button that stays on the screen is drawn
+     * activated for a moment, as on the computer. */
+    fun press(buttonId: String) = task {
+        if (_simulation.value == null) return@task
+        var state = parseSimulation(call("editor_simulate", "activate", buttonId))
+        if (state.focus == buttonId) state = state.copy(pressed = true)
+        played(state)
+        if (state.pressed) {
+            viewModelScope.launch {
+                delay(ACTIVATED_MS)
+                if (_simulation.compareAndSet(state, state.copy(pressed = false))) refreshPictures()
+            }
+        }
+    }
+
+    /** Back to the editor, on the last menu that was played, as the tabs of the computer are. */
+    fun stopSimulation() = task {
+        _simulation.value = null
+        val menu = playedMenu
+        if (menu != null && menu != _menuId.value && _project.value?.menu(menu) != null) {
+            selectMenu(menu)
+        } else {
+            refreshPictures()
+        }
+    }
+
+    private fun played(state: SimulationState) {
+        state.menuId?.let { playedMenu = it }
+        _simulation.value = state
+        refreshPictures()
     }
 
     // -- pictures ----------------------------------------------------------------------
 
     /**
-     * Draws the elements of the menu shown; only the latest request asked for is served.
+     * Draws the elements of the menu shown, or of the one that the simulation shows; only the
+     * latest request asked for is served.
      *
      * A picture that the menu shows is taken from the menu, never fetched again: the pictures of
      * one menu may weigh more than `drawn` keeps, which then forgets each of them in turn.
@@ -481,8 +719,15 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         val request = pictureRequests.incrementAndGet()
         task {
             if (request != pictureRequests.get()) return@task
-            val menu = _menuId.value ?: return@task
-            val answer = call("editor_pictures", menu, _buttonState.value)
+            val played = _simulation.value
+            val menu = (if (played == null) _menuId.value else played.menuId) ?: return@task
+            val answer = if (played == null) {
+                call("editor_pictures", menu, _buttonState.value)
+            } else {
+                // As on a player: the button that has the keys is selected, the others are not.
+                val focused = if (played.pressed) "activated" else "selected"
+                call("editor_pictures", menu, "normal", played.focus.orEmpty(), focused)
+            }
             val shown = _pictures.value.values
                 .filter { it.key != null && it.image != null }
                 .associate { it.key to it.image }
