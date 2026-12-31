@@ -499,6 +499,12 @@ _HEADER = struct.Struct(">2sIIBH")  # "PG", PTS, DTS, type, length of the payloa
 _COMPOSITION_HEAD = 11  # bytes of a composition before its objects
 _OBJECT_HEAD = 4  # identifier, version and flags of an ODS, before its data
 _FIRST, _LAST = 0x80, 0x40  # flags of an ODS: first and last segment of its object
+#: From there on, a time of a ``.sup`` is one before 0, which ffmpeg writes as 2**32 ticks minus
+#: itself (:func:`~bdstyler.encoders.ffmpeg.pgs_extraction_command`): no disc plays 12 hours.
+_BEFORE_ZERO = (1 << 32) - 3600 * 90_000
+#: A screen that starts less than this before the video, so before its first picture, is
+#: shown on it: under one picture at 25 per second.
+_JUST_BEFORE = 40 * TICKS_PER_MS
 
 
 def _read(data: bytes) -> list[list[tuple[int, int, bytes]]]:
@@ -525,6 +531,25 @@ def _read(data: bytes) -> list[list[tuple[int, int, bytes]]]:
         if sets:
             sets[-1].append((kind, pts, payload))
     return sets
+
+
+def _signed(segments: Sequence[tuple[int, int, bytes]]) -> list[tuple[int, int, bytes]]:
+    """A display set of :func:`_read` with its times before 0 as such (:data:`_BEFORE_ZERO`)."""
+    return [
+        (kind, pts - (1 << 32) if pts >= _BEFORE_ZERO else pts, payload)
+        for kind, pts, payload in segments
+    ]
+
+
+def _on_the_first_picture(
+    segments: list[tuple[int, int, bytes]], base: int
+) -> list[tuple[int, int, bytes]]:
+    """The display set ``segments`` of :func:`_read`, which ``base`` moves, moved onto the
+    start of the video if that move puts it just before it (:data:`_JUST_BEFORE`)."""
+    at = segments[0][1] + base
+    if not -_JUST_BEFORE <= at < 0:
+        return segments
+    return [(kind, pts - at, payload) for kind, pts, payload in segments]
 
 
 def _objects(segments: Sequence[tuple[int, int, bytes]]) -> list[tuple[bytes, bytes]]:
@@ -630,26 +655,30 @@ def rewrite_pgs(
     empty composition at 0 s unless it starts with one: its first screen may be at 0 itself, and a
     time of 0 is read as "not set" by ffmpeg.
 
-    ``base_ms``: the times of ``source`` are first moved by this much, onto the clock of the clip
-    (the sets that fall before 0 are left out, and not counted as lost by the offset).
+    ``base_ms``: the times of ``source`` are moved by this much first, onto the clock of the
+    clip. A time before 0 in ``source`` (an extraction writes one for a track that starts before
+    the picture) is read as such. What falls before 0 once moved is left out, unless less than
+    a picture before it (:data:`_JUST_BEFORE`), and only the screens that ``offset_ms`` takes
+    out are counted as lost.
 
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
     """
-    sets = _read(source.read_bytes())
+    sets = [_signed(each) for each in _read(source.read_bytes())]
+    changed = bool(base_ms or offset_ms) or any(each[0][1] < 0 for each in sets)
+    base = base_ms * TICKS_PER_MS
+    sets = [_on_the_first_picture(each, base) for each in sets]
     lost = 0
-    if base_ms:
-        sets, _ = shift_sets(sets, base_ms * TICKS_PER_MS)
-    if offset_ms:
+    if changed:
         end = None if end_s is None else round(end_s * 90_000)
-        sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end)
+        sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end, base_ticks=base)
     segments: list[_Segment] = []
     if not sets:
         opened = True
         segments += _opening(size)
     else:
-        opened = not is_opening(sets[0]) if offset_ms or base_ms else sets[0][0][1] > 0
+        opened = not is_opening(sets[0]) if changed else sets[0][0][1] > 0
         if opened:
             width, height = struct.unpack_from(">HH", sets[0][0][2])
             segments += _opening((width, height))

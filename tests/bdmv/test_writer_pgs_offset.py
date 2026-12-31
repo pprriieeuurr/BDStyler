@@ -23,7 +23,7 @@ from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.pgs_offset import lost_note
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.encoders.ffmpeg import FfmpegError
-from bdstyler.encoders.ffprobe import DEEP_PROBE
+from bdstyler.encoders.ffprobe import DEEP_PROBE, FileStarts
 from bdstyler.models import MediaInfo
 from bdstyler.tasks import BackendError, TaskContext
 
@@ -55,8 +55,8 @@ class Ffmpeg:
     def __call__(self, command: list[str], **_: Any) -> None:
         self.calls.append(command)
         for k, part in enumerate(command):
-            if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
-                Path(command[k + 6]).write_bytes(self.sources[int(command[k + 1].split(":")[1])])
+            if part == "-map" and command[k + 6 : k + 8] == ["-f", "sup"]:
+                Path(command[k + 8]).write_bytes(self.sources[int(command[k + 1].split(":")[1])])
 
 
 @pytest.fixture
@@ -234,22 +234,36 @@ class TestWhatTheOffsetTakesOutOfTheVideo:
 
 class TestTheClockOfTheClip:
     """A transport stream: ffmpeg counts the times of the extraction from the earliest stream that
-    it reads, those of the subtitles from their own start (``_ClipJob.starts``)."""
+    it reads, never before the start of the file (``_ClipJob.starts``)."""
 
-    def test_subtitles_that_start_before_the_picture_are_moved_back(
+    def test_subtitles_that_start_just_before_the_picture_are_moved_back(
         self, tmp_path: Path, ffmpeg: Ffmpeg
     ) -> None:
         plan, clip = job((3, 0), (3, 1000))
+        # the track starts half a second before the picture: the file starts with it
         clip = dataclasses.replace(
-            clip, tracks=(SimpleNamespace(stream=1),), starts={0: 2.0, 1: 2.5, 3: 0.0}
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(1.5, {0: 2.0, 1: 2.5, 3: 1.5}),
         )
         result, notes = own(tmp_path, plan, clip)
         files = [s.sup for s in result.subtitles]
         assert [screens_of(path) for path in files if path is not None] == [
-            [1.0, 3.0],  # 1, 3 and 5 s of the extraction, 2 s earlier: the first is gone
-            [2.0, 4.0],
+            [0.5, 2.5, 4.5],  # 1, 3 and 5 s of the extraction, half a second earlier
+            [1.5, 3.5, 5.5],
         ]
         assert notes == []  # what the clock takes out of the clip is not lost by an offset
+
+    def test_a_track_that_starts_long_before_the_picture_stays_where_ffmpeg_counted_it(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0))
+        # more than a second before: the file starts with its picture, and so does the extraction
+        clip = dataclasses.replace(
+            clip, tracks=(SimpleNamespace(stream=1),), starts=FileStarts(2.0, {0: 2.0, 3: 0.0})
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert screens_of(result.subtitles[0].sup) == [1.0, 3.0, 5.0]  # type: ignore[arg-type]
 
     def test_the_subtitles_alone_are_moved_later(
         self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
@@ -263,7 +277,9 @@ class TestTheClockOfTheClip:
         monkeypatch.setattr(bdmvkit_writer, "sounds_of_unknown_rate", lambda _: frozenset())
         plan, clip = job((3, 0))
         clip = dataclasses.replace(
-            clip, tracks=(SimpleNamespace(stream=1),), starts={0: 0.5, 1: 0.5, 3: 2.5}
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(0.5, {0: 0.5, 1: 0.5, 3: 2.5}),
         )
         result, _ = own(tmp_path, plan, clip)
         assert screens_of(result.subtitles[0].sup) == [3.0, 5.0, 7.0]  # type: ignore[arg-type]
@@ -279,9 +295,11 @@ class TestTheClockOfTheClip:
     def test_only_a_transport_or_program_stream_is_asked_for_its_starts(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(bdmvkit_writer, "stream_starts", lambda source: {0: 1.4})
+        found = FileStarts(1.4, {0: 1.4})
+        monkeypatch.setattr(bdmvkit_writer, "file_starts", lambda source: found)
         writer = BdmvkitWriter()
-        for container, expected in (("mpegts", {0: 1.4}), ("matroska,webm", {}), (None, {})):
+        containers = (("mpegts", found), ("matroska,webm", FileStarts()), (None, FileStarts()))
+        for container, expected in containers:
             info = MediaInfo(path=FILM, container=container)
             assert writer._starts(FILM, info) == expected
 
@@ -319,7 +337,7 @@ class TestFailures:
         assert second[second.index("-map") : -1] == [
             "-map", "0:0", "-map", "0:1", "-c", "copy", "-f", "null", "-",
             "-map", "0:2", "-f", "null", "-",
-            "-map", "0:3", "-c:s", "copy", "-f", "sup",
+            "-map", "0:3", "-c:s", "copy", "-avoid_negative_ts", "disabled", "-f", "sup",
         ]  # fmt: skip
 
     def test_a_sound_that_cannot_be_decoded_either_is_left_out(
@@ -382,8 +400,8 @@ class TestFailures:
     ) -> None:
         def junk(command: list[str], **_: Any) -> None:
             for k, part in enumerate(command):
-                if part == "-map" and command[k + 4 : k + 6] == ["-f", "sup"]:
-                    Path(command[k + 6]).write_bytes(b"not pgs")
+                if part == "-map" and command[k + 6 : k + 8] == ["-f", "sup"]:
+                    Path(command[k + 8]).write_bytes(b"not pgs")
 
         monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", junk)
         plan, clip = job((3, 1500))

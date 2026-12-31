@@ -4,9 +4,10 @@ A copied track keeps its pictures, windows and palettes as they are (``pgs.rewri
 shift it in time only the **presentation time of each display set** changes: the instant of its
 composition segment, from which ``pgs._retimed`` works out every other time of the set (decoding,
 window, palette, objects, end) as it does for a track that is not shifted. :func:`shift_sets` moves
-that instant and decides which sets must go:
+that instant (onto the clock of the clip first, for a track that ffmpeg counted otherwise, then by
+the offset) and decides which sets must go:
 
-* a set that the shift puts before the start of the video (a time below 0) is dropped — a
+* a set that falls before the start of the video (a time below 0) is dropped — a
   composition cannot be shown before the stream starts, and its objects and palette cannot be cut
   to a later start without being drawn again; a screen that only *starts* before 0 is thus lost
   whole, where a screen drawn from a text is shown from 0 (the difference is stated in the guide);
@@ -63,34 +64,51 @@ def is_opening(display_set: Sequence[Segment]) -> bool:
 
 
 def shift_sets(
-    sets: Sequence[Sequence[Segment]], ticks: int, end_ticks: int | None = None
+    sets: Sequence[Sequence[Segment]],
+    ticks: int,
+    end_ticks: int | None = None,
+    *,
+    base_ticks: int = 0,
 ) -> tuple[list[list[Segment]], int]:
-    """The display sets ``sets`` shifted by ``ticks`` (positive: later), without the ones that the
-    shift takes out of the video (see the module), and how many of those carried an object: the
-    screens that are lost. ``end_ticks``: the end of the video, when it is known; only a set that
-    the shift moved there is counted, a set that was already past it is dropped without a word
-    (as it is cut without a word when the track is not shifted). A shift of 0 returns the sets
-    as they are and counts nothing.
+    """The display sets ``sets`` moved by ``base_ticks`` onto the clock of the video, then shifted
+    by ``ticks`` (positive: later), without the ones that this takes out of the video (see the
+    module), and how many screens the shift lost: the sets with an object that the video would
+    show without it. ``end_ticks``: the end of the video, when it is known; only a set that the
+    shift moved there is counted, a set that was already past it is dropped without a word (as
+    it is cut without a word when the track is not shifted). Without a move or a shift, and with
+    no set before 0, the sets come back as they are.
     """
-    if ticks == 0:
+    if not ticks and not base_ticks and all(each[0][1] >= 0 for each in sets):
         return [list(each) for each in sets], 0
-    result: list[list[Segment]] = []
+    move = base_ticks + ticks
+    kept = _inside(sets, move, end_ticks if ticks else None)
     lost = 0
+    if ticks:
+        there = set(kept)
+        lost = sum(
+            1
+            for position in _inside(sets, base_ticks, None)
+            if position not in there
+            and has_objects(sets[position])
+            and (end_ticks is None or sets[position][0][1] + base_ticks < end_ticks)
+        )
+    return [[(kind, pts + move, body) for kind, pts, body in sets[k]] for k in kept], lost
+
+
+def _inside(sets: Sequence[Sequence[Segment]], move: int, end_ticks: int | None) -> list[int]:
+    """The places in ``sets`` of those that a move of ``move`` ticks leaves in the video."""
+    found: list[int] = []
     dropping = False  # inside what follows a dropped set, up to a set to start from
-    for display_set in sets:
+    for position, display_set in enumerate(sets):
         kind, pts, payload = display_set[0]
         if kind == _PCS and payload[_STATE] != _NORMAL:
             dropping = False
-        moved = pts + ticks
-        past = end_ticks is not None and moved >= end_ticks
-        if moved < 0 or past or dropping:
+        moved = pts + move
+        if moved < 0 or (end_ticks is not None and moved >= end_ticks) or dropping:
             dropping = True
-            was_past = end_ticks is not None and pts >= end_ticks
-            if has_objects(display_set) and not was_past:
-                lost += 1
             continue
-        result.append([(each, at + ticks, body) for each, at, body in display_set])
-    return result, lost
+        found.append(position)
+    return found
 
 
 def shifted_suffix(offset_ms: int) -> str:

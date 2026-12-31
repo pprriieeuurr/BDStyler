@@ -264,9 +264,11 @@ from bdstyler.encoders.ffmpeg import (
     sound_length,
 )
 from bdstyler.encoders.ffprobe import (
+    FileStarts,
     MenuVideo,
     PictureDelay,
     ProbeError,
+    file_starts,
     has_own_clock,
     late_sound_probing,
     probe_delay,
@@ -275,7 +277,6 @@ from bdstyler.encoders.ffprobe import (
     probe_rotation,
     probe_sound,
     sounds_of_unknown_rate,
-    stream_starts,
 )
 from bdstyler.encoders.runner import ProcessTimeout
 from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
@@ -569,10 +570,10 @@ class _ClipJob:
     #: What ffmpeg is told before the source: more of it read when one of its sounds starts late
     #: (:meth:`BdmvkitWriter._probing`), else nothing.
     probing: tuple[str, ...] = ()
-    #: When each stream of a transport or program stream starts, on the clock of the file (stream
-    #: index → seconds): ffmpeg counts the times of a command from the earliest stream that it
-    #: reads. Empty for the other containers.
-    starts: Mapping[int, float] = field(default_factory=dict)
+    #: When a transport or program stream and its streams start, on the clock of the file: what
+    #: ffmpeg counts the times of a command from. Nothing said for the other containers, nor for a
+    #: title without a PGS track to copy.
+    starts: FileStarts = field(default_factory=FileStarts)
 
     @property
     def clip_s(self) -> float:
@@ -860,19 +861,17 @@ def _clip_command(
     return command
 
 
-def _extraction_lead_ms(
-    starts: Mapping[int, float], clip: Sequence[int], read: Sequence[int]
-) -> int:
+def _extraction_lead_ms(starts: FileStarts, clip: Sequence[int], read: Sequence[int]) -> int:
     """By how much (ms) the clock of a command that reads the streams ``read`` starts after that
     of the clip, which takes the streams ``clip``: what its times are moved by to fall on the
-    clip's. Below 0 when a subtitle track starts before the picture and the sounds. 0 without
-    ``starts`` (:attr:`_ClipJob.starts`).
+    clip's. Below 0 when a subtitle track starts less than a second before the picture and the
+    sounds, above 0 when the subtitles are read alone. 0 without ``starts``
+    (:attr:`_ClipJob.starts`).
     """
-    of_clip = [starts[stream] for stream in clip if stream in starts]
-    of_read = [starts[stream] for stream in read if stream in starts]
-    if not of_clip or not of_read:
+    of_clip, of_read = starts.zero_s(clip), starts.zero_s(read)
+    if of_clip is None or of_read is None:
         return 0
-    return round((min(of_read) - min(of_clip)) * 1000)
+    return round((of_read - of_clip) * 1000)
 
 
 def _with_crf(video: list[str], crf: str) -> list[str]:
@@ -1798,14 +1797,13 @@ class BdmvkitWriter:
         """Analyzes each source (once per file): video stream, tracks, duration."""
         infos: dict[Path, MediaInfo] = {}
         probings: dict[Path, tuple[str, ...]] = {}
-        starts: dict[Path, dict[int, float]] = {}
+        starts: dict[Path, FileStarts] = {}
         jobs: list[_ClipJob] = []
         for title in plan.titles:
             context.check()
             if title.source not in infos:
                 infos[title.source] = self._probe(title.source)
                 probings[title.source] = self._probing(title.source, infos[title.source])
-                starts[title.source] = self._starts(title.source, infos[title.source])
             info = infos[title.source]
             if info.video is None:
                 raise BackendError(
@@ -1845,7 +1843,6 @@ class BdmvkitWriter:
                 copy=title.copy_video,
                 turned=turned,
                 probing=probings[title.source],
-                starts=starts[title.source],
                 source_rate=(
                     None
                     if info.video.frame_rate is None
@@ -1854,6 +1851,11 @@ class BdmvkitWriter:
                     )
                 ),
             )
+            # where the streams of the source start, for the PGS tracks that it copies
+            if any(subtitle.stream is not None for subtitle in job.subtitles):
+                if title.source not in starts:
+                    starts[title.source] = self._starts(title.source, info)
+                job = replace(job, starts=starts[title.source])
             taken = [track.stream for track in job.tracks if track.stream is not None]
             fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
             delay = self._probe_delay(title.source, taken)
@@ -3010,12 +3012,12 @@ class BdmvkitWriter:
             return ()
         return late_sound_probing(source)
 
-    def _starts(self, source: Path, info: MediaInfo) -> dict[int, float]:
+    def _starts(self, source: Path, info: MediaInfo) -> FileStarts:
         """:attr:`_ClipJob.starts` of ``source``."""
         if not has_own_clock(info.container):
-            return {}
+            return FileStarts()
         try:
-            return stream_starts(source)
+            return file_starts(source)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc
 

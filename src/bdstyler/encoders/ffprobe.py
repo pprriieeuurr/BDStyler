@@ -34,8 +34,8 @@ import math
 import re
 import shutil
 import subprocess
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -56,9 +56,11 @@ from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
     "DEEP_PROBE",
+    "FileStarts",
     "MenuVideo",
     "PictureDelay",
     "ProbeError",
+    "file_starts",
     "find_ffprobe",
     "has_own_clock",
     "header_command",
@@ -76,7 +78,6 @@ __all__ = [
     "probe_rotation",
     "probe_sound",
     "run_probe",
-    "stream_starts",
     "timing_command",
 ]
 
@@ -686,22 +687,45 @@ def has_own_clock(container: str | None) -> bool:
     return bool(set((container or "").split(",")) & _OWN_CLOCK)
 
 
-def stream_starts(
-    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
-) -> dict[int, float]:
-    """When each stream of ``path`` starts, in seconds, on the clock of the file (stream index →
-    time), as ffmpeg sees it (:func:`probe_answer`): one whose start the analysis did not reach
-    starts with the file. A stream whose start the answer does not say is left out.
+@dataclass(frozen=True, slots=True)
+class FileStarts:
+    """When a file and its streams start, in seconds on the clock of the file, as ffmpeg reads
+    them (:func:`probe_answer`)."""
+
+    #: Where the file starts: the earliest of its pictures and sounds, or of a subtitle stream
+    #: that starts less than a second before them (one that starts sooner is left aside).
+    #: ``None``: not said.
+    file_s: float | None = None
+    #: Where each stream starts (index → time). One that the analysis did not reach starts with
+    #: the file; one whose start is not said is left out.
+    streams: Mapping[int, float] = field(default_factory=dict)
+
+    def zero_s(self, read: Iterable[int]) -> float | None:
+        """The time of the file that ffmpeg counts as 0 in a command that reads the streams
+        ``read`` of a transport or program stream (:func:`has_own_clock`): the earliest of their
+        starts, but never before that of the file. ``None``: not said.
+        """
+        found = [self.streams[index] for index in read if index in self.streams]
+        if not found:
+            return self.file_s
+        first = min(found)
+        return first if self.file_s is None else max(first, self.file_s)
+
+
+def file_starts(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> FileStarts:
+    """When ``path`` and each of its streams start, as ffmpeg sees them (:func:`probe_answer`).
+
+    Raises as :func:`probe_answer`.
     """
     payload = probe_answer(path, ffprobe=ffprobe, timeout=timeout)
-    starts: dict[int, float] = {}
+    streams: dict[int, float] = {}
     for stream in payload.get("streams") or []:
         if not isinstance(stream, Mapping):
             continue
         index, start = _int(stream.get("index")), _float(stream.get("start_time"))
         if index is not None and start is not None:
-            starts[index] = start
-    return starts
+            streams[index] = start
+    return FileStarts(_float(_mapping(payload.get("format")).get("start_time")), streams)
 
 
 def probe_delay(
