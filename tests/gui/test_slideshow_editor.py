@@ -187,23 +187,25 @@ def test_a_photo_that_is_gone_or_unreadable_has_no_thumbnail(
     box = QSize(64, 64)
     assert read_thumbnail(tmp_path / "gone.jpg", box) == Thumbnail(missing=True)
     (tmp_path / "broken.jpg").write_bytes(b"not a picture")
-    assert read_thumbnail(tmp_path / "broken.jpg", box) == Thumbnail()
+    assert read_thumbnail(tmp_path / "broken.jpg", box) == Thumbnail(unreadable=True)
 
 
 def test_the_list_shows_the_photos_and_reads_those_on_screen(
     make_editor: MakeEditor, doc: ProjectDocument, tmp_path: Path, pump: Pump
 ) -> None:
     paths = photos(tmp_path, *[f"{number:02}.jpg" for number in range(30)])
-    title_id = ops.add_slideshow(doc, [*paths, tmp_path / "gone.jpg"])
+    (tmp_path / "broken.jpg").write_bytes(b"not a picture")
+    title_id = ops.add_slideshow(doc, [*paths, tmp_path / "broken.jpg", tmp_path / "gone.jpg"])
     editor = make_editor(title_id)
-    assert editor.photos.count() == 31
+    assert editor.photos.count() == 32
     assert editor.photos.item(0).text() == "1. 00.jpg\n5 s"
     pump(lambda: editor.thumbnails.get(paths[0]) is not None and not editor.thumbnails.is_busy())
     assert editor.thumbnails.get(paths[-1]) is None  # not on screen: not read
     editor.photos.scrollToBottom()
-    last = editor.photos.item(30)
-    pump(lambda: "introuvable" in last.text())
-    assert last.text() == "31. gone.jpg\n5 s · introuvable"
+    broken, last = editor.photos.item(30), editor.photos.item(31)
+    pump(lambda: "introuvable" in last.text() and "illisible" in broken.text())
+    assert last.text() == "32. gone.jpg\n5 s · introuvable"
+    assert broken.text() == "31. broken.jpg\n5 s · illisible"
     pump(lambda: editor.thumbnails.get(paths[-1]) is not None)
 
 

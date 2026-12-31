@@ -36,6 +36,8 @@ class Thumbnail:
     image: QImage | None = None
     #: Without a picture: the file is not there.
     missing: bool = False
+    #: Without a picture: it is not one that a disc can take.
+    unreadable: bool = False
 
 
 def read_thumbnail(path: Path, box: QSize) -> Thumbnail:
@@ -45,7 +47,7 @@ def read_thumbnail(path: Path, box: QSize) -> Thumbnail:
             return Thumbnail(missing=True)
         orientation = probe_picture(path).orientation
     except (PictureError, OSError, ValueError):  # ValueError: a NUL character in the path
-        return Thumbnail()
+        return Thumbnail(unreadable=True)
     reader = QImageReader(str(path))
     reader.setDecideFormatFromContent(True)
     reader.setAutoTransform(False)  # turned below, as the disc turns it

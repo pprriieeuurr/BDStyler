@@ -599,6 +599,8 @@ class SlideshowEditor(QWidget):
         duration = tr("{seconds} s").format(seconds=_seconds(slide.duration_ms))
         if found is not None and found.missing:
             duration = tr("{duration} · introuvable").format(duration=duration)
+        elif found is not None and found.unreadable:
+            duration = tr("{duration} · illisible").format(duration=duration)
         item.setText(f"{row + 1}. {slide.path.name}\n{duration}")
         tip = f"{slide.path}\n{slide.name}" if slide.name else str(slide.path)
         item.setToolTip(literal_tooltip(tip))
