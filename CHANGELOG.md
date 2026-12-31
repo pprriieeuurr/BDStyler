@@ -77,6 +77,33 @@ file do not change.
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
 
+## 2.9.4 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
+
 ## 2.9.3 — 2026-12-30
 
 Fixes for videos whose picture starts after their sound (television captures, MKV and MP4 files): some
@@ -226,6 +253,33 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.7 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.8.6 — 2026-12-30
 
@@ -422,6 +476,33 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.6 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
+
 ## 2.7.5 — 2026-12-30
 
 A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
@@ -574,6 +655,33 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.8 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.6.7 — 2026-12-30
 
@@ -793,6 +901,33 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.8 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.5.7 — 2026-12-30
 
@@ -1034,6 +1169,33 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.10 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.4.9 — 2026-12-30
 
@@ -1397,6 +1559,33 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.10 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
+
 ## 2.3.9 — 2026-12-30
 
 A fix, that of 2.9.3: a video whose picture starts after its sound (a television capture, an MKV or an
@@ -1704,6 +1893,33 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.12 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.2.11 — 2026-12-30
 
@@ -2273,6 +2489,33 @@ Projects and templates are at **schema 8**: every version before 2.2.0, 2.1.0 in
 recent”), since it would drop the pop-up menus when it saved them again. A project or a template of any
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
+
+## 2.1.15 — 2026-12-31
+
+A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
+arrows of the preview could skip a picture, and the end of a video whose picture starts after its sound was
+out of reach. The project file keeps its schema (the analysis of a video has one more field, `end_ms`,
+which earlier versions ignore) and the `.bdtemplate` file does not change. Compile a disc again for its
+chapters.
+
+### Fixed
+
+* **A chapter could open a picture after the one that the chapter editor shows** (or before it). The time of a
+  chapter is kept in whole milliseconds and can fall just after its picture (most often for the chapters taken
+  from the video or found by **Detect**, at 23.976 and 29.97 pictures a second); and a disc can run at another
+  rate than its video (24 on 23.976, 30 on 29.97, 25 on 23.976, 23.976 on 25), take one picture in two, or
+  weave built fields. Each chapter of an encoded video is now on the picture of the disc that shows what the
+  editor shows; where a change of rate leaves that picture out, on the next one. A copied video keeps its
+  chapters on its key pictures, as before.
+* **◀ and ▶ in the preview** could show the same picture twice and then skip one, from an instant about a
+  millisecond after a picture. On a video of a variable frame rate, **▶** also showed the same picture press
+  after press: it now goes to the next picture each time.
+* **The end of a video whose picture starts after its sound** (MP4, and Matroska files written by
+  mkvmerge): the chapter editor and the preview could not reach its last moments, as long as the delay,
+  and compiling refused a chapter there. Use **Analyze again** on the title for the editor to reach them;
+  compiling already does.
+
+Nothing was tried on a set-top player.
 
 ## 2.1.14 — 2026-12-30
 
