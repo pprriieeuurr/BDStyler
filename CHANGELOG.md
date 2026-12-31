@@ -11,6 +11,20 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.7.8 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
+
 ## 2.7.7 — 2026-12-31
 
 Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its picture
