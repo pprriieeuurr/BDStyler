@@ -8,9 +8,12 @@ that instant (onto the clock of the clip first, for a track that ffmpeg counted 
 the offset) and decides which sets must go:
 
 * a set that falls before the start of the video (a time below 0) is dropped — a
-  composition cannot be shown before the stream starts, and its objects and palette cannot be cut
-  to a later start without being drawn again; a screen that only *starts* before 0 is thus lost
-  whole, where a screen drawn from a text is shown from 0 (the difference is stated in the guide);
+  composition cannot be shown before the stream starts; a screen that the offset makes start
+  before 0 is thus lost whole, where a screen drawn from a text is shown from 0 (the difference is
+  stated in the guide);
+* but the screen that the video itself shows from its first picture, its track starting before it
+  (still on at 0 before any offset), is shown from 0 with an offset of 0 or later: the sets of its
+  epoch before 0, from the last one that a decoder can start from, are presented at 0;
 * so is every set of the **normal** kind that follows a dropped set, up to the next set that a
   decoder can start from (an epoch start, or an acquisition point): the clearing that follows a
   dropped screen would show nothing, and an update of the objects of a dropped screen shows an
@@ -46,6 +49,7 @@ _NORMAL = 0x00
 #: Ticks of the 90 kHz clock in a millisecond.
 TICKS_PER_MS = 90
 _STATE = 7  # offset, in the payload of a composition, of its state
+_PALETTE_ONLY = 8  # offset, in the payload of a composition, of its palette update flag
 _OBJECTS = 10  # offset, in the payload of a composition, of its number of objects
 
 Segment = tuple[int, int, bytes]  # type, PTS (90 kHz), payload
@@ -80,31 +84,71 @@ def shift_sets(
     """
     if not ticks and not base_ticks and all(each[0][1] >= 0 for each in sets):
         return [list(each) for each in sets], 0
-    move = base_ticks + ticks
-    kept = _inside(sets, move, end_ticks if ticks else None)
+    unshifted = [each[0][1] + base_ticks for each in sets]
+    on = _on_at_start(sets, unshifted)
+    for position in on:
+        unshifted[position] = 0
+    times = [each[0][1] + base_ticks + ticks for each in sets]
+    if ticks >= 0:
+        for position in on:
+            times[position] = max(times[position], 0)
+    kept = _inside(sets, times, end_ticks if ticks else None)
     lost = 0
     if ticks:
         there = set(kept)
+        # at 0, the video shows one screen: the last of its sets that brings an object
+        covered = set([position for position in on if has_objects(sets[position])][:-1])
         lost = sum(
             1
-            for position in _inside(sets, base_ticks, None)
+            for position in _inside(sets, unshifted, None)
             if position not in there
+            and position not in covered
             and has_objects(sets[position])
-            and (end_ticks is None or sets[position][0][1] + base_ticks < end_ticks)
+            and (end_ticks is None or unshifted[position] < end_ticks)
         )
-    return [[(kind, pts + move, body) for kind, pts, body in sets[k]] for k in kept], lost
+    moved = []
+    for k in kept:
+        move = times[k] - sets[k][0][1]
+        moved.append([(kind, pts + move, body) for kind, pts, body in sets[k]])
+    return moved, lost
 
 
-def _inside(sets: Sequence[Sequence[Segment]], move: int, end_ticks: int | None) -> list[int]:
-    """The places in ``sets`` of those that a move of ``move`` ticks leaves in the video."""
+def _on_at_start(sets: Sequence[Sequence[Segment]], times: Sequence[int]) -> range:
+    """The places of the screen that the video shows from its first picture, its sets before 0
+    (their times in ``times``): from the last one that a decoder can start from, when what they
+    compose is still on at 0."""
+    before = 0
+    while before < len(sets) and times[before] < 0:
+        before += 1
+    start = next((k for k in reversed(range(before)) if sets[k][0][2][_STATE] != _NORMAL), None)
+    if start is None:
+        return range(0)
+    # an update of the palette alone changes nothing of what is on the screen
+    shown = next(
+        (sets[k][0][2] for k in reversed(range(start, before)) if not sets[k][0][2][_PALETTE_ONLY]),
+        sets[start][0][2],
+    )
+    if not shown[_OBJECTS]:
+        return range(0)
+    if before < len(sets) and times[before] == 0:
+        payload = sets[before][0][2]  # at 0, what was on is cleared, or another epoch starts
+        if not payload[_OBJECTS] or payload[_STATE] != _NORMAL:
+            return range(0)
+    return range(start, before)
+
+
+def _inside(
+    sets: Sequence[Sequence[Segment]], times: Sequence[int], end_ticks: int | None
+) -> list[int]:
+    """The places in ``sets`` of those that are in the video, presented at ``times``."""
     found: list[int] = []
     dropping = False  # inside what follows a dropped set, up to a set to start from
     for position, display_set in enumerate(sets):
-        kind, pts, payload = display_set[0]
+        kind, _pts, payload = display_set[0]
         if kind == _PCS and payload[_STATE] != _NORMAL:
             dropping = False
-        moved = pts + move
-        if moved < 0 or (end_ticks is not None and moved >= end_ticks) or dropping:
+        at = times[position]
+        if at < 0 or (end_ticks is not None and at >= end_ticks) or dropping:
             dropping = True
             continue
         found.append(position)
