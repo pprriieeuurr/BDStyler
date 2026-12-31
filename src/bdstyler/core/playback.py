@@ -8,9 +8,13 @@ Menu" and "Pop-up" keys of the remote. It knows nothing of Qt: the menu scene sh
 those of the diagnosis are.
 
 It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler completes them
-(:mod:`bdstyler.bdmv.stream_memory`):
+(:mod:`bdstyler.bdmv.stream_memory`, :mod:`bdstyler.bdmv.title_sequences`):
 
 * a button sets its audio and subtitle tracks, then makes its one jump, or stays in its menu;
+* a button that plays several titles in turn starts the first one; each of them then goes on to
+  the next one, and the last one does what its end action says. The disc keeps the list until
+  another button starts a movie: showing a menu, "Top Menu" (on a disc with a menu) and a button
+  of the pop-up menu that stays in the movie do not change it;
 * the audio track stays the last one chosen: every movie started afterwards plays it, if it has
   it;
 * the subtitles that a button chose are kept the same way: every movie started afterwards shows
@@ -96,6 +100,9 @@ class Playback:
     #: Subtitles that a button chose, which the disc keeps: a track from 1, or 0 for none;
     #: ``None`` until a button chooses.
     choice: int | None = None
+    #: The movies (by number) being played one after the other since a button that plays
+    #: several titles; empty otherwise.
+    sequence: tuple[int, ...] = ()
     #: What the last key did, in words; then what the plan warns of about it.
     message: str = ""
     notes: tuple[str, ...] = ()
@@ -131,7 +138,8 @@ class Player:
         titles = {each.source_id: each for each in self.plan.titles}
         title, state = titles[title_id], self.state
         if state.screen is not Screen.MOVIE or state.title is not title:
-            state = self._go(Destination.to_title(title.number), state, keep_tracks=False)
+            alone = replace(state, sequence=())
+            state = self._go(Destination.to_title(title.number), alone, keep_tracks=False)
         self._set(replace(state, popup=None))
         return self.popup_key()
 
@@ -170,7 +178,8 @@ class Player:
             subtitle=state.subtitle if button.subtitle is None else (button.subtitle or None),
             choice=state.choice if button.subtitle is None else button.subtitle,
         )
-        if state.popup is not None and (button.jump is None or self._own(button.jump)):
+        stays = button.jump is None or (self._own(button.jump) and button.sequence is None)
+        if state.popup is not None and stays:
             return self._from_popup(button, chosen, notes)
         if button.jump is None:  # the tracks alone: the menu stays
             message = tr("« {label} » : {tracks}").format(
@@ -179,6 +188,9 @@ class Player:
             return self._set(replace(chosen, message=message, notes=notes, entered=False))
         sound_alone = button.audio is not None and state.popup is None
         keep = sound_alone or button.subtitle is not None
+        if button.jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER):
+            number = button.sequence
+            chosen = replace(chosen, sequence=self.plan.sequences[number - 1] if number else ())
         after = self._go(button.jump, chosen, keep_tracks=keep)
         message = tr("« {label} » → {where}").format(label=button.label, where=_where(after))
         return self._set(replace(after, message=message, notes=notes + after.notes))
@@ -215,20 +227,31 @@ class Player:
         return self._at_chapter(max(1, state.chapter - 1))
 
     def end_of_title(self) -> Playback:
-        """The movie playing reaches its end: what its end action says."""
+        """The movie playing reaches its end: the next one of the list that it plays in, else what
+        its end action says.
+        """
         state = self.state
         if state.screen is not Screen.MOVIE or state.title is None:
             return state
-        after = self._go(state.title.end, state, keep_tracks=False)
-        message = tr("Fin de « {title} » → {where}").format(
-            title=state.title.name, where=_where(after)
-        )
+        title = state.title
+        destination, number = title.end, title.number
+        if number in state.sequence:
+            following = state.sequence[state.sequence.index(number) + 1 :]
+            if following:
+                destination = Destination.to_title(following[0])
+            else:
+                state = replace(state, sequence=())
+        after = self._go(destination, state, keep_tracks=False)
+        message = tr("Fin de « {title} » → {where}").format(title=title.name, where=_where(after))
         return self._set(replace(after, message=message))
 
     def top_menu(self) -> Playback:
         """The main menu, from anywhere; the first movie on a disc without a menu (bdmvkit)."""
         target = self.plan.top_menu or Destination.to_title(1)
-        after = self._go(target, self.state, keep_tracks=False)
+        state = self.state
+        if target.kind is not DestinationKind.MENU:
+            state = replace(state, sequence=())
+        after = self._go(target, state, keep_tracks=False)
         return self._set(
             replace(after, message=tr("Top Menu → {where}").format(where=_where(after)))
         )
@@ -362,6 +385,12 @@ def screen_lines(state: Playback) -> tuple[str, ...]:
             count=len(title.chapters),
             time=format_duration(title.chapters[state.chapter - 1]),
         )
+        if title.number in state.sequence:
+            chapter = tr("{chapter} · à la suite : titre {place} sur {total}").format(
+                chapter=chapter,
+                place=state.sequence.index(title.number) + 1,
+                total=len(state.sequence),
+            )
         return title.name, chapter, tracks_line(state)
     if state.screen is Screen.STOPPED:
         return (tr("Lecture arrêtée"),)

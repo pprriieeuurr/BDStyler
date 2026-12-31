@@ -246,6 +246,7 @@ from bdstyler.bdmv.popup_stream import PopupPage
 from bdstyler.bdmv.program_map import whole_program_maps
 from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
+from bdstyler.bdmv.title_sequences import played_in_turn, starting
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
     ChapterAlignment,
@@ -452,10 +453,11 @@ def _button_arguments(
 ) -> tuple[str | None, int | None, int | None]:
     """(action, audio, subtitles) of a ``MenuButton``: bdmvkit executes *one* jump, preceded by
     the settings; without a jump, a setting itself becomes the action (the button stays in the
-    menu).
+    menu). The jump of a button that plays several titles in turn carries their list
+    (:func:`~bdstyler.bdmv.title_sequences.starting`).
     """
     if button.jump is not None:
-        return _action(button.jump, slugs), button.audio, button.subtitle
+        return starting(_action(button.jump, slugs), button.sequence), button.audio, button.subtitle
     if button.audio is not None:
         return f"audio:{button.audio}", None, button.subtitle
     if button.subtitle is not None:
@@ -1752,6 +1754,7 @@ class BdmvkitWriter:
                         kept_selection(),
                         whole_program_maps(),
                         bounded_graphics(),
+                        played_in_turn(plan.sequences),  # before remembered_streams
                         remembered_streams(out_dir) as relisted,
                     ):
                         disc_720.write_disc(

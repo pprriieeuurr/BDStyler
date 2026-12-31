@@ -9,7 +9,8 @@ of an IGS button: for example "choose audio 2" then "go back to the main menu".
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from bdstyler.i18n import tr
@@ -22,6 +23,7 @@ class ActionKind(StrEnum):
     PLAY_CHAPTER = "play_chapter"  # play a title from a chapter
     SET_AUDIO = "set_audio"  # choose the audio track (1-based number)
     SET_SUBTITLE = "set_subtitle"  # choose the subtitles (None = disabled)
+    PLAY_TITLES = "play_titles"  # play several titles one after the other ("Play all")
 
 
 @dataclass(kw_only=True)
@@ -36,7 +38,12 @@ class Action:
     ``PLAY_CHAPTER``  ``title_id`` + ``chapter_number`` (1 = first)
     ``SET_AUDIO``     ``stream_number`` (1 = first audio track)
     ``SET_SUBTITLE``  ``stream_number`` (``None`` → subtitles off)
+    ``PLAY_TITLES``   ``title_ids``, in the order of play
     ================  ==================================================
+
+    ``PLAY_TITLES`` is an action of buttons only (of the menus and of the pop-up menus): each
+    of the titles goes on to the next one, and the last one then does what its own end action
+    says. A title started by any other button does what its own end action says.
     """
 
     kind: ActionKind = ActionKind.NONE
@@ -44,6 +51,20 @@ class Action:
     menu_id: str | None = None
     chapter_number: int = 1
     stream_number: int | None = None
+    title_ids: list[str] = field(default_factory=list)
+
+    def played_titles(self) -> tuple[str, ...]:
+        """The titles that the action plays, in order: none for an action that plays none."""
+        if self.kind is ActionKind.PLAY_TITLES:
+            return tuple(self.title_ids)
+        if self.kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER) and self.title_id:
+            return (self.title_id,)
+        return ()
+
+    def leads_only_to(self, titles: Collection[str]) -> bool:
+        """Whether the action plays videos, all of them of ``titles``."""
+        played = self.played_titles()
+        return bool(played) and all(title_id in titles for title_id in played)
 
     def __post_init__(self) -> None:
         if self.chapter_number < 1:

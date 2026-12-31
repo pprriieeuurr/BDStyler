@@ -62,6 +62,7 @@ from bdstyler.bdmv.popup_stream import (
     segments,
 )
 from bdstyler.bdmv.stream_memory import Relisted
+from bdstyler.bdmv.title_sequences import starting
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendError
 
@@ -166,7 +167,8 @@ def declare_buttons(
 ) -> None:
     """Gives the program of ``disc`` (a ``bdmvkit.Disc``) the buttons of the pop-up menus, each time
     it is asked for; ``action``: the action string of a destination. A jump within the movie of the
-    menu is not declared: it needs neither an object nor another start of the movie.
+    menu is not declared: it needs neither an object nor another start of the movie. One that
+    starts a list of titles with that movie is declared: it starts the movie again.
 
     Only the program knows of them: the clips and the PlayLists that ``bdmvkit`` writes are those of
     movies without a menu. A disc without a pop-up menu is left as it is.
@@ -196,11 +198,15 @@ def declare_buttons(
 def _elsewhere(
     title: TitlePlan, button: ButtonPlan, action: Callable[[Destination], str]
 ) -> str | None:
-    """The action of a button that leaves the movie; ``None`` when it does not."""
+    """The action of a button that leaves the movie; ``None`` when it does not. A button that
+    plays several titles in turn leaves it, even to start with it, from its beginning.
+    """
     jump = button.jump
-    if jump is None or jump.kind is DestinationKind.STOP or _own_chapter(title, jump) is not None:
+    if jump is None or jump.kind is DestinationKind.STOP:
         return None
-    return action(jump)
+    if button.sequence is None and _own_chapter(title, jump) is not None:
+        return None
+    return starting(action(jump), button.sequence)
 
 
 def _program_of(

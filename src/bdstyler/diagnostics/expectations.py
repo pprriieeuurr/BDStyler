@@ -52,6 +52,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
             audio=plan_button.audio,
             subtitle=plan_button.subtitle,
             neighbors={key: target for key, target in neighbors.items() if target is not None},
+            sequence=plan.sequences[plan_button.sequence - 1] if plan_button.sequence else (),
         )
 
     def menu(plan_menu: MenuPlan) -> ExpectedMenu:

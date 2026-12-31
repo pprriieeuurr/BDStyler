@@ -27,7 +27,7 @@ import unicodedata
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import TypeGuard
@@ -429,7 +429,9 @@ class ButtonPlan:
 
     ``jump``: destination (``None`` = the button stays in the menu). ``audio`` and ``subtitle``
     are settings executed *before* the jump: ``audio`` = track number (from 1); ``subtitle`` =
-    track number, ``0`` to disable, ``None`` to change nothing.
+    track number, ``0`` to disable, ``None`` to change nothing. ``sequence``: the movies that the
+    button plays one after the other (``DiscPlan.sequences``, from 1), ``jump`` leading to the
+    first; ``None`` for a button that plays at most one.
     """
 
     id: str  # original ``Button.id``
@@ -440,6 +442,7 @@ class ButtonPlan:
     jump: Destination | None = None
     audio: int | None = None
     subtitle: int | None = None
+    sequence: int | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -515,6 +518,10 @@ class DiscPlan:
     #: Every sound that the writer encodes is brought to the same loudness (since 1.3.0, to the
     #: level of :mod:`bdstyler.bdmv.loudness`); a plan that predates it loads as a disc that is not.
     normalize_loudness: bool = False
+    #: The movies (by number) that buttons play one after the other ("Play all"), each list once:
+    #: ``ButtonPlan.sequence`` names them from 1. Each goes on to the next one of the list, and
+    #: the last one then does what its own ``end`` says.
+    sequences: tuple[tuple[int, ...], ...] = ()
 
     @property
     def frame_size(self) -> tuple[int, int]:
@@ -740,6 +747,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         video_quality=project.disc.video_quality,
         video_format=video_format,
         normalize_loudness=project.disc.normalize_loudness,
+        sequences=tuple(numbering.sequences),
     )
 
 
@@ -868,6 +876,24 @@ class _Numbering:
     menus: dict[str, int]
     offsets: dict[str, int]  # chapter number offset, per title
     main_id: str | None
+    #: The sequences of movies of the buttons planned so far (``DiscPlan.sequences``).
+    sequences: list[tuple[int, ...]] = field(default_factory=list)
+
+    def in_turn(self, action: Action) -> tuple[int, ...]:
+        """The movies that ``action`` plays one after the other; none for another action."""
+        if action.kind is not ActionKind.PLAY_TITLES:
+            return ()
+        return tuple(self.films[title_id] for title_id in action.title_ids)
+
+    def sequence(self, movies: tuple[int, ...]) -> int | None:
+        """The number (from 1) of the sequence of ``movies``, added if it is new; ``None`` for
+        fewer than two, which a jump plays alone, as it is.
+        """
+        if len(movies) < 2:
+            return None
+        if movies not in self.sequences:
+            self.sequences.append(movies)
+        return self.sequences.index(movies) + 1
 
     def destination(self, action: Action) -> Destination | None:
         """Destination of a jump action; ``None`` for the others (settings, "nothing")."""
@@ -1839,11 +1865,11 @@ def _menu_plan(
     notes += hidden
     buttons: list[ButtonPlan] = []
     for ordinal, button in enumerate(shown, 1):
-        jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
+        jump, audio, subtitle, sequence, extra = _resolve_button(button, numbering, menu)
         notes += extra
         notes += _stream_notes(button, menu, jump, audio, subtitle, voiced, subtitled)
         stem = f"menus/{slug}/button{ordinal:02d}"
-        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
+        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle, sequence))
     width, height = menu.size
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
@@ -1909,6 +1935,7 @@ def _button_plan(
     jump: Destination | None,
     audio: int | None,
     subtitle: int | None,
+    sequence: int | None,
 ) -> ButtonPlan:
     """A button of a menu whose buttons are ``shown``: a neighbor that is not one of them becomes
     "does not move". ``stem``: what the names of its pictures start with.
@@ -1936,6 +1963,7 @@ def _button_plan(
         jump=jump,
         audio=audio,
         subtitle=subtitle,
+        sequence=sequence,
     )
 
 
@@ -1975,7 +2003,7 @@ def _popup_plan(
     buttons: list[ButtonPlan] = []
     others: dict[str, Issue] = {}  # of what the other movies do of a choice, the first of a kind
     for ordinal, button in enumerate(shown, 1):
-        jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
+        jump, audio, subtitle, sequence, extra = _resolve_button(button, numbering, menu)
         notes += [in_popup(issue, title) for issue in extra]
         if audio is not None and audio > sounds:
             text = tr(
@@ -2002,7 +2030,7 @@ def _popup_plan(
             elif issue.code in _NOT_IN_THE_TITLE:
                 notes.append(in_popup(issue, title))
         stem = f"popups/{slug}/button{ordinal:02d}"
-        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
+        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle, sequence))
     width, height = menu.size
     if beside := _beside_empty_places(menu, shown):
         text = tr(
@@ -2317,15 +2345,17 @@ def _different_tracks(movies: _PerMovie, number: int, text: str) -> str | None:
 
 def _resolve_button(
     button: Button, numbering: _Numbering, menu: Menu
-) -> tuple[Destination | None, int | None, int | None, list[Issue]]:
-    """Actions of a button → (jump, audio, subtitles, warnings).
+) -> tuple[Destination | None, int | None, int | None, int | None, list[Issue]]:
+    """Actions of a button → (jump, audio, subtitles, sequence, warnings).
 
     A disc button executes *one* jump, preceded by audio/subtitle settings: the first
-    destination is kept and the following ones are reported.
+    destination is kept and the following ones are reported. A list of titles to play in turn
+    jumps to its first one; the disc goes on with the others (``sequence``).
     """
     jump: Destination | None = None
     audio: int | None = None
     subtitle: int | None = None
+    sequence: int | None = None
     notes: list[Issue] = []
     for action in button.actions:
         if action.kind is ActionKind.SET_AUDIO:
@@ -2333,11 +2363,15 @@ def _resolve_button(
         elif action.kind is ActionKind.SET_SUBTITLE:
             subtitle = action.stream_number or 0
         else:
-            destination = numbering.destination(action)
+            movies = numbering.in_turn(action)
+            destination = (
+                Destination.to_title(movies[0]) if movies else numbering.destination(action)
+            )
             if destination is None:
                 continue
             if jump is None:
                 jump = destination
+                sequence = numbering.sequence(movies)
             else:
                 notes.append(
                     Issue(
@@ -2351,4 +2385,4 @@ def _resolve_button(
                         button.id,
                     )
                 )
-    return jump, audio, subtitle, notes
+    return jump, audio, subtitle, sequence, notes

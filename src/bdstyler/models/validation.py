@@ -463,6 +463,7 @@ def _check_button(
                 where=tr("Bouton « {label} »").format(label=button.label),
                 menu_id=menu.id,
                 element_id=button.id,
+                on_button=True,
             )
         )
     return issues
@@ -655,7 +656,12 @@ def _check_action(
     menu_id: str | None = None,
     element_id: str | None = None,
     title_id: str | None = None,
+    on_button: bool = False,
 ) -> list[Issue]:
+    """The problems of ``action``; ``where`` says what has it, ``on_button`` that it is a
+    button, which alone can play several titles one after the other.
+    """
+
     def error(code: str, message: str) -> list[Issue]:
         text = tr("{where} : {message}").format(where=where, message=message)
         return [Issue(Severity.ERROR, code, text, menu_id, element_id, title_id)]
@@ -683,4 +689,22 @@ def _check_action(
             return error("action.target_missing", tr("il n'y a aucun menu vers lequel aller."))
     elif kind is ActionKind.SET_AUDIO and action.stream_number is None:
         return error("action.stream_invalid", tr("numéro de piste audio manquant."))
+    elif kind is ActionKind.PLAY_TITLES:
+        if not on_button:
+            return error(
+                "action.titles_not_allowed",
+                tr("plusieurs titres à la suite ne se lancent que depuis un bouton."),
+            )
+        if not action.title_ids:
+            text = tr("aucun titre à lire : choisissez-en au moins un.")
+            return error("action.titles_empty", text)
+        seen: set[str] = set()
+        for each in action.title_ids:
+            listed = project.get_title(each)
+            if listed is None:
+                return error("action.target_missing", tr("un des titres à lire n'existe pas."))
+            if each in seen:
+                text = tr("« {name} » est deux fois dans la liste des titres à lire.")
+                return error("action.titles_repeated", text.format(name=listed.name))
+            seen.add(each)
     return []
