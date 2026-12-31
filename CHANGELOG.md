@@ -11,6 +11,50 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+**Android: Analyze again.** The editor of projects can read the video of a title again, as the applications for
+computers do. The project file and the `.bdtemplate` file do not change.
+
+### Added
+
+* **Analyze again in the Android application**, on phones and tablets, next to **Choose the video…** of a
+  title. It reads the same video once more and keeps what you chose: the audio and subtitle tracks and their
+  settings (as long as the file still holds those tracks), the chapters and the other settings of the title.
+  Choosing a video makes the tracks anew. A video that cannot be read changes nothing. Where the notes of
+  2.10.3 say to **Choose the video…** again on Android, **Analyze again** does it and keeps your tracks, and
+  the messages that ask to analyze a title again can now be followed on the phone.
+
+Nothing was tried on a phone, a tablet or a set-top player.
+
+## 2.10.5 — 2026-12-31
+
+A fix: chapter menus could cut the names that BDStyler writes inside their buttons (“Depuis le…”,
+“Chapitre…”), mostly in five columns. The project file and the `.bdtemplate` file do not change. A menu
+already made keeps its cut names, even after **Update the chapter menu**: to mend only the button that plays
+from the start, type a shorter text on it, such as “Début”, which an update keeps (unless it writes the same
+word on a chapter button); to have all the names that BDStyler writes whole, delete all its pages, generate
+it again, point your own buttons, and the end of any video, that led to it at its new first page, and
+compile again.
+
+### Fixed
+
+* **The names that BDStyler writes are no longer cut inside the buttons of chapter menus, or below or above
+  their pictures.** In five columns, and in four in some languages, the button that plays from the start
+  could read “Depuis le…” (“From the…” in English). It now says “Début” (Start, Anfang, Comienzo, Inizio)
+  where its name would be cut, unless a chapter is called that: the letters of the chapter buttons are then
+  made smaller instead. With wide fonts (Verdana on 720p discs; wider ones, such as Stencil, on 1080p discs
+  too), “Chapitre 10” could read “Chapitre…”, mostly in five columns: the letters of all the chapter buttons
+  are now smaller there, until such names are whole (the widest fonts can still cut them). Under a picture,
+  these names are measured in the letters that draw them. Menus where no such name was cut come out as
+  before, and a name of your own, typed or read from the video, is still cut when it is too long, unless it
+  is a plain numbered one, such as “Chapter 9”, which is treated like BDStyler's. An arrow added later to
+  pages that had none, as pages that are the disc's menu can get, now has the usual letter size of an arrow
+  rather than that of the chapter buttons. **Update the chapter menu** keeps the size of the letters, so a
+  number that it adds can still be cut.
+
+Nothing was tried on a set-top player.
+
 ## 2.10.4 — 2026-12-31
 
 A fix: a video whose file carries a very long title could not be put on a disc. The project file and the
@@ -33,8 +77,8 @@ keys pressed after an Undo editing the menu or another subtitle track (not all o
 the handles of a button hiding its number. The project file and the `.bdtemplate` file do not change.
 Compile a disc again if its PGS subtitles showed late, or a line was missing at the start of a copied
 video. If a 5.1 that starts late in a `.ts`, `.m2ts` or `.mts` video came out in stereo, use **Analyze
-again** on its title (on Android, **Choose the video…** and pick the same file, then set its tracks
-again), then compile the disc again.
+again** on its title (on an Android application without that button, **Choose the video…** and pick the
+same file, then set its tracks again), then compile the disc again.
 
 ### Fixed
 

@@ -387,6 +387,12 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Reads the video of a title again, as **Analyze again** does on the computer: what the
+     * analysis learned is replaced, and the choices that still hold stay, those of its tracks
+     * among them. A video that cannot be read changes nothing. */
+    fun analyzeAgain(titleId: String) =
+        edit("reanalyze_title", "title_id" to titleId, slow = true, then = ::reportAnalyses)
+
     // -- saving and closing ------------------------------------------------------------
 
     /** Writes the project to its file, or asks where if it has none yet. */
