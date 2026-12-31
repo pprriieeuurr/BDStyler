@@ -26,6 +26,7 @@ from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
+    is_slot,
     plan_slot_removal,
     set_moments,
     thumbnail_moments,
@@ -618,7 +619,7 @@ def remove_missing_chapters(project: Project) -> None:
     chapters = {
         title.id: max(1, len(title.chapters))  # a title without chapters has its start
         for title in project.titles
-        if title.source_path is not None
+        if not is_slot(title)
     }
 
     def asks_too_much(button: Button) -> bool:

@@ -62,7 +62,7 @@ from bdstyler.encoders.ffprobe import (
     probe_menu_video,
     probe_sound,
 )
-from bdstyler.i18n import format_size, join_list, tr, trn
+from bdstyler.i18n import format_decimal, format_size, join_list, tr, trn
 from bdstyler.models import (
     FPS_23_976,
     AudioMode,
@@ -75,6 +75,7 @@ from bdstyler.models import (
     MenuMusic,
     Project,
     ScanType,
+    Slideshow,
     SubtitleStreamInfo,
     SubtitleTrack,
     Title,
@@ -405,8 +406,15 @@ def title_status(
     forces: the video goes onto the disc as it is, whatever the checks of a copy say of it, and
     ✗ when the disc cannot take it that way (a compilation stops). With the disc at hand
     (``video_format``; ``disc_rate``: ``None`` if it is left out; ``avchd``: a DVD) the status
-    is what the plan does; without it, what a disc of some format could do.
+    is what the plan does; without it, what a disc of some format could do. A slideshow says so,
+    with ✗ without a photo.
     """
+    if title.slideshow is not None:
+        count = len(title.slideshow.slides)
+        if not count:
+            return "✗", tr("diaporama sans photo")
+        said = trn("diaporama de {count} photo", "diaporama de {count} photos", count)
+        return "✓", said.format(count=count)
     if title.source_path is None:
         return "○", tr("vidéo à choisir")
     if title.media is None:
@@ -438,6 +446,32 @@ def _beyond_a_dvd(title: Title) -> bool:
 def _duration(ms: int) -> str:
     seconds = round(ms / 1000)
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+
+
+def _describe_slideshow(show: Slideshow) -> list[str]:
+    """The lines of the report of a slideshow."""
+    count = len(show.slides)
+    photos = trn("{count} photo", "{count} photos", count).format(count=count)
+    lines = [
+        tr("Diaporama : {photos}, {duration}").format(
+            photos=photos, duration=_duration(show.duration_ms)
+        )
+    ]
+    if show.fade_ms:
+        seconds = format_decimal(show.fade_ms / 1000, 0 if show.fade_ms % 1000 == 0 else 1)
+        lines.append(tr("Transition : fondu de {seconds} s").format(seconds=seconds))
+    else:
+        lines.append(tr("Transition : sans fondu"))
+    if show.music is not None:
+        lines.append(
+            tr("Musique : {path} (répétée jusqu'à la fin, avec un fondu de sortie)").format(
+                path=show.music
+            )
+        )
+    else:
+        lines.append(tr("Sans musique : le diaporama est silencieux."))
+    lines.append(tr("La vidéo du diaporama est encodée à la compilation (fonction expérimentale)."))
+    return lines
 
 
 def _video_fate(
@@ -679,8 +713,10 @@ def describe_title(
     ``disc_rate`` of ``video_format``; ``None``: left out; with ``normalize``, a disc whose
     sounds are brought to one level, which encodes again an AC-3 that it would copy; with
     ``avchd``, a DVD, which takes neither a DTS nor a video in MPEG-2, VC-1 or above 16 Mbit/s
-    as it is).
+    as it is). For a slideshow: its photos, its transition and its music.
     """
+    if title.slideshow is not None:
+        return _describe_slideshow(title.slideshow)
     if title.source_path is None:
         return [
             tr(

@@ -412,7 +412,7 @@ def refusal(
     title = project.get_title(title_id)
     if title is None:
         return tr("Ce titre n'existe pas dans le projet.")
-    if title.source_path is None:
+    if title.source_path is None and title.slideshow is None:
         return tr(
             "« {title} » n'a pas encore de vidéo : choisissez-en une avant de créer ou de "
             "mettre à jour son menu de chapitres."

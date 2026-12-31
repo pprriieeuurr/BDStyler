@@ -90,6 +90,13 @@ class FitMode(StrEnum):
     CONTAIN = "contain"  # whole image, margins possible
 
 
+class SlideTransition(StrEnum):
+    """How a slideshow goes from one photo to the next."""
+
+    CUT = "cut"
+    FADE = "fade"  # the next photo fades in over the one before
+
+
 class ShapeKind(StrEnum):
     """The shapes of a menu (their outlines: :mod:`bdstyler.models.shapes`)."""
 

@@ -52,6 +52,7 @@ from .enums import (
     MenuResolution,
     ScanType,
     ShapeKind,
+    SlideTransition,
     SubtitleColor,
     SubtitleMargin,
     SubtitleOutline,
@@ -81,6 +82,16 @@ from .media import (
 from .menu import Background, Menu, MenuElement, MenuMusic
 from .project import DiscSettings, Project
 from .serialization import SerializationError, from_jsonable, to_jsonable
+from .slideshow import (
+    DEFAULT_SLIDE_MS,
+    DEFAULT_TRANSITION_MS,
+    MAX_SLIDES,
+    MAX_TRANSITION_MS,
+    MIN_SLIDE_MS,
+    MIN_TRANSITION_MS,
+    Slide,
+    Slideshow,
+)
 from .title import (
     MAX_SUBTITLE_OFFSET_MS,
     Chapter,
@@ -93,6 +104,8 @@ from .validation import Issue, Severity, validate_project
 
 __all__ = [
     "BLACK",
+    "DEFAULT_SLIDE_MS",
+    "DEFAULT_TRANSITION_MS",
     "ELLIPSIS",
     "FPS_23_976",
     "FPS_24",
@@ -102,7 +115,11 @@ __all__ = [
     "FPS_59_94",
     "MAX_COLUMNS",
     "MAX_ROWS",
+    "MAX_SLIDES",
     "MAX_SUBTITLE_OFFSET_MS",
+    "MAX_TRANSITION_MS",
+    "MIN_SLIDE_MS",
+    "MIN_TRANSITION_MS",
     "RGBA",
     "SHADOW",
     "STANDARD_FRAME_RATES",
@@ -152,6 +169,9 @@ __all__ = [
     "Severity",
     "ShapeElement",
     "ShapeKind",
+    "Slide",
+    "SlideTransition",
+    "Slideshow",
     "SourceChapter",
     "Staleness",
     "StateStyle",
