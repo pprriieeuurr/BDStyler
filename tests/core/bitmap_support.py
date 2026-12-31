@@ -16,6 +16,7 @@ from typing import Any
 from bdstyler.bdmv.plan import AudioPlan, SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.core.bitmap_subtitles import BitmapTask
 from bdstyler.encoders.sub2video import CanvasGroup, SourceFacts
+from bdstyler.models import FPS_23_976
 from bdstyler.tasks import OperationCancelled
 
 from ..encoders.png_support import png
@@ -120,9 +121,10 @@ def movie(
 
 
 def job_of(folder: Path, frame: tuple[int, int] = FRAME) -> Any:
-    """What the conversion reads of a compile job: the frame of the disc and the folder of the
-    streams to write."""
-    return SimpleNamespace(plan=SimpleNamespace(frame_size=frame), assets_dir=folder)
+    """What the conversion reads of a compile job: the frame and the rate of the disc, and the
+    folder of the streams to write."""
+    plan = SimpleNamespace(frame_size=frame, frame_rate=FPS_23_976)
+    return SimpleNamespace(plan=plan, assets_dir=folder)
 
 
 class Fake:
