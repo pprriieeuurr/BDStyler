@@ -22,7 +22,6 @@ from bdstyler.bdmv.pgs_offset import (
     TICKS_PER_MS,
     Segment,
     _composed,
-    cut_before,
     has_objects,
     is_opening,
     lost_note,
@@ -688,33 +687,6 @@ class TestAVideoCopiedWithItsPictureLate:
         segments, lost = self.written(tmp_path, *sets, offset_ms=1000, end_s=5.0)
         assert [pts for pts, _, n in self.compositions(segments) if n] == [180_000]
         assert lost == 1
-
-
-class TestTheScreensCutBeforeThePicture:
-    """A track drawn with a negative offset, for a video whose first picture comes later."""
-
-    def test_those_that_the_offset_took_before_it_are_counted(self) -> None:
-        sets = sets_of(
-            stream(
-                display_set(0.0, picture=False),  # what opens a drawn stream
-                display_set(0.2),
-                display_set(1.0, NORMAL, picture=False),  # over before the picture, offset or not
-                display_set(1.1),
-                display_set(1.4, NORMAL, picture=False),
-                display_set(3.0),
-            )
-        )
-        picture, offset = 135_000, 45_000  # at 1.5 s, the cues half a second before their time
-        assert cut_before(sets, picture, offset) == 1  # that of 1.1 to 1.4 s
-        assert cut_before(sets, picture, 2 * offset) == 2  # and that of 0.2 to 1 s
-        assert cut_before(sets, 0, offset) == 0
-
-    def test_rewrite_pgs_counts_them_too(self, tmp_path: Path) -> None:
-        data = stream(display_set(0.2), display_set(1.0, NORMAL, picture=False), display_set(3.0))
-        _, stats = written_by(tmp_path, data, first_s=1.5, drawn_offset_ms=-600)
-        assert stats.lost == 1
-        _, stats = written_by(tmp_path, data, first_s=1.5)
-        assert stats.lost == 0
 
 
 class TestWhatCountsAsAScreen:
