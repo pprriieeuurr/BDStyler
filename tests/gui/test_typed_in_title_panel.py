@@ -930,6 +930,33 @@ def test_an_action_that_takes_its_own_button_away_holds_the_keys(
     assert raised == []
 
 
+def test_an_undo_that_turns_the_inspector_to_the_selection_holds_the_keys(
+    window: MainWindow, tmp_path: Path, raised: list[BaseException]
+) -> None:
+    """A button added is selected with the default one, then the panel of the film is shown: the
+    addition undone, the selection is one button, and the inspector turns from the title to it.
+    """
+    before = element_ids(window)
+    press(Qt.Key.Key_B)  # a button added to the menu, selected
+    QApplication.processEvents()
+    [added] = [element for element in element_ids(window) if element not in before]
+    scene = window.current_scene()
+    assert scene is not None
+    scene.select_ids([window.document.project.menus[0].default_button_id, added])
+    QApplication.processEvents()
+    window.show_title(film_of(window).id)
+    control = top_arrow(window, tmp_path)
+    QApplication.processEvents()
+    control.setFocus()
+    assert control.hasFocus()
+
+    window.document.undo_stack.undo()
+    QApplication.processEvents()
+    assert not control.isVisible() and scene.selected_ids()  # an element that Delete would remove
+    assert_the_keys_are_held(window)
+    assert raised == []
+
+
 @pytest.mark.parametrize("name", list(FIELDS))
 def test_another_title_shown_enters_what_is_typed_for_the_one_before(
     name: str, window: MainWindow, raised: list[BaseException]

@@ -81,6 +81,11 @@ class _UndoStack(QUndoStack):
         self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
 
     @property
+    def busy(self) -> bool:
+        """Whether a step is being undone or redone."""
+        return self._stepping
+
+    @property
     def redo_remains(self) -> bool:
         """Whether a step is being undone or redone that leaves steps to redo: a command pushed
         once it is done drops them.
