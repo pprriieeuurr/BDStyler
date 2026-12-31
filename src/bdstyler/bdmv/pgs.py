@@ -62,7 +62,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from bdstyler.bdmv.pgs_offset import TICKS_PER_MS, is_opening, shift_sets
+from bdstyler.bdmv.pgs_offset import TICKS_PER_MS, cut_before, is_opening, shift_sets
 from bdstyler.i18n import tr
 from bdstyler.subtitles import Picture
 
@@ -638,6 +638,7 @@ def rewrite_pgs(
     end_s: float | None = None,
     base_ms: int = 0,
     first_s: float = 0.0,
+    drawn_offset_ms: int = 0,
 ) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
@@ -669,22 +670,30 @@ def rewrite_pgs(
     segment of a set is timed before it (the empty composition that opens the stream stays at 0,
     which ffmpeg needs).
 
+    ``drawn_offset_ms``: the offset with which ``source`` was drawn (from a text, or the pictures
+    of a DVD). A screen that it took before ``first_s`` is counted in :attr:`PgsStats.lost` too
+    (:func:`~bdstyler.bdmv.pgs_offset.cut_before`).
+
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
     """
     sets = [_signed(each) for each in _read(source.read_bytes())]
-    # a tick more: a set a tick before the first picture would be dropped with what is before it
-    first = round(first_s * 90_000)
-    first = first + 1 if first > 0 else 0
-    base = base_ms * TICKS_PER_MS - first  # onto the clock of the video, 0 at its first picture
-    changed = bool(base or offset_ms) or any(each[0][1] < 0 for each in sets)
+    start = max(round(first_s * 90_000), 0)  # the first picture, on the clock of the clip
+    # nothing is timed before it, nor on it but a tick after: the playlist, whose start the muxer
+    # takes from the picture, may round it up past what would then be lost
+    first = start + 1 if start else 0
     lost = 0
+    if drawn_offset_ms < 0 and start:
+        lost = cut_before(sets, start, -drawn_offset_ms * TICKS_PER_MS)
+    base = base_ms * TICKS_PER_MS - start  # onto the clock of the video, 0 at its first picture
+    changed = bool(base or offset_ms) or any(each[0][1] < 0 for each in sets)
     if changed:
-        end = None if end_s is None else round(end_s * 90_000) - first
-        sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end, base_ticks=base)
-    if first:  # back to the clock of the clip
-        sets = [[(kind, pts + first, body) for kind, pts, body in each] for each in sets]
+        end = None if end_s is None else round(end_s * 90_000) - start
+        sets, shifted_out = shift_sets(sets, offset_ms * TICKS_PER_MS, end, base_ticks=base)
+        lost += shifted_out
+    if start:  # back to the clock of the clip
+        sets = [[(kind, pts + start, body) for kind, pts, body in each] for each in sets]
     segments: list[_Segment] = []
     if not sets:
         opened = True
