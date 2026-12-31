@@ -455,6 +455,9 @@ def test_the_panel_shows_what_a_slideshow_has(
     assert panel.video_button.text() == "Remplacer par une vidéo…"
     assert not panel.photos_button.isVisibleTo(panel)
     assert unnamed(panel) == []
+    time_item, name_item = panel.chapters.table.item(1, 0), panel.chapters.table.item(1, 1)
+    assert not time_item.flags() & Qt.ItemFlag.ItemIsEditable  # the instant of its photo
+    assert name_item.flags() & Qt.ItemFlag.ItemIsEditable
 
     panel.set_context(doc, film.id)
     assert all(widget.isVisibleTo(panel) for widget in video_only(panel))  # type: ignore[attr-defined]

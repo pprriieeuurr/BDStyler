@@ -398,11 +398,14 @@ class ChapterEditor(QWidget):
             same = _same_chapters(before, now) if of == self._rows_of else {}
             self._rows_of = of
             self.table.setRowCount(len(chapters))
+            timed = not _locked(title)  # of a slideshow, the instants are those of its photos
             for row, chapter in enumerate(chapters):
                 time_item = QTableWidgetItem(format_timecode(chapter.time_ms))
                 time_item.setTextAlignment(
                     Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
                 )
+                if not timed:
+                    time_item.setFlags(time_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(row, _TIME_COLUMN, time_item)
                 self.table.setItem(row, _NAME_COLUMN, QTableWidgetItem(chapter.name))
             if entry is not None and entry.row in same:
