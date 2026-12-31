@@ -252,7 +252,7 @@ from bdstyler.encoders.ffprobe import (
     sounds_of_unknown_rate,
 )
 from bdstyler.encoders.runner import ProcessTimeout
-from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
+from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
 from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
@@ -821,6 +821,7 @@ def _clip_command(
     for k in range(len(job.subtitles)):
         command += ["-streamid", f"{1 + len(job.tracks) + k}:{formats.PG_PID + k}"]
     command += [
+        *SERVICE_NAME,  # not the title of the source, which can be too long
         "-t", f"{job.clip_s:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
         "-mpegts_pmt_start_pid", str(formats.PMT_PID), str(out),
     ]  # fmt: skip
