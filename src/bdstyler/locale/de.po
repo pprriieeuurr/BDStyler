@@ -4695,6 +4695,11 @@ msgstr "Diese Datei hat keine Tonspur: Stille kann nicht erkannt werden."
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Kapitel in „{name}“ werden gesucht …"
 
+#: bdstyler/core/chapter_menu_update.py bdstyler/core/chapter_menus.py
+msgctxt "bouton de menu"
+msgid "Début"
+msgstr "Anfang"
+
 #: bdstyler/core/chapter_menus.py
 msgid "Ce titre n'existe pas dans le projet."
 msgstr "Dieser Titel existiert im Projekt nicht."

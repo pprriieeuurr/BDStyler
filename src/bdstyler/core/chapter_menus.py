@@ -23,6 +23,13 @@ interactive page in a clip of its own.
   the text comes from a function that the caller gives (``measure``): the desktop application
   measures with the font that it draws with, Android with the font that it bundles; there is no
   font in the core, so that without one an estimate of the width is used.
+* **Names that BDStyler writes** ("Chapitre 3", "Depuis le début") are not cut: where the
+  play-from-start button would cut "Depuis le début" (a grid of five columns, of four in some
+  languages), it says "Début"; where a button would cut "Chapitre 12" (wide letters in five
+  columns), the letters of the chapter buttons of all the pages are made smaller, down to a
+  floor, until the names are whole (:func:`item_label`). Under a picture, they are measured in
+  the letters that draw them. This is decided when the pages are made
+  (:func:`_keep_own_names_whole`).
 * **Labels beside pictures** (``ChapterMenuOptions.labels_beside``, with thumbnails). Each cell
   of the grid holds a 16:9 picture at its left and the name of the chapter on a plate at its
   right (``Button.label_rect``): the two fill the cell. The name wraps on the lines that the
@@ -55,13 +62,14 @@ from bdstyler.core.thumbnail_area import (
     estimated_plate_width,
     fits_lines,
     fitting_size,
+    label_font,
     label_room,
     layout_of,
     plate_pieces,
     plate_text_area,
     thumbnail_layout,
 )
-from bdstyler.i18n import tr, tr_noop
+from bdstyler.i18n import tr, tr_noop, trc
 from bdstyler.models import (
     ELLIPSIS,
     MAX_COLUMNS,
@@ -103,6 +111,7 @@ __all__ = [
     "elide_label",
     "estimated_width",
     "fitted_label",
+    "item_label",
     "link_button",
     "link_rect",
     "link_words",
@@ -151,7 +160,8 @@ _LINE_LETTERS = 10
 _LEAST_BESIDE_SIZE = 16
 #: The smallest letters that the names beside their pictures take so that they stay whole (pixels
 #: of a 1080 menu): those of the names under the pictures of a grid of 5 by 4, that a TV shows
-#: still. A name that they would cut does not make the others smaller.
+#: still. A name that they would cut does not make the others smaller. The names that BDStyler
+#: writes take the letters down to that size wherever they are (:func:`_keep_own_names_whole`).
 _LEAST_WHOLE_SIZE = 22
 #: A picture narrowed so that a plate holds the words of BDStyler keeps at least this many
 #: pixels, and this share of the height that it has with the name inside the button.
@@ -247,6 +257,28 @@ def fitted_label(button: Button, text: str, measure: TextMeasure) -> str:
         if holds(cut):
             return cut
     return ELLIPSIS
+
+
+def item_label(button: Button, item: Item, measure: TextMeasure) -> str:
+    """What ``button``, which stands for ``item``, shows of its name: cut to what it holds
+    (:func:`fitted_label`). A name that BDStyler writes itself is whole if the button holds it in
+    the letters that draw it, smaller under a picture (:func:`~bdstyler.core.thumbnail_area
+    .label_font`), and where the play-from-start button would cut "Depuis le début", it says
+    "Début" (:attr:`Item.short`).
+    """
+    if _is_own(item):
+        for name in filter(None, (item.label, item.short)):
+            if _shows(button, name, measure):
+                return name
+    return fitted_label(button, item.label, measure)
+
+
+def _shows(button: Button, name: str, measure: TextMeasure) -> bool:
+    """Whether ``button`` shows ``name`` whole."""
+    if button.active_label() is None:
+        return measure(name, label_font(button)) <= room(button)
+    holds = _plate_holds(button, measure)
+    return holds is None or holds(name)
 
 
 def _plate_holds(button: Button, measure: TextMeasure) -> Callable[[str], bool] | None:
@@ -451,6 +483,9 @@ class Item:
     action: Action
     start_ms: int
     end_ms: int | None  # the next chapter, the end of the title, ``None``: not known
+    #: What the button says where its name would be cut: the short name of the play-from-start
+    #: button, ``""`` for a chapter, and when a chapter is called that already.
+    short: str = ""
 
     @property
     def instant_ms(self) -> int:
@@ -469,10 +504,13 @@ def _items(title: Title) -> list[Item]:
     starts = [chapter.time_ms for chapter in title.sorted_chapters()]
     ends: list[int | None] = [*starts[1:], title.duration_ms or None]
     items: list[Item] = []
+    wording = chapter_labels(title)
     if needs_from_start(title):
         action = Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)
-        items.append(Item(tr("Depuis le début"), action, 0, starts[0]))
-    wording = chapter_labels(title)
+        short = trc("bouton de menu", "Début")
+        if short.casefold() in {" ".join(name.split()).casefold() for name in wording}:
+            short = ""  # the two buttons would read alike
+        items.append(Item(tr("Depuis le début"), action, 0, starts[0], short))
     for number, (start, end) in enumerate(zip(starts, ends, strict=True), 1):
         action = Action(kind=ActionKind.PLAY_CHAPTER, title_id=title.id, chapter_number=number)
         items.append(Item(wording[number - 1], action, start, end))
@@ -647,11 +685,18 @@ def _least_size(top: int, resolution: MenuResolution) -> int:
     return min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
 
 
+def _is_own(item: Item) -> bool:
+    """Whether the name of ``item`` is one that BDStyler writes itself ("Chapitre 3", "Depuis le
+    début"), not one of the user's or of the video.
+    """
+    return item.action.kind is ActionKind.JUMP_TITLE or is_numbered_label(item.label)
+
+
 def _own_words(item: Item) -> set[str]:
     """The words of the name of ``item``, as the lines of a plate take them, if it is a name that
-    BDStyler writes itself ("Chapitre 3", "Depuis le début"); none for a name of the user's.
+    BDStyler writes itself (:func:`_is_own`); none for a name of the user's.
     """
-    if item.action.kind is not ActionKind.JUMP_TITLE and not is_numbered_label(item.label):
+    if not _is_own(item):
         return set()
     return {piece.rstrip() for piece in plate_pieces(item.label)}
 
@@ -736,6 +781,42 @@ def _keep_names_whole(
         button.font.size = size
 
 
+def _keep_own_names_whole(
+    built: list[_Built],
+    pages: list[Menu],
+    measure: TextMeasure,
+    resolution: MenuResolution,
+) -> None:
+    """Makes the letters of the chapter buttons of all the pages smaller, down to
+    :data:`_LEAST_WHOLE_SIZE`, until the names that BDStyler writes are whole
+    (:func:`item_label`, which first writes the short name of the play-from-start button). A name
+    that even those letters would cut does not count. Where none is cut, the letters stay as they
+    are. ``pages``: those of ``built``, taken to the size ``resolution``.
+    """
+    held: list[tuple[Button, Item]] = []
+    for page, menu in zip(built, pages, strict=True):
+        for stand, item in zip(page.grid, page.items, strict=True):
+            button = menu.get_button(stand.id)
+            assert button is not None
+            held.append((button, item))
+    named = [(button, item) for button, item in held if _is_own(item)]
+    if not named:
+        return
+    top = held[0][0].font.size
+    floor = min(top, scale_length(_LEAST_WHOLE_SIZE, ratio(MenuResolution.HD_1080, resolution)))
+
+    def whole(button: Button, item: Item, size: int) -> bool:
+        trial = replace(button, font=replace(button.font, size=size))
+        return item_label(trial, item, measure) in (item.label, item.short)
+
+    wanted = [(button, item) for button, item in named if whole(button, item, floor)]
+    size = top
+    while size > floor and not all(whole(button, item, size) for button, item in wanted):
+        size -= 1
+    for button, _item in held:
+        button.font.size = size
+
+
 def _cut(built: _Built, page: Menu, measure: TextMeasure) -> None:
     """Cuts the heading and the chapter labels of ``page`` (``built`` taken to the size of the
     disc's menus) to the room they have *there*: the padding of a button does not scale with it,
@@ -749,7 +830,7 @@ def _cut(built: _Built, page: Menu, measure: TextMeasure) -> None:
     for stand, item in zip(built.grid, built.items, strict=True):
         button = page.get_button(stand.id)
         assert button is not None
-        button.label = fitted_label(button, item.label, measure)
+        button.label = item_label(button, item, measure)
 
 
 def draft_pages(
@@ -794,6 +875,8 @@ def draft_pages(
     if options.thumbnails and options.labels_beside:
         _hold_own_words(built, menus, options, measure, resolution)
         _keep_names_whole(built, menus, measure, resolution)
+    else:  # beside them, _hold_own_words narrows the pictures
+        _keep_own_names_whole(built, menus, measure, resolution)
     drafts = []
     for page, menu in zip(built, menus, strict=True):
         _cut(page, menu, measure)
