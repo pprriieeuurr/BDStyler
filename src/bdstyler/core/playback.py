@@ -26,6 +26,11 @@ It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler c
   button that started it chose its tracks;
 * at its end, a movie goes where its end action says, or the playback stops;
 * "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie);
+* a button that resumes (EXPERIMENTAL, :mod:`bdstyler.bdmv.resume`) goes back to the movie that
+  was last left for a menu, by "Top Menu" or a button of its pop-up menu, where it was and with
+  the sound and subtitles that it had; the tracks chosen in the menus meanwhile are for the movies
+  started later. It does nothing when there is none: at the start, or once a movie has started
+  or ended since;
 * "Pop-up" opens the pop-up menu of the movie playing, if it has one, over it, or closes it. Its
   buttons set the tracks as those of a menu do, but at once: the movie goes on. Each one closes
   the menu; a chapter of the same movie is reached without starting it again, and another movie
@@ -61,6 +66,7 @@ __all__ = [
     "Player",
     "RemoteKey",
     "Screen",
+    "Suspended",
     "chapter_spans",
     "screen_lines",
     "tracks_line",
@@ -86,6 +92,18 @@ class RemoteKey(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Suspended:
+    """The movie that was left for a menu, which a button that resumes goes back to: where it
+    was, and the tracks that it had.
+    """
+
+    title: TitlePlan
+    chapter: int
+    audio: int
+    subtitle: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class Playback:
     """The state of the player: each key gives a new one."""
 
@@ -101,6 +119,9 @@ class Playback:
     audio: int = 1
     #: Subtitle track shown, from 1; ``None``: none.
     subtitle: int | None = None
+    #: The audio track that a button chose, which the disc keeps, from 1; ``None`` until a button
+    #: chooses one.
+    audio_choice: int | None = None
     #: Subtitles that a button chose, which the disc keeps: a track from 1, or 0 for none;
     #: ``None`` until a button chooses.
     choice: int | None = None
@@ -111,6 +132,8 @@ class Playback:
     #: The movies (by number) being played one after the other since a button that plays
     #: several titles; empty otherwise.
     sequence: tuple[int, ...] = ()
+    #: The movie left for a menu, which a button that resumes goes back to; ``None``: none.
+    suspended: Suspended | None = None
     #: What the last key did, in words; then what the plan warns of about it.
     message: str = ""
     notes: tuple[str, ...] = ()
@@ -134,7 +157,7 @@ class Player:
         menus = {each.source_id: each for each in self.plan.menus}
         menu = menus[menu_id]
         message = tr("Menu « {name} »").format(name=menu.name)
-        state = replace(self.state, screen=Screen.MENU, menu=menu, title=None, chapter=1)
+        state = replace(_leaving(self.state), screen=Screen.MENU, menu=menu, title=None, chapter=1)
         return self._set(replace(state, popup=None, message=message, notes=(), entered=True))
 
     def show_popup(self, title_id: str) -> Playback:
@@ -189,11 +212,16 @@ class Player:
                 label=button.label, tracks=tracks_line(chosen)
             )
             return self._set(replace(chosen, message=message, notes=notes, entered=False))
+        if button.jump.kind is DestinationKind.RESUME and state.suspended is None:
+            message = tr("« {label} » : aucune lecture à reprendre").format(label=button.label)
+            return self._set(replace(chosen, message=message, notes=notes, entered=False))
         sound_alone = button.audio is not None and state.popup is None
         keep = sound_alone or button.subtitle is not None
         if button.jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER):
             number = button.sequence
             chosen = replace(chosen, sequence=self.plan.sequences[number - 1] if number else ())
+        elif state.popup is not None:  # the button leaves the movie for a menu
+            chosen = _leaving(chosen)
         after = self._go(button.jump, chosen, keep_tracks=keep)
         message = tr("« {label} » → {where}").format(label=button.label, where=_where(after))
         return self._set(replace(after, message=message, notes=notes + after.notes))
@@ -251,7 +279,7 @@ class Player:
     def top_menu(self) -> Playback:
         """The main menu, from anywhere; the first movie on a disc without a menu (bdmvkit)."""
         target = self.plan.top_menu or Destination.to_title(1)
-        state = self.state
+        state = _leaving(self.state)
         if target.kind is not DestinationKind.MENU:
             state = replace(state, sequence=())
         after = self._go(target, state, keep_tracks=False)
@@ -302,6 +330,21 @@ class Player:
         its first sound track, or its own subtitles.
         """
         state = replace(state, popup=None)
+        if destination.kind is DestinationKind.RESUME:
+            movie = state.suspended
+            if movie is None:
+                return state
+            return replace(
+                state,
+                screen=Screen.MOVIE,
+                title=movie.title,
+                chapter=movie.chapter,
+                audio=movie.audio,
+                subtitle=movie.subtitle,
+                suspended=None,
+                notes=(),
+                entered=True,
+            )
         if destination.kind is DestinationKind.MENU:
             menu = self.plan.menus[destination.number - 1]
             state = replace(state, screen=Screen.MENU, menu=menu, title=None, chapter=1)
@@ -317,7 +360,7 @@ class Player:
             subtitle = choice or None
         if state.subtitle_language is not None:
             subtitle = title.subtitle_shown(state.subtitle_language) or None
-        audio = state.audio
+        audio = state.audio if state.audio_choice is None else state.audio_choice
         if state.audio_language is not None:
             audio = title.audio_played(state.audio_language) or 1
         return replace(
@@ -327,6 +370,7 @@ class Player:
             chapter=chapter,
             audio=audio,
             subtitle=subtitle,
+            suspended=None,  # a movie that starts forgets the one left
             notes=notes,
             entered=True,
         )
@@ -338,6 +382,7 @@ def _chosen(state: Playback, button: ButtonPlan) -> Playback:
     ``button.subtitle``).
     """
     audio = state.audio if button.audio is None else button.audio
+    audio_choice = state.audio_choice if button.audio is None else button.audio
     audio_language = state.audio_language
     if button.audio_language is not None or button.audio is not None:
         audio_language = button.audio_language
@@ -350,11 +395,22 @@ def _chosen(state: Playback, button: ButtonPlan) -> Playback:
     return replace(
         state,
         audio=audio,
+        audio_choice=audio_choice,
         audio_language=audio_language,
         subtitle=subtitle,
         choice=choice,
         subtitle_language=subtitle_language,
     )
+
+
+def _leaving(state: Playback) -> Playback:
+    """``state`` as the movie playing, if one does, is left for a menu: suspended where it is,
+    with its tracks.
+    """
+    if state.screen is not Screen.MOVIE or state.title is None:
+        return state
+    movie = Suspended(state.title, state.chapter, state.audio, state.subtitle)
+    return replace(state, suspended=movie)
 
 
 def _chapter_of(title: TitlePlan, destination: Destination) -> tuple[int, tuple[str, ...]]:

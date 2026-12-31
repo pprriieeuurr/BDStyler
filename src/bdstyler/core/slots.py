@@ -676,8 +676,11 @@ def _only_shows_a_menu(button: Button) -> bool:
 
 
 def _first_jump(button: Button) -> Action | None:
-    """The jump that a disc makes when ``button`` is pressed: it keeps the first one only."""
-    return next((a for a in button.actions if a.kind in _DESTINATION_KINDS), None)
+    """The jump that a disc makes when ``button`` is pressed: it keeps the first one only, which
+    may be to resume the movie that was left.
+    """
+    kinds = (*_DESTINATION_KINDS, ActionKind.RESUME)
+    return next((a for a in button.actions if a.kind in kinds), None)
 
 
 def _goes(button: Button, going: set[str]) -> bool:

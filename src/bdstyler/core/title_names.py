@@ -60,6 +60,7 @@ _JUMPS = (
     ActionKind.PLAY_CHAPTER,
     ActionKind.JUMP_MENU,
     ActionKind.PLAY_TITLES,
+    ActionKind.RESUME,
 )
 #: Those that play one video, whose name a button may show.
 _PLAYS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)

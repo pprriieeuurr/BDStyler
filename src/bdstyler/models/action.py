@@ -24,6 +24,7 @@ class ActionKind(StrEnum):
     SET_AUDIO = "set_audio"  # choose the audio track (1-based number)
     SET_SUBTITLE = "set_subtitle"  # choose the subtitles (None = disabled)
     PLAY_TITLES = "play_titles"  # play several titles one after the other ("Play all")
+    RESUME = "resume"  # go back to the film that was left with Top Menu ("Resume")
 
 
 @dataclass(kw_only=True)
@@ -39,7 +40,13 @@ class Action:
     ``SET_AUDIO``     ``stream_number`` (1 = first audio track) or ``language``
     ``SET_SUBTITLE``  ``stream_number`` (``None`` → subtitles off) or ``language``
     ``PLAY_TITLES``   ``title_ids``, in the order of play
+    ``RESUME``        none
     ================  ==================================================
+
+    ``RESUME`` is an action of the buttons of the menus of the disc only (not of the pop-up
+    menus): it goes back to the video that was left for the menus, with the Top Menu key or a
+    button of its pop-up menu, at the position and with the sound and the subtitles that it had.
+    With nothing to resume, the button does nothing.
 
     ``PLAY_TITLES`` is an action of buttons only (of the menus and of the pop-up menus): each
     of the titles goes on to the next one, and the last one then does what its own end action

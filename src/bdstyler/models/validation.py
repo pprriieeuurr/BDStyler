@@ -464,6 +464,7 @@ def _check_button(
                 menu_id=menu.id,
                 element_id=button.id,
                 on_button=True,
+                on_popup=owner is not None,
             )
         )
     return issues
@@ -657,9 +658,11 @@ def _check_action(
     element_id: str | None = None,
     title_id: str | None = None,
     on_button: bool = False,
+    on_popup: bool = False,
 ) -> list[Issue]:
     """The problems of ``action``; ``where`` says what has it, ``on_button`` that it is a
-    button, which alone can play several titles one after the other.
+    button, which alone can play several titles one after the other, and ``on_popup`` that the
+    button is of a pop-up menu: only a button of a menu of the disc can resume a video.
     """
 
     def error(code: str, message: str) -> list[Issue]:
@@ -715,4 +718,7 @@ def _check_action(
                 text = tr("« {name} » est deux fois dans la liste des titres à lire.")
                 return error("action.titles_repeated", text.format(name=listed.name))
             seen.add(each)
+    elif kind is ActionKind.RESUME and (not on_button or on_popup):
+        text = tr("la lecture ne se reprend que depuis un bouton d'un menu du disque.")
+        return error("action.resume_not_allowed", text)
     return []

@@ -127,6 +127,7 @@ __all__ = [
     "MAX_AUDIO_TRACKS",
     "MAX_SUBTITLE_TRACKS",
     "MENU_VIDEO_BPS",
+    "RESUME",
     "STOP",
     "AudioPlan",
     "ButtonImages",
@@ -231,11 +232,13 @@ class DestinationKind(StrEnum):
     TITLE = "title"  # a movie, from the start
     CHAPTER = "chapter"  # a movie, from a chapter
     MENU = "menu"  # a menu
+    RESUME = "resume"  # the movie that was left for the menus, where it was left
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Destination:
-    """Where playback goes: a movie (``number``), a chapter of a movie, a menu or nowhere.
+    """Where playback goes: a movie (``number``), a chapter of a movie, a menu, the movie left
+    for the menus, or nowhere.
 
     ``number`` is the *movie* or *menu* number depending on ``kind``; ``chapter`` is only used by
     ``CHAPTER`` and counts from 1 (chapter at 0 s included, see the module).
@@ -246,7 +249,8 @@ class Destination:
     chapter: int = 1
 
     def __post_init__(self) -> None:
-        if self.kind is not DestinationKind.STOP and self.number < 1:
+        numbered = self.kind not in (DestinationKind.STOP, DestinationKind.RESUME)
+        if numbered and self.number < 1:
             raise ValueError(tr("Destination : les numéros commencent à 1"))
         if self.chapter < 1:
             raise ValueError(tr("Destination : les chapitres commencent à 1"))
@@ -265,6 +269,7 @@ class Destination:
 
 
 STOP = Destination()
+RESUME = Destination(kind=DestinationKind.RESUME)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -616,6 +621,15 @@ class DiscPlan:
         """Width and height of the pictures of the disc."""
         return self.video_format.size
 
+    @property
+    def resumes(self) -> bool:
+        """Whether a button of a menu goes back to the movie left for the menus."""
+        return any(
+            button.jump is not None and button.jump.kind is DestinationKind.RESUME
+            for menu in self.menus
+            for button in menu.buttons
+        )
+
     def rate_of(self, title: TitlePlan) -> FrameRate:
         """The rate of the pictures of ``title`` on the disc: the disc's, or its own
         (``TitlePlan.video_rate``, a copy beyond the standard).
@@ -792,6 +806,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings += notes
     warnings += _music_notes(menu_plans)
     warnings += _video_notes(menu_plans)
+    warnings += _resume_notes(menu_plans)
     for index, title in enumerate(project.titles):
         popup, notes = _popup_plan(title, title_plans[index], numbering, voiced, subtitled)
         title_plans[index] = replace(title_plans[index], popup=popup)
@@ -997,6 +1012,8 @@ class _Numbering:
             target = action.menu_id or self.main_id
             if target is not None and target in self.menus:
                 return Destination.to_menu(self.menus[target])
+        if action.kind is ActionKind.RESUME:  # a button of a menu: see validate_project
+            return RESUME
         return None
 
 
@@ -2272,6 +2289,39 @@ def _video_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
             len(with_video),
         ).format(size=size, count=len(with_video))
     return [Issue(Severity.WARNING, "menu.video_experimental", message, with_video[0].source_id)]
+
+
+def _resume_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the buttons that resume the movie put at risk; nothing on a disc without one. The
+    movie that they go back to keeps its own tracks, whatever such a button chooses.
+    """
+    resuming = [
+        (menu, button)
+        for menu in menus
+        for button in menu.buttons
+        if button.jump is not None and button.jump.kind is DestinationKind.RESUME
+    ]
+    if not resuming:
+        return []
+    menu, button = resuming[0]
+    text = tr("« Reprendre la lecture » : fonction expérimentale, jamais essayée sur une platine.")
+    notes = [Issue(Severity.WARNING, "button.resume_experimental", text, menu.source_id, button.id)]
+    for menu, button in resuming:
+        chosen = (
+            button.audio,
+            button.subtitle,
+            button.audio_language,
+            button.subtitle_language,
+        )
+        if any(choice is not None for choice in chosen):
+            text = tr(
+                "Bouton « {label} » : la lecture reprise garde son son et ses sous-titres ; le "
+                "choix de ce bouton vaut pour les vidéos lancées ensuite."
+            ).format(label=button.label)
+            notes.append(
+                Issue(Severity.WARNING, "button.resume_tracks", text, menu.source_id, button.id)
+            )
+    return notes
 
 
 def _plays_a_movie(jump: Destination | None) -> TypeGuard[Destination]:
