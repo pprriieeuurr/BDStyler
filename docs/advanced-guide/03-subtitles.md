@@ -318,9 +318,9 @@ It applies to every kind of track, and an offset of `0` changes nothing: the sam
   pushes before 0 is dropped whole, and so are the sets after it that cannot show without it (the screens of the
   same epoch that only change what it showed); one pushed to or past the end of the video is dropped too; the
   stream gets an opening at 0 if it needs one. A screen that the shift would make start before 0 is not cut: it is
-  dropped whole where a text screen would start at 0, a difference that the log shows. Only the screen that the
-  video itself shows from its first picture, its track starting before it, starts at 0, as long as the offset is 0
-  or later.
+  dropped whole where a text screen would start at 0, a difference that the log shows. A track that starts before
+  the picture of the video is the exception: with an offset of 0 or later, what its shifted screens show at the
+  first picture is shown from it.
 
 What the shift took out of the video is said in the log of the compilation and in its warnings, only when there
 is something to say: *n subtitles pushed out of the video by the +1500 ms offset: not burned*, *n screens…* for
