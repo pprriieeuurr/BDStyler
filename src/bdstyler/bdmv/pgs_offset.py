@@ -26,6 +26,9 @@ the offset) and decides which sets must go:
   (the clip is cut there anyway: this is what makes the count of what the shift pushed out
   true).
 
+What the shift lost is counted in screens as a viewer sees them, not in sets: one sent again for
+a decoder to start from, moved, or defined before it is shown, counts once (:func:`_screens`).
+
 Sets are the ``(type, PTS, payload)`` tuples that :func:`bdstyler.bdmv.pgs._read` gives, in
 90 kHz ticks. The codes below are those of the stream, pinned to ``pgs.py`` by a test (this module
 does not import it).
@@ -33,6 +36,7 @@ does not import it).
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from itertools import takewhile
 
@@ -41,6 +45,7 @@ from bdstyler.i18n import tr, trn
 __all__ = [
     "TICKS_PER_MS",
     "Segment",
+    "cut_before",
     "has_objects",
     "is_opening",
     "lost_note",
@@ -56,6 +61,8 @@ TICKS_PER_MS = 90
 _STATE = 7  # offset, in the payload of a composition, of its state
 _PALETTE_ONLY = 8  # offset, in the payload of a composition, of its palette update flag
 _OBJECTS = 10  # offset, in the payload of a composition, of its number of objects
+_CROPPED = 0x80  # flag of an object of a composition: eight more bytes follow its place
+_FIRST = 0x80  # flag of an object segment: the first one of its object
 
 Segment = tuple[int, int, bytes]  # type, PTS (90 kHz), payload
 
@@ -65,19 +72,60 @@ def has_objects(display_set: Sequence[Segment]) -> bool:
     return any(kind == _ODS for kind, _pts, _payload in display_set)
 
 
-def _appears(sets: Sequence[Sequence[Segment]], position: int) -> bool:
-    """True if the set at ``position`` makes a screen appear: it brings an object, or composes one
-    where the screen showed none (an object that an earlier set defined, composed again)."""
-    if has_objects(sets[position]):
-        return True
-    composition = sets[position][0][2]
-    if composition[_PALETTE_ONLY] or not composition[_OBJECTS]:
-        return False
-    before = next(  # what the screen showed
-        (sets[k][0][2] for k in reversed(range(position)) if not sets[k][0][2][_PALETTE_ONLY]),
-        None,
-    )
-    return before is None or not before[_OBJECTS]
+def _composed(composition: bytes) -> list[bytes]:
+    """The identifiers of the objects that a composition shows."""
+    found, at = [], _OBJECTS + 1
+    for _ in range(composition[_OBJECTS]):
+        found.append(composition[at : at + 2])
+        flags = composition[at + 3 : at + 4]  # nothing, if the composition is cut short
+        at += 16 if flags and flags[0] & _CROPPED else 8
+    return found
+
+
+def _screens(sets: Sequence[Sequence[Segment]]) -> list[int | None]:
+    """For each set, the place of the set that made the screen it composes appear; ``None`` for
+    one that composes nothing (a clearing, objects defined ahead) or changes the palette alone. A
+    screen appears where an epoch starts, or where an object is composed that the screen did not
+    show: after a clearing, a new one, or another one defined earlier. Composed again unchanged
+    (moved, or sent again for a decoder to start from), it is the same screen."""
+    defined: dict[bytes, bytes] = {}  # what each object holds, by its identifier
+    shown: Counter[bytes] = Counter()  # what the screen shows
+    screen: int | None = None
+    found: list[int | None] = []
+    for position, display_set in enumerate(sets):
+        composition = display_set[0][2]
+        if composition[_STATE] == _EPOCH_START:
+            defined.clear()
+        for kind, _pts, payload in display_set:
+            if kind == _ODS and len(payload) >= 4:
+                data = b"" if payload[3] & _FIRST else defined.get(payload[:2], b"")
+                defined[payload[:2]] = data + payload[4:]
+        if composition[_PALETTE_ONLY]:
+            found.append(None)
+            continue
+        composed = Counter(defined.get(each, each) for each in _composed(composition))
+        if not composed:
+            screen = None
+        elif composition[_STATE] == _EPOCH_START or composed - shown:  # it shows something new
+            screen = position
+        shown = composed
+        found.append(screen)
+    return found
+
+
+def cut_before(sets: Sequence[Sequence[Segment]], first: int, earlier: int) -> int:
+    """How many screens of ``sets``, drawn from cues shown ``earlier`` ticks before their time,
+    that took before ``first``: they end there or before it, and would not have."""
+    screens = _screens(sets)
+    ends: dict[int, int] = {}  # where each screen ends, by the place of its appearance
+    on: int | None = None
+    for position, screen in enumerate(screens):
+        if sets[position][0][2][_PALETTE_ONLY]:
+            continue
+        if on is not None and screen != on:
+            ends[on] = sets[position][0][1]
+        on = screen
+    return sum(1 for end in ends.values() if end <= first < end + earlier)
 
 
 def is_opening(display_set: Sequence[Segment]) -> bool:
@@ -96,12 +144,11 @@ def shift_sets(
 ) -> tuple[list[list[Segment]], int]:
     """The display sets ``sets`` moved by ``base_ticks`` onto the clock of the video, then shifted
     by ``ticks`` (positive: later), without the ones that this takes out of the video (see the
-    module), and how many screens the shift lost: the sets that make one appear
-    (:func:`_appears`) in what the video would show without it, and are left out. ``end_ticks``:
-    the end of the video, when it is known; only a set that the shift moved there is counted, a
-    set that was already past it is dropped without a word (as it is cut without a word when the
-    track is not shifted). Without a move or a shift, and with no set before 0, the sets come
-    back as they are.
+    module), and how many screens the shift lost: those that the video would show without it and
+    that no set written shows. ``end_ticks``: the end of the video, when it is known; only a
+    screen that the shift moved there is counted, one that was already past it is dropped without
+    a word (as it is cut without a word when the track is not shifted). Without a move or a shift,
+    and with no set before 0, the sets come back as they are.
     """
     if not ticks and not base_ticks and all(each[0][1] >= 0 for each in sets):
         return [list(each) for each in sets], 0
@@ -114,20 +161,21 @@ def shift_sets(
         times[position] = 0
     kept = _inside(sets, times, end_ticks if ticks else None)
     lost = 0
+    silent = set(kept_early) - set(kept_on)  # written for what they define, showing nothing
     if ticks:
+        screens = _screens(sets)
+        seen: set[int | None] = set()  # the screens that the video shows without the shift
+        if on:  # the one on at its first picture, whatever updated it, unless one replaces it there
+            after = next(
+                (k for k in range(on.stop, len(sets)) if not sets[k][0][2][_PALETTE_ONLY]), None
+            )
+            if after is None or moved[after] > 0 or screens[after] == screens[on.start]:
+                seen.add(screens[on.start])
         for position in early:
             moved[position] = 0
-        # what the video shows without the shift: the screen on at its first picture, one whatever
-        # updated it (the last of its sets that makes one appear), and what comes in it after
-        shown = [k for k in early if _appears(sets, k)][-1:] if on else []
-        shown += [k for k in _inside(sets, moved, None) if k not in early]
-        there = set(kept)
-        lost = sum(
-            1
-            for k in shown
-            if k not in there and _appears(sets, k) and (end_ticks is None or moved[k] < end_ticks)
-        )
-    return _written(sets, times, kept, set(kept_early) - set(kept_on)), lost
+        seen |= {screens[k] for k in _inside(sets, moved, end_ticks) if k not in early}
+        lost = len(seen - {screens[k] for k in kept if k not in silent} - {None})
+    return _written(sets, times, kept, silent), lost
 
 
 def _at_start(sets: Sequence[Sequence[Segment]], times: Sequence[int]) -> tuple[range, range]:
