@@ -39,11 +39,11 @@ __all__ = [
 
 #: The focus lent to a menu or to another window, and given back to the same field.
 PASSING_FOCUS = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
-#: The keys that choose another cell, or leave the table.
-_MOVES = frozenset(
+#: The keys that leave a table, or a dialog that holds it.
+_LEAVING = frozenset({Qt.Key.Key_Tab, Qt.Key.Key_Backtab, Qt.Key.Key_Escape})
+#: The keys that choose another cell, or leave.
+_MOVES = _LEAVING | frozenset(
     {
-        Qt.Key.Key_Tab,
-        Qt.Key.Key_Backtab,
         Qt.Key.Key_Up,
         Qt.Key.Key_Down,
         Qt.Key.Key_Left,
@@ -52,7 +52,6 @@ _MOVES = frozenset(
         Qt.Key.Key_End,
         Qt.Key.Key_PageUp,
         Qt.Key.Key_PageDown,
-        Qt.Key.Key_Escape,
     }
 )
 _SHORTCUT_MODIFIERS = (
@@ -154,10 +153,10 @@ def _open_editor(table: QTableWidget) -> tuple[QModelIndex, QLineEdit] | None:
 class _HeldKeys(QObject):
     """See :func:`hold_keys`."""
 
-    def __init__(self, table: QTableWidget) -> None:
-        super().__init__(table)
-        self._table = table
-        table.installEventFilter(self)
+    def __init__(self, widget: QWidget) -> None:
+        super().__init__(widget)
+        self._widget = widget
+        widget.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if isinstance(event, QKeyEvent) and event.type() in (
@@ -169,7 +168,10 @@ class _HeldKeys(QObject):
                 or Qt.Key.Key_F1 <= event.key() <= Qt.Key.Key_F35  # help, the simulation
             ):
                 return False
-            if self._table.currentIndex().isValid() or event.key() in _MOVES:
+            table = self._widget if isinstance(self._widget, QTableWidget) else None
+            # an arrow chooses a cell of a table that has rows, and only there
+            moves = _MOVES if table is not None and table.rowCount() else _LEAVING
+            if (table is not None and table.currentIndex().isValid()) or event.key() in moves:
                 self._release()
                 return False
             event.accept()  # taken by the table: no shortcut of the window
@@ -183,17 +185,17 @@ class _HeldKeys(QObject):
         return False
 
     def _release(self) -> None:
-        self._table.removeEventFilter(self)
+        self._widget.removeEventFilter(self)
         self.deleteLater()
 
 
-def hold_keys(table: QTableWidget) -> None:
-    """For the keys still coming after the cell being typed in was taken away with its row, with
-    no other cell current: until the user chooses a cell or leaves ``table``, plain keys and Delete
-    are not shortcuts of the window (Delete would remove an element of the menu); the function keys
-    still are.
+def hold_keys(widget: QWidget) -> None:
+    """For the keys still coming after what was being typed in was taken away (the cell with its
+    row, a field with its track or its video), ``widget`` having the focus: until the user chooses
+    a cell of it or leaves it, plain keys and Delete are not shortcuts of the window (Delete would
+    remove an element of the menu); the function keys still are.
     """
-    _HeldKeys(table)
+    _HeldKeys(widget)
 
 
 def put_cell_entry(table: QTableWidget, row: int, entry: CellEntry, *, keep: bool) -> None:
