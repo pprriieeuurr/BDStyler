@@ -523,10 +523,11 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 14**: the macOS applications are built for macOS 13 and newer since 1.2.0. BDStyler was
   reported to work on macOS 13; no Mac with macOS 14 has started it yet ([Systems](#systems)).
-* **A video whose sound starts before its picture** (an MPEG-TS file, as a television capture can be): the
-  film starts with its first picture held while that sound plays, longer for a capture cut in the middle of a
-  group of pictures, until the first picture that can be decoded. Subtitles are still cut at the length of
-  the picture, so one in the last moments, as long as the sound's lead, is missing.
+* **A video whose sound starts before its picture** (an MPEG-TS file, as a television capture can be): when it
+  is re-encoded, the film starts with its first picture held while that sound plays, longer for a capture cut
+  in the middle of a group of pictures, until the first picture that can be decoded (a copy starts on its
+  first picture, without that sound). Text, DVD and DVB subtitles can still be cut at the length of the
+  picture: one in the last moments, as long as the sound's lead, can be missing.
 * **A PGS track of a video is judged by the size of the video**, not by the size that the track was
   drawn for: the track of a film cropped to 1920 × 800 is refused although it was drawn for 1920 × 1080,
   and a track drawn for 1280 × 720 in a 1920 × 1080 video is written as it is
@@ -562,8 +563,8 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **The new behavior of the interface was tried by hand for a few minutes only**, on one computer (Windows 11
   on Arm), with a sample project and a draft compilation. On macOS and Linux it was exercised by automated
   tests only, and no screen reader was tried.
-* **The number of a button can still be under a resize handle** when the button is very small on screen (under
-  about 16 pixels high) between close buttons, or when a handle of its selected label, laid over the picture,
+* **The number of a button can still be under a resize handle** when the button is very narrow on screen (under
+  about 16 pixels wide) between close buttons, or when a handle of its selected label, laid over the picture,
   stands on it: zoom in, or select something else, to read it.
 
 ## Known limits of 2.8.0
