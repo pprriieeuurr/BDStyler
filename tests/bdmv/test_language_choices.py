@@ -28,7 +28,7 @@ from bdstyler.bdmv.plan import (
     plan_to_json,
 )
 from bdstyler.bdmv.stream_memory import AUDIO_REGISTER, SUBTITLE_REGISTER, SUBTITLES_OFF
-from bdstyler.bdmv.title_sequences import SequenceStart
+from bdstyler.bdmv.title_sequences import SEQUENCE_REGISTER, SequenceStart, played_in_turn
 from bdstyler.core.project_io import load_project, save_project
 from bdstyler.diagnostics import bdparse
 from bdstyler.models import (
@@ -286,6 +286,16 @@ class TestMenuButtons:
         french, english = disc.press("fr"), disc.press("en")
         assert [disc.start(1, values)[:2] for values in (french, english)] == [(2, 2), (1, 2)]
         assert [disc.start(2, values)[:2] for values in (french, english)] == [(1, 1), (1, 1)]
+
+    def test_titles_played_in_turn_take_the_language(self, tmp_path: Path) -> None:
+        all_of_them = choosing("all", audio_language="fre", jump=Destination.to_title(1))
+        plan = disc_of(FILM, BONUS, menu=[replace(all_of_them, sequence=1)])
+        plan = replace(plan, sequences=((1, 2),))
+        with played_in_turn(plan.sequences):  # before the stream memory, as the writer
+            disc = Written(plan, tmp_path)
+        values = disc.press("all")
+        assert values[AUDIO_REGISTER] == LANGUAGE_BASE + 1 and values[SEQUENCE_REGISTER] == 1
+        assert [disc.heard(number, values) for number in (1, 2)] == [1, 2]
 
     def test_a_chapter_takes_the_language_too(self, written: Written) -> None:
         values = written.press("fr")
