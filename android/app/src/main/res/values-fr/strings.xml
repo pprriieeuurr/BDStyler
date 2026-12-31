@@ -196,6 +196,11 @@
     <string name="titles_none">Aucun titre : ajoutez des vidéos.</string>
     <string name="title_choose_video">Choisir la vidéo…</string>
     <string name="title_analyze_again">Analyser à nouveau</string>
+    <string name="title_slideshow_hint">Un diaporama de photos (expérimental), fait sur l’ordinateur : ses photos, leurs durées et sa musique se changent là-bas.</string>
+    <string name="title_replace_slideshow">Remplacer par une vidéo…</string>
+    <string name="slideshow_replace_title">Remplacer le diaporama ?</string>
+    <string name="slideshow_replace_text">« %1$s » montre des photos. Une vidéo à sa place retire les photos, leurs durées, la transition et la musique ; « Annuler » les fait revenir.</string>
+    <string name="slideshow_chapters_hint">Les chapitres suivent les photos, un par photo : seuls leurs noms se changent.</string>
     <string name="title_encoding">Encodage</string>
     <string name="title_deinterlace">Désentrelacement</string>
     <string name="title_end">À la fin</string>

@@ -21,6 +21,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSpinBox
 
 from bdstyler import i18n
+from bdstyler.core import media_import
 from bdstyler.core.disc_choices import (
     DISC_SETTINGS,
     DISC_TOGGLES,
@@ -1601,3 +1602,35 @@ def test_the_titles_screen_and_the_title_panel_offer_the_same_chapter_menu(
         return
     assert shown["chapter_menu_reason"] == (entry.reason or "")
     assert (shown["chapter_menu_reason"] == "") is entry.enabled
+
+
+# --------------------------------------------------------------------------- #
+# A slideshow of photos, made on the computer
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("change", ["name", "video"])
+def test_a_slideshow_changed_on_the_phone_is_as_on_the_desktop(
+    qapp: QApplication,
+    editor: ModuleType,
+    sample_project: Project,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+) -> None:
+    computer = ProjectDocument(sample_project)
+    title_id = ops.add_slideshow(computer, [tmp_path / "a.jpg", tmp_path / "b.jpg"], "Été")
+    phone = editor.Editor(copy.deepcopy(computer.project))
+    if change == "name":  # the one thing that the phone changes of its photos
+        ops.update_chapter(computer, title_id, 1, name="Le port")
+        phone.apply("edit_chapter", {"title_id": title_id, "index": 1, "name": "Le port"})
+    else:  # a video in its place, once confirmed
+        video = VideoStreamInfo(index=0, codec="h264", width=1920, height=1080)
+        monkeypatch.setattr(
+            media_import,
+            "probe_media",
+            lambda path: MediaInfo(path=path, duration_ms=60_000, video=video),
+        )
+        film = tmp_path / "film.mp4"
+        film.write_bytes(b"film")
+        ops.assign_video(computer, title_id, media_import.analyze(film))
+        phone.apply("assign_video", {"title_id": title_id, "path": film.as_posix()})
+    assert phone.project.get_title(title_id) == computer.project.get_title(title_id)

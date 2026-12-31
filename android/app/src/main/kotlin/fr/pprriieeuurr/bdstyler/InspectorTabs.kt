@@ -263,7 +263,7 @@ private fun TitleTab(editor: EditorContext, title: TitleState?) {
     FormSection(stringResource(R.string.inspector_tab_title)) {
         TitleNameField(editor, title)
         TitleVideoRow(editor, title)
-        TitleEncodingFields(editor, title)
+        if (!title.slideshow) TitleEncodingFields(editor, title)
     }
     FormSection(stringResource(R.string.title_end)) {
         EndAction(editor, title)
@@ -271,8 +271,10 @@ private fun TitleTab(editor: EditorContext, title: TitleState?) {
     FormSection(stringResource(R.string.title_chapters, title.chapters.size)) {
         Chapters(editor, title, titled = false)
     }
-    FormSection(stringResource(R.string.title_audio)) {
-        Audio(editor, title, titled = false)
+    if (!title.slideshow) { // its music, chosen on the computer, is its sound
+        FormSection(stringResource(R.string.title_audio)) {
+            Audio(editor, title, titled = false)
+        }
     }
     FormSection(stringResource(R.string.title_subtitles)) {
         Subtitles(editor, title, titled = false)

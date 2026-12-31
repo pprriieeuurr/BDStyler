@@ -131,10 +131,10 @@ private fun TitleCard(editor: EditorContext, title: TitleState, open: Boolean, t
 private fun TitleDetails(editor: EditorContext, title: TitleState) {
     TitleNameField(editor, title)
     TitleVideoRow(editor, title)
-    TitleEncodingFields(editor, title)
+    if (!title.slideshow) TitleEncodingFields(editor, title)
     EndAction(editor, title)
     Chapters(editor, title)
-    Audio(editor, title)
+    if (!title.slideshow) Audio(editor, title) // its music, chosen on the computer, is its sound
     Subtitles(editor, title)
     PopupMenu(editor, title)
     TitleActions(editor, title)
@@ -154,12 +154,16 @@ internal fun TitleNameField(editor: EditorContext, title: TitleState) {
 }
 
 /** What the analysis says of the video of the title, how to choose another one, and how to read
- * it again. */
+ * it again; of a slideshow, what it shows, and how to put a video in its place. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TitleVideoRow(editor: EditorContext, title: TitleState) {
     Text(title.status, style = MaterialTheme.typography.bodySmall)
     for (line in title.details) Text(line, style = MaterialTheme.typography.bodySmall)
+    if (title.slideshow) {
+        ReplaceSlideshow(editor, title)
+        return
+    }
     // The two buttons wrap: the inspector of a tablet is too narrow for both in some languages.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
@@ -170,6 +174,30 @@ internal fun TitleVideoRow(editor: EditorContext, title: TitleState) {
             Text(stringResource(R.string.title_analyze_again))
         }
     }
+}
+
+/** A slideshow is made and changed on the computer. A video can take its place here, once
+ * confirmed: the photos would go with it. */
+@Composable
+private fun ReplaceSlideshow(editor: EditorContext, title: TitleState) {
+    var asked by rememberSaveable(title.id) { mutableStateOf(false) }
+    Text(stringResource(R.string.title_slideshow_hint), style = MaterialTheme.typography.bodySmall)
+    OutlinedButton(onClick = { asked = true }) { Text(stringResource(R.string.title_replace_slideshow)) }
+    if (!asked) return
+    AlertDialog(
+        onDismissRequest = { asked = false },
+        title = { Text(stringResource(R.string.slideshow_replace_title)) },
+        text = { Text(stringResource(R.string.slideshow_replace_text, title.name)) },
+        confirmButton = {
+            TextButton(onClick = {
+                asked = false
+                editor.choose(Purpose.TitleVideo(title.id))
+            }) {
+                Text(stringResource(R.string.title_choose_video))
+            }
+        },
+        dismissButton = { TextButton(onClick = { asked = false }) { Text(stringResource(R.string.videos_cancel)) } },
+    )
 }
 
 /** How the video of the title is encoded, and whether its fields are woven again. */
@@ -301,41 +329,47 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
                 overflow = TextOverflow.Ellipsis,
             )
             SymbolButton("✎", stringResource(R.string.chapter_edit)) { edited = index }
-            SymbolButton("✕", stringResource(R.string.editor_delete)) {
-                model.edit("delete_chapter", "title_id" to title.id, "index" to index)
+            if (!title.slideshow) {
+                SymbolButton("✕", stringResource(R.string.editor_delete)) {
+                    model.edit("delete_chapter", "title_id" to title.id, "index" to index)
+                }
             }
         }
     }
-    ButtonRow {
-        TextButton(onClick = { model.edit("add_chapter", "title_id" to title.id) }) {
-            Text(stringResource(R.string.chapter_add))
-        }
-        if (title.sourceChapters > 0) {
-            TextButton(onClick = { model.edit("import_chapters", "title_id" to title.id) }) {
-                Text(stringResource(R.string.chapter_import, title.sourceChapters))
-            }
-        }
-    }
-    val minutesField: @Composable () -> Unit = {
-        NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
-    }
-    val autoButton: @Composable () -> Unit = {
-        TextButton(onClick = {
-            model.edit("auto_chapters", "title_id" to title.id, "minutes" to minutes)
-        }) {
-            Text(stringResource(R.string.chapter_auto))
-        }
-    }
-    if (LocalTablet.current) {
-        // The inspector is narrow: the field keeps its width, and the button goes under it.
-        Column {
-            minutesField()
-            autoButton()
-        }
+    if (title.slideshow) {
+        Text(stringResource(R.string.slideshow_chapters_hint), style = MaterialTheme.typography.bodySmall)
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) { minutesField() }
-            autoButton()
+        ButtonRow {
+            TextButton(onClick = { model.edit("add_chapter", "title_id" to title.id) }) {
+                Text(stringResource(R.string.chapter_add))
+            }
+            if (title.sourceChapters > 0) {
+                TextButton(onClick = { model.edit("import_chapters", "title_id" to title.id) }) {
+                    Text(stringResource(R.string.chapter_import, title.sourceChapters))
+                }
+            }
+        }
+        val minutesField: @Composable () -> Unit = {
+            NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
+        }
+        val autoButton: @Composable () -> Unit = {
+            TextButton(onClick = {
+                model.edit("auto_chapters", "title_id" to title.id, "minutes" to minutes)
+            }) {
+                Text(stringResource(R.string.chapter_auto))
+            }
+        }
+        if (LocalTablet.current) {
+            // The inspector is narrow: the field keeps its width, and the button goes under it.
+            Column {
+                minutesField()
+                autoButton()
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { minutesField() }
+                autoButton()
+            }
         }
     }
     // The chapter menu: its pages are generated once, then brought up to date with the chapters.
@@ -361,7 +395,7 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
         if (chapter == null) {
             edited = null
         } else {
-            ChapterDialog(chapter, dismiss = { edited = null }) { time, name ->
+            ChapterDialog(chapter, timed = !title.slideshow, dismiss = { edited = null }) { time, name ->
                 edited = null
                 model.edit(
                     "edit_chapter",
@@ -375,8 +409,9 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
     }
 }
 
+/** The time (empty when it cannot change: `timed` false, a slideshow) and the name of a chapter. */
 @Composable
-private fun ChapterDialog(chapter: ChapterState, dismiss: () -> Unit, apply: (String, String) -> Unit) {
+private fun ChapterDialog(chapter: ChapterState, timed: Boolean, dismiss: () -> Unit, apply: (String, String) -> Unit) {
     var time by remember { mutableStateOf(chapter.time) }
     var name by remember { mutableStateOf(chapter.name) }
     AlertDialog(
@@ -384,12 +419,14 @@ private fun ChapterDialog(chapter: ChapterState, dismiss: () -> Unit, apply: (St
         title = { Text(stringResource(R.string.chapter_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = time,
-                    onValueChange = { time = it },
-                    label = { Text(stringResource(R.string.chapter_time)) },
-                    singleLine = true,
-                )
+                if (timed) {
+                    OutlinedTextField(
+                        value = time,
+                        onValueChange = { time = it },
+                        label = { Text(stringResource(R.string.chapter_time)) },
+                        singleLine = true,
+                    )
+                }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -398,7 +435,9 @@ private fun ChapterDialog(chapter: ChapterState, dismiss: () -> Unit, apply: (St
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { apply(time.trim(), name) }) { Text(stringResource(R.string.editor_ok)) } },
+        confirmButton = {
+            TextButton(onClick = { apply(if (timed) time.trim() else "", name) }) { Text(stringResource(R.string.editor_ok)) }
+        },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.videos_cancel)) } },
     )
 }

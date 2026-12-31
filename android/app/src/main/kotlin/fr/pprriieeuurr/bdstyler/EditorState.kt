@@ -185,6 +185,8 @@ data class TitleState(
     /** Where the video is on the phone (null: the title has none yet). */
     val path: String?,
     val file: String,
+    /** Photos in place of a video, a slideshow made on the computer: its chapters follow them. */
+    val slideshow: Boolean,
     val missing: Boolean,
     val symbol: String,
     val status: String,
@@ -506,6 +508,7 @@ private fun parseTitle(title: JSONObject) = TitleState(
     name = title.getString("name"),
     path = title.stringOrNull("path"),
     file = title.getString("file"),
+    slideshow = title.getBoolean("slideshow"),
     missing = title.getBoolean("missing"),
     symbol = title.getString("symbol"),
     status = title.getString("status"),

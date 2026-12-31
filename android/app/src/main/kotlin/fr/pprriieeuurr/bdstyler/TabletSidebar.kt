@@ -346,7 +346,12 @@ private fun TitlesSection(editor: EditorContext, titleId: String?, showTitle: (S
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            GlyphIcon("video", tint = if (selected) bd.accent else bd.muted, size = 20.dp)
+            val tint = if (selected) bd.accent else bd.muted
+            if (title.slideshow) { // photos in place of a video
+                GlyphIcon("image", tint = tint, size = 20.dp)
+            } else {
+                GlyphIcon("video", tint = tint, size = 20.dp)
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     title.name,
