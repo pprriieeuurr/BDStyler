@@ -13,7 +13,16 @@ from typing import Any
 
 from PySide6.QtGui import QUndoCommand
 
-from bdstyler.core.alignment import AlignMode, Axis, aligned, distributed, enclosing
+from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.arrange import PASTE_STEP as PASTE_STEP  # part of this module's operations
+from bdstyler.core.arrange import (
+    aligned_rects,
+    copies_of,
+    distributed_rects,
+    nudged_rects,
+    pasted,
+    selected,
+)
 from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
     ChapterError,
@@ -27,7 +36,7 @@ from bdstyler.core.chapters import (
 from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.group_resize import changed_fields
-from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
+from bdstyler.core.groups import ReorderMode, group_of, reordered
 from bdstyler.core.label_placement import Placement
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
@@ -44,12 +53,7 @@ from bdstyler.core.slots import (
 )
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import infer_coloring
-from bdstyler.core.title_names import (
-    buttons_showing_names,
-    planned_names,
-    show_current_names,
-    shown_field,
-)
+from bdstyler.core.title_names import buttons_showing_names, planned_names, shown_field
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -80,7 +84,6 @@ from bdstyler.models import (
     Menu,
     MenuElement,
     MenuResolution,
-    Navigation,
     Rect,
     ShapeElement,
     ShapeKind,
@@ -90,7 +93,6 @@ from bdstyler.models import (
     Title,
     VideoFormat,
     label_after_resize,
-    new_id,
 )
 
 from .chapter_menu_ops import push_series_removal
@@ -212,97 +214,6 @@ def delete_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[st
         doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, element_ids))
 
 
-def _selected(menu: Menu, element_ids: Sequence[str]) -> list[MenuElement]:
-    """The elements of ``menu`` designated by ``element_ids``, in stacking order."""
-    wanted = set(element_ids)
-    return [element for element in menu.elements if element.id in wanted]
-
-
-def _moved_together(
-    elements: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
-) -> list[Rect]:
-    """The rectangles of ``elements`` once moved by ``offset`` as one block that stays inside
-    ``bounds``.
-
-    The box that holds them all is what the frame stops, as when the mouse drags a selection
-    (:class:`~.menu_editor.drag.DragSession`): they all move by the same distance and keep
-    their layout. Kept inside one by one, those that reach the edge would stop while the others
-    go on, and the block would be crushed against the edge for good. Only an element that was
-    outside the frame, or a block larger than the frame, is then brought back in on its own.
-
-    An element is where its extent is: its rectangle, but the box it fills for a shape turned a
-    quarter turn; a button whose label is apart from its picture covers that label too (its
-    ``footprint``). The block is the box of what the elements cover, and an element brought back
-    in on its own is kept inside by what it covers.
-    """
-    if not elements:
-        return []
-    box = enclosing(element.footprint() for element in elements)
-    target = box.moved(*offset).clamped_into(bounds)
-    shift = (target.x - box.x, target.y - box.y)
-    return [element.kept_inside(element.rect.moved(*shift), bounds) for element in elements]
-
-
-def _put(element: MenuElement, extent: Rect, bounds: Rect) -> Rect:
-    """The rectangle of ``element`` once the box that places it has gone where ``extent`` is,
-    kept inside ``bounds``: what an alignment, which works on extents, gives each element.
-    """
-    now = element.extent
-    return element.kept_inside(element.rect.moved(extent.x - now.x, extent.y - now.y), bounds)
-
-
-def _block_inside(
-    elements: Mapping[str, MenuElement],
-    targets: Mapping[str, Rect],
-    across: bool,
-    bounds: Rect,
-) -> Mapping[str, Rect]:
-    """``targets``, the new extents of some ``elements`` after an alignment or a distribution
-    (``across``: along x, else along y), moved together along that axis as far as needed for what
-    they cover to stay inside ``bounds``: a label apart from its picture goes beyond the extent
-    of its button, and the elements stay aligned, or keep their gaps. Without such a label,
-    ``targets`` as they are.
-    """
-    if not any(element.footprint() != element.extent for element in elements.values()):
-        return targets
-    covered = enclosing(
-        elements[key].footprint(elements[key].rect_of(target)) for key, target in targets.items()
-    )
-    inside = covered.clamped_into(bounds)
-    dx, dy = (inside.x - covered.x, 0) if across else (0, inside.y - covered.y)
-    return {key: target.moved(dx, dy) for key, target in targets.items()}
-
-
-def _copies(
-    sources: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
-) -> list[MenuElement]:
-    """Copies of ``sources`` with new identifiers, moved by ``offset`` and kept in ``bounds``.
-
-    The navigation of the copied buttons is remapped between copies; the links to buttons that
-    are *not* copied are cleared so as not to create surprising cross links. The copies of the
-    members of a group form a group of their own (:func:`fresh_group_ids`): a copy never joins
-    the group of its original.
-    """
-    id_map = {source.id: new_id() for source in sources}
-    rects = _moved_together(sources, offset, bounds)
-    copies: list[MenuElement] = []
-    for source, rect in zip(sources, rects, strict=True):
-        clone = copy.deepcopy(source)
-        clone.id = id_map[source.id]
-        clone.rect = rect
-        if isinstance(clone, Button):
-            old = clone.navigation
-            clone.navigation = Navigation(
-                up=id_map.get(old.up or ""),
-                down=id_map.get(old.down or ""),
-                left=id_map.get(old.left or ""),
-                right=id_map.get(old.right or ""),
-            )
-        copies.append(clone)
-    fresh_group_ids(copies)
-    return copies
-
-
 def _add_all(
     doc: ProjectDocument, menu_id: str, elements: Sequence[MenuElement], text: str
 ) -> list[str]:
@@ -319,21 +230,14 @@ def duplicate_elements(
     element_ids: Sequence[str],
     offset: tuple[int, int] = (24, 24),
 ) -> list[str]:
-    """Duplicates elements (offset) and returns the new identifiers.
-
-    The navigation of the copied buttons is remapped between copies; the links to buttons that
-    are *not* duplicated are cleared so as not to create surprising cross links.
+    """Duplicates elements (offset) and returns the new identifiers
+    (:func:`bdstyler.core.arrange.copies_of`).
     """
     menu = doc.require_menu(menu_id)
-    sources = _selected(menu, element_ids)
+    sources = selected(menu, element_ids)
     if not sources:
         return []
-    return _add_all(doc, menu_id, _copies(sources, offset, menu.bounds), tr("Dupliquer"))
-
-
-#: Shift of a paste that would land exactly on elements already in place (a paste into the
-#: menu that was copied from, several pastes in a row): one more step for each layer.
-PASTE_STEP = 24
+    return _add_all(doc, menu_id, copies_of(sources, offset, menu.bounds), tr("Dupliquer"))
 
 
 def paste_elements(
@@ -342,40 +246,13 @@ def paste_elements(
     elements: Sequence[MenuElement],
     named: Collection[str] = (),
 ) -> list[str]:
-    """Adds copies of ``elements`` in the foreground of the menu; returns their identifiers.
-
-    The pasted group keeps its layout and its place, unless one of its elements would land
-    exactly on an element already there (the extent of one on that of the other): the group
-    then moves by :data:`PASTE_STEP` pixels as many times as needed, without leaving the frame
-    (against its edge, it stops where it can go no further). As for a duplication, the
-    navigation between pasted buttons is kept and the links to other buttons are cleared. The
-    actions keep their targets: a title or a menu that this project lacks is shown as not found.
-    ``named``: those of ``elements`` that showed the name of their video, given its name of now.
+    """Adds copies of ``elements`` in the foreground of the menu, placed and named as
+    :func:`bdstyler.core.arrange.pasted` says; returns their identifiers.
     """
     if not elements:
         return []
     menu = doc.require_menu(menu_id)
-    taken = {element.extent for element in menu.elements}
-
-    def placed(shift: int) -> list[Rect]:
-        return _moved_together(elements, (shift, shift), menu.bounds)
-
-    def on_another(rects: Sequence[Rect]) -> bool:
-        pasted = zip(elements, rects, strict=True)
-        return any(element.extent_of(rect) in taken for element, rect in pasted)
-
-    shift, rects = 0, placed(0)
-    while on_another(rects):
-        further = placed(shift + PASTE_STEP)
-        if further == rects:  # against the edge of the frame: no other place
-            break
-        shift, rects = shift + PASTE_STEP, further
-    copies = _copies(elements, (shift, shift), menu.bounds)
-    show_current_names(
-        doc.project,
-        [clone for source, clone in zip(elements, copies, strict=True) if source.id in named],
-    )
-    return _add_all(doc, menu_id, copies, tr("Coller"))
+    return _add_all(doc, menu_id, pasted(doc.project, menu, elements, named), tr("Coller"))
 
 
 def cut_elements(doc: ProjectDocument, menu_id: str, element_ids: Sequence[str]) -> None:
@@ -486,7 +363,7 @@ def place_labels(
     menu = doc.require_menu(menu_id)
     text = tr("Texte dans le bouton") if placement == "inside" else tr("Placer le texte")
     commands: list[SetPlaceCommand] = []
-    for element in _selected(menu, element_ids):
+    for element in selected(menu, element_ids):
         if isinstance(element, Button) and element.thumbnail_title_id and not element.locked:
             rect, label = doc.placement_memory.place(menu_id, element, placement, menu.bounds)
             command = SetPlaceCommand(doc, menu_id, element.id, rect, label, text)
@@ -505,18 +382,11 @@ def nudge_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], dx: int, dy: int
 ) -> int:
     """Moves elements to the pixel, as one block that does not leave the frame
-    (:func:`_moved_together`); consecutive arrows on the same element merge into a single undo
-    step. The hidden members of the groups that move whole move with them
-    (:func:`bdstyler.core.groups.with_followers`).
+    (:func:`bdstyler.core.arrange.nudged_rects`); consecutive arrows on the same element merge
+    into a single undo step.
     """
     menu = doc.require_menu(menu_id)
-    moving: dict[str, MenuElement] = {}
-    for element_id in element_ids:
-        element = menu.get_element(element_id)
-        if element is not None and not element.locked:
-            moving[element_id] = element
-    moved = _moved_together(list(moving.values()), (dx, dy), menu.bounds)
-    rects = with_followers(menu.elements, dict(zip(moving, moved, strict=True)), menu.bounds)
+    rects = nudged_rects(menu, element_ids, dx, dy)
     return set_geometries(doc, menu_id, rects, text=tr("Déplacer"), mergeable=True)
 
 
@@ -538,51 +408,20 @@ DISTRIBUTE_LABELS: Mapping[Axis, str] = {
 def align_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], mode: AlignMode
 ) -> int:
-    """Aligns elements in a single undo step; returns the number of elements moved.
-
-    Several elements align on the rectangle that encloses them all, a single one on the menu.
-    Locked elements do not move but count in the enclosing rectangle: the others can be
-    aligned on them. What is aligned is the extent of each element: for a shape turned a quarter
-    turn, the box it fills.
+    """Aligns elements in a single undo step (:func:`bdstyler.core.arrange.aligned_rects`);
+    returns the number of elements moved.
     """
-    menu = doc.require_menu(menu_id)
-    elements = _selected(menu, element_ids)
-    if not elements:
-        return 0
-    reference = menu.bounds if len(elements) == 1 else enclosing(e.extent for e in elements)
-    movable = {element.id: element for element in elements if not element.locked}
-    extents = {element_id: element.extent for element_id, element in movable.items()}
-    targets: Mapping[str, Rect] = aligned(extents, mode, reference)
-    if targets:
-        across = mode in ("left", "hcenter", "right")
-        targets = _block_inside(movable, targets, across, menu.bounds)
-    rects = {
-        element_id: _put(movable[element_id], extent, menu.bounds)
-        for element_id, extent in targets.items()
-    }
+    rects = aligned_rects(doc.require_menu(menu_id), element_ids, mode)
     return set_geometries(doc, menu_id, rects, text=tr(ALIGN_LABELS[mode]))
 
 
 def distribute_elements(
     doc: ProjectDocument, menu_id: str, element_ids: Sequence[str], axis: Axis
 ) -> int:
-    """Leaves equal gaps between at least three elements, in a single undo step; returns the
-    number of elements moved. The two outermost ones stay in place, locked ones do not move.
-    The gaps are those between the extents of the elements, as for an alignment.
+    """Leaves equal gaps between at least three elements, in a single undo step
+    (:func:`bdstyler.core.arrange.distributed_rects`); returns the number of elements moved.
     """
-    menu = doc.require_menu(menu_id)
-    elements = _selected(menu, element_ids)
-    if len(elements) < 3:
-        return 0
-    placed = distributed({element.id: element.extent for element in elements}, axis)
-    movable = {element.id: element for element in elements if not element.locked}
-    targets: Mapping[str, Rect] = {key: placed[key] for key in movable}
-    if targets:
-        targets = _block_inside(movable, targets, axis == "horizontal", menu.bounds)
-    rects = {
-        element_id: _put(element, targets[element_id], menu.bounds)
-        for element_id, element in movable.items()
-    }
+    rects = distributed_rects(doc.require_menu(menu_id), element_ids, axis)
     return set_geometries(doc, menu_id, rects, text=tr(DISTRIBUTE_LABELS[axis]))
 
 

@@ -21,6 +21,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSpinBox
 
 from bdstyler import i18n
+from bdstyler.core import arrange
 from bdstyler.core.disc_choices import (
     DISC_SETTINGS,
     DISC_TOGGLES,
@@ -677,7 +678,7 @@ def test_the_copies_of_a_whole_group_are_a_group_of_their_own(
 ) -> None:
     menu = grouped.menus[0]
     sources = [element for element in menu.elements if element.id in BUTTONS]
-    desktop = ops._copies(sources, (24, 24), menu.bounds)
+    desktop = arrange.copies_of(sources, (24, 24), menu.bounds)
     android = editor._copies(sources, (24, 24), menu.bounds)
     assert len({copy_.group_id for copy_ in android}) == 1
     assert android[0].group_id not in (None, GROUP)
