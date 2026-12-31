@@ -7,6 +7,7 @@ that it reads, before the start of the file or not according to its version (up 
 
 from __future__ import annotations
 
+import json
 import struct
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -15,10 +16,12 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv.pgs import Display, write_pgs
-from bdstyler.models import Title
+from bdstyler.diagnostics.bdparse import parse_mpls, pts_value
+from bdstyler.models import EncodingMode, Title
 
+from .copy_support import bluray_source
 from .subtitle_disc_support import bar, compile_title, streams_of
-from .subtitle_support import FFMPEG, run
+from .subtitle_support import FFMPEG, FFPROBE, run
 
 kit = pytest.importorskip("bdmvkit.pgs")
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("real_tools")]
@@ -141,6 +144,88 @@ def test_a_screen_on_at_the_first_picture_is_shown_from_it(
 
     (screens,) = screens_on_the_disc(film, tmp_path, 1)
     assert screens == pytest.approx([0.0, 6.0], abs=0.01)
+
+
+def cut_between_key_pictures(whole: Path, out: Path) -> None:
+    """``whole`` from the third picture after its second key one on: the stream then starts with
+    pictures that nothing decodes, as a recording cut anywhere does."""
+    assert FFPROBE is not None
+    answer = run(
+        FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pos,flags",
+        "-of", "json", str(whole),
+    )  # fmt: skip
+    packets = json.loads(answer.stdout)["packets"]
+    keys = [number for number, packet in enumerate(packets) if "K" in packet["flags"]]
+    at = int(packets[keys[1] + 2]["pos"]) // 192 * 192
+    out.write_bytes(whole.read_bytes()[at:])
+
+
+def subtitle_segments(clip: Path) -> list[tuple[int, int, int]]:
+    """(PTS, type, number of composed objects) of each segment of the first subtitle stream of
+    ``clip``, one a packet; the number is 0 but for a composition."""
+    data, found = clip.read_bytes(), []
+    for start in range(4, len(data), 192):
+        packet = data[start : start + 188]
+        if not packet[1] & 0x40 or (packet[1] & 0x1F) << 8 | packet[2] != 0x1200:
+            continue
+        head = 5 + packet[4] if packet[3] & 0x20 else 4
+        segment = packet[head + 9 + packet[head + 8] :]
+        objects = segment[3 + 10] if segment[0] == 0x16 else 0
+        found.append((pts_value(packet[head + 9 : head + 14]), segment[0], objects))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("cut", "screens"),
+    [
+        (False, ((0.2, 6.0), (7.0, 8.0))),  # the sound leads by half a second
+        (True, ((1.7, 6.0), (7.0, 8.0))),  # and the stream starts between two key pictures
+    ],
+    ids=["sound ahead", "cut between key pictures"],
+)
+def test_a_copied_video_times_no_subtitle_before_its_first_picture(
+    tmp_path: Path,
+    qapp: QApplication,
+    cut: bool,
+    screens: tuple[tuple[float, float], ...],
+) -> None:
+    """A copy starts its playlist on its first picture, which comes after the start of its clip:
+    a player drops what is timed before it, so the screen on then is shown from it."""
+    video = bluray_source(tmp_path / "video.mkv", frames=240)
+    sup = tmp_path / "piste.sup"
+    write_pgs(sup, [Display(start, end, bar()) for start, end in screens])
+    whole = tmp_path / "entier.ts"
+    run(
+        FFMPEG, "-hide_banner", "-v", "error", "-y", "-itsoffset", "0.5", "-i", str(video),
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=11", "-i", str(sup),
+        "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "ac3", "-c:s", "copy",
+        "-f", "mpegts", "-mpegts_m2ts_mode", "1", str(whole),
+    )  # fmt: skip
+    film = tmp_path / "film.ts"
+    if cut:
+        cut_between_key_pictures(whole, film)
+    else:
+        film.write_bytes(whole.read_bytes())
+
+    def copy(title: Title) -> None:
+        title.encoding = EncodingMode.REMUX
+
+    def keep(tracks) -> None:
+        for track in tracks:
+            track.enabled = True
+
+    _, report, clip = compile_title(film, tmp_path, "disc", tweak=keep, tweak_title=copy)
+    assert not any("copie de la vidéo refusée" in warning for warning in report.warnings)
+    (playlist,) = (tmp_path / "disc" / "BDMV" / "PLAYLIST").glob("00001.mpls")
+    first = parse_mpls(playlist.read_bytes())["items"][0]["in_time"] * 2
+
+    segments = subtitle_segments(clip)
+    after = segments[3:]  # after the empty composition that opens the stream, its window and end
+    assert min(pts for pts, _, _ in after) >= first
+    shown = [pts for pts, kind, objects in after if kind == 0x16 and objects]
+    cleared = [pts for pts, kind, objects in after if kind == 0x16 and not objects]
+    assert 0 <= shown[0] - first <= 2
+    assert shown[1] - cleared[0] == pytest.approx(90_000, abs=2)  # from 6 to 7 s of the file
 
 
 def test_a_sound_not_taken_before_the_track_does_not_lose_it(

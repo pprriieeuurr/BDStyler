@@ -637,6 +637,7 @@ def rewrite_pgs(
     offset_ms: int = 0,
     end_s: float | None = None,
     base_ms: int = 0,
+    first_s: float = 0.0,
 ) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
@@ -662,17 +663,28 @@ def rewrite_pgs(
     still on at 0, shown from 0 (:func:`~bdstyler.bdmv.pgs_offset.shift_sets`), and only the
     screens that ``offset_ms`` takes out are counted as lost.
 
+    ``first_s``: where the first picture of the video comes on the clock of the clip, more than
+    0 for a video copied with its picture after the start of the clip: its playlist starts there,
+    and a player drops what comes before. What falls before it is then before the video, and no
+    segment of a set is timed before it (the empty composition that opens the stream stays at 0,
+    which ffmpeg needs).
+
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
     """
     sets = [_signed(each) for each in _read(source.read_bytes())]
-    changed = bool(base_ms or offset_ms) or any(each[0][1] < 0 for each in sets)
-    base = base_ms * TICKS_PER_MS
+    # a tick more: a set a tick before the first picture would be dropped with what is before it
+    first = round(first_s * 90_000)
+    first = first + 1 if first > 0 else 0
+    base = base_ms * TICKS_PER_MS - first  # onto the clock of the video, 0 at its first picture
+    changed = bool(base or offset_ms) or any(each[0][1] < 0 for each in sets)
     lost = 0
     if changed:
-        end = None if end_s is None else round(end_s * 90_000)
+        end = None if end_s is None else round(end_s * 90_000) - first
         sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end, base_ticks=base)
+    if first:  # back to the clock of the clip
+        sets = [[(kind, pts + first, body) for kind, pts, body in each] for each in sets]
     segments: list[_Segment] = []
     if not sets:
         opened = True
@@ -685,6 +697,10 @@ def rewrite_pgs(
     displays = 0
     for display_set in sets:
         retimed = _retimed(display_set)
+        if first:  # a player drops a segment before the first picture, whenever it is decoded
+            retimed = [
+                (kind, max(pts, first), max(dts, first), body) for kind, pts, dts, body in retimed
+            ]
         displays += any(kind == _ODS for kind, _pts, _dts, _payload in retimed)
         segments += retimed
     data = _stamp(segments)
