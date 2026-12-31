@@ -325,6 +325,35 @@ class TestTheClockOfTheClip:
         assert ["null" in command for command in ffmpeg.calls] == [True, False]
         assert screens_of(result.subtitles[0].sup) == [2.0, 4.0]  # type: ignore[arg-type]
 
+    def test_a_sound_not_taken_does_not_hide_the_jump(
+        self, tmp_path: Path, ffmpeg: Ffmpeg, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A sound that the title does not take starts the file at 4 s: ffmpeg measures its jump
+        from the picture, at 15 s, not from there, and the track at 4.5 s is read again alone."""
+        plan, clip = job((3, 0))
+        screen = block(40, 20)
+        written = {}
+        for name, start in (("alone", 12.5), ("moved", 2.0)):
+            path = tmp_path / f"{name}.sup"
+            write_pgs(
+                path, [Display(start, start + 1, screen), Display(start + 2, start + 3, screen)]
+            )
+            written[name] = path.read_bytes()
+
+        def with_or_without_the_picture(command: list[str], **kwargs: Any) -> None:
+            ffmpeg.sources[3] = written["moved" if "null" in command else "alone"]
+            ffmpeg(command, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", with_or_without_the_picture)
+        clip = dataclasses.replace(
+            clip,
+            tracks=(SimpleNamespace(stream=1),),
+            starts=FileStarts(4.0, {0: 15.0, 1: 15.0, 2: 4.0, 3: 4.5}),
+        )
+        result, _ = own(tmp_path, plan, clip)
+        assert ["null" in command for command in ffmpeg.calls] == [True, False]
+        assert screens_of(result.subtitles[0].sup) == [2.0, 4.0]  # type: ignore[arg-type]
+
     def test_a_track_that_the_analysis_did_not_reach_is_not_read_for_the_zero(
         self, tmp_path: Path, ffmpeg: Ffmpeg
     ) -> None:

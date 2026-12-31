@@ -23,7 +23,7 @@ from bdstyler.core.pipeline import (
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
-from bdstyler.models import Action, ActionKind, Button, Project, Rect, SubtitleTrack
+from bdstyler.models import Action, ActionKind, Button, Project, Rect, SubtitleTrack, Title
 from bdstyler.subtitles import Picture
 
 from .subtitle_support import FFMPEG, pgs_stream, run
@@ -70,6 +70,7 @@ def compile_title(
     *,
     files: Sequence[Path] = (),
     tweak: Callable[[list[SubtitleTrack]], None] | None = None,
+    tweak_title: Callable[[Title], None] | None = None,
 ) -> tuple[CompileJob, CompileReport, Path]:
     """Compiles, in ``root / name``, a disc of one title made from ``film`` and played by a button:
     its job, its report and its clip. ``files`` are subtitle files added in front of the tracks of
@@ -79,6 +80,8 @@ def compile_title(
     title.subtitle_tracks[0:0] = [subtitle_file_track(path) for path in files]
     if tweak is not None:
         tweak(title.subtitle_tracks)
+    if tweak_title is not None:
+        tweak_title(title)
     project = Project.new("Sous-titres")
     project.add_title(title)
     project.menus[0].elements.append(
