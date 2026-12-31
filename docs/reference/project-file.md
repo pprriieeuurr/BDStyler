@@ -205,7 +205,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 |---|---|
 | `path` | the file analyzed |
 | `container`, `duration_ms`, `size_bytes` | its format, its length, its size in bytes |
-| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `average_frame_rate` (a `{"numerator", "denominator"}` pair or `null`: how many pictures a second the video really has on average, which is not `frame_rate` for a variable-rate one such as a phone or screen recording; measured, above 40 fps, from the times of the pictures at three places of the file; `null` when the file does not say, or analyzed before 1.3.0; schema 5), `scan_type` (`"progressive"` or `"interlaced"`), `field_order` (`"tff"`, `"bff"` or `null`: which field comes first, for an interlaced video whose file says it; `null` when progressive, not told, or analyzed before 1.3.0), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms` |
+| `video` | `index`, `codec`, `profile`, `level`, `width`, `height`, `frame_rate`, `average_frame_rate` (a `{"numerator", "denominator"}` pair or `null`: how many pictures a second the video really has on average, which is not `frame_rate` for a variable-rate one such as a phone or screen recording; measured, above 40 fps, from the times of the pictures at three places of the file; `null` when the file does not say, or analyzed before 1.3.0; schema 5), `scan_type` (`"progressive"` or `"interlaced"`), `field_order` (`"tff"`, `"bff"` or `null`: which field comes first, for an interlaced video whose file says it; `null` when progressive, not told, or analyzed before 1.3.0), `bit_rate`, `pixel_format`, `display_aspect_ratio`, `duration_ms`, `end_ms` (where the picture ends on the clock of the chapter editor when that is later than `duration_ms`, as in an MP4 whose picture starts after its sound; `null` otherwise, or analyzed before 2.4.10; no schema of its own, an older version ignores it) |
 | `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile`, `bit_depth` (the bits of a sample of the original sound, 16 or 24 for most; `null` when the file does not say, as for a compressed sound, or when analyzed before 1.3.0), `channel_layout` (ffprobe's name for the arrangement of the channels, such as `"stereo"`, `"5.1(side)"` or `"7.1"`; `null` when the file says none or analyzed before 1.3.0). The last two are optional (schema 5): a track whose sound cannot be kept for want of them says so, and **Analyze again** gives them |
 | `subtitles` | for each subtitle stream: `index`, `codec`, `language`, `title`, `forced` |
 | `chapters` | the chapters of the file: `time_ms`, `title` |
@@ -475,7 +475,7 @@ shown; the other elements are left out:
 {
   "format": "bdstyler-project",
   "schema_version": 11,
-  "app_version": "2.4.9",
+  "app_version": "2.4.10",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
