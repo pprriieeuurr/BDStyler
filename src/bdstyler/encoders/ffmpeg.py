@@ -292,12 +292,13 @@ def pgs_extraction_command(
 
     ``clip_streams``: the video and the sound streams that the clip of the disc takes, copied to
     nothing by the same command. Without ``-copyts``, ffmpeg counts the times of a transport
-    stream (``.ts``, ``.m2ts``) from the earliest of the streams that a command takes, but never
-    before the start of the file (that of its pictures and sounds, or of a subtitle stream that
-    starts less than a second before them); one whose start its probing did not find starts with
-    the file. A command that took the subtitles alone counted them from the first subtitle when
-    that one came in what is probed (the first seconds of a file of a low bit rate), and showed
-    every one of them earlier by that time.
+    stream (``.ts``, ``.m2ts``) from the earliest of the streams that a command takes. The start
+    of the file is that of its pictures and sounds, or of a subtitle stream that starts less than
+    a second before them: ffmpeg 9 never counts from before it, ffmpeg 6.1 does (a subtitle track
+    that starts a second or more before the picture); one whose start its probing did not find
+    starts with the file. A command that took the subtitles alone counted them from the first
+    subtitle when that one came in what is probed (the first seconds of a file of a low bit
+    rate), and showed every one of them earlier by that time.
 
     ``decoded_streams``: the sounds of the clip that ffmpeg cannot copy, those whose sample rate
     it does not find (a sound of a transport stream that starts after what it reads to analyze

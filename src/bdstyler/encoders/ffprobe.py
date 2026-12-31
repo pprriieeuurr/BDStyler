@@ -537,7 +537,9 @@ class FileStarts:
     def zero_s(self, read: Iterable[int]) -> float | None:
         """The time of the file that ffmpeg counts as 0 in a command that reads the streams
         ``read`` of a transport or program stream (:func:`has_own_clock`): the earliest of their
-        starts, but never before that of the file. ``None``: not said.
+        starts, but never before that of the file. ``None``: not said. ffmpeg 6.1 does count from
+        before the file for a stream that starts before it, which only the subtitles do: what
+        reads them reads the zero from the ``.sup`` that it wrote.
         """
         found = [self.streams[index] for index in read if index in self.streams]
         if not found:
