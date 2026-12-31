@@ -75,6 +75,7 @@ __all__ = [
     "Segment",
     "VisibleBox",
     "clear_window",
+    "first_time",
     "opening",
     "padded",
     "palette",
@@ -533,12 +534,26 @@ def _read(data: bytes) -> list[list[tuple[int, int, bytes]]]:
     return sets
 
 
+def _signed_time(pts: int) -> int:
+    """A time of a ``.sup`` with one before 0 as such (:data:`_BEFORE_ZERO`)."""
+    return pts - (1 << 32) if pts >= _BEFORE_ZERO else pts
+
+
 def _signed(segments: Sequence[tuple[int, int, bytes]]) -> list[tuple[int, int, bytes]]:
     """A display set of :func:`_read` with its times before 0 as such (:data:`_BEFORE_ZERO`)."""
-    return [
-        (kind, pts - (1 << 32) if pts >= _BEFORE_ZERO else pts, payload)
-        for kind, pts, payload in segments
-    ]
+    return [(kind, _signed_time(pts), payload) for kind, pts, payload in segments]
+
+
+def first_time(source: Path) -> int | None:
+    """The time (90 kHz ticks) of the first segment of the ``.sup`` file ``source``, below 0 for
+    one before the zero of the command that extracted it: that of the first packet of the track.
+    ``None``: the file holds none.
+    """
+    with source.open("rb") as stream:
+        head = stream.read(_HEADER.size)
+    if len(head) < _HEADER.size or not head.startswith(b"PG"):
+        return None
+    return _signed_time(_HEADER.unpack(head)[1])
 
 
 def _on_the_first_picture(

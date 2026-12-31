@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import pgs
-from bdstyler.bdmv.pgs import Display, PgsError, rewrite_pgs, rle, write_pgs
+from bdstyler.bdmv.pgs import Display, PgsError, first_time, rewrite_pgs, rle, write_pgs
 from bdstyler.bdmv.pgs_offset import (
     TICKS_PER_MS,
     Segment,
@@ -560,6 +560,17 @@ class TestOntoAnotherClock:
         stats = rewrite_pgs(source, out, base_ms=3000)
         assert (stats.displays, stats.lost) == (2, 0)
         assert shown(out) == [(0.0, 0), (1.0, 1), (2.0, 0), (4.0, 1), (5.0, 0)]
+
+    def test_the_first_time_of_a_file_is_that_of_its_first_segment(self, tmp_path: Path) -> None:
+        source = tmp_path / "source.sup"
+        wrapped = (1 << 32) / 90_000
+        source.write_bytes(stream(display_set(wrapped - 2.0), display_set(1.0)))
+        assert first_time(source) == -180_000
+        source.write_bytes(stream(display_set(1.5)))
+        assert first_time(source) == 135_000
+        for nothing in (b"", b"PG", b"not a PGS stream"):
+            source.write_bytes(nothing)
+            assert first_time(source) is None
 
     @pytest.mark.parametrize("ago", [0.003, 0.039])
     def test_a_screen_just_before_the_video_is_shown_on_its_first_picture(
