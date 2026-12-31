@@ -102,7 +102,7 @@ from .menu_editor.items import ElementItem
 from .menu_editor.scene import MenuScene, popup_key
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
-from .pending_entry import enter_typed_field
+from .pending_entry import enter_typed_field, hold_keys
 from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
 from .properties_panel import PropertiesPanel
@@ -1079,7 +1079,21 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self._update_actions()
             # not while a pop-up menu is made again as a name is typed: the field keeps the focus
             if scene.selected_ids() and not self.document.replacing_elements:
-                self._format_pane.show_selection()
+                self._show_the_selection()
+
+    def _show_the_selection(self) -> None:
+        """Turns the inspector from the title panel to the selection. An Undo or a Redo that does
+        so hides the panel under the keys: they stay in the inspector, those still coming no
+        shortcut of the window (:func:`~.pending_entry.hold_keys`).
+        """
+        focused = self.focusWidget()
+        in_title = focused is not None and (
+            focused is self._title_panel or self._title_panel.isAncestorOf(focused)
+        )
+        self._format_pane.show_selection()
+        if in_title and self.document.undo_stack.busy and not self._title_panel.isVisible():
+            self._props.setFocus()
+            hold_keys(self._props)
 
     def _on_edit_requested(self, _element_id: str) -> None:
         if self._alive():
