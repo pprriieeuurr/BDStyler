@@ -62,7 +62,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from bdstyler.bdmv.pgs_offset import TICKS_PER_MS, is_opening, shift_sets
+from bdstyler.bdmv.pgs_offset import TICKS_PER_MS, is_opening, screens_shown, shift_sets
 from bdstyler.i18n import tr
 from bdstyler.subtitles import Picture
 
@@ -638,6 +638,7 @@ def rewrite_pgs(
     end_s: float | None = None,
     base_ms: int = 0,
     first_s: float = 0.0,
+    carried_ms: int = 0,
 ) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
@@ -669,6 +670,10 @@ def rewrite_pgs(
     segment of a set is timed before it (the empty composition that opens the stream stays at 0,
     which ffmpeg needs).
 
+    ``carried_ms``: the offset that the times of ``source`` already have, for a stream that
+    BDStyler drew with it. A negative one, with ``first_s``, takes before the first picture screens
+    that would show on the copy without it: they are counted in :attr:`PgsStats.lost` too.
+
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
@@ -681,9 +686,13 @@ def rewrite_pgs(
     lost = 0
     base = base_ms * TICKS_PER_MS - start  # onto the clock of the video, 0 at its first picture
     changed = bool(base or offset_ms) or any(each[0][1] < 0 for each in sets)
+    read = sets
     if changed:
         end = None if end_s is None else round(end_s * 90_000) - start
-        sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end, base_ticks=base)
+        sets, lost = shift_sets(read, offset_ms * TICKS_PER_MS, end, base_ticks=base)
+    if start and carried_ms < 0:  # what the track would show without the offset of its times
+        unshifted, _ = shift_sets(read, 0, base_ticks=base - carried_ms * TICKS_PER_MS)
+        lost += screens_shown(unshifted) - screens_shown(sets)
     if start:  # back to the clock of the clip
         sets = [[(kind, pts + start, body) for kind, pts, body in each] for each in sets]
     segments: list[_Segment] = []
