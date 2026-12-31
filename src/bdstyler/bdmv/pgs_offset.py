@@ -48,6 +48,7 @@ __all__ = [
     "has_objects",
     "is_opening",
     "lost_note",
+    "screens_shown",
     "shift_sets",
     "shifted_suffix",
 ]
@@ -110,6 +111,11 @@ def _screens(sets: Sequence[Sequence[Segment]]) -> list[int | None]:
         shown = composed
         found.append(screen)
     return found
+
+
+def screens_shown(sets: Sequence[Sequence[Segment]]) -> int:
+    """How many screens a viewer sees in the display sets ``sets`` (:func:`_screens`)."""
+    return len(set(_screens(sets)) - {None})
 
 
 def is_opening(display_set: Sequence[Segment]) -> bool:
