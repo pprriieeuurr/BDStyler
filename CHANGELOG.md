@@ -77,6 +77,25 @@ file do not change.
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
 
+## 2.9.5 — 2026-12-31
+
+A fix, that of 2.10.2: with **The text beside the picture**, chapter menus of five columns could cut
+the names that BDStyler writes (“Chapit…”), mostly on 720p discs. The project file and the `.bdtemplate`
+file do not change. A menu already made keeps its cut names, even after **Update the chapter menu**: to have
+whole ones, delete all its pages, generate it again, point your own buttons, and the end of any video, that
+led to it at its new first page, and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes, such as “Chapitre 1”, are no longer cut beside their pictures in menus
+  of five columns.** Many of the plates beside the pictures could not hold a word such as “Chapitre”,
+  “Capítulo” or the Italian “Dall'inizio” (the button that plays from the start), even in the smallest
+  letters of these menus. There the pictures of all the pages are now a little narrower, and the plates as
+  much wider, unless a picture would then be too small. Menus where no such name was cut come out as before,
+  and a name of your own, typed or read from the video, is still cut when it is too long.
+
+Nothing was tried on a set-top player.
+
 ## 2.9.4 — 2026-12-31
 
 A fix, that of 2.10.1: a chapter could open a picture away from the one that the chapter editor shows, the
@@ -253,6 +272,25 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.8 — 2026-12-31
+
+A fix, that of 2.10.2: with **The text beside the picture**, chapter menus of five columns could cut
+the names that BDStyler writes (“Chapit…”), mostly on 720p discs. The project file and the `.bdtemplate`
+file do not change. A menu already made keeps its cut names, even after **Update the chapter menu**: to have
+whole ones, delete all its pages, generate it again, point your own buttons, and the end of any video, that
+led to it at its new first page, and compile again.
+
+### Fixed
+
+* **The names that BDStyler writes, such as “Chapitre 1”, are no longer cut beside their pictures in menus
+  of five columns.** Many of the plates beside the pictures could not hold a word such as “Chapitre”,
+  “Capítulo” or the Italian “Dall'inizio” (the button that plays from the start), even in the smallest
+  letters of these menus. There the pictures of all the pages are now a little narrower, and the plates as
+  much wider, unless a picture would then be too small. Menus where no such name was cut come out as before,
+  and a name of your own, typed or read from the video, is still cut when it is too long.
+
+Nothing was tried on a set-top player.
 
 ## 2.8.7 — 2026-12-31
 
