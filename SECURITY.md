@@ -21,15 +21,15 @@ the 1.2 line). Since 1.0.0:
 | Line | Latest release | Fixes until |
 |---|---|---|
 | 2.10 | 2.10.4 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
-| 2.9 | 2.9.6 | 2027-01-06 (2.10.0 was published on 2026-12-30) |
-| 2.8 | 2.8.9 | 2027-01-05 (2.9.0 was published on 2026-12-29) |
-| 2.7 | 2.7.7 | 2027-01-04 (2.8.0 was published on 2026-12-28) |
-| 2.6 | 2.6.9 | 2027-01-04 (2.7.0 was published on 2026-12-28) |
-| 2.5 | 2.5.9 | 2027-01-03 (2.6.0 was published on 2026-12-27) |
-| 2.4 | 2.4.11 | 2027-01-03 (2.5.0 was published on 2026-12-27) |
-| 2.3 | 2.3.11 | 2027-01-02 (2.4.0 was published on 2026-12-26) |
-| 2.2 | 2.2.13 | 2026-12-31 (2.3.0 was published on 2026-12-24) |
-| 2.1 | 2.1.16 | 2026-12-31 (2.2.0 was published on 2026-12-24) |
+| 2.9 | 2.9.7 | 2027-01-06 (2.10.0 was published on 2026-12-30) |
+| 2.8 | 2.8.10 | 2027-01-05 (2.9.0 was published on 2026-12-29) |
+| 2.7 | 2.7.8 | 2027-01-04 (2.8.0 was published on 2026-12-28) |
+| 2.6 | 2.6.10 | 2027-01-04 (2.7.0 was published on 2026-12-28) |
+| 2.5 | 2.5.10 | 2027-01-03 (2.6.0 was published on 2026-12-27) |
+| 2.4 | 2.4.12 | 2027-01-03 (2.5.0 was published on 2026-12-27) |
+| 2.3 | 2.3.12 | 2027-01-02 (2.4.0 was published on 2026-12-26) |
+| 2.2 | 2.2.14 | 2026-12-31 (2.3.0 was published on 2026-12-24) |
+| 2.1 | 2.1.17 | 2026-12-31 (2.2.0 was published on 2026-12-24) |
 | 2.0 | 2.0.15 | 2026-12-30 (2.1.0 was published on 2026-12-23) |
 | 1.6 | 1.6.15 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
 | 1.5 | 1.5.9 | 2026-12-25 (1.6.0 was published on 2026-12-18) |

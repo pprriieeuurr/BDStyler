@@ -138,6 +138,20 @@ file do not change.
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
 
+## 2.9.7 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. A menu with such a video behind it failed the same way. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
+
 ## 2.9.6 — 2026-12-31
 
 Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
@@ -380,6 +394,20 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.10 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. A menu with such a video behind it failed the same way. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.8.9 — 2026-12-31
 
@@ -669,6 +697,20 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.8 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
+
 ## 2.7.7 — 2026-12-31
 
 Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
@@ -895,6 +937,20 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.10 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.6.9 — 2026-12-31
 
@@ -1188,6 +1244,20 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.10 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.5.9 — 2026-12-31
 
@@ -1503,6 +1573,20 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.12 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.4.11 — 2026-12-31
 
@@ -1940,6 +2024,20 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
 
+## 2.3.12 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
+
 ## 2.3.11 — 2026-12-31
 
 Fixes, those of 2.10.3: PGS subtitles shown late, the first line of a copied video missing when its
@@ -2321,6 +2419,20 @@ template of 2.2.1 or of an earlier version opens as before: its
 buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.14 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.2.13 — 2026-12-31
 
@@ -2964,6 +3076,20 @@ Projects and templates are at **schema 8**: every version before 2.2.0, 2.1.0 in
 recent”), since it would drop the pop-up menus when it saved them again. A project or a template of any
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
+
+## 2.1.17 — 2026-12-31
+
+A fix, that of 2.10.4: a video whose file carries a very long title could not be put on a disc. The project
+file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A video whose file has a title of more than 255 bytes could not be compiled** (255 plain letters, or about
+  85 characters of Japanese or Chinese). ffmpeg wrote that title into each clip as its name and refused one
+  this long (“Too long service or provider name”): the copy of the video failed, then its encoding, and no
+  disc was made. Each clip now has a name of its own.
+
+Nothing was tried on a set-top player.
 
 ## 2.1.16 — 2026-12-31
 
