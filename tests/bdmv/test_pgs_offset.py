@@ -84,6 +84,13 @@ def palette_update(seconds: float, *, listed: bool = True) -> bytes:
     return raw(pts, PCS, bytes(composition)) + raw(pts, PDS, entries) + raw(pts, END, b"")
 
 
+def recomposition(seconds: float) -> bytes:
+    """A display set that composes the object again, without defining it: an earlier set did."""
+    pts = round(seconds * 90_000)
+    out = raw(pts, PCS, pgs._composition(SIZE, 2, NORMAL, (100, 900)))
+    return out + raw(pts, WDS, pgs._window(100, 900, 8, 8)) + raw(pts, END, b"")
+
+
 def stream(*sets: bytes) -> bytes:
     return b"".join(sets)
 
@@ -107,8 +114,8 @@ class TestTheCodesAreThoseOfTheStream:
         from bdstyler.bdmv import pgs_offset
 
         assert (pgs_offset._PCS, pgs_offset._ODS) == (pgs._PCS, pgs._ODS)
-        assert pgs_offset._NORMAL == pgs._NORMAL
-        assert pgs._EPOCH_START == 0x80 != pgs_offset._NORMAL
+        assert (pgs_offset._NORMAL, pgs_offset._EPOCH_START) == (pgs._NORMAL, pgs._EPOCH_START)
+        assert pgs_offset._EPOCH_START == 0x80
 
     def test_the_places_of_the_state_and_of_the_number_of_objects_in_a_composition(self) -> None:
         from bdstyler.bdmv import pgs_offset
@@ -249,6 +256,54 @@ class TestShiftSets:
         # a stream that starts inside an epoch has no screen to show at 0
         assert self.on_screen(display_set(1.0, NORMAL), display_set(3.0)) == [1.0]
 
+    def composed(
+        self, *sets: bytes, base: int = -2000, shift: int = 0
+    ) -> list[tuple[float, int, int]]:
+        """(time in s, state, number of objects) of each composition that is written."""
+        result, _ = shift_sets(
+            sets_of(stream(*sets)), shift * TICKS_PER_MS, base_ticks=base * TICKS_PER_MS
+        )
+        return [(pts / 90_000, each[7], each[10]) for (_, pts, each), *_ in result]
+
+    def test_a_later_screen_of_an_epoch_begun_before_the_video_is_shown(self) -> None:
+        # the first screen is over at the first picture: it shows nothing, what it defines stays
+        shown_at_0 = (0.0, EPOCH, 0)
+        sets = (
+            display_set(1.0), display_set(1.5, NORMAL, picture=False), display_set(3.5, NORMAL)
+        )  # fmt: skip
+        assert self.composed(*sets) == [shown_at_0, (0.0, NORMAL, 0), (1.5, NORMAL, 1)]
+        # the same when it is cleared at 0 exactly, or when a later set only composes it again
+        sets = (display_set(1.0), display_set(2.0, NORMAL, picture=False), recomposition(3.0))
+        assert self.composed(*sets) == [shown_at_0, (0.0, NORMAL, 0), (1.0, NORMAL, 1)]
+        # an epoch that shows nothing before the video
+        sets = (display_set(1.0, picture=False), display_set(3.0, NORMAL))
+        assert self.composed(*sets) == [shown_at_0, (1.0, NORMAL, 1)]
+        # nothing later needs it: left out
+        sets = (display_set(1.0), display_set(1.5, NORMAL, picture=False), display_set(3.5))
+        assert self.composed(*sets) == [(1.5, EPOCH, 1)]
+
+    def test_a_palette_update_at_0_does_not_take_the_screens_place(self) -> None:
+        for listed in (True, False):
+            sets = (
+                display_set(1.0),
+                palette_update(2.0, listed=listed),
+                display_set(4.0, NORMAL, picture=False),
+            )
+            assert self.on_screen(*sets) == [0.0, 0.0, 2.0]
+            assert self.composed(*sets)[0] == (0.0, EPOCH, 1)
+
+    def test_an_epoch_whose_start_is_left_out_is_started_by_what_is_written(self) -> None:
+        clearing = display_set(3.0, NORMAL, picture=False)
+        # the screen on at the first picture, from a point to start from: it starts the epoch
+        sets = (display_set(0.5), display_set(1.0, ACQUISITION), clearing)
+        assert self.composed(*sets) == [(0.0, EPOCH, 1), (1.0, NORMAL, 0)]
+        # the same when an offset takes the start of the epoch before the video
+        sets = (display_set(0.5), display_set(2.0, ACQUISITION), clearing)
+        assert self.composed(*sets, base=0, shift=-1000) == [(1.0, EPOCH, 1), (2.0, NORMAL, 0)]
+        # a start that is written keeps the point after it as it was
+        sets = (display_set(3.0), display_set(4.0, ACQUISITION))
+        assert self.composed(*sets) == [(1.0, EPOCH, 1), (2.0, ACQUISITION, 1)]
+
     def test_nothing_is_dropped_by_a_positive_shift_without_an_end(self) -> None:
         result, lost = shift_sets(self.sets(1, 2, 3), 10_000 * TICKS_PER_MS)
         assert len(result) == 3
@@ -284,8 +339,10 @@ class TestShiftSets:
         (opening,) = sets_of(display_set(0.0, EPOCH, picture=False))
         (screen,) = sets_of(display_set(0.0, EPOCH))
         (late,) = sets_of(display_set(1.0, EPOCH, picture=False))
+        (point,) = sets_of(display_set(0.0, ACQUISITION, picture=False))
         assert (has_objects(opening), has_objects(screen)) == (False, True)
         assert (is_opening(opening), is_opening(screen), is_opening(late)) == (True, False, False)
+        assert not is_opening(point)  # it starts no epoch
 
 
 class TestRewriteWithoutAnOffsetIsWhatItWas:
@@ -575,6 +632,15 @@ class TestFfmpegReadsTheShiftedStream:
             ]
             assert times == pytest.approx(wanted, abs=0.001), offset
 
+    def test_a_picture_defined_before_the_video_is_shown_when_it_comes(
+        self, tmp_path: Path
+    ) -> None:
+        sets = stream(
+            display_set(30.0), display_set(30.5, NORMAL, picture=False), recomposition(32.5)
+        )
+        out, _ = written_by(tmp_path, sets, base_ms=-31_000)
+        assert self.pictures(out) == pytest.approx([1.5], abs=0.001)
+
 
 class TestOntoAnotherClock:
     """``base_ms``: the times of an extraction are moved onto the clock of the clip first."""
@@ -657,3 +723,28 @@ class TestOntoAnotherClock:
             stream(display_set(0.5), display_set(1.0 - 0.001, NORMAL, picture=False))
         )
         assert rewrite_pgs(source, out, base_ms=-1000).displays == 0
+
+    def test_the_screens_after_one_over_before_the_video_are_all_shown(
+        self, tmp_path: Path
+    ) -> None:
+        source, out = tmp_path / "source.sup", tmp_path / "out.sup"
+        source.write_bytes(
+            stream(
+                display_set(30.0),
+                display_set(30.5, NORMAL, picture=False),
+                display_set(32.5, NORMAL),
+                display_set(33.0, NORMAL, picture=False),
+                display_set(35.0, NORMAL),
+                display_set(36.0, NORMAL, picture=False),
+            )
+        )
+        stats = rewrite_pgs(source, out, base_ms=-31_000)
+        assert stats.lost == 0
+        assert [(round(at, 3), count) for at, count in shown(out)] == [
+            (0.0, 0),  # the start of the epoch, which opens the stream
+            (0.0, 0),
+            (1.5, 1),
+            (2.0, 0),
+            (4.0, 1),
+            (5.0, 0),
+        ]
