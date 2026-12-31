@@ -25,6 +25,11 @@ warning of the [README](README.md)).
   or `.mkv` video showed late by as much. Their times are now counted on the clock of the clip, a screen
   already on at the first picture showing from it: compile such a disc again, after removing a time offset set
   on the track to make up for the delay.
+* **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was cut
+  between two key pictures: a line already on screen at the first picture did not show. The subtitles of such
+  a copy (PGS, text or DVD) are now timed from that picture: compile such a disc again.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them**: a screen that
+  the track shows again without drawing it anew was dropped without a word.
 * **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
   or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
