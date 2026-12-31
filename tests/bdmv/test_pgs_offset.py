@@ -21,6 +21,8 @@ from bdstyler.bdmv.pgs import Display, PgsError, first_time, rewrite_pgs, rle, w
 from bdstyler.bdmv.pgs_offset import (
     TICKS_PER_MS,
     Segment,
+    _composed,
+    cut_before,
     has_objects,
     is_opening,
     lost_note,
@@ -61,11 +63,18 @@ def raw(pts: int, kind: int, payload: bytes) -> bytes:
     return b"PG" + struct.pack(">IIBH", pts, pts, kind, len(payload)) + payload
 
 
-def display_set(seconds: float, state: int = EPOCH, *, picture: bool = True) -> bytes:
+def picture_data(color: int) -> bytes:
+    """The data of an object of 8 by 8 pixels of one color."""
+    coded = rle(bytes([color]) * 64, 8, 8)
+    return (len(coded) + 4).to_bytes(3, "big") + struct.pack(">HH", 8, 8) + coded
+
+
+def display_set(
+    seconds: float, state: int = EPOCH, *, picture: bool = True, color: int = 1
+) -> bytes:
     """A display set at ``seconds``, as ffmpeg extracts it (every segment at the same time)."""
     pts = round(seconds * 90_000)
-    coded = rle(bytes([1]) * 64, 8, 8)
-    data = (len(coded) + 4).to_bytes(3, "big") + struct.pack(">HH", 8, 8) + coded
+    data = picture_data(color)
     entries = bytes([0, 0]) + bytes([1, 235, 128, 128, 255])
     out = raw(pts, PCS, pgs._composition(SIZE, 1, state, (100, 900) if picture else None))
     out += raw(pts, WDS, pgs._window(100, 900, 8, 8))
@@ -100,6 +109,22 @@ def preload(seconds: float) -> bytes:
     return raw(pts, PCS, pgs._composition(SIZE, 1, EPOCH, None)) + whole[len(composed) :]
 
 
+def switch(seconds: float, ident: int) -> bytes:
+    """A display set that shows another object, which an earlier set defined."""
+    pts = round(seconds * 90_000)
+    composition = bytearray(pgs._composition(SIZE, 2, NORMAL, (100, 900)))
+    composition[11:13] = ident.to_bytes(2, "big")  # its identifier
+    return raw(pts, PCS, bytes(composition)) + raw(pts, END, b"")
+
+
+def two_objects(seconds: float) -> bytes:
+    """An epoch start that shows object 0 and defines object 1, of another picture."""
+    pts = round(seconds * 90_000)
+    end = raw(pts, END, b"")
+    other = raw(pts, ODS, struct.pack(">HBB", 1, 0, 0xC0) + picture_data(2))
+    return display_set(seconds).removesuffix(end) + other + end
+
+
 def stream(*sets: bytes) -> bytes:
     return b"".join(sets)
 
@@ -125,6 +150,7 @@ class TestTheCodesAreThoseOfTheStream:
         assert (pgs_offset._PCS, pgs_offset._ODS) == (pgs._PCS, pgs._ODS)
         assert (pgs_offset._NORMAL, pgs_offset._EPOCH_START) == (pgs._NORMAL, pgs._EPOCH_START)
         assert pgs_offset._EPOCH_START == 0x80
+        assert pgs_offset._FIRST == pgs._FIRST
 
     def test_the_places_of_the_state_and_of_the_number_of_objects_in_a_composition(self) -> None:
         from bdstyler.bdmv import pgs_offset
@@ -185,19 +211,19 @@ class TestShiftSets:
     def test_the_updates_of_a_dropped_epoch_go_until_a_set_to_start_from(self) -> None:
         sets = [
             sets_of(display_set(0.5, EPOCH))[0],
-            sets_of(display_set(1.5, NORMAL))[0],  # an update of the objects: an orphan
-            sets_of(display_set(2.0, NORMAL))[0],
-            sets_of(display_set(2.5, ACQUISITION))[0],  # a decoder may start here
-            sets_of(display_set(3.0, NORMAL))[0],
+            sets_of(display_set(1.5, NORMAL, color=2))[0],  # an update of the objects: an orphan
+            sets_of(display_set(2.0, NORMAL, color=3))[0],
+            sets_of(display_set(2.5, ACQUISITION, color=3))[0],  # a decoder may start here
+            sets_of(display_set(3.0, NORMAL, color=4))[0],
         ]
         result, lost = shift_sets(sets, -1000 * TICKS_PER_MS)
         assert [each[0][1] / 90_000 for each in result] == [1.5, 2.0]
-        assert lost == 3  # the three that carried an object, among those dropped
+        assert lost == 2  # the screens of 0.5 and 1.5 s: the point shows that of 2 s
 
     def test_a_new_epoch_ends_the_dropping(self) -> None:
         sets = [
             sets_of(display_set(0.5, EPOCH))[0],
-            sets_of(display_set(1.2, NORMAL))[0],
+            sets_of(display_set(1.2, NORMAL, color=2))[0],
             sets_of(display_set(1.5, EPOCH))[0],
         ]
         result, lost = shift_sets(sets, -1000 * TICKS_PER_MS)
@@ -642,6 +668,12 @@ class TestAVideoCopiedWithItsPictureLate:
         out, _ = written_by(tmp_path, stream(*sets))
         assert with_it == out.read_bytes()
 
+    def test_a_screen_put_on_the_first_picture_stays(self, tmp_path: Path) -> None:
+        sets = (display_set(1.0), display_set(3.0, NORMAL, picture=False))
+        segments, lost = self.written(tmp_path, *sets, offset_ms=-500)  # to the tick
+        assert lost == 0
+        assert [pts for pts, _, n in self.compositions(segments) if n] == [45_001]
+
     def test_an_offset_counts_the_screens_taken_before_the_first_picture(
         self, tmp_path: Path
     ) -> None:
@@ -658,6 +690,33 @@ class TestAVideoCopiedWithItsPictureLate:
         assert lost == 1
 
 
+class TestTheScreensCutBeforeThePicture:
+    """A track drawn with a negative offset, for a video whose first picture comes later."""
+
+    def test_those_that_the_offset_took_before_it_are_counted(self) -> None:
+        sets = sets_of(
+            stream(
+                display_set(0.0, picture=False),  # what opens a drawn stream
+                display_set(0.2),
+                display_set(1.0, NORMAL, picture=False),  # over before the picture, offset or not
+                display_set(1.1),
+                display_set(1.4, NORMAL, picture=False),
+                display_set(3.0),
+            )
+        )
+        picture, offset = 135_000, 45_000  # at 1.5 s, the cues half a second before their time
+        assert cut_before(sets, picture, offset) == 1  # that of 1.1 to 1.4 s
+        assert cut_before(sets, picture, 2 * offset) == 2  # and that of 0.2 to 1 s
+        assert cut_before(sets, 0, offset) == 0
+
+    def test_rewrite_pgs_counts_them_too(self, tmp_path: Path) -> None:
+        data = stream(display_set(0.2), display_set(1.0, NORMAL, picture=False), display_set(3.0))
+        _, stats = written_by(tmp_path, data, first_s=1.5, drawn_offset_ms=-600)
+        assert stats.lost == 1
+        _, stats = written_by(tmp_path, data, first_s=1.5)
+        assert stats.lost == 0
+
+
 class TestWhatCountsAsAScreen:
     def lost(self, *sets: bytes, shift: int = -2000) -> int:
         return shift_sets(sets_of(stream(*sets)), shift * TICKS_PER_MS)[1]
@@ -667,6 +726,39 @@ class TestWhatCountsAsAScreen:
         assert self.lost(display_set(1.0), clearing, recomposition(3.0)) == 2
         assert self.lost(display_set(1.0), recomposition(1.5), clearing) == 1  # it moves the one up
         assert self.lost(display_set(1.0), palette_update(1.2), recomposition(1.5)) == 1
+
+    def test_a_screen_defined_ahead_counts_once(self) -> None:
+        clearing = display_set(3.0, NORMAL, picture=False)
+        assert self.lost(preload(1.0), recomposition(2.0), clearing, shift=-5000) == 1
+        assert self.lost(preload(1.0), shift=-5000) == 0  # never shown
+
+    def test_a_screen_sent_again_counts_once(self) -> None:
+        sets = (
+            display_set(1.0),
+            display_set(2.0, ACQUISITION),
+            display_set(3.0, NORMAL, picture=False),
+        )
+        assert self.lost(*sets, shift=-5000) == 1
+        # pushed to the end, but for the set that shows it at 4.5 s
+        result, lost = shift_sets(sets_of(stream(*sets)), 3500 * TICKS_PER_MS, end_ticks=5 * 90_000)
+        assert [each[0][1] / 90_000 for each in result] == [4.5]
+        assert lost == 0
+
+    def test_another_object_or_picture_is_another_screen(self) -> None:
+        clearing = display_set(10.5, NORMAL, picture=False)
+        sets = (two_objects(8.5), switch(9.5, 1), clearing)
+        assert self.lost(*sets, shift=-20_000) == 2
+        # the second one, pushed past the end of the video
+        assert shift_sets(sets_of(stream(*sets)), 1000 * TICKS_PER_MS, end_ticks=900_000)[1] == 1
+        update = display_set(1.5, NORMAL, color=2)
+        assert self.lost(display_set(1.0), update, shift=-2000) == 2
+
+    def test_the_objects_of_a_composition_are_read_past_a_cropped_one(self) -> None:
+        composition = pgs._composition(SIZE, 1, EPOCH, None)[:-1] + bytes([2])
+        composition += struct.pack(">HBBHHHHHH", 5, 0, 0x80, 0, 0, 0, 0, 8, 8)
+        composition += struct.pack(">HBBHH", 7, 0, 0x40, 0, 0)
+        assert _composed(composition) == [b"\x00\x05", b"\x00\x07"]
+        assert _composed(composition[:15]) == [b"\x00\x05", b""]  # cut short: no error
 
     def test_the_screen_on_at_the_first_picture_is_the_one_that_composes_it(self) -> None:
         # the object is defined before it is shown: at the end of the video, only the definition
