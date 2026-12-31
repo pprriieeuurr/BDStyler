@@ -224,11 +224,13 @@ def late_sound_probing(path: Path, *, ffprobe: str | None = None) -> tuple[str, 
 def probe_answer(
     path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
 ) -> Mapping[str, Any]:
-    """ffprobe's answer about ``path``, read, as the encoding of the disc sees the file: for a
-    transport stream with a sound that a first analysis leaves without a sample rate, the answer
-    of a deeper one (:data:`DEEP_PROBE`, which ffmpeg is then given too,
-    :func:`late_sound_probing`), whether it finds that sound or not. An analysis that fails
-    leaves the first answer.
+    """ffprobe's answer about ``path``, read, as the encoding of the disc sees the file. For a
+    transport stream with a sound that a first analysis leaves without a sample rate, a deeper
+    one (:data:`DEEP_PROBE`, which ffmpeg is then given too, :func:`late_sound_probing`) says
+    where the file and its streams start, and what that sound is, where it finds it; the rest is
+    what the first one says (ffprobe takes the channels of an AC-3 from the last frame that it
+    reads, so that a deeper analysis can say other channels of a sound that changes). A deeper
+    analysis that fails leaves the first answer.
 
     Raises as :func:`run_probe`, and :class:`ProbeError` for an answer that it cannot read.
     """
@@ -238,9 +240,33 @@ def probe_answer(
     if not names & _LATE_SOUND_CONTAINERS or not any(_has_no_rate(stream) for stream in streams):
         return payload
     try:
-        return _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
+        deep = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
     except ProbeError:
         return payload
+    return _with_deeper(payload, deep)
+
+
+def _with_deeper(first: Mapping[str, Any], deep: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The answer ``first`` with what :func:`probe_answer` takes from the deeper one, ``deep``."""
+
+    def starts(answer: Any) -> dict[str, Any]:
+        return {key: answer[key] for key in ("start_pts", "start_time") if key in answer}
+
+    found = {
+        (stream.get("index"), stream.get("id")): stream
+        for stream in deep.get("streams") or []
+        if isinstance(stream, Mapping)
+    }
+    streams = []
+    for stream in first.get("streams") or []:
+        if isinstance(stream, Mapping):
+            other = found.get((stream.get("index"), stream.get("id")))
+            if other is not None:
+                late = _has_no_rate(stream) and not _has_no_rate(other)
+                stream = other if late else {**stream, **starts(other)}
+        streams.append(stream)
+    fmt = {**_mapping(first.get("format")), **starts(_mapping(deep.get("format")))}
+    return {**first, "format": fmt, "streams": streams}
 
 
 def _has_no_rate(stream: Any) -> bool:

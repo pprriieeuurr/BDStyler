@@ -1143,7 +1143,7 @@ class TestASoundThatStartsLate:
         """The same answer with the late sound found (by a deeper analysis, or nowhere)."""
         answer = copy.deepcopy(LATE_TS)
         answer["streams"][2].update(channels=channels, sample_rate=rate)
-        answer["streams"][1]["channels"] = 1  # told apart from the first answer
+        answer["streams"][1]["channels"] = 1  # what the deeper reading says of the others
         return answer
 
     @staticmethod
@@ -1175,7 +1175,8 @@ class TestASoundThatStartsLate:
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found())
-        assert [(s.channels, s.sample_rate) for s in info.audio] == [(1, 48000), (6, 48000)]
+        # the other sounds are as the first analysis says them
+        assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (6, 48000)]
         assert len(seen) == 2 and "-probesize" not in seen[0]
         assert seen[1] == probe_command(tmp_path / "film.ts", "ffprobe", deep=True)
 
@@ -1193,17 +1194,17 @@ class TestASoundThatStartsLate:
         _, seen = self.analyzed(monkeypatch, tmp_path, self.found(), None)
         assert len(seen) == 1
 
-    def test_the_deeper_reading_is_the_one_read_even_if_it_finds_nothing(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    @pytest.mark.parametrize("deep", ["fails", "finds nothing", "is another stream"])
+    def test_what_the_deeper_reading_does_not_find_stays_as_it_was(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, deep: str
     ) -> None:
-        """It is what ffmpeg then sees of the file."""
-        info, _ = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found(0, "0"))
-        assert [(s.channels, s.sample_rate) for s in info.audio] == [(1, 48000), (2, 48000)]
-
-    def test_a_deeper_reading_that_fails_leaves_the_first(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, None)
+        answer: dict[str, Any] | None = None
+        if deep == "finds nothing":
+            answer = self.found(channels=0, rate="0")
+        elif deep == "is another stream":
+            answer = self.found()
+            answer["streams"][2]["id"] = "0x103"
+        info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, answer)
         assert len(seen) == 2
         assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (2, 48000)]
 
@@ -1213,9 +1214,9 @@ class TestASoundThatStartsLate:
         source = tmp_path / "film.ts"
         source.write_bytes(b"x")
         shallow, deep = copy.deepcopy(LATE_TS), self.found()
-        for answer, late in ((shallow, "1.4"), (deep, "13.4")):
-            answer["format"]["start_time"] = "1.4"
-            for stream, start in zip(answer["streams"], ("1.4", "N/A", late), strict=True):
+        for answer, video, late in ((shallow, "1.5", "1.5"), (deep, "1.4", "13.4")):
+            answer["format"]["start_time"] = video
+            for stream, start in zip(answer["streams"], (video, "N/A", late), strict=True):
                 stream["start_time"] = start
 
         def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
