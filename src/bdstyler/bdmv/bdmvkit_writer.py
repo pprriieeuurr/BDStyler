@@ -97,7 +97,8 @@ same instants, one segment per PES packet, bounded, with the timestamps of the d
 (:meth:`BdmvkitWriter._own_subtitles`), which is also where the time offset of such a track is
 applied, one file per stream and offset (:func:`~bdstyler.bdmv.pgs_offset.shift_sets`). A video
 copied with its picture after the start of its clip takes a second file of each track, timed
-from that picture, where its playlist starts. Both kinds
+from that picture, where its playlist starts; the screens that the negative offset of a drawn track
+takes before it are reported (:meth:`BdmvkitWriter._drawn_for_a_copy`). Both kinds
 are then multiplexed as is (``-c:s copy``) with the PID the playlists give them. The sound track
 and the subtitles chosen in a menu are kept by the disc, which ``bdmvkit`` alone does not do: its
 navigation is completed while step 3 runs, and copies of PlayLists that list a chosen track first
@@ -417,12 +418,13 @@ class _ClipSubtitle:
 
 
 class _OwnSubtitles(NamedTuple):
-    """What :meth:`BdmvkitWriter._own_subtitles` makes of the copied PGS tracks of a movie."""
+    """What :meth:`BdmvkitWriter._own_subtitles` makes of the subtitle tracks of a movie."""
 
     job: _ClipJob
-    #: The warnings of the screens that an offset took out of the video, encoded...
+    #: The warnings of the screens that an offset took out of the video, encoded (the tracks
+    #: copied from the source: what an offset takes out of a drawn track, the pipeline says)...
     lost: list[str]
-    #: ...and copied, its playlist starting on its first picture.
+    #: ...and copied, its playlist starting on its first picture (the drawn tracks too).
     lost_if_copied: list[str]
 
 
@@ -545,22 +547,17 @@ def _late_picture(job: _ClipJob, delay: PictureDelay, fps: tuple[int, int]) -> _
     the clock of the picture, nothing changes and the job comes back.
     """
     rate = fps[0] / fps[1]
-    # built fields are fitted at twice the rate of the disc, then woven two by two: the first
-    # picture is held for half as many pictures of the disc as of the fit, rounded up
     built = job.title.fields_built
-    held = (delay.pictures(2 * rate) + 1) // 2 if built else delay.pictures(rate)
+    held = delay.held(rate, built=built)
     # from the clock of the editor to that of the picture, its first one at 0
     of_picture = delay.editor_s - delay.picture_s
     if held == 0:
         if not of_picture:
             return job
         return replace(job, encode_shift_s=of_picture, copy_shift_s=of_picture)
-    tail = 0.0
-    if delay.end_s is not None:  # never more than the delay: the rest is what the plan read
-        tail = min(max(delay.end_s - job.duration_s, 0.0), delay.picture_s)
     return replace(
         job,
-        tail_s=tail,
+        tail_s=delay.tail_s(job.duration_s, rate, built=built),
         encode_shift_s=of_picture + held / rate,
         copy_shift_s=of_picture,
     )
@@ -1819,13 +1816,14 @@ class BdmvkitWriter:
         """
         # a copy starts its playlist on its first picture: what is timed before it, a player drops
         first_s = self._copy_start_s(job) if job.copy and job.subtitles else 0.0
+        drawn_lost: list[str] = []
         if first_s > 0:
-            job = self._drawn_for_a_copy(plan, job, work_dir, first_s)
+            job, drawn_lost = self._drawn_for_a_copy(plan, job, work_dir, first_s)
         wanted = list(
             dict.fromkeys((s.stream, s.offset_ms) for s in job.subtitles if s.stream is not None)
         )
         if not wanted:
-            return _OwnSubtitles(job, [], [])
+            return _OwnSubtitles(job, [], drawn_lost)
         streams = list(dict.fromkeys(stream for stream, _ in wanted))
         title = job.title
         context.report(
@@ -1928,7 +1926,7 @@ class BdmvkitWriter:
 
         copies: dict[tuple[int, int], Path] = {}
         lost: list[str] = []
-        lost_if_copied: list[str] = []
+        lost_if_copied: list[str] = list(drawn_lost)
         for stream, offset in wanted:
             context.check()
             found = written(stream, offset, ready[stream, offset], 0.0)
@@ -1961,22 +1959,32 @@ class BdmvkitWriter:
 
     def _drawn_for_a_copy(
         self, plan: DiscPlan, job: _ClipJob, work_dir: Path, first_s: float
-    ) -> _ClipJob:
+    ) -> tuple[_ClipJob, list[str]]:
         """``job`` with, for each subtitle track that BDStyler made (from a text, or the pictures
         of a DVD), the file of a copy whose first picture comes ``first_s`` after the start of its
-        clip: a second one, that the encoding of the same title does not take.
+        clip: a second one, that the encoding of the same title does not take. Also returns what
+        the user must know: the screens that a negative offset takes before that first picture.
         """
         subtitles = list(job.subtitles)
+        lost: list[str] = []
         for position, subtitle in enumerate(subtitles):
             if subtitle.sup is None:
                 continue
             out = work_dir / f"title{job.title.number:02d}-sub{position + 1}-copy.sup"
+            track = job.title.subtitles[position]
             try:
-                rewrite_pgs(subtitle.sup, out, plan.frame_size, first_s=first_s)
+                stats = rewrite_pgs(
+                    subtitle.sup, out, plan.frame_size, first_s=first_s, carried_ms=track.offset_ms
+                )
             except PgsError as exc:  # the file is BDStyler's own: it says why, and what
                 raise BackendError(str(exc)) from exc
+            if stats.lost:
+                number = position + 1
+                lost.append(
+                    lost_note(job.title.number, number, track.language, track.offset_ms, stats.lost)
+                )
             subtitles[position] = replace(subtitle, copy_sup=out)
-        return replace(job, subtitles=tuple(subtitles))
+        return replace(job, subtitles=tuple(subtitles)), lost
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext

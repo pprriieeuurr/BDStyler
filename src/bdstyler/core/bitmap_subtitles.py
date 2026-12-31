@@ -267,7 +267,12 @@ def _convert_track(
 
     spans = frame_spans(frame_files(pictures), frame, origin_s=facts.origin_s, tick=tick)
     spans, early = shifted_spans(spans, sub.offset_ms / 1000)
-    timed, report = normalise(spans, duration=title.duration_s)
+    # the times are on the clock of the clip, which a late picture makes longer than the video
+    rate = job.plan.frame_rate
+    end_s = facts.delay.video_end_s(
+        title.duration_s, rate.numerator / rate.denominator, built=title.fields_built
+    )
+    timed, report = normalise(spans, duration=end_s)
     report = replace(report, early=early)
     target = job.assets_dir / sub.asset
     target.parent.mkdir(parents=True, exist_ok=True)
