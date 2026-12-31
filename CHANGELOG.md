@@ -38,7 +38,8 @@ warning of the [README](README.md)).
   it) or changed another subtitle track. The list of subtitle tracks, or the panel, now keeps them until a
   row is chosen or it is left.
 * **The handles of a selected button no longer cover the button's number**, as they did on small buttons,
-  such as those of a pop-up menu.
+  such as those of a pop-up menu, except on a button 15 pixels or less high or wide on screen, where a
+  handle can still stand right on it.
 
 ## 2.7.6 — 2026-12-31
 
