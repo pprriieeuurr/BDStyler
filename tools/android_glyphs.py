@@ -31,7 +31,7 @@ TARGET = (
 #: The icons of the tablet, by the name they have in ``icons.ICONS``, in the order of the file.
 NAMES = (
     # the title bar
-    "arrow_left", "save", "save_as", "undo", "redo", "search", "more",
+    "arrow_left", "save", "save_as", "template", "undo", "redo", "search", "more",
     # the toolbar
     "text", "image", "shape", "button", "video_add", "menu_new", "duplicate", "delete",
     "copy", "cut", "paste", "select_all",

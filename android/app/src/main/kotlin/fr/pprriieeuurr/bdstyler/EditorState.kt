@@ -282,7 +282,14 @@ data class VariantState(val key: String, val name: String, val current: Boolean)
 /** A value that a list of the editor offers, with its name in the language of the phone. */
 data class Choice(val key: String, val name: String)
 
-data class TemplateChoice(val key: String, val name: String, val description: String)
+/** A template offered for a new project; `user`: one of the user's, that `fileName` shares. */
+data class TemplateChoice(
+    val key: String,
+    val name: String,
+    val description: String,
+    val user: Boolean,
+    val fileName: String,
+)
 
 /** A language of tracks: its ISO 639-2 code and the two letters that Android names. */
 data class Language(val code: String, val two: String)
@@ -591,7 +598,13 @@ fun parseChoices(choices: JSONObject): Choices {
         choices.list(name) { Choice(it.getString("key"), it.getString("name")) }
     return Choices(
         templates = choices.list("templates") {
-            TemplateChoice(it.getString("key"), it.getString("name"), it.getString("description"))
+            TemplateChoice(
+                it.getString("key"),
+                it.getString("name"),
+                it.getString("description"),
+                it.getBoolean("user"),
+                it.getString("file_name"),
+            )
         },
         languages = choices.list("languages") { Language(it.getString("code"), it.getString("two")) },
         lists = choices.keys().asSequence()

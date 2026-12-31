@@ -505,6 +505,9 @@ private fun windowCommands(
         enabled = project.dirty || project.uri.isEmpty(),
     ) { model.save() }
     commands += Command(stringResource(R.string.editor_save_as), file, icon = "save_as", enabled = true) { model.saveAsNew() }
+    commands += Command(stringResource(R.string.template_save_as), file, icon = "template", enabled = true) {
+        editor.saveAsTemplate()
+    }
     commands += Command(stringResource(R.string.disc_compile), file, icon = "compile", enabled = true, run = openCompile)
     commands += Command(stringResource(R.string.editor_close), file, icon = "arrow_left", enabled = true) {
         model.requestClose()

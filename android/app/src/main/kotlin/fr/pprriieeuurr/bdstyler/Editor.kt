@@ -38,6 +38,9 @@ private const val USAGE_DELAY_MS = 250L
 /** How long a button pressed in the simulation is drawn activated, as on the computer. */
 private const val ACTIVATED_MS = 250L
 
+/** The largest template file imported: the core takes 512 MiB of pictures and musics. */
+private const val TEMPLATE_LIMIT = 600L * 1024 * 1024
+
 /** What a dialog says: a failure, or what a long change found. `offerSaveAs`: the file could not
  * be written, so the dialog offers to write it elsewhere. */
 data class Notice(@param:StringRes val title: Int, val text: String, val offerSaveAs: Boolean = false)
@@ -71,6 +74,10 @@ sealed interface Purpose {
 /** Something told in passing: the status bar of the tablet shows it for a few seconds, the phone
  * a passing notice. A new message is a new object, even with the same words. */
 class Message(val text: String)
+
+/** A template being made of the project: its name and description, and, once found, the name of
+ * the template that has it already (`taken`), which it would replace. */
+data class TemplateDraft(val name: String, val description: String = "", val taken: String? = null)
 
 /** The videos of the phone offered for `purpose`; `videos` null while they are read. */
 data class VideoChoice(
@@ -130,6 +137,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _titleId = MutableStateFlow<String?>(null)
     private val _message = MutableStateFlow<Message?>(null)
     private val _simulation = MutableStateFlow<SimulationState?>(null)
+    private val _templateDraft = MutableStateFlow<TemplateDraft?>(null)
 
     /** The open project, null without one. */
     val project: StateFlow<ProjectState?> = _project
@@ -172,6 +180,9 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     /** The disc tried with the remote control; null: the editor. */
     val simulation: StateFlow<SimulationState?> = _simulation
+
+    /** The template being made of the project; null: none. */
+    val templateDraft: StateFlow<TemplateDraft?> = _templateDraft
 
     /** What the file being chosen is for: set by the screen, kept while it turns. */
     var purpose: Purpose? = null
@@ -275,6 +286,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _videos.value = null
         _closing.value = false
         _simulation.value = null
+        _templateDraft.value = null
         _pictures.value = emptyMap()
         _generation.update { it + 1 }
         show(state)
@@ -551,8 +563,102 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _usage.value = null
         _check.value = null
         _simulation.value = null
+        _templateDraft.value = null
         _pictures.value = emptyMap()
         readRecoverable()
+    }
+
+    // -- the templates of the user ---------------------------------------------------------
+
+    /** Proposes to make a template of the project, under a name asked ([saveTemplate]). */
+    fun askTemplate() = task {
+        _templateDraft.value = TemplateDraft(call("editor_template_name").getString("name"))
+    }
+
+    fun editTemplate(draft: TemplateDraft) {
+        _templateDraft.value = draft
+    }
+
+    fun dropTemplate() {
+        _templateDraft.value = null
+    }
+
+    /** Makes a template of the project; where another has this name, it asks first, unless
+     * `replace`. */
+    fun saveTemplate(name: String, description: String, replace: Boolean) =
+        task(R.string.template_not_saved, slow = true) {
+            val response = call("editor_save_template", name, description, replace)
+            if (response.getBoolean("exists")) {
+                _templateDraft.value = TemplateDraft(name, description, taken = response.getString("name"))
+            } else {
+                _templateDraft.value = null
+                if (succeeded(response, R.string.template_not_saved)) {
+                    _message.value = Message(context.getString(R.string.template_saved, response.getString("name")))
+                    readChoices()
+                }
+            }
+        }
+
+    /** Adds the template of the file chosen to those of the user. */
+    fun importTemplate(uri: Uri) = task(R.string.template_not_imported, slow = true) {
+        val (name, size) = files.describe(uri)
+        if (size != null && size > TEMPLATE_LIMIT) {
+            throw IOException(context.getString(R.string.template_too_large, name))
+        }
+        val copy = File(context.cacheDir, "import.bdtemplate")
+        try {
+            files.read(uri, copy, TEMPLATE_LIMIT, R.string.template_too_large)
+            val response = call("editor_import_template", copy.path)
+            val error = response.stringOrNull("error")
+            if (error != null) {
+                _notice.value = Notice(R.string.template_not_imported, "$name\n\n$error")
+            } else {
+                val said = if (response.getBoolean("new")) R.string.template_imported else R.string.template_already
+                _message.value = Message(context.getString(said, response.getString("name")))
+                readChoices()
+            }
+        } finally {
+            copy.delete()
+        }
+    }
+
+    /** Writes the template `key` to the file chosen, to share it. */
+    fun exportTemplate(key: String, uri: Uri) = task(R.string.template_not_exported, slow = true) {
+        val copy = File(context.cacheDir, "export.bdtemplate")
+        try {
+            val response = call("editor_export_template", key, copy.path)
+            if (succeeded(response, R.string.template_not_exported)) {
+                files.write(copy, uri)
+                _message.value = Message(context.getString(R.string.template_exported, response.getString("name")))
+            }
+        } finally {
+            copy.delete()
+        }
+    }
+
+    fun renameTemplate(key: String, name: String, description: String) = task(R.string.template_not_renamed) {
+        succeeded(call("editor_rename_template", key, name, description), R.string.template_not_renamed)
+        readChoices()
+    }
+
+    fun deleteTemplate(key: String) = task(R.string.template_not_deleted) {
+        val response = call("editor_delete_template", key)
+        if (succeeded(response, R.string.template_not_deleted)) {
+            _message.value = Message(context.getString(R.string.template_deleted, response.getString("name")))
+        }
+        readChoices()
+    }
+
+    /** Whether what was asked was done; if not, its error is shown in a dialog titled `title`. */
+    private fun succeeded(response: JSONObject, @StringRes title: Int): Boolean {
+        val error = response.stringOrNull("error") ?: return true
+        _notice.value = Notice(title, error)
+        return false
+    }
+
+    /** The lists of the editor read again: the templates of the user have changed. */
+    private fun readChoices() {
+        _choices.value = parseChoices(call("editor_choices"))
     }
 
     // -- the disc tried with the remote control -------------------------------------------

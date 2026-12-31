@@ -1550,9 +1550,12 @@ def rich_answers(bridge: ModuleType, folder: Path) -> dict[str, Any]:
     [recovery] = json.loads(bridge.editor_recoverable())
     written = json.loads(bridge.editor_write_copy(str(folder / "work")))
     played = json.loads(bridge.editor_simulate("start", menu))
+    # a failure answers with the keys of a success: the picture lost keeps the template away
+    saved = json.loads(bridge.editor_save_template("Contract", "", False))
+    imported = json.loads(bridge.editor_import_template(str(video)))
     return {
         "simulation": played,
-        "response": {**response, **written},
+        "response": {**response, **written, **saved, **imported},
         "state": response["state"],
         "picture": next(iter(pictures.values())),
         "check": check,

@@ -210,6 +210,7 @@ private fun FileMenu(editor: EditorContext, saveable: Boolean, toWindow: () -> U
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Entry(icon = "save", text = R.string.editor_save, enabled = saveable) { model.save() }
             Entry(icon = "save_as", text = R.string.editor_save_as) { model.saveAsNew() }
+            Entry(icon = "template", text = R.string.template_save_as) { editor.saveAsTemplate() }
             Entry(icon = "compile", text = R.string.disc_compile) { openCompile() }
             Entry(icon = "arrow_left", text = R.string.editor_close) { model.requestClose() }
         }

@@ -12,6 +12,7 @@ internal val GLYPH_DRAWINGS: Map<String, String> = mapOf(
     "arrow_left" to """<path d="M19 12H5M11 6l-6 6 6 6"/>""",
     "save" to """<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><path d="M7 20v-7h10v7" stroke="{a}"/>""",
     "save_as" to """<path d="M11 20H4V4h13l3 3v4"/><path d="M8 4v4h7V4"/><path d="M12.5 19l6-6 2.5 2.5-6 6h-2.5z" stroke="{a}"/>""",
+    "template" to """<path d="M11.5 20H4V4h16v7.5"/><path d="M4 9h16M9.5 9v11"/><path d="M17.5 12.8l1.4 2.8 3.1.5-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.5z" stroke="{a}"/>""",
     "undo" to """<path d="M8.5 5.5L4 10l4.5 4.5"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/>""",
     "redo" to """<path d="M15.5 5.5L20 10l-4.5 4.5"/><path d="M19.5 10H10a5.5 5.5 0 0 0 0 11h3"/>""",
     "search" to """<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>""",

@@ -63,6 +63,7 @@ class EditorContext(
     val findFiles: () -> Unit,
     val compile: (draft: Boolean) -> Unit,
     val showMenu: () -> Unit,
+    val saveAsTemplate: () -> Unit,
 )
 
 /** The editor of a project, the whole screen. `busy`: the sample disc is being compiled. */
@@ -148,7 +149,10 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         findFiles = { askMedia.launch(mediaPermissions()) },
         compile = compile,
         showMenu = { tab = MENUS },
+        saveAsTemplate = model::askTemplate,
     )
+    val templateDraft by model.templateDraft.collectAsState()
+    templateDraft?.let { SaveTemplateDialog(model, it) }
     // The videos, and the simulation of the disc, cover the editor, which stays as it was.
     Box(Modifier.fillMaxSize()) {
         if (LocalTablet.current) {
@@ -180,7 +184,7 @@ private fun EditorPages(
         model.dismissMessage(said)
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        EditorHeader(model, project)
+        EditorHeader(model, project, editor.saveAsTemplate)
         if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
         EditorTabs(tab, show)
         if (project.missing.isNotEmpty() && tab != DISC) {
@@ -245,7 +249,7 @@ private fun EditorTabs(tab: Int, show: (Int) -> Unit) {
 }
 
 @Composable
-private fun EditorHeader(model: EditorModel, project: ProjectState) {
+private fun EditorHeader(model: EditorModel, project: ProjectState, saveAsTemplate: () -> Unit) {
     val focus = LocalFocusManager.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -284,6 +288,10 @@ private fun EditorHeader(model: EditorModel, project: ProjectState) {
             MenuEntry(stringResource(R.string.editor_save_as), close) {
                 focus.clearFocus()
                 model.saveAsNew()
+            }
+            MenuEntry(stringResource(R.string.template_save_as), close) {
+                focus.clearFocus()
+                saveAsTemplate()
             }
             MenuEntry(stringResource(R.string.editor_close), close) {
                 focus.clearFocus()

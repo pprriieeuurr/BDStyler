@@ -26,6 +26,8 @@ object Core {
             application.applicationInfo.nativeLibraryDir,
             application.filesDir.path,
             LocaleList.getDefault().toLanguageTags(),
+            sharedMediaFolder().path,
+            ownMediaFolder(application).path,
         )
         bridge = module
         return module

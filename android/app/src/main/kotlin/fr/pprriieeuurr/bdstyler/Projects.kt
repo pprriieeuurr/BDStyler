@@ -1,9 +1,10 @@
 package fr.pprriieeuurr.bdstyler
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,8 +41,24 @@ fun ProjectsSection(model: EditorModel) {
     val recoverable by model.recoverable.collectAsState()
     val tasks by model.busy.collectAsState()
     var creating by rememberSaveable { mutableStateOf(false) }
+    // The templates of the user being shared, renamed or deleted, by their key.
+    var exporting by rememberSaveable { mutableStateOf<String?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let(model::open) }
+    val importer = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let(model::importTemplate) }
+    val exporter = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
+        val key = exporting
+        exporting = null
+        if (uri != null && key != null) model.exportTemplate(key, uri)
+    }
+    val message by model.message.collectAsState()
+    LaunchedEffect(message) {
+        val said = message ?: return@LaunchedEffect
+        Toast.makeText(context, said.text, Toast.LENGTH_SHORT).show()
+        model.dismissMessage(said)
+    }
     // The files of a project are found where it says only if the application may read them.
     val askMedia = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
         picker.launch(arrayOf("*/*"))
@@ -86,15 +104,36 @@ fun ProjectsSection(model: EditorModel) {
         }
     }
     if (creating) {
-        NewProjectDialog(choices, dismiss = { creating = false }) {
+        NewProjectDialog(
+            choices,
+            dismiss = { creating = false },
+            import = { importer.launch(arrayOf("*/*")) },
+            export = { template ->
+                exporting = template.key
+                exporter.launch(template.fileName)
+            },
+            rename = { renaming = it.key },
+            delete = { deleting = it.key },
+        ) {
             creating = false
             model.newProject(it)
         }
     }
+    val offered = choices?.templates.orEmpty()
+    offered.firstOrNull { it.key == renaming }?.let { RenameTemplateDialog(model, it) { renaming = null } }
+    offered.firstOrNull { it.key == deleting }?.let { DeleteTemplateDialog(model, it) { deleting = null } }
 }
 
 @Composable
-private fun NewProjectDialog(choices: Choices?, dismiss: () -> Unit, create: (String) -> Unit) {
+private fun NewProjectDialog(
+    choices: Choices?,
+    dismiss: () -> Unit,
+    import: () -> Unit,
+    export: (TemplateChoice) -> Unit,
+    rename: (TemplateChoice) -> Unit,
+    delete: (TemplateChoice) -> Unit,
+    create: (String) -> Unit,
+) {
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.projects_new_title)) },
@@ -105,16 +144,11 @@ private fun NewProjectDialog(choices: Choices?, dismiss: () -> Unit, create: (St
                 CircularProgressIndicator()
             } else {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    for (template in choices.templates) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { create(template.key) }
-                                .padding(vertical = 8.dp),
-                        ) {
-                            Text(template.name, style = MaterialTheme.typography.titleMedium)
-                            Text(template.description, style = MaterialTheme.typography.bodySmall)
-                        }
+                    val (own, built) = choices.templates.partition { it.user }
+                    OwnTemplates(own, create, import, export, rename, delete)
+                    HorizontalDivider()
+                    for (template in built) {
+                        TemplateEntry(template) { create(template.key) }
                     }
                 }
             }

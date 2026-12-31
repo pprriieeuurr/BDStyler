@@ -13,13 +13,16 @@ import platform
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import bdstyler
 from bdstyler import i18n
 from bdstyler.encoders.tools import TOOLS, inspect_tool
 from bdstyler.models import ButtonState
 from bdstyler_android import tools
+
+if TYPE_CHECKING:  # imported when needed, to start faster
+    from bdstyler.core.user_templates import TemplateStore
 
 #: Packages that the application needs, all their modules included.
 PACKAGES = (
@@ -33,6 +36,9 @@ PACKAGES = (
 
 #: The storage of the application (``set_up``), where the editor keeps its recovery copies.
 _files_dir: Path | None = None
+#: The media folders (``set_up``) where the copies of the pictures and musics of the templates of
+#: the user go: that of the phone, then, where it cannot be written, one of the application.
+_media_dirs: tuple[Path, ...] = ()
 #: The project open in the editor, and the pictures of its menus.
 _editor: Any = None
 _pictures: Any = None
@@ -53,16 +59,25 @@ class StopSignal(Protocol):
     def stopRequested(self) -> bool: ...  # named as in Kotlin
 
 
-def set_up(native_library_dir: str, files_dir: str, languages: str) -> str:
+def set_up(
+    native_library_dir: str,
+    files_dir: str,
+    languages: str,
+    media_dir: str = "",
+    own_media_dir: str = "",
+) -> str:
     """Prepares this process for the core, once Python has started: ffmpeg and ffprobe of the
     application in the PATH (:func:`.tools.link_tools`, links in ``files_dir/bin``), and the
     language of the messages, the first of ``languages`` (those of the device, in order of
-    preference: "fr-FR,en-US") that the core knows.
+    preference: "fr-FR,en-US") that the core knows. ``media_dir`` and ``own_media_dir``: the media
+    folder of the phone and that of the application, for the templates of the user
+    (:mod:`.user_templates`).
 
     Answers ``{"language": ...}``, the language chosen.
     """
-    global _files_dir
+    global _files_dir, _media_dirs
     _files_dir = Path(files_dir)
+    _media_dirs = tuple(Path(folder) for folder in (media_dir, own_media_dir) if folder)
     tools.link_tools(Path(native_library_dir), Path(files_dir) / "bin")
     tags = [tag for tag in languages.split(",") if tag]
     return json.dumps({"language": i18n.install(i18n.choose_language(None, tags))})
@@ -163,17 +178,82 @@ def compile_project(
 # The editor (:mod:`.editor`)
 # --------------------------------------------------------------------------- #
 def editor_choices() -> str:
-    """The lists of the editor: templates, shapes, disc settings, languages."""
+    """The lists of the editor: templates (those of BDStyler, then those of the user), shapes,
+    disc settings, languages.
+    """
     from bdstyler_android import editor
 
-    return json.dumps(editor.choices())
+    user = () if _files_dir is None else _templates().templates()
+    return json.dumps(editor.choices(user))
 
 
 def editor_new(template: str, variant: str) -> str:
-    """A new project from a template ("": its usual colors). Answers ``state`` or ``error``."""
+    """A new project from a template of BDStyler or of the user ("" for ``variant``: its usual
+    colors). Answers ``state`` or ``error``.
+    """
+    from bdstyler.core.user_templates import KEY_PREFIX
     from bdstyler_android import editor
 
-    return _open(lambda: editor.Editor.new(template, variant or None, **_places()))
+    return _open(
+        lambda: editor.Editor.new(
+            template,
+            variant or None,
+            user=_templates(copying=True) if template.startswith(KEY_PREFIX) else None,
+            **_places(),
+        )
+    )
+
+
+# --------------------------------------------------------------------------- #
+# The templates of the user (:mod:`.user_templates`)
+# --------------------------------------------------------------------------- #
+def editor_template_name() -> str:
+    """``name``: the one proposed to make a template of the open project."""
+    from bdstyler_android import user_templates
+
+    with _lock:
+        return json.dumps({"name": user_templates.suggested_name(_open_editor().project)})
+
+
+def editor_save_template(name: str, description: str, replace: bool) -> str:
+    """Makes a template of the open project (:func:`.user_templates.save`)."""
+    from bdstyler_android import user_templates
+
+    with _lock:
+        project = _open_editor().project
+        return json.dumps(
+            user_templates.save(_templates(), project, name, description, bool(replace))
+        )
+
+
+def editor_import_template(source: str) -> str:
+    """Adds the template of the file ``source``, a copy of the one chosen
+    (:func:`.user_templates.import_file`).
+    """
+    from bdstyler_android import user_templates
+
+    return json.dumps(user_templates.import_file(_templates(copying=True), Path(source)))
+
+
+def editor_export_template(key: str, destination: str) -> str:
+    """Writes the template ``key`` to ``destination`` (:func:`.user_templates.export`)."""
+    from bdstyler_android import user_templates
+
+    return json.dumps(user_templates.export(_templates(), key, Path(destination)))
+
+
+def editor_rename_template(key: str, name: str, description: str) -> str:
+    """Another name and description for the template ``key`` (:func:`.user_templates.rename`)."""
+    from bdstyler_android import user_templates
+
+    return json.dumps(user_templates.rename(_templates(), key, name, description))
+
+
+def editor_delete_template(key: str) -> str:
+    """Removes the template ``key`` (:func:`.user_templates.delete`)."""
+    from bdstyler_android import user_templates
+
+    return json.dumps(user_templates.delete(_templates(), key))
 
 
 def editor_open(source: str, file_name: str, folder: str, uri: str) -> str:
@@ -360,6 +440,15 @@ def _state_dir() -> Path:
     if _files_dir is None:
         raise RuntimeError("set_up was not called")
     return _files_dir / "editor"
+
+
+def _templates(*, copying: bool = False) -> TemplateStore:
+    """The templates of the user; ``copying``: copies of their files are about to be made."""
+    from bdstyler_android import user_templates
+
+    if _files_dir is None:
+        raise RuntimeError("set_up was not called")
+    return user_templates.store(_files_dir, _media_dirs, copying=copying)
 
 
 def _places() -> dict[str, Path]:

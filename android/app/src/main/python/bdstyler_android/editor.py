@@ -103,7 +103,13 @@ from bdstyler.core.slots import (
 )
 from bdstyler.core.standard_popup import popups_follow, standard_popup, standard_titles
 from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
-from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
+from bdstyler.core.templates import (
+    Template,
+    build_template,
+    get_template,
+    infer_coloring,
+    templates,
+)
 from bdstyler.core.title_names import name_following_actions, rename_title, showing_names
 from bdstyler.core.tracks import (
     moved,
@@ -121,6 +127,12 @@ from bdstyler.core.tracks import (
     with_look_at,
     with_offset_at,
     without_at,
+)
+from bdstyler.core.user_templates import (
+    KEY_PREFIX,
+    TemplateStore,
+    UserTemplate,
+    suggested_file_name,
 )
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.core.video_format import apply_video_format, picture_name, rates_of
@@ -170,7 +182,7 @@ from bdstyler.models import (
 )
 from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
 from bdstyler.models.validation import popup_name
-from bdstyler_android import button_pictures, chapter_menus, films_disc
+from bdstyler_android import button_pictures, chapter_menus, films_disc, user_templates
 from bdstyler_android.rendering import installed_fonts
 from bdstyler_android.simulation import Simulation
 
@@ -343,10 +355,20 @@ class Editor:
 
     # -- making ----------------------------------------------------------------
     @classmethod
-    def new(cls, template: str, variant: str | None = None, **places: Any) -> Editor:
+    def new(
+        cls,
+        template: str,
+        variant: str | None = None,
+        *,
+        user: TemplateStore | None = None,
+        **places: Any,
+    ) -> Editor:
         """A new project made from a template of the core (``KeyError`` if there is no such
-        template or variant).
+        template or variant), or from one of those of the user, ``user``, whose key starts with
+        ``user:`` (:class:`~bdstyler.core.user_templates.TemplateError` if it cannot be read).
         """
+        if user is not None and template.startswith(KEY_PREFIX):
+            return cls(user_templates.build(user, template, variant), **places)
         return cls(build_template(template, variant), **places)
 
     @classmethod
@@ -1515,8 +1537,11 @@ def _read_recovery(file: Path) -> dict[str, Any] | None:
 # --------------------------------------------------------------------------- #
 # The choices of the editor
 # --------------------------------------------------------------------------- #
-def choices() -> dict[str, Any]:
-    """What the lists of the editor offer, with their names in the language of the interface."""
+def choices(user: Sequence[UserTemplate] = ()) -> dict[str, Any]:
+    """What the lists of the editor offer, with their names in the language of the interface;
+    the templates of BDStyler, then those of the user, ``user``.
+    """
+    offered: list[Template | UserTemplate] = [*templates(), *user]
     return {
         "templates": [
             {
@@ -1524,8 +1549,13 @@ def choices() -> dict[str, Any]:
                 "name": template.name,
                 "description": template.description,
                 "variants": [{"key": v.key, "name": v.name} for v in template.variants],
+                # the file of a template of the user, to share it
+                "user": isinstance(template, UserTemplate),
+                "file_name": (
+                    suggested_file_name(template.name) if isinstance(template, UserTemplate) else ""
+                ),
             }
-            for template in templates()
+            for template in offered
         ],
         "shapes": [{"key": shape.value, "name": name} for shape, name in _shape_names().items()],
         "orders": [{"key": key, "name": name} for key, name in _order_names().items()],
