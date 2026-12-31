@@ -4238,6 +4238,11 @@ msgstr "This file has no audio track: silences cannot be detected."
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Looking for chapters in “{name}”…"
 
+#: bdstyler/core/chapter_menu_update.py bdstyler/core/chapter_menus.py
+msgctxt "bouton de menu"
+msgid "Début"
+msgstr "Start"
+
 #: bdstyler/core/chapter_menus.py
 msgid "Ce titre n'existe pas dans le projet."
 msgstr "This title does not exist in the project."

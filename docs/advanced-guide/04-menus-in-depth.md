@@ -372,7 +372,10 @@ and says why ([Commands](../reference/commands.md)).
 * **The label** is the name of the chapter, on one line, or **Chapter *n*** (in the language of the interface)
   for a chapter that has none. A name too long for its button is cut and ends with “…”: the width of the text is
   that of the font the editor draws with (the font of the phone on Android, Liberation Sans), so that the cut text is the same
-  in the editor, in the preview and on the disc, and it never wraps. The name stays whole in the chapter.
+  in the editor, in the preview and on the disc, and it never wraps. The name stays whole in the chapter. A name that
+  BDStyler writes itself is not cut when the pages are made: where **From the start** would be, as on a grid of 5
+  columns, the button says **Start**, unless a chapter is called that, and where wide letters would cut **Chapter 10**,
+  those of all the chapter buttons are smaller, down to 22 pixels of a 1080 menu.
 * **The look** is copied from a menu of the project, the main one to start from: its background, the style of its
   buttons (their pictures included) and their font. They are copies, never objects that the pages share with
   that menu or with each other. **The music is never copied**: every page is a clip of its own, and the clip of a
