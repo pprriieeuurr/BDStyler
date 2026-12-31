@@ -45,7 +45,6 @@ from bdstyler.i18n import tr, trn
 __all__ = [
     "TICKS_PER_MS",
     "Segment",
-    "cut_before",
     "has_objects",
     "is_opening",
     "lost_note",
@@ -111,21 +110,6 @@ def _screens(sets: Sequence[Sequence[Segment]]) -> list[int | None]:
         shown = composed
         found.append(screen)
     return found
-
-
-def cut_before(sets: Sequence[Sequence[Segment]], first: int, earlier: int) -> int:
-    """How many screens of ``sets``, drawn from cues shown ``earlier`` ticks before their time,
-    that took before ``first``: they end there or before it, and would not have."""
-    screens = _screens(sets)
-    ends: dict[int, int] = {}  # where each screen ends, by the place of its appearance
-    on: int | None = None
-    for position, screen in enumerate(screens):
-        if sets[position][0][2][_PALETTE_ONLY]:
-            continue
-        if on is not None and screen != on:
-            ends[on] = sets[position][0][1]
-        on = screen
-    return sum(1 for end in ends.values() if end <= first < end + earlier)
 
 
 def is_opening(display_set: Sequence[Segment]) -> bool:

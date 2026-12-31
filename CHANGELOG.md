@@ -28,10 +28,9 @@ warning of the [README](README.md)).
 * **Subtitles of a video copied without re-encoding whose picture comes after its sound**, or which was cut
   between two key pictures: a line already on screen at the first picture did not show. The subtitles of such
   a copy (PGS, text or DVD) are now timed from that picture: compile such a disc again.
-* **An offset that takes subtitles out of the video warns of them all, each screen once**: a screen that a
-  copied PGS track shows again without drawing it anew was dropped without a word, one that it sends again
-  could be counted twice, and with a video copied without re-encoding whose picture comes after its sound, a
-  negative offset took the lines before the picture without a word.
+* **An offset that takes screens of a copied PGS track out of the video warns of each of them, once**: a
+  screen that the track shows again without drawing it anew was dropped without a word, and one that it
+  sends again could be counted twice.
 * **Keys pressed after an Undo had taken away the control in use in the panel of a title** (the offset box
   or a setting of a subtitle track removed or no longer burned, a list left with nothing to choose, the
   whole video) acted on the menu (**Delete** removed an element, **B** or **T** added one, the arrows moved
