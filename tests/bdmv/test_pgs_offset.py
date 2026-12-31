@@ -595,6 +595,69 @@ class TestRewriteWithAnOffset:
             rewrite_pgs(path, path, offset_ms=500)
 
 
+class TestAVideoCopiedWithItsPictureLate:
+    """``first_s``: a copy starts its playlist at its first picture, and a player drops what is
+    timed before it, the palette and the objects of a set included."""
+
+    FIRST = round(0.5 * 90_000) + 1
+
+    def written(self, tmp_path: Path, *sets: bytes, **options: object) -> tuple[list, int]:
+        out, stats = written_by(tmp_path, stream(*sets), first_s=0.5, **options)
+        return stamped(out.read_bytes()), stats.lost
+
+    def compositions(self, segments: list) -> list[tuple[int, int, int]]:
+        """(PTS, state, number of objects) of each composition."""
+        return [(pts, body[7], body[10]) for kind, pts, _, body in segments if kind == PCS]
+
+    def test_nothing_but_the_opening_is_timed_before_the_first_picture(
+        self, tmp_path: Path
+    ) -> None:
+        segments, lost = self.written(tmp_path, display_set(0.2), display_set(2.0, NORMAL))
+        assert self.compositions(segments) == [
+            (0, EPOCH, 0),
+            (self.FIRST, EPOCH, 1),
+            (180_000, 0, 1),
+        ]
+        after = segments[3:]  # the opening is a composition, a window and its end
+        assert min(min(pts, dts) for _, pts, dts, _ in after) == self.FIRST
+        assert lost == 0
+
+    def test_what_later_screens_need_is_kept_without_showing(self, tmp_path: Path) -> None:
+        # the screen is over before the first picture: its objects stay, composing nothing
+        sets = (display_set(0.1), display_set(0.3, NORMAL, picture=False), recomposition(1.0))
+        segments, lost = self.written(tmp_path, *sets)
+        assert self.compositions(segments) == [
+            (0, EPOCH, 0),
+            (self.FIRST, EPOCH, 0),
+            (self.FIRST + 5, NORMAL, 0),  # the clearing, after the five segments of the other
+            (90_000, NORMAL, 1),
+        ]
+        assert [kind for kind, *_ in segments].count(ODS) == 1
+        assert lost == 0
+
+    def test_screens_that_come_later_are_written_as_without_it(self, tmp_path: Path) -> None:
+        sets = (display_set(1.0), display_set(2.0, NORMAL, picture=False))
+        out, _ = written_by(tmp_path, stream(*sets), first_s=0.5)
+        with_it = out.read_bytes()
+        out, _ = written_by(tmp_path, stream(*sets))
+        assert with_it == out.read_bytes()
+
+    def test_an_offset_counts_the_screens_taken_before_the_first_picture(
+        self, tmp_path: Path
+    ) -> None:
+        sets = (display_set(1.0), display_set(1.3, NORMAL, picture=False), display_set(3.0))
+        segments, lost = self.written(tmp_path, *sets, offset_ms=-800)
+        # at 0.2 to 0.5 s once advanced: gone, and told; the other screen keeps its time
+        assert [pts for pts, _, n in self.compositions(segments) if n] == [round(2.2 * 90_000)]
+        assert lost == 1
+
+    def test_a_screen_pushed_to_the_end_is_counted_too(self, tmp_path: Path) -> None:
+        sets = (display_set(1.0), display_set(4.5))
+        segments, lost = self.written(tmp_path, *sets, offset_ms=1000, end_s=5.0)
+        assert [pts for pts, _, n in self.compositions(segments) if n] == [180_000]
+        assert lost == 1
+
+
 class TestWhatCountsAsAScreen:
     def lost(self, *sets: bytes, shift: int = -2000) -> int:
         return shift_sets(sets_of(stream(*sets)), shift * TICKS_PER_MS)[1]
