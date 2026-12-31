@@ -54,18 +54,18 @@ from bdstyler.core.chapter_menus import (
     Item,
     TextMeasure,
     draft_pages,
-    elide_label,
     estimated_width,
+    item_label,
     look_of,
     page_name,
     refusal,
-    room,
 )
 from bdstyler.core.chapter_series import SeriesLinks, crosses
 from bdstyler.core.disc_start import start_after_menu_removal
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_edit import FieldChange, PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.core.page_layout import finish
+from bdstyler.i18n import trc
 from bdstyler.models import (
     ActionKind,
     Button,
@@ -92,6 +92,8 @@ __all__ = [
 ]
 
 _GRID = (Role.CHAPTER, Role.FROM_START)
+#: What the chapter buttons do.
+_PLAYS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,6 +192,15 @@ class _Planner:
             [button for button in page.buttons() if self._role(page, button) in _GRID]
             for page in self.pages
         ]
+        #: Whether a chapter button already reads the short name of the play-from-start button
+        #: (its chapter is called that): two buttons that read alike are then not new.
+        short = trc("bouton de menu", "Début").casefold()
+        self.short_taken = any(
+            " ".join(button.label.split()).casefold() == short
+            for page, grid in zip(self.pages, self.grid, strict=True)
+            for button in grid
+            if self._role(page, button) is Role.CHAPTER
+        )
         first = next((grid[0] for grid in self.grid if grid), None)
         #: The first chapter button shows a picture of the video: so do all the others.
         self.shows = first is not None and first.thumbnail_title_id is not None
@@ -402,8 +413,13 @@ class _Planner:
         page, source = donor
         if page.resolution is not menu.resolution:
             source = scaled_menu(page, menu.resolution).get_button(source.id) or source
+        size = button.font.size
         button.style = copy.deepcopy(source.style)
         button.font = copy.deepcopy(source.font)
+        if button.actions[0].kind is ActionKind.JUMP_MENU and source.actions[0].kind in _PLAYS:
+            # an arrow styled on a chapter button: the letters of those may have been made
+            # small for their names, which an arrow does not have
+            button.font.size = size
 
     def _arrival(self, made: Button, donor: tuple[Menu, Button] | None, menu: Menu) -> Button:
         """The button ``made`` by the generator, new in the page ``menu``, with a look."""
@@ -414,22 +430,28 @@ class _Planner:
 
     # -- the buttons that stay ------------------------------------------------------------
     def _cut(self, button: Button, item: Item) -> None:
-        button.label = elide_label(item.label, button.font, room(button), self.measure)
+        button.label = item_label(button, item, self.measure)
 
     def _rewrite(self, button: Button, item: Item, cell: Rect, was: Role | None) -> None:
         """The chapter button ``button`` becomes the one that ``item`` asks for, in ``cell``."""
         if button.actions != [item.action]:
             button.actions = [copy.copy(item.action)]
         button.rect = cell
+        if self.shows:  # first: under a picture, names are drawn smaller
+            self._thumbnail(button, item)
         if item.action.kind is ActionKind.JUMP_TITLE:
             keep = was is Role.FROM_START  # whoever worded that button knew what it says
+            # but not the short name that BDStyler writes, once a chapter comes to be called that
+            keep = keep and (
+                item.short != ""
+                or self.short_taken
+                or button.label != trc("bouton de menu", "Début")
+            )
         else:
             keep = label_matches(self.title, item.action.chapter_number, button.label)
             keep = keep and not self._bare(button, item)
         if not keep:
             self._cut(button, item)
-        if self.shows:
-            self._thumbnail(button, item)
 
     def _bare(self, button: Button, item: Item) -> bool:
         """Whether the label of ``button`` is nothing but "…" and some of the name of its chapter
@@ -438,7 +460,7 @@ class _Planner:
         """
         if button.label != ELLIPSIS:
             return False
-        return elide_label(item.label, button.font, room(button), self.measure) != ELLIPSIS
+        return item_label(button, item, self.measure) != ELLIPSIS
 
     def _thumbnail(self, button: Button, item: Item) -> None:
         """A picture of the video where there is none; its instant is moved when it is no longer
