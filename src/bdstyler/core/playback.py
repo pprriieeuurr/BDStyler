@@ -19,6 +19,9 @@ It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler c
   it;
 * the subtitles that a button chose are kept the same way: every movie started afterwards shows
   that track, if it has it ("none": shows no subtitles);
+* a button may choose a language instead of a number: every movie started afterwards plays its
+  first sound track of that language, else its first one, and shows its first subtitles of it,
+  else its own "at start" ones, until a number is chosen;
 * otherwise a movie starts with its own subtitles (its track "at start", or none), unless the
   button that started it chose its tracks;
 * at its end, a movie goes where its end action says, or the playback stops;
@@ -49,6 +52,7 @@ from bdstyler.bdmv.plan import (
     MenuPlan,
     TitlePlan,
 )
+from bdstyler.core.languages import language_label
 from bdstyler.core.pipeline import format_duration
 from bdstyler.i18n import tr, trn
 
@@ -100,6 +104,10 @@ class Playback:
     #: Subtitles that a button chose, which the disc keeps: a track from 1, or 0 for none;
     #: ``None`` until a button chooses.
     choice: int | None = None
+    #: The languages that buttons chose, which the disc keeps in place of a track number (ISO
+    #: 639-2): ``None`` until a button chooses one, or once a number is chosen.
+    audio_language: str | None = None
+    subtitle_language: str | None = None
     #: The movies (by number) being played one after the other since a button that plays
     #: several titles; empty otherwise.
     sequence: tuple[int, ...] = ()
@@ -172,12 +180,7 @@ class Player:
             for issue in self.plan.warnings
             if issue.element_id == button.id and issue.menu_id == menu.source_id
         )
-        chosen = replace(
-            state,
-            audio=state.audio if button.audio is None else button.audio,
-            subtitle=state.subtitle if button.subtitle is None else (button.subtitle or None),
-            choice=state.choice if button.subtitle is None else button.subtitle,
-        )
+        chosen = _chosen(state, button)
         stays = button.jump is None or (self._own(button.jump) and button.sequence is None)
         if state.popup is not None and stays:
             return self._from_popup(button, chosen, notes)
@@ -282,7 +285,9 @@ class Player:
             state = replace(state, chapter=chapter)
             message = tr("« {label} » → {where}").format(label=button.label, where=_where(state))
             return self._set(replace(state, message=message, notes=notes + short))
-        if button.audio is None and button.subtitle is None:
+        settings = (button.audio, button.subtitle)
+        languages = (button.audio_language, button.subtitle_language)
+        if all(setting is None for setting in (*settings, *languages)):
             message = tr("« {label} » : menu pop-up fermé").format(label=button.label)
         else:
             message = tr("« {label} » : {tracks}").format(
@@ -293,7 +298,8 @@ class Player:
     def _go(self, destination: Destination, state: Playback, *, keep_tracks: bool) -> Playback:
         """Where ``destination`` leads from ``state``; a movie starts with the subtitles that a
         button chose, if it has them, else with its own unless the button that started it chose
-        its tracks (``keep_tracks``).
+        its tracks (``keep_tracks``). A language chosen takes the movie's first track of it, else
+        its first sound track, or its own subtitles.
         """
         state = replace(state, popup=None)
         if destination.kind is DestinationKind.MENU:
@@ -309,15 +315,46 @@ class Player:
         choice = state.choice
         if choice is not None and title.subtitles and choice <= len(title.subtitles):
             subtitle = choice or None
+        if state.subtitle_language is not None:
+            subtitle = title.subtitle_shown(state.subtitle_language) or None
+        audio = state.audio
+        if state.audio_language is not None:
+            audio = title.audio_played(state.audio_language) or 1
         return replace(
             state,
             screen=Screen.MOVIE,
             title=title,
             chapter=chapter,
+            audio=audio,
             subtitle=subtitle,
             notes=notes,
             entered=True,
         )
+
+
+def _chosen(state: Playback, button: ButtonPlan) -> Playback:
+    """``state`` once the player has taken the settings of ``button``: a button of a pop-up menu
+    that chooses a language also asks for the track of its movie (``button.audio`` and
+    ``button.subtitle``).
+    """
+    audio = state.audio if button.audio is None else button.audio
+    audio_language = state.audio_language
+    if button.audio_language is not None or button.audio is not None:
+        audio_language = button.audio_language
+    subtitle = state.subtitle if button.subtitle is None else (button.subtitle or None)
+    choice, subtitle_language = state.choice, state.subtitle_language
+    if button.subtitle_language is not None:
+        choice, subtitle_language = None, button.subtitle_language
+    elif button.subtitle is not None:
+        choice, subtitle_language = button.subtitle, None
+    return replace(
+        state,
+        audio=audio,
+        audio_language=audio_language,
+        subtitle=subtitle,
+        choice=choice,
+        subtitle_language=subtitle_language,
+    )
 
 
 def _chapter_of(title: TitlePlan, destination: Destination) -> tuple[int, tuple[str, ...]]:
@@ -351,7 +388,9 @@ def _where(state: Playback) -> str:
 def tracks_line(state: Playback) -> str:
     """The audio and subtitle tracks, in words; with their languages during a movie."""
     title = state.title
-    if title is None:
+    if title is None and state.audio_language is not None:
+        audio = tr("Audio : {language}").format(language=_language(state.audio_language))
+    elif title is None:
         audio = tr("Audio : piste {number}").format(number=state.audio)
     elif state.audio > len(title.audio):
         audio = tr("Audio : piste {number}, absente de ce titre").format(number=state.audio)
@@ -359,7 +398,10 @@ def tracks_line(state: Playback) -> str:
         audio = tr("Audio : piste {number} ({language})").format(
             number=state.audio, language=title.audio[state.audio - 1].language
         )
-    if state.subtitle is None:
+    if title is None and state.subtitle_language is not None:
+        language = _language(state.subtitle_language)
+        subtitles = tr("Sous-titres : {language}").format(language=language)
+    elif state.subtitle is None:
         subtitles = tr("Sous-titres : aucun")
     elif title is None:
         subtitles = tr("Sous-titres : piste {number}").format(number=state.subtitle)
@@ -372,6 +414,10 @@ def tracks_line(state: Playback) -> str:
             number=state.subtitle, language=title.subtitles[state.subtitle - 1].language
         )
     return f"{audio} · {subtitles}"
+
+
+def _language(code: str) -> str:
+    return language_label(code) or code
 
 
 def screen_lines(state: Playback) -> tuple[str, ...]:
