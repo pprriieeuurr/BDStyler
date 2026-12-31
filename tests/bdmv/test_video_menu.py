@@ -227,6 +227,7 @@ def test_the_clip_of_a_looped_video_reads_its_period(music: str | None) -> None:
     assert command == [
         "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y", *inputs,
         "-filter_complex", graph, *maps, "-c:v", "libx264", *sound, "-c:s", "copy", *ids,
+        "-metadata", "service_name=BDStyler",  # not the video's title, past 255 bytes a failure
         "-t", "9.000", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
         "-mpegts_pmt_start_pid", "256", "out.m2ts",
     ]  # fmt: skip
