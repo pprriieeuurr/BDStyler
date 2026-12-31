@@ -73,6 +73,7 @@ from bdstyler.core.subtitle_reading import track_cues
 from bdstyler.core.subtitle_streams import not_drawn, write_displays
 from bdstyler.core.thumbnails import thumbnail_warnings
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
+from bdstyler.encoders.ffprobe import PictureDelay, probe_delay
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
 from bdstyler.i18n import format_rate, format_size, join_list, tr, trn
@@ -1155,7 +1156,13 @@ def _render_subtitles(
         extracted.update({(source, index, True): path for index, path in styled.items()})
         step += 1
 
+    rate = job.plan.frame_rate.numerator / job.plan.frame_rate.denominator
+    #: Title number -> where its video ends on the clock of its clip.
+    ends: dict[int, float | None] = {}
     for title, number, sub in tasks:
+        if title.number not in ends:
+            ends[title.number] = _video_end_s(title, rate)
+        end_s = ends[title.number]
         style = subtitle_style(job.subtitle_disc, sub)  # the track's own color and size, if any
         name = tr("Sous-titres du film {film}, piste {track} ({language})").format(
             film=title.number, track=number, language=sub.language
@@ -1175,12 +1182,12 @@ def _render_subtitles(
         found = track_cues(
             text_file,
             sub.offset_ms,
-            duration=title.duration_s,
+            duration=end_s,
             label=name,
             keep_styles=sub.keep_styles,
         )
         notes += found.notes
-        shots = screens(found.cues, duration=title.duration_s)
+        shots = screens(found.cues, duration=end_s)
         displays: list[Display] = []
         for k, shot in enumerate(shots):
             if k % _REPORT_EVERY == 0:
@@ -1202,6 +1209,23 @@ def _render_subtitles(
 # --------------------------------------------------------------------------- #
 # Internals
 # --------------------------------------------------------------------------- #
+def _video_end_s(title: TitlePlan, rate: float) -> float | None:
+    """Where the video of the clip of ``title`` ends, on the clock of the clip, on a disc at
+    ``rate`` pictures a second: a picture that comes after the start of the sound makes the clip
+    longer than the video (:meth:`~bdstyler.encoders.ffprobe.PictureDelay.video_end_s`). A file
+    that ffprobe cannot read is refused by the writer, which reads it too and says why: the
+    subtitles do not stop for it, and are cut at the length of the video.
+    """
+    if title.duration_s is None:
+        return None
+    sounds = [sound.stream_index for sound in title.audio if sound.stream_index is not None]
+    try:
+        delay = probe_delay(title.source, sounds)
+    except (ToolError, OSError):
+        delay = PictureDelay()
+    return delay.video_end_s(title.duration_s, rate, built=title.fields_built)
+
+
 def _sentence(text: str) -> str:
     text = text.strip()
     if not text:
