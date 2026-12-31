@@ -8,6 +8,7 @@ import ast
 import copy
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -38,6 +39,7 @@ from bdstyler.core.project_io import (
     project_to_dict,
     save_project,
 )
+from bdstyler.core.slots import automatic_moments
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.core.video_format import apply_video_format
@@ -1634,6 +1636,184 @@ def test_the_titles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     assert (title(a)["name"], title(a)["file"]) == ("Le film", "c.mkv")
     session.apply("delete_title", {"title_id": b})
     assert [each["id"] for each in session.state()["titles"]] == [a]
+
+
+def read_again(path: Path) -> MediaInfo:
+    """The same file, read again by a version that reads it better: its second sound is 5.1 and
+    not stereo, and it lasts longer.
+    """
+    info = probe(path)
+    first, second = info.audio
+    return replace(info, duration_ms=1_200_000, audio=[first, replace(second, channels=6)])
+
+
+def other_streams(path: Path) -> MediaInfo:
+    """Another file of the same name in its place: none of its streams is one that was read."""
+    return replace(
+        probe(path),
+        audio=[AudioStreamInfo(index=4, codec="aac", channels=2, language="ger")],
+        subtitles=[SubtitleStreamInfo(index=5, codec="subrip", language="ita")],
+    )
+
+
+def unreadable(path: Path) -> MediaInfo:
+    raise ProbeError("abîmé")
+
+
+def test_analyzing_a_title_again_keeps_its_choices(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    session.apply("set_audio", {"title_id": film, "stream_index": 2, "language": "spa"})
+    session.apply("set_audio", {"title_id": film, "stream_index": 2, "audio_mode": "keep"})
+    session.apply("set_audio", {"title_id": film, "stream_index": 1, "enabled": False})
+    session.apply("move_audio", {"title_id": film, "stream_index": 2, "delta": -1})
+    session.apply(
+        "set_subtitle",
+        {"title_id": film, "position": 0, "language": "ger", "color": "yellow", "offset_ms": 500},
+    )
+    srt = touch(tmp_path / "added.srt").as_posix()
+    session.apply("add_subtitle_file", {"title_id": film, "path": srt})
+    session.apply("default_subtitle", {"title_id": film, "position": 1})
+    session.apply("set_title", {"title_id": film, "field": "name", "value": "Le film"})
+    session.apply("edit_chapter", {"title_id": film, "index": 1, "name": "Ensuite"})
+    before = copy.deepcopy(session.project.titles[0])
+    desktop = ProjectDocument(copy.deepcopy(session.project))
+
+    monkeypatch.setattr(media_import, "probe_media", read_again)
+    assert session.apply("reanalyze_title", {"title_id": film}) == {"errors": []}
+    title = session.project.titles[0]
+    assert title.media == read_again(Path(video))
+    assert replace(title, media=before.media) == before  # nothing but what the analysis learned
+    ops.apply_analysis(desktop, film, read_again(Path(video)))  # as Analyze again on the computer
+    assert session.project == desktop.project
+    [shown] = session.state()["titles"]
+    assert shown["duration_ms"] == 1_200_000
+    session.undo()  # one step
+    assert session.project.titles[0] == before
+
+
+def test_a_video_found_on_the_phone_is_analyzed_where_it_is(
+    editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    written = "C:/Users/someone/Videos/film.mkv"
+    project = build_template("movie")
+    project.titles[0].source_path = Path(written)
+    project.titles[0].media = probe(Path(written))
+    data = json.loads(json.dumps(project_to_dict(project)))
+    data["saved_in"] = "C:/Users/someone/Discs"
+    phone = tmp_path / "phone"
+    phone.mkdir()
+    file = phone / "summer.bdstyler"
+    file.write_text(json.dumps(data), encoding="utf-8")
+    there = touch(phone / "Movies" / "film.mkv")
+    session = opened(editor, file, phone)
+    film = session.state()["titles"][0]["id"]
+    assert session.apply("find_files", {"candidates": [there.as_posix()]}) == 1
+
+    seen: list[Path] = []
+
+    def read_it(path: Path) -> MediaInfo:
+        seen.append(path)
+        return read_again(path)
+
+    monkeypatch.setattr(media_import, "probe_media", read_it)
+    assert session.apply("reanalyze_title", {"title_id": film}) == {"errors": []}
+    assert seen == [there]  # the file of the phone, not the path written in the project
+    assert session.project.titles[0].media == read_again(there)
+
+    out = tmp_path / "out.bdstyler"
+    session.export(out, phone)
+    title = read(out)["project"]["titles"][0]
+    assert title["source_path"] == written  # the computer still reads the project
+    assert title["media"]["path"] == written
+
+
+def test_a_title_not_analyzed_yet_is_filled_when_analyzed_again(
+    editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(media_import, "probe_media", unreadable)
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    assert session.state()["titles"][0]["symbol"] == "?"
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    assert session.apply("reanalyze_title", {"title_id": film}) == {"errors": []}
+    [title] = session.state()["titles"]
+    assert title["symbol"] != "?" and title["duration_ms"] == 600_000
+    assert [track["stream_index"] for track in title["audio"]] == [1, 2]
+    assert len(title["subtitles"]) == 1 and len(title["chapters"]) == 2
+
+
+def test_analyzing_again_a_file_of_other_streams_makes_its_tracks_again(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    srt = touch(tmp_path / "added.srt").as_posix()
+    session.apply("add_subtitle_file", {"title_id": film, "path": srt})
+    session.apply("set_audio", {"title_id": film, "stream_index": 2, "language": "spa"})
+    monkeypatch.setattr(media_import, "probe_media", other_streams)
+    assert session.apply("reanalyze_title", {"title_id": film}) == {"errors": []}
+    [title] = session.state()["titles"]
+    assert [(t["stream_index"], t["language"], t["enabled"]) for t in title["audio"]] == [
+        (4, "ger", True)
+    ]
+    # the tracks of the file are made again; the subtitle file added by hand stays, after them
+    assert [t["file"] for t in title["subtitles"]] == [False, True]
+    assert title["subtitles"][0]["language"] == "ita"
+
+
+def test_a_video_that_cannot_be_read_again_changes_nothing(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    before = copy.deepcopy(session.project)
+    monkeypatch.setattr(media_import, "probe_media", unreadable)
+    assert session.apply("reanalyze_title", {"title_id": film}) == {"errors": ["abîmé"]}
+    assert session.project == before
+    session.undo()  # nothing was recorded: this takes back the video added
+    assert session.state()["titles"] == []
+
+
+def test_a_title_without_a_video_is_not_analyzed_again(
+    editor: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def never(path: Path) -> MediaInfo:
+        raise AssertionError(f"analyzed: {path}")
+
+    monkeypatch.setattr(media_import, "probe_media", never)
+    session = editor.Editor.new("movie")
+    slot = session.state()["titles"][0]["id"]
+    assert session.apply("reanalyze_title", {"title_id": slot}) == {"errors": []}
+    assert not session.state()["can_undo"]
+
+
+def test_the_pictures_of_the_buttons_follow_a_video_analyzed_again(
+    editor: ModuleType, tmp_path: Path, ffprobe: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = editor.Editor.new("movie")
+    film = session.state()["titles"][0]["id"]  # the slot of the movie
+    session.apply("add_videos", {"paths": [touch(tmp_path / "a.mkv").as_posix()]})
+
+    def pictures() -> dict[tuple[str, str], int]:
+        return {
+            (menu.id, button.id): button.thumbnail_time_ms
+            for menu in session.project.menus
+            for button in menu.buttons()
+            if button.thumbnail_title_id == film
+        }
+
+    before = pictures()
+    monkeypatch.setattr(media_import, "probe_media", read_again)  # twice as long
+    session.apply("reanalyze_title", {"title_id": film})
+    title = session.project.titles[0]
+    assert pictures() == automatic_moments(session.project, title) != before
 
 
 def test_a_disc_that_started_with_a_deleted_title_starts_on_the_main_menu(

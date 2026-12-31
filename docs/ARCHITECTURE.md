@@ -208,8 +208,8 @@
   (`bdstyler_android/editor.py`): it opens a project of the desktop application or makes one from a
   template, and changes its menus (elements and their effects, buttons, actions, navigation, music and its
   fades, a looping video behind them, the length of their clips, the text of a video button apart from its
-  picture), titles (videos, chapters, audio tracks and the choice of their original sound, subtitles, pop-up
-  menu), disc
+  picture), titles (videos, chosen or analyzed again, chapters, audio tracks and the choice of their original
+  sound, subtitles, pop-up menu), disc
   settings (the AC-3 bit rate included) and colors, with undo and redo; the menus are shown with the drawing
   of the disc
   (`preview.py`: each picture as large as what its element draws, its shadow included). A shape turned by

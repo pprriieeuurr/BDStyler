@@ -26,7 +26,8 @@ burned with it.
 > stopping the compilation, some keys pressed after an Undo acting on the menu or on another subtitle
 > track, and the handles of a button hiding its number. Compile a disc again if its PGS subtitles
 > showed late, or a line was missing at the start of a copied video; if a 5.1 that starts late came
-> out in stereo, use **Analyze again** on its title first (on Android, choose the same video again).
+> out in stereo, use **Analyze again** on its title first (on an Android application without that
+> button, choose the same video again).
 > 2.10.2 fixed the names that BDStyler writes, such as “Chapitre 1”, cut beside their pictures
 > (“Chapit…”) in chapter menus of five columns, mostly on 720p discs: delete the pages of such a menu,
 > generate it again, point at its new first page the buttons and the ends of videos that led to it, and
@@ -418,7 +419,7 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
   with a finger; their colors, their graphic effects, actions and navigation; their music and its fades, a
   looping video behind them, the length of their clips, the text of a video button beside its picture), its
-  titles (videos, chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc,
+  titles (videos, chosen or analyzed again, chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc,
   with undo and redo, and compiles it. A project saved
   back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
   chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your

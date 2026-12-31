@@ -91,7 +91,9 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
-  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest (auch
+  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels oder lassen Sie es neu einlesen
+    (**Erneut analysieren**: Ihre Spuren und deren Einstellungen bleiben erhalten, während die Wahl eines Videos
+    sie neu anlegt; ältere Versionen der App haben die Schaltfläche nicht), legen Sie seine Kapitel fest (auch
     automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
     **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
     zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe

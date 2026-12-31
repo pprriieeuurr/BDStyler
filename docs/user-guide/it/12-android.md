@@ -86,7 +86,9 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     termina pochi pixel prima, lo supera o è più lungo di esso, e dopo che l'elemento è stato modificato
     da qualcosa di diverso da quel campo, per esempio trascinandolo. Se tocchi il numero o annulli una
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
-  * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli automatici,
+  * **Titoli**: aggiungi video, scegli il video di un titolo o rileggilo (**Analizza di nuovo**: le tue tracce e
+    le loro impostazioni restano, mentre scegliere un video le ricrea; le versioni più vecchie
+    dell'applicazione non hanno questo pulsante), regola i suoi capitoli (anche capitoli automatici,
     o quelli del file), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
     menu dei capitoli** quando i capitoli cambiano: pagine di 3 colonne per 2 righe, **Indietro** verso il menu
     principale, l'aspetto del menu principale, nessuna immagine del video; vedi [I
