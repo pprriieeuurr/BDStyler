@@ -35,6 +35,9 @@ private const val PROJECT_LIMIT = 20L * 1024 * 1024
 /** How long after a change the size of the disc is asked for: an edit often follows another. */
 private const val USAGE_DELAY_MS = 250L
 
+/** How long a button pressed in the simulation is drawn activated, as on the computer. */
+private const val ACTIVATED_MS = 250L
+
 /** What a dialog says: a failure, or what a long change found. `offerSaveAs`: the file could not
  * be written, so the dialog offers to write it elsewhere. */
 data class Notice(@param:StringRes val title: Int, val text: String, val offerSaveAs: Boolean = false)
@@ -126,6 +129,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _usage = MutableStateFlow<UsageState?>(null)
     private val _titleId = MutableStateFlow<String?>(null)
     private val _message = MutableStateFlow<Message?>(null)
+    private val _simulation = MutableStateFlow<SimulationState?>(null)
 
     /** The open project, null without one. */
     val project: StateFlow<ProjectState?> = _project
@@ -166,10 +170,14 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     /** What is told in passing; the screen calls [dismissMessage] once it has shown it. */
     val message: StateFlow<Message?> = _message
 
+    /** The disc tried with the remote control; null: the editor. */
+    val simulation: StateFlow<SimulationState?> = _simulation
+
     /** What the file being chosen is for: set by the screen, kept while it turns. */
     var purpose: Purpose? = null
 
     private var afterSave: () -> Unit = {}
+    private var playedMenu: String? = null // the last one that the simulation showed
     private val drawn = object : LruCache<String, ImageBitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
@@ -266,6 +274,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _usage.value = null
         _videos.value = null
         _closing.value = false
+        _simulation.value = null
         _pictures.value = emptyMap()
         _generation.update { it + 1 }
         show(state)
@@ -541,14 +550,61 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _message.value = null
         _usage.value = null
         _check.value = null
+        _simulation.value = null
         _pictures.value = emptyMap()
         readRecoverable()
+    }
+
+    // -- the disc tried with the remote control -------------------------------------------
+
+    /** Tries the disc from the menu `menuId` (`bdstyler_android.simulation`). */
+    fun simulate(menuId: String) = task(slow = true) {
+        playedMenu = null
+        played(parseSimulation(call("editor_simulate", "start", menuId)))
+    }
+
+    /** A key of the remote but a press on a button: an arrow, Top Menu, a chapter… */
+    fun remote(key: String) = task {
+        if (_simulation.value != null) played(parseSimulation(call("editor_simulate", key)))
+    }
+
+    /** OK, or a touch, on a button of the menu shown. A button that stays on the screen is drawn
+     * activated for a moment, as on the computer. */
+    fun press(buttonId: String) = task {
+        if (_simulation.value == null) return@task
+        var state = parseSimulation(call("editor_simulate", "activate", buttonId))
+        if (state.focus == buttonId) state = state.copy(pressed = true)
+        played(state)
+        if (state.pressed) {
+            viewModelScope.launch {
+                delay(ACTIVATED_MS)
+                if (_simulation.compareAndSet(state, state.copy(pressed = false))) refreshPictures()
+            }
+        }
+    }
+
+    /** Back to the editor, on the last menu that was played, as the tabs of the computer are. */
+    fun stopSimulation() = task {
+        _simulation.value = null
+        val menu = playedMenu
+        if (menu != null && menu != _menuId.value && _project.value?.menu(menu) != null) {
+            selectMenu(menu)
+        } else {
+            refreshPictures()
+        }
+    }
+
+    private fun played(state: SimulationState) {
+        state.menuId?.let { playedMenu = it }
+        _simulation.value = state
+        refreshPictures()
     }
 
     // -- pictures ----------------------------------------------------------------------
 
     /**
-     * Draws the elements of the menu shown; only the latest request asked for is served.
+     * Draws the elements of the menu shown, or of the one that the simulation shows; only the
+     * latest request asked for is served.
      *
      * A picture that the menu shows is taken from the menu, never fetched again: the pictures of
      * one menu may weigh more than `drawn` keeps, which then forgets each of them in turn.
@@ -557,8 +613,15 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         val request = pictureRequests.incrementAndGet()
         task {
             if (request != pictureRequests.get()) return@task
-            val menu = _menuId.value ?: return@task
-            val answer = call("editor_pictures", menu, _buttonState.value)
+            val played = _simulation.value
+            val menu = (if (played == null) _menuId.value else played.menuId) ?: return@task
+            val answer = if (played == null) {
+                call("editor_pictures", menu, _buttonState.value)
+            } else {
+                // As on a player: the button that has the keys is selected, the others are not.
+                val focused = if (played.pressed) "activated" else "selected"
+                call("editor_pictures", menu, "normal", played.focus.orEmpty(), focused)
+            }
             val shown = _pictures.value.values
                 .filter { it.key != null && it.image != null }
                 .associate { it.key to it.image }

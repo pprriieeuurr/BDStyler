@@ -229,6 +229,7 @@ internal fun TabletToolbar(
     chosen: List<ElementState>,
     usage: UsageState?,
     metrics: BdMetrics,
+    simulate: () -> Unit,
     openCompile: () -> Unit,
 ) {
     val bd = LocalBd.current
@@ -348,6 +349,12 @@ internal fun TabletToolbar(
                     }
                 }
             }
+            ToolButton(
+                icon = "simulation",
+                label = stringResource(R.string.menu_simulate),
+                enabled = menuId != null,
+                onClick = simulate,
+            )
             DiscMeter(usage, openCompile, Modifier.padding(horizontal = 8.dp))
             CompileButton(openCompile, Modifier.padding(end = 12.dp))
         }

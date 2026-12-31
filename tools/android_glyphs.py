@@ -37,7 +37,7 @@ NAMES = (
     "copy", "cut", "paste", "select_all",
     "align_left", "align_hcenter", "align_right", "align_top", "align_vcenter", "align_bottom",
     "distribute_h", "distribute_v",
-    "front", "forward", "backward", "back", "auto_nav", "compile", "disc",
+    "front", "forward", "backward", "back", "auto_nav", "simulation", "compile", "disc",
     # the sidebar and the inspector
     "star", "video", "slots_remove", "filter", "chevron_down", "chevron_right", "close", "check",
     "warning",

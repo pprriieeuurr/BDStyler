@@ -234,6 +234,14 @@ def editor_close() -> str:
     return json.dumps({})
 
 
+def editor_simulate(command: str, argument: str = "") -> str:
+    """The disc of the open project tried with the remote control
+    (:meth:`.editor.Editor.simulate`): what the player shows.
+    """
+    with _lock:
+        return json.dumps(_open_editor().simulate(command, argument))
+
+
 def editor_state() -> str:
     """The state of the open project (``{"state": null}`` without one)."""
     with _lock:
@@ -288,8 +296,11 @@ def editor_saved(file_name: str, folder: str, uri: str) -> str:
         return json.dumps({"state": session.state()})
 
 
-def editor_pictures(menu_id: str, button_state: str) -> str:
-    """The pictures of the elements of a menu, its buttons in ``button_state``
+def editor_pictures(
+    menu_id: str, button_state: str, focus: str = "", focus_state: str = "selected"
+) -> str:
+    """The pictures of the elements of a menu, its buttons in ``button_state`` but the button
+    ``focus``, the one that has the keys of a simulation, in ``focus_state``
     (:meth:`.preview.Pictures.of_menu`); their pixels come from :func:`editor_picture`.
     """
     global _pictures
@@ -301,7 +312,8 @@ def editor_pictures(menu_id: str, button_state: str) -> str:
         menu = _open_editor().project.find_menu(menu_id)
         if menu is None:
             return json.dumps({})
-        return json.dumps(_pictures.of_menu(menu, ButtonState(button_state)))
+        state, focused = ButtonState(button_state), ButtonState(focus_state)
+        return json.dumps(_pictures.of_menu(menu, state, focus, focused))
 
 
 def editor_picture(key: str) -> bytes:

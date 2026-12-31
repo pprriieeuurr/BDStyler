@@ -1549,7 +1549,9 @@ def rich_answers(bridge: ModuleType, folder: Path) -> dict[str, Any]:
     usage = json.loads(bridge.editor_usage())
     [recovery] = json.loads(bridge.editor_recoverable())
     written = json.loads(bridge.editor_write_copy(str(folder / "work")))
+    played = json.loads(bridge.editor_simulate("start", menu))
     return {
+        "simulation": played,
         "response": {**response, **written},
         "state": response["state"],
         "picture": next(iter(pictures.values())),
@@ -1607,6 +1609,7 @@ def test_each_key_read_is_a_key_that_the_core_writes(
         "usage": set(answers["usage"]),
         "response": set(answers["response"]),
         "picture": set(answers["picture"]) | {"error"},
+        "played": set(answers["simulation"]),
     }
     reads = re.compile(
         r"\b(\w+)\??\.(?:getString|getInt|getBoolean|getLong|getJSONObject|getJSONArray|"

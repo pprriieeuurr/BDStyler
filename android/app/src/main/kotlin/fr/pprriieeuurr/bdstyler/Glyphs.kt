@@ -41,6 +41,7 @@ internal val GLYPH_DRAWINGS: Map<String, String> = mapOf(
     "backward" to """<path d="M10 10V3h11v11h-7v-4z" fill="{a}" stroke="{a}"/><rect x="3" y="10" width="11" height="11"/>""",
     "back" to """<rect x="7" y="7" width="10" height="10"/><path d="M3 3h10v4H7v6H3z" fill="{a}" stroke="{a}"/><path d="M17 11h4v10H11v-4h6z" fill="{a}" stroke="{a}"/>""",
     "auto_nav" to """<path d="M12 4v16M4 12h16"/><path d="M9.5 6L12 3.5 14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5L3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5" stroke="{a}"/>""",
+    "simulation" to """<rect x="6.5" y="2.5" width="11" height="19" rx="3.5"/><circle cx="12" cy="8" r="2.6" stroke="{a}"/><path d="M10 13.5h.01M14 13.5h.01M10 17h.01M14 17h.01" stroke-width="2.4"/>""",
     "compile" to """<path d="M18.9 8A8 8 0 1 0 11 19"/><circle cx="11" cy="11" r="2"/><path d="M13 17h8.5M18 13.5l3.5 3.5-3.5 3.5" stroke="{a}" stroke-width="2"/>""",
     "disc" to """<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" stroke="{a}"/>""",
     "star" to """<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" stroke="{a}"/>""",

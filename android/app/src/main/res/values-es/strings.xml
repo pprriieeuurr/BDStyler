@@ -380,4 +380,17 @@
     <string name="command_appearance_light">Modo claro</string>
     <string name="command_appearance_system">Modo del sistema</string>
     <string name="command_close">Cerrar la búsqueda</string>
+    <string name="menu_simulate">Simular</string>
+    <string name="simulation_title">Simulación</string>
+    <string name="simulation_stop">Volver a editar</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Menú emergente</string>
+    <string name="remote_up">Arriba</string>
+    <string name="remote_left">Izquierda</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Derecha</string>
+    <string name="remote_down">Abajo</string>
+    <string name="remote_previous_chapter">Capítulo anterior</string>
+    <string name="remote_next_chapter">Capítulo siguiente</string>
+    <string name="remote_end">Final del título</string>
 </resources>

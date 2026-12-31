@@ -3,6 +3,7 @@ package fr.pprriieeuurr.bdstyler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -119,6 +121,7 @@ private fun MenuWorkspace(editor: EditorContext, menu: MenuState, chosen: List<E
     val project = editor.project
     val buttonState by model.buttonState.collectAsState()
     val pictures by model.pictures.collectAsState()
+    val focus = LocalFocusManager.current
     val mainMenu = project.topMenuId
     val owner = project.popupOwner(menu.id) // the title that a pop-up menu is shown over
     val menus = project.menus.map { Choice(it.id, (if (it.id == mainMenu) "★ " else "") + it.name) }.toMutableList()
@@ -173,6 +176,14 @@ private fun MenuWorkspace(editor: EditorContext, menu: MenuState, chosen: List<E
             model::previewButtons,
             modifier = Modifier.padding(end = 8.dp),
         )
+        TextButton(
+            onClick = {
+                focus.clearFocus() // a value typed is applied first
+                model.simulate(menu.id)
+            },
+        ) {
+            Text("▶ " + stringResource(R.string.menu_simulate))
+        }
         if (chosen.isNotEmpty()) {
             val unlocked = chosen.any { !it.locked }
             TextButton(onClick = { model.duplicateSelection(menu.id) }) {
@@ -224,7 +235,8 @@ private data class Drag(val from: MenuState, val rects: Map<String, IntRect>)
  * dragged, and the corner of a single element resizes it. `modifier` gives its size: the width of
  * the screen on the phone, the zoomed size of the menu on the tablet. `film`: the title that a
  * pop-up menu is shown over; a frame of it stands behind the menu, whose own background the disc
- * does not use.
+ * does not use. `onPress`: the disc is being tried, and a touch presses a button; nothing is
+ * selected or moved.
  */
 @Composable
 internal fun MenuCanvas(
@@ -234,6 +246,7 @@ internal fun MenuCanvas(
     pictures: Map<String, ElementPicture>,
     modifier: Modifier = Modifier,
     film: TitleState? = null,
+    onPress: ((String) -> Unit)? = null,
 ) {
     val background = if (film == null) menu.background else BackgroundState("video", NO_FILM, null, film.path, "contain")
     val frameAt = if (film == null) 0L else film.durationMs / 10 // a film often starts on a black picture
@@ -256,13 +269,24 @@ internal fun MenuCanvas(
     var pending by remember { mutableStateOf<Drag?>(null) }
     val dragged = pending?.takeIf { it.from === menu }
     val latest by rememberUpdatedState(menu to selected)
+    val press by rememberUpdatedState(onPress)
     val outline = MaterialTheme.colorScheme.primary
     val haptics = LocalHapticFeedback.current
     // Buttons are drawn over everything else, as on the disc.
     val ordered = menu.elements.sortedBy { it.content is ElementContent.Push }
 
     Canvas(
-        modifier.pointerInput(Unit) {
+        modifier.pointerInput(onPress != null) {
+            if (onPress != null) {
+                detectTapGestures { position ->
+                    val (current, _) = latest
+                    val point = position / (size.width.toFloat() / current.width)
+                    current.elements
+                        .lastOrNull { it.visible && it.content is ElementContent.Push && it.holds(point) }
+                        ?.let { press?.invoke(it.id) }
+                }
+                return@pointerInput
+            }
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 down.consume() // the ground of the tablet does not take it for a touch on itself

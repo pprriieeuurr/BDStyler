@@ -73,6 +73,7 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
     val generation by model.generation.collectAsState()
     val tasks by model.busy.collectAsState()
     val videos by model.videos.collectAsState()
+    val simulation by model.simulation.collectAsState()
     val saveAsWanted by model.saveAsWanted.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(MENUS) }
 
@@ -148,14 +149,15 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         compile = compile,
         showMenu = { tab = MENUS },
     )
-    // The videos cover the editor, which stays as it was.
+    // The videos, and the simulation of the disc, cover the editor, which stays as it was.
     Box(Modifier.fillMaxSize()) {
         if (LocalTablet.current) {
-            TabletEditor(editor, busy, tasks > 0, covered = videos != null)
+            TabletEditor(editor, busy, tasks > 0, covered = videos != null || simulation != null)
         } else {
             EditorPages(editor, tab, busy, tasks > 0) { tab = it }
         }
         videos?.let { chosen -> Surface(Modifier.fillMaxSize()) { EditorVideos(model, chosen) } }
+        simulation?.let { played -> Surface(Modifier.fillMaxSize()) { SimulationScreen(editor, played) } }
     }
 }
 

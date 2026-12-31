@@ -147,7 +147,9 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     // dialog that is done with) leaves it to the window. A touch on the menu or on the side panel
     // does so first (`takingKeyboardOnPress`), so that a value typed and not yet confirmed is applied
     // to the element it was typed for before another is chosen.
-    LaunchedEffect(menuId, chosenIds, titleId, tab, closing) { if (!closing) toWindow() }
+    // Not while something covers the window (the videos, the simulation): it has the keyboard, which
+    // comes back to the window as soon as it is closed.
+    LaunchedEffect(menuId, chosenIds, titleId, tab, closing, covered) { if (!closing && !covered) toWindow() }
     LaunchedEffect(message) {
         val shown = message ?: return@LaunchedEffect
         delay(MESSAGE_MS)
@@ -235,6 +237,11 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                 model.selectTitle(null)
                 true
             }
+            event.key == Key.F5 && menu != null -> {
+                toWindow() // a value typed is applied first
+                model.simulate(menu.id)
+                true
+            }
             // the arrows move what is selected by a pixel of the menu, by 10 with Shift
             !control && !event.isAltPressed && rootFocused && menu != null && chosen.isNotEmpty() &&
                 event.key in ARROWS -> {
@@ -271,7 +278,10 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                     openCompile = { compile = true },
                 )
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-                TabletToolbar(editor, menu, chosen, usage, metrics) { compile = true }
+                TabletToolbar(editor, menu, chosen, usage, metrics, simulate = {
+                    toWindow() // a value typed is applied first
+                    if (menu != null) model.simulate(menu.id)
+                }) { compile = true }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     if (sidebar) {
                         TabletSidebar(
@@ -583,6 +593,10 @@ private fun windowCommands(
     }
     commands += Command(stringResource(R.string.menu_auto_navigation), menus, icon = "auto_nav", enabled = menuId != null) {
         if (menuId != null) model.edit("auto_navigation", "menu_id" to menuId)
+    }
+
+    commands += Command(stringResource(R.string.menu_simulate), menus, icon = "simulation", enabled = menuId != null) {
+        if (menuId != null) model.simulate(menuId)
     }
 
     commands += Command(stringResource(R.string.zoom_in), display, icon = "zoom_in", enabled = menu != null) {

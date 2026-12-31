@@ -384,4 +384,17 @@
     <string name="command_appearance_light">Light mode</string>
     <string name="command_appearance_system">System mode</string>
     <string name="command_close">Close the search</string>
+    <string name="menu_simulate">Simulate</string>
+    <string name="simulation_title">Simulation</string>
+    <string name="simulation_stop">Back to editing</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Pop-up menu</string>
+    <string name="remote_up">Up</string>
+    <string name="remote_left">Left</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Right</string>
+    <string name="remote_down">Down</string>
+    <string name="remote_previous_chapter">Previous chapter</string>
+    <string name="remote_next_chapter">Next chapter</string>
+    <string name="remote_end">End of the title</string>
 </resources>

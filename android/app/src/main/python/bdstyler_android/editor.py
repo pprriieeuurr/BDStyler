@@ -172,6 +172,7 @@ from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
 from bdstyler.models.validation import popup_name
 from bdstyler_android import button_pictures, chapter_menus, films_disc
 from bdstyler_android.rendering import installed_fonts
+from bdstyler_android.simulation import Simulation
 
 #: Steps that can be undone.
 UNDO_LIMIT = 100
@@ -334,6 +335,9 @@ class Editor:
         # A project made from a template by an earlier version records no colors: they are
         # found again once, as the desktop does when the palette is opened.
         self._template_colors = None if project.coloring is not None else infer_coloring(project)
+        # The disc tried with the remote control, and the revision that it was made of.
+        self._simulation: Simulation | None = None
+        self._simulated_revision = 0
         if changed:
             self._autosave()
 
@@ -612,6 +616,26 @@ class Editor:
         work_dir.mkdir(parents=True)
         save_project(self.project, work_dir / films_disc.PROJECT_FILE)
         return self.project.name
+
+    # -- trying the disc -------------------------------------------------------
+    def simulate(self, command: str, argument: str = "") -> dict[str, Any]:
+        """The disc tried with the remote control (:mod:`.simulation`): ``start`` from the menu
+        ``argument``, then the keys of the remote (:meth:`.simulation.Simulation.press`,
+        ``argument`` being the button of ``activate``); answers what the player shows. A project
+        changed meanwhile (videos that an analysis going on adds) is planned again, from the
+        menu shown.
+        """
+        simulation = self._simulation
+        if command == "start":
+            simulation = Simulation(self.project, argument)
+        elif simulation is None:
+            raise EditError("no simulation to send a key to")
+        elif self._revision != self._simulated_revision:
+            simulation = Simulation(self.project, simulation.menu)
+        if command != "start":
+            simulation.press(command, argument)
+        self._simulation, self._simulated_revision = simulation, self._revision
+        return simulation.screen()
 
     # -- files -----------------------------------------------------------------
     def _uses(self) -> Iterator[tuple[Path, str, str]]:

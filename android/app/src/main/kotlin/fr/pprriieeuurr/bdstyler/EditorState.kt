@@ -326,6 +326,27 @@ data class UsageState(
 /** Unsaved changes kept from before (`bridge.editor_recoverable`). */
 data class RecoveryEntry(val session: String, val name: String, val savedAt: String)
 
+/** What the disc tried with the remote control shows (`bridge.editor_simulate`). */
+data class SimulationState(
+    /** `menu`, `movie` or `stopped`. */
+    val screen: String,
+    /** The menu on the screen, a pop-up menu over its film; null: a film, or the stop. */
+    val menuId: String?,
+    /** The button of that menu that has the keys of the remote. */
+    val focus: String?,
+    /** What stands for the film, or for the stop, in sentences. */
+    val lines: List<String>,
+    /** The chapter playing, from 1, and where each one is on a timeline of the film, from 0 to 1. */
+    val chapter: Int,
+    val chapters: List<Pair<Float, Float>>,
+    /** What the last key did. */
+    val message: String,
+    /** Why only the menus are simulated; empty: the whole disc is. */
+    val problem: String,
+    /** Whether the button that has the keys is drawn activated, for a moment after a press. */
+    val pressed: Boolean = false,
+)
+
 fun JSONObject.stringOrNull(name: String): String? = if (isNull(name)) null else getString(name)
 
 private fun JSONObject.intOrNull(name: String): Int? = if (isNull(name)) null else getInt(name)
@@ -578,6 +599,22 @@ fun parseChoices(choices: JSONObject): Choices {
             .associateWith { values(it) },
     )
 }
+
+fun parseSimulation(played: JSONObject) = SimulationState(
+    screen = played.getString("screen"),
+    menuId = played.getString("menu").ifEmpty { null },
+    focus = played.getString("focus").ifEmpty { null },
+    lines = played.getJSONArray("lines").strings(),
+    chapter = played.getInt("chapter"),
+    chapters = played.getJSONArray("chapters").let { all ->
+        List(all.length()) { index ->
+            val span = all.getJSONArray(index)
+            span.getDouble(0).toFloat() to span.getDouble(1).toFloat()
+        }
+    },
+    message = played.getString("message"),
+    problem = played.getString("problem"),
+)
 
 fun parseUsage(usage: JSONObject) = UsageState(
     disc = usage.getString("disc"),

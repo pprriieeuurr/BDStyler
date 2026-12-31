@@ -373,4 +373,17 @@
     <string name="command_appearance_light">Heller Modus</string>
     <string name="command_appearance_system">Modus des Systems</string>
     <string name="command_close">Suche schließen</string>
+    <string name="menu_simulate">Simulieren</string>
+    <string name="simulation_title">Simulation</string>
+    <string name="simulation_stop">Zurück zur Bearbeitung</string>
+    <string name="remote_top_menu">Top Menu</string>
+    <string name="remote_popup">Pop-up-Menü</string>
+    <string name="remote_up">Nach oben</string>
+    <string name="remote_left">Nach links</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_right">Nach rechts</string>
+    <string name="remote_down">Nach unten</string>
+    <string name="remote_previous_chapter">Vorheriges Kapitel</string>
+    <string name="remote_next_chapter">Nächstes Kapitel</string>
+    <string name="remote_end">Ende des Titels</string>
 </resources>
