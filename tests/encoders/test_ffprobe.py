@@ -14,15 +14,20 @@ import pytest
 from bdstyler.bdmv.compliance import Verdict, check_media
 from bdstyler.encoders.ffprobe import (
     DEEP_PROBE,
+    FileStarts,
     MenuVideo,
+    PictureDelay,
     ProbeError,
+    file_starts,
     find_ffprobe,
+    has_own_clock,
     header_command,
     late_sound_probing,
     parse_field_coding,
     parse_probe,
     parse_rotation,
     probe_command,
+    probe_delay,
     probe_media,
     probe_menu_video,
     probe_rotation,
@@ -1170,6 +1175,7 @@ class TestASoundThatStartsLate:
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         info, seen = self.analyzed(monkeypatch, tmp_path, LATE_TS, self.found())
+        # the other sounds are as the first analysis says them
         assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (6, 48000)]
         assert len(seen) == 2 and "-probesize" not in seen[0]
         assert seen[1] == probe_command(tmp_path / "film.ts", "ffprobe", deep=True)
@@ -1202,6 +1208,59 @@ class TestASoundThatStartsLate:
         assert len(seen) == 2
         assert [(s.channels, s.sample_rate) for s in info.audio] == [(2, 48000), (2, 48000)]
 
+    def test_the_starts_of_the_streams_are_those_of_what_ffmpeg_sees(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "film.ts"
+        source.write_bytes(b"x")
+        shallow, deep = copy.deepcopy(LATE_TS), self.found()
+        for answer, video, late in ((shallow, "1.5", "1.5"), (deep, "1.4", "13.4")):
+            answer["format"]["start_time"] = video
+            for stream, start in zip(answer["streams"], (video, "N/A", late), strict=True):
+                stream["start_time"] = start
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            answer = deep if "-probesize" in command else shallow
+            return subprocess.CompletedProcess(command, 0, json.dumps(answer), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        assert file_starts(source, ffprobe="ffprobe") == FileStarts(1.4, {0: 1.4, 2: 13.4})
+        assert probe_delay(source, [2], ffprobe="ffprobe") == PictureDelay()
+
+    @pytest.mark.parametrize(
+        ("read", "zero"),
+        [
+            ([0, 1], 4.4),  # the picture and the sound of the clip
+            ([0, 1, 2], 4.4),  # a track that starts 2.5 s before them is left aside: not earlier
+            ([2], 4.4),
+            ([3], 8.9),  # a track read alone counts from its own start
+            ([0, 3], 4.41),
+            ([7], 4.4),  # a stream that the file does not have
+            ([], 4.4),
+        ],
+    )
+    def test_ffmpeg_counts_from_the_earliest_stream_it_reads_never_before_the_file(
+        self, read: list[int], zero: float
+    ) -> None:
+        starts = FileStarts(4.4, {0: 4.41, 1: 4.4, 2: 1.9, 3: 8.9})
+        assert starts.zero_s(read) == zero
+
+    def test_a_subtitle_that_starts_just_before_the_pictures_starts_the_file(self) -> None:
+        starts = FileStarts(3.4, {0: 4.41, 1: 4.4, 2: 3.4})
+        assert starts.zero_s([0, 1]) == 4.4
+        assert starts.zero_s([0, 1, 2]) == starts.zero_s([2]) == 3.4
+
+    def test_without_a_start_of_the_file_the_streams_say(self) -> None:
+        assert FileStarts().zero_s([0]) is None
+        assert FileStarts(None, {0: 1.4, 1: 2.0}).zero_s([1, 0]) == 1.4
+
+    @pytest.mark.parametrize(
+        ("container", "own"),
+        [("mpegts", True), ("mpeg", True), ("ogg", True), ("matroska,webm", False), (None, False)],
+    )
+    def test_which_containers_have_their_own_clock(self, container: str | None, own: bool) -> None:
+        assert has_own_clock(container) is own
+
     def test_the_deeper_reading_is_of_the_whole_command(self) -> None:
         command = probe_command(Path("film.ts"), "ffprobe", deep=True)
         assert command[command.index("-probesize") :][:4] == list(DEEP_PROBE)
@@ -1217,7 +1276,9 @@ class TestASoundThatStartsLate:
             monkeypatch.setattr(
                 subprocess,
                 "run",
-                lambda command, **kw: subprocess.CompletedProcess(command, 0, json.dumps(answer), ""),
+                lambda command, **kw: subprocess.CompletedProcess(
+                    command, 0, json.dumps(answer), ""
+                ),
             )
 
         answering(LATE_TS)

@@ -178,6 +178,21 @@ class TestShiftSets:
         assert [each[0][1] / 90_000 for each in result] == [0.5]
         assert lost == 2
 
+    def test_a_screen_that_the_shift_brings_back_from_before_zero_is_shown(self) -> None:
+        moved = shift_sets(
+            self.sets(1.0, 3.0), 1500 * TICKS_PER_MS, base_ticks=-2000 * TICKS_PER_MS
+        )
+        assert [each[0][1] / 90_000 for each in moved[0]] == [0.5, 2.5]
+        assert moved[1] == 0
+
+    def test_only_what_the_shift_takes_out_is_counted_after_a_move(self) -> None:
+        # without the shift, the screen of 1 s is already before the video
+        result, lost = shift_sets(
+            self.sets(1.0, 3.0), -500 * TICKS_PER_MS, base_ticks=-2000 * TICKS_PER_MS
+        )
+        assert [each[0][1] / 90_000 for each in result] == [0.5]
+        assert lost == 0
+
     def test_nothing_is_dropped_by_a_positive_shift_without_an_end(self) -> None:
         result, lost = shift_sets(self.sets(1, 2, 3), 10_000 * TICKS_PER_MS)
         assert len(result) == 3
@@ -503,3 +518,63 @@ class TestFfmpegReadsTheShiftedStream:
                 each.start + offset / 1000 for each in DISPLAYS if each.start + offset / 1000 > 0
             ]
             assert times == pytest.approx(wanted, abs=0.001), offset
+
+
+class TestOntoAnotherClock:
+    """``base_ms``: the times of an extraction are moved onto the clock of the clip first."""
+
+    def test_the_times_move_and_what_falls_before_is_not_counted(self, tmp_path: Path) -> None:
+        source = tmp_path / "source.sup"
+        write_pgs(source, [Display(1.0, 2.0, block(40, 20)), Display(3.0, 4.0, block(40, 20))])
+        out = tmp_path / "out.sup"
+        stats = rewrite_pgs(source, out, base_ms=-2000)
+        assert (stats.displays, stats.lost) == (1, 0)
+        assert shown(out) == [(0.0, 0), (1.0, 1), (2.0, 0)]  # opened at 0
+
+        # the first screen falls at 0.5 s of the clip: the offset takes it out, and says so
+        stats = rewrite_pgs(source, out, base_ms=-500, offset_ms=-600)
+        assert stats.lost == 1
+        assert shown(out) == [(0.0, 0), (1.9, 1), (2.9, 0)]
+
+        rewrite_pgs(source, out, base_ms=1500)  # later, as the track on its own after the clip's
+        assert shown(out) == [(0.0, 0), (1.5, 0), (2.5, 1), (3.5, 0), (4.5, 1), (5.5, 0)]
+
+    def test_a_time_before_zero_as_ffmpeg_writes_it_is_left_out_unless_moved_in(
+        self, tmp_path: Path
+    ) -> None:
+        """ffmpeg writes a time before 0 as 2**32 ticks minus itself (a ``.sup`` has 32 bits)."""
+        wrapped = (1 << 32) / 90_000
+        source, out = tmp_path / "source.sup", tmp_path / "out.sup"
+        source.write_bytes(
+            stream(
+                display_set(wrapped - 2.0),
+                display_set(wrapped - 1.0, NORMAL, picture=False),
+                display_set(1.0),
+                display_set(2.0, NORMAL, picture=False),
+            )
+        )
+        stats = rewrite_pgs(source, out)
+        assert (stats.displays, stats.lost) == (1, 0)
+        assert shown(out) == [(0.0, 0), (1.0, 1), (2.0, 0)]
+
+        stats = rewrite_pgs(source, out, base_ms=3000)
+        assert (stats.displays, stats.lost) == (2, 0)
+        assert shown(out) == [(0.0, 0), (1.0, 1), (2.0, 0), (4.0, 1), (5.0, 0)]
+
+    @pytest.mark.parametrize("ago", [0.003, 0.039])
+    def test_a_screen_just_before_the_video_is_shown_on_its_first_picture(
+        self, ago: float, tmp_path: Path
+    ) -> None:
+        source, out = tmp_path / "source.sup", tmp_path / "out.sup"
+        source.write_bytes(stream(display_set(1.0 - ago), display_set(2.0, NORMAL, picture=False)))
+        stats = rewrite_pgs(source, out, base_ms=-1000)
+        assert (stats.displays, stats.lost) == (1, 0)
+        # one tick after the opening composition, as for any screen at 0
+        assert [(round(at, 3), count) for at, count in shown(out)] == [(0.0, 0), (0.0, 1), (1.0, 0)]
+
+    def test_a_screen_a_picture_before_the_video_is_left_out(self, tmp_path: Path) -> None:
+        source, out = tmp_path / "source.sup", tmp_path / "out.sup"
+        source.write_bytes(
+            stream(display_set(1.0 - 0.042), display_set(2.0, NORMAL, picture=False))
+        )
+        assert rewrite_pgs(source, out, base_ms=-1000).displays == 0
