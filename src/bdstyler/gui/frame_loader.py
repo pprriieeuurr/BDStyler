@@ -26,7 +26,9 @@ included.
 
 Another loader may run its extractions the same way (:func:`start_job`, :func:`track`): the one of
 the thumbnails of the buttons keeps a queue of keys instead of the latest one
-(:mod:`bdstyler.gui.thumbnail_loader`), and is stopped, joined and counted with these.
+(:mod:`bdstyler.gui.thumbnail_loader`), and is stopped, joined and counted with these. A loader of
+another kind of picture runs threads of its own the same way (:class:`ThreadJob`, :func:`run_job`):
+the thumbnails of the photos of a slideshow (:mod:`bdstyler.gui.photo_thumbnails`).
 """
 
 from __future__ import annotations
@@ -46,6 +48,8 @@ from bdstyler.tasks import OperationCancelled, ToolError
 
 __all__ = [
     "FrameLoader",
+    "ThreadJob",
+    "run_job",
     "running_jobs",
     "shared_cache",
     "start_job",
@@ -67,21 +71,30 @@ def shared_cache() -> FrameCache:
 # --------------------------------------------------------------------------- #
 # Jobs
 # --------------------------------------------------------------------------- #
-class _Job(QThread):
-    """One extraction in its own thread: only ``run`` leaves the interface thread."""
+class ThreadJob(QThread):
+    """A job of a loader of pictures, run in a thread of its own (:func:`run_job`): only ``run``
+    leaves the interface thread. ``closed`` is set when the loader is gone.
+    """
 
-    def __init__(self, key: FrameKey, closed: threading.Event) -> None:
+    def __init__(self, closed: threading.Event) -> None:
         super().__init__()  # no parent: see the module
-        self.key = key
         #: Set by the loader to stop this job (superseded, cancelled).
         self.stop = threading.Event()
         self._closed = closed
-        #: The picture, or what raised in its place; ``None`` until the job has ended.
-        self.outcome: Frame | BaseException | None = None
 
     def cancelled(self) -> bool:
-        """Polled by the extraction (a worker thread): ``threading.Event`` is safe to read."""
+        """Polled by the work (a worker thread): ``threading.Event`` is safe to read."""
         return self.stop.is_set() or self._closed.is_set()
+
+
+class _Job(ThreadJob):
+    """One extraction."""
+
+    def __init__(self, key: FrameKey, closed: threading.Event) -> None:
+        super().__init__(closed)
+        self.key = key
+        #: The picture, or what raised in its place; ``None`` until the job has ended.
+        self.outcome: Frame | BaseException | None = None
 
     def run(self) -> None:  # worker thread
         try:
@@ -92,7 +105,7 @@ class _Job(QThread):
 
 
 #: The jobs that run (or have ended and are still to be forgotten), oldest first.
-_JOBS: list[_Job] = []
+_JOBS: list[ThreadJob] = []
 
 
 class _Stoppable(Protocol):
@@ -117,12 +130,19 @@ def start_job(key: FrameKey, closed: threading.Event, finished: Callable[[], Non
     ended. ``finished`` (a slot of the loader, which Qt queues to the interface thread and drops
     with the loader) is called when it has; ``closed`` stops it when set.
     """
-    _purge()
     job = _Job(key, closed)
+    run_job(job, finished)
+    return job
+
+
+def run_job(job: ThreadJob, finished: Callable[[], None]) -> None:
+    """Starts ``job``, registered here until it has ended. ``finished`` (a slot of the loader,
+    which Qt queues to the interface thread and drops with the loader) is called when it has.
+    """
+    _purge()
     job.finished.connect(finished)
     _JOBS.append(job)
     job.start()
-    return job
 
 
 def track(loader: _Stoppable) -> None:
