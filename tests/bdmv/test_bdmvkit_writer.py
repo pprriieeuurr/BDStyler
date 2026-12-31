@@ -813,9 +813,10 @@ class TestSameCommandAsBdmvkit:
 
     ``encode_clip`` is really run, with ``subprocess.run`` simulated: we get the command it would
     have passed to ffmpeg. Accepted (intended) differences: the streams designated by their
-    absolute index rather than by their rank, and the filter that gives square pixels to a
-    picture that has others, before bdmvkit's fit. A failure here after an update of ``bdmvkit``
-    means that its encoding settings changed: to be reviewed before accepting the version.
+    absolute index rather than by their rank, the filter that gives square pixels to a picture
+    that has others, before bdmvkit's fit, and the name of service given to the clip, which keeps
+    the title of the file out of it. A failure here after an update of ``bdmvkit`` means that its
+    encoding settings changed: to be reviewed before accepting the version.
     """
 
     FILE_AUDIO: ClassVar[tuple[int, ...]] = (1, 2)  # the file: video 0, audio 1 and 2
@@ -865,14 +866,17 @@ class TestSameCommandAsBdmvkit:
 
     @staticmethod
     def by_index(command: list[str]) -> list[str]:
-        """bdmvkit command, stream ranks replaced by the absolute indexes of the file, and the
-        picture given square pixels before bdmvkit's fit."""
+        """bdmvkit command, stream ranks replaced by the absolute indexes of the file, the
+        picture given square pixels before bdmvkit's fit, and the clip given a name of service
+        before its length."""
         text = "\x00".join(command).replace("[0:v:0]", f"[0:0]{_SQUARE_PIXELS},")
         for rank, index in enumerate(TestSameCommandAsBdmvkit.FILE_AUDIO):
             text = text.replace(f"[0:a:{rank}]", f"[0:{index}]").replace(
                 f"\x000:a:{rank}\x00", f"\x000:{index}\x00"
             )
-        return text.split("\x00")
+        ours = text.split("\x00")
+        at = ours.index("-t")
+        return [*ours[:at], "-metadata", "service_name=BDStyler", *ours[at:]]
 
     @pytest.mark.parametrize("draft", [False, True])
     def test_encoded_and_copied_tracks(self, monkeypatch: pytest.MonkeyPatch, draft: bool) -> None:
