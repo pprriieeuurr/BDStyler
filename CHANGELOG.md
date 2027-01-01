@@ -139,6 +139,33 @@ grouping elements, burning, and a main color other than blue.
 
 Nothing was tried on a set-top player.
 
+## 2.10.7 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.10.3 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
+
 ## 2.10.6 — 2026-12-31
 
 Two fixes for the subtitles of a video whose sound starts before its picture, and **Analyze again** in the
@@ -323,6 +350,33 @@ file do not change.
   buttons, outlines, fills and gradients, shadows and opacity of all of them at once, and one **Ctrl+Z** undoes a
   change. Where the items differ, a field says **(mixed)**, and in a number box the arrows move each item from
   its own number.
+
+## 2.9.10 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.9.6 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.9.9 — 2026-12-31
 
@@ -629,6 +683,33 @@ it works. The project file and the `.bdtemplate` file do not change.
 * **F2 (Return on macOS) no longer renames a layer that is out of sight**: one that the filter hides or of a
   closed group is left alone, and one scrolled out of the list is brought into view first. A closed group
   also stays closed when the list of layers is made again.
+
+## 2.8.13 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.8.9 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.8.12 — 2026-12-31
 
@@ -981,6 +1062,33 @@ picture, and several elements resized at once**, the four suggestions of a user 
   again after a few seconds. (Of a chained Ogg or Opus file whose parts differ in number of channels or sample
   rate, only the first part is used, as ffmpeg reads no further.)
 
+## 2.7.11 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.7.7 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
+
 ## 2.7.10 — 2026-12-31
 
 Two fixes, those of 2.10.6, for the subtitles of a video whose sound starts before its picture. The
@@ -1270,6 +1378,33 @@ project file moves to schema 13: 2.6 and every earlier release refuse a project 
 * On Windows, a disc folder on a drive that is not there is now said before the compilation starts, like an
   ISO image there.
 * The preferences scroll on a screen too short for them.
+
+## 2.6.13 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.6.9 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.6.12 — 2026-12-31
 
@@ -1626,6 +1761,33 @@ were read back with libbluray, and the burn was tried on a simulated drive only.
 The project file and the `.bdtemplate` file are at **schema 12**, whatever the project uses. A project or a
 template of 2.5.0 or of an earlier version opens as before; one saved with this version opens in no earlier
 one. Keep a copy of the projects that you still want to open there.
+
+## 2.5.13 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.5.9 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.5.12 — 2026-12-31
 
@@ -2004,6 +2166,33 @@ more chapters, it can put a second **Next** on a page. Update such a project in 
 
 * **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
   disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
+
+## 2.4.15 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.4.11 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.4.14 — 2026-12-31
 
@@ -2502,6 +2691,32 @@ the pop-up menu again** on each title gives them both. 2.4.0 also has what relea
 **If you used 2.4.0rc1 for its Polish**: 2.4.0 has none of it (no Polish interface, nor the fixes for the
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if
 you need them; it receives no fix.
+
+## 2.3.15 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster **Update the chapter menu** on a chapter menu with many thumbnails: all three come from
+2.11.0. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.3.11 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the chapter and picture controls, among
+  others), the panel now keeps them: **Delete**, **B**, **T** and the arrows do not reach the menu until
+  another control is chosen. The function keys and the shortcuts with **Ctrl** or **Alt** still work, and
+  **Tab** goes on from the top of the panel. The same holds when a button takes itself away (**Remove**,
+  an arrow that brings a track to the end of its list), and when an **Undo** turns the panel to the
+  properties of the selection. The other case that those notes name, about the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **“Update the chapter menu”, and its Undo and Redo, are faster** on a chapter menu with hundreds of
+  thumbnails (a film with hundreds of chapters).
+
+Nothing was tried on a set-top player.
 
 ## 2.3.14 — 2026-12-31
 
