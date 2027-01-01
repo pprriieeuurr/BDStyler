@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
-from collections.abc import Collection, Hashable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ from bdstyler.core.arrange import (
     pasted,
     selected,
 )
+from bdstyler.core.chapter_files import ImportedChapters, import_chapters
 from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
     ChapterError,
@@ -1019,6 +1020,28 @@ def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     chapters = chapters_for(title.media)
     _push_title(doc, title_id, "chapters", chapters, tr("Reprendre les chapitres du fichier"))
     return len(chapters)
+
+
+def import_chapter_file(
+    doc: ProjectDocument,
+    title_id: str,
+    path: Path,
+    *,
+    run_probe: Callable[[Callable[[], int]], int] | None = None,
+) -> ImportedChapters:
+    """Replaces the chapters with those of a file (frame numbers, OGM text, Matroska XML,
+    ffmetadata or a list of instants, see :mod:`bdstyler.core.chapter_files`), in one undo step;
+    nothing is pushed when they are the title's already. ``ChapterError`` (and nothing changed)
+    when the file gives no chapter to this video. ``run_probe``: see ``import_chapters``.
+    """
+    title = _editable_chapters(doc, title_id)
+    probing = {} if run_probe is None else {"run_probe": run_probe}
+    imported = import_chapters(path, title.media, title.name, **probing)
+    title = _editable_chapters(doc, title_id)  # (read again: the probe may have run the event loop)
+    chapters = validate_chapters(imported.chapters, _duration(title))
+    if chapters != title.sorted_chapters():
+        _push_title(doc, title_id, "chapters", chapters, tr("Importer des chapitres"))
+    return imported
 
 
 def detect_chapter_title(doc: ProjectDocument, title_id: str, chapters: Sequence[Chapter]) -> int:

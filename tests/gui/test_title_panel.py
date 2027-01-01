@@ -8,17 +8,20 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAccessible, QClipboard
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFormLayout, QLabel, QWidget
 
 from bdstyler import i18n
 from bdstyler.bdmv.plan import MAX_AUDIO_TRACKS, MAX_SUBTITLE_TRACKS
-from bdstyler.core import media_import
+from bdstyler.core import chapter_files, media_import
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.tracks import TrackError
+from bdstyler.encoders.ffprobe import PictureDelay
+from bdstyler.gui import chapter_editor
 from bdstyler.gui import operations as ops
+from bdstyler.gui.background import run_task
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -41,6 +44,7 @@ from bdstyler.models import (
     Title,
     VideoStreamInfo,
 )
+from bdstyler.tasks import OperationCancelled, TaskContext
 
 from .title_subtitle_support import analysed_film, written_srt
 
@@ -384,6 +388,138 @@ class TestWhatHasNothingToDo:
         film.subtitle_tracks = []  # nothing to select: nothing to say either
         doc.titleChanged.emit(film.id)
         assert not box.isVisibleTo(panel)
+
+
+class TestChapterFiles:
+    def test_the_chapters_of_a_file_replace_those_of_the_title_in_one_step(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text(
+            "CHAPTER01=00:00:00.000\nCHAPTER01NAME=Intro\nCHAPTER02=00:20:00.000\n"
+            "CHAPTER02NAME=Suite\nCHAPTER03=02:00:00.000\n",
+            encoding="utf-8",
+        )
+        editor = panel.chapters
+        editor.choose_chapter_file = lambda: chosen
+        before = chapter_rows(panel)
+        steps = doc.undo_stack.count()
+        editor.file_button.click()
+        assert chapter_rows(panel) == [
+            ("00:00:00.000", "Intro"),
+            ("00:20:00.000", "Suite"),
+        ]
+        assert doc.undo_stack.count() == steps + 1
+        assert editor.message_label.text() == (
+            "2 chapitres importés du fichier — 1 laissé de côté : après la fin de la vidéo."
+        )
+        doc.undo_stack.undo()
+        assert chapter_rows(panel) == before
+
+    def test_the_same_chapters_again_push_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0:00 Début\n10:00 Milieu\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
+
+    def test_a_file_that_is_not_read_changes_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0\n00:05:00.000\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        before, steps = chapter_rows(panel), doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert "ligne 2" in panel.chapters.message_label.text()
+        assert (chapter_rows(panel), doc.undo_stack.count()) == (before, steps)
+
+    def test_a_refusal_is_scrolled_into_view(
+        self, panel: TitlePanel, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0\n00:05:00.000\n", encoding="utf-8")
+        editor = panel.chapters
+        editor.choose_chapter_file = lambda: chosen
+        editor.automatic.header.click()
+        panel.resize(360, 500)
+        panel.show()
+        qapp.processEvents()
+        # scrolled just until the button shows, at the bottom: the message is under the detection
+        bar, view = panel.verticalScrollBar(), panel.viewport()
+        button = editor.file_button
+        bar.setValue(0)
+        bar.setValue(button.mapTo(view, QPoint(0, button.height())).y() - view.height())
+        button.click()
+        for _ in range(3):
+            qapp.processEvents()
+        label = editor.message_label
+        top = label.mapTo(view, QPoint(0, 0)).y()
+        assert "ligne 2" in label.text()
+        assert top >= 0 and top + label.height() <= view.height()
+        panel.close()
+
+    def test_a_cancelled_choice_changes_nothing(
+        self, panel: TitlePanel, doc: ProjectDocument
+    ) -> None:
+        panel.chapters.choose_chapter_file = lambda: None
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
+        assert panel.chapters.message_label.text() == ""
+
+    @pytest.mark.parametrize("cancelled", [False, True])
+    def test_the_video_is_read_in_a_task_for_picture_numbers(
+        self,
+        cancelled: bool,
+        panel: TitlePanel,
+        doc: ProjectDocument,
+        film: Title,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        delay = PictureDelay(picture_s=0.5, editor_s=0.0)
+        monkeypatch.setattr(chapter_files, "probe_delay", lambda video: delay)
+        tasks = []
+
+        def run(parent: QWidget, text: str, task: Callable[[TaskContext], int]) -> int:
+            tasks.append(text)
+            if cancelled:
+                raise OperationCancelled
+            return run_task(parent, text, task)
+
+        monkeypatch.setattr(chapter_editor, "run_task", run)
+        chosen = tmp_path / "frames.txt"
+        chosen.write_text("0\n25000\n", encoding="utf-8")
+        panel.chapters.choose_chapter_file = lambda: chosen
+        before, steps = chapter_rows(panel), doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert len(tasks) == 1 and "demo.mkv" in tasks[0]
+        if cancelled:
+            assert (chapter_rows(panel), doc.undo_stack.count()) == (before, steps)
+            assert panel.chapters.message_label.text() == ""
+        else:
+            assert doc.undo_stack.count() == steps + 1
+            # picture 25000 at 23.976, and the half second before the first picture
+            assert [time for time, _name in chapter_rows(panel)] == ["00:00:00.000", "00:17:23.208"]
+
+    def test_a_title_left_while_the_file_was_chosen_is_not_changed(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title, tmp_path: Path
+    ) -> None:
+        chosen = tmp_path / "chapters.txt"
+        chosen.write_text("0:30\n", encoding="utf-8")
+
+        def choose() -> Path:
+            panel.set_context(doc, doc.project.titles[1].id)
+            return chosen
+
+        panel.chapters.choose_chapter_file = choose
+        steps = doc.undo_stack.count()
+        panel.chapters.file_button.click()
+        assert doc.undo_stack.count() == steps
 
 
 class TestTracksAndPlayback:

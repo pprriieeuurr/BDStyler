@@ -19,7 +19,7 @@ from PySide6.QtGui import QColor, QImage
 
 from bdstyler import cli
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
-from bdstyler.core import media_import, user_templates
+from bdstyler.core import chapter_files, media_import, user_templates
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.project_io import load_project
@@ -27,7 +27,7 @@ from bdstyler.core.slots import empty_slots
 from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
-from bdstyler.encoders.ffprobe import MenuVideo, ProbeError
+from bdstyler.encoders.ffprobe import MenuVideo, PictureDelay, ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -137,6 +137,8 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(media_import, "probe_media", video)
     monkeypatch.setattr(media_import, "probe_sound", sound)
     monkeypatch.setattr(user_templates, "probe_sound", sound)
+    # where the picture starts, which ``--chapters`` asks again: with the file
+    monkeypatch.setattr(chapter_files, "probe_delay", lambda video: PictureDelay())
 
 
 @pytest.fixture
@@ -541,6 +543,53 @@ class TestNew:
         args = ["three.bdstyler", "Episode 1.mkv", "other/Episode 1.mkv", "--template", "series"]
         assert new(run_cli, *args, "--subtitles", "Episode 2.mkv=sub.fr.srt") == cli.UNUSABLE
         assert "--subtitles attend" in capsys.readouterr().err
+
+    def test_the_chapters_of_a_file_take_the_place_of_those_of_the_video(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "frames.txt").write_text("0\n240 Suite\n999999\n", encoding="utf-8")
+        args = ["disc.bdstyler", "Episode 1.mkv", "Episode 2.mkv", "--template", "series"]
+        assert new(run_cli, *args, "--chapters", "Episode 2.mkv=frames.txt") == cli.SUCCESS
+        chapters = [[(c.time_ms, c.name) for c in t.chapters] for t in project_at(folder).titles]
+        assert chapters == [[], [(0, "Chapitre 1"), (10_010, "Suite")]]
+        out = capsys.readouterr().out
+        assert "Episode 2.mkv : 2 chapitres importés du fichier" in out
+        assert "laissé de côté" in out
+
+    def test_what_a_file_of_chapters_leaves_out_is_said_in_the_language_asked(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "frames.txt").write_text("0\n999999\n", encoding="utf-8")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", "--language", "en"]
+        assert new(run_cli, *args, "--chapters", "Episode 1.mkv=frames.txt") == cli.SUCCESS
+        # no space before the colon, as the French has one
+        assert "Episode 1.mkv: 1 chapter imported from the file" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        ("content", "values", "message"),
+        [
+            ("0\n00:05:00.000\n", ["Episode 1.mkv=bad.txt"], "ligne 2"),
+            ("0:00\n", ["Episode 3.mkv=bad.txt"], "--chapters attend"),
+            ("0:00\n", ["Episode 1.mkv=bad.txt"] * 2, "un seul fichier par vidéo"),
+            ("9:00:00\n", ["Episode 1.mkv=bad.txt"], "avant la fin de la vidéo"),
+        ],
+    )
+    def test_a_file_of_chapters_that_cannot_be_used_writes_nothing(
+        self,
+        run_cli: Run,
+        folder: Path,
+        capsys: pytest.CaptureFixture[str],
+        content: str,
+        values: list[str],
+        message: str,
+    ) -> None:
+        (folder / "bad.txt").write_text(content, encoding="utf-8")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        for value in values:
+            args += ["--chapters", value]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert message in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
 
     @pytest.mark.parametrize(
         ("options", "message"),

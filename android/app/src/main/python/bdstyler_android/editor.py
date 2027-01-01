@@ -38,7 +38,7 @@ from bdstyler.bdmv.plan import (
     track_languages,
     without_forced_copy_box,
 )
-from bdstyler.core import arrange, media_import
+from bdstyler.core import arrange, chapter_files, media_import
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.chapter_menus import ChapterMenuError
 from bdstyler.core.chapters import (
@@ -1376,6 +1376,20 @@ class Editor:
         if title.media is None or not title.media.chapters:
             raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
         self._set_chapters(title, media_import.chapters_for(title.media))
+
+    def op_import_chapter_file(self, title_id: str, path: str) -> dict[str, list[str]]:
+        """Replaces the chapters with those of the file ``path`` (frame numbers, OGM text,
+        Matroska XML, ffmetadata or a list of instants,
+        :mod:`bdstyler.core.chapter_files`); answers what to tell of the instants left out.
+        """
+        title = self._video_title(title_id)
+        try:
+            imported = chapter_files.import_chapters(Path(path), title.media, title.name)
+        except chapter_files.ChapterFileError as exc:
+            raise EditError(str(exc)) from exc
+        self._set_chapters(title, list(imported.chapters))
+        left_out = imported.beyond or imported.repeated
+        return {"warnings": [chapter_files.summary(imported)] if left_out else []}
 
     def op_generate_chapter_menu(self, title_id: str) -> dict[str, list[str]]:
         """Adds the pages of the chapter menu of the title after the last menu (a button for each

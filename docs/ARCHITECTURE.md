@@ -869,6 +869,7 @@ BDStyler/
 │  │  ├─ locations.py                ✅ paths relative to the project, moved project, files found again
 │  │  ├─ chapters.py                 ✅ HH:MM:SS.mmm timecodes, automatic chapters, marks to chapters (merge, cap),
 │  │  │                                 editing a list
+│  │  ├─ chapter_files.py            ✅ chapters read from a file (OGM, Matroska XML, ffmetadata, a list of times or of frame numbers)
 │  │  ├─ chapter_detection.py        ✅ chapters found in the video: methods, sensitivities, the request of a title,
 │  │  │                                 intervals to marks, the job (a worker thread runs it, no Qt)
 │  │  ├─ tracks.py                   ✅ audio and subtitle tracks: check, order (= numbers), language, SRT

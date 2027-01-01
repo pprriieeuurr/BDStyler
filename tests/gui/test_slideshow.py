@@ -76,6 +76,7 @@ def test_only_the_names_of_its_chapters_change_on_their_own(
         lambda: ops.add_chapter(doc, title_id, 2000),
         lambda: ops.delete_chapters(doc, title_id, [1]),
         lambda: ops.auto_chapter_title(doc, title_id, 1.0),
+        lambda: ops.import_chapter_file(doc, title_id, tmp_path / "chapters.txt"),
     ):
         with pytest.raises(ChapterError) as refused:
             change()

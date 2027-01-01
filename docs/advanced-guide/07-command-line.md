@@ -143,16 +143,17 @@ Project saved: C:\Videos\season1.bdstyler
 | `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
 | `--names FILE` | gives the videos the names of a list, one per line, in the order of the slots ([names of the videos](05-templates.md#names-of-the-videos)) |
 | `--subtitles VIDEO=FILE` | adds a subtitle file (SRT, ASS, SSA or WebVTT) to a video, named by its path or its file name |
+| `--chapters VIDEO=FILE` | replaces the chapters of a video with those of a [chapter file](../user-guide/en/05-videos-and-titles.md#chapter-files) |
 | `--keep-order` | the videos in the order of the command line |
 | `--use-copies` | takes the copy of the template for a linked file that cannot be used, instead of stopping |
 | `--overwrite` | replaces a project already there (only a project that BDStyler can open) |
 | `--language CODE`, `--json` | the language of the messages and of the template; the result as JSON |
 
 The `--background`, `--video-background`, `--music`, `--menu-length`, `--fade-in`, `--fade-out`, `--picture`,
-`--text` and `--subtitles` options can be given several times. A text is looked for as it is written, then
+`--text`, `--subtitles` and `--chapters` options can be given several times. A text is looked for as it is written, then
 without regard to capitals: every text or button that has it is replaced. A reference that names nothing, a file
-that cannot be used, two files for one menu or an element changed twice stops the command, and nothing is
-written.
+that cannot be used, two files for one menu or two chapter files for one video, or an element changed twice
+stops the command, and nothing is written.
 
 Without `MENU=`, an option applies to every menu that it can apply to; a menu named takes precedence over it.
 `--background` and `--video-background` cannot both be given to one menu, nor both without `MENU=`.

@@ -144,7 +144,12 @@ def spread_chapters(project: Project, title_id: str, duration_ms: int) -> list[C
     return []
 
 
-def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str, Any]:
+def video_fields(
+    project: Project,
+    title: Title,
+    analysis: Analysis,
+    chapters: Sequence[Chapter] | None = None,
+) -> dict[str, Any]:
     """Fields to set on ``title`` so that it plays the video analyzed in ``analysis``.
 
     The title keeps its name, its end of playback and the buttons that lead to it. Its tracks
@@ -154,7 +159,8 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     with it. If it then has none while the menus lead to several of its chapters (a chapter
     menu of a template), that many chapters are spread evenly over the video, so that every
     chapter button works. The real chapters of a video are never replaced: if there are fewer
-    than buttons, the validation points at the buttons left over.
+    than buttons, the validation points at the buttons left over. ``chapters``, when given, are
+    the chapters of the video instead of all of that.
     """
     files = [track for track in title.subtitle_tracks if track.is_file]
     fields: dict[str, Any] = {"source_path": analysis.path, "media": analysis.info}
@@ -175,6 +181,9 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
         for track in fresh:
             track.default = False  # at most one track at startup: the one already chosen
     fields["subtitle_tracks"] = fresh + files
+    if chapters is not None:
+        fields["chapters"] = list(chapters)
+        return fields
     duration = info.duration_ms
     chapters = chapters_for(info) or [
         chapter for chapter in own_chapters if not duration or chapter.time_ms < duration

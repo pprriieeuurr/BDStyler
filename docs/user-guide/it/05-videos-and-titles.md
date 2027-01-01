@@ -378,6 +378,8 @@ Per creare i capitoli in una volta sola, apri **Crea automaticamente**, sotto qu
 
 * **Crea capitoli** sostituisce tutti i capitoli con uno ogni N minuti (scegli N in **Ogni**).
 * **Usa quelli del file** riprende i capitoli che il file video contiene, se ne ha.
+* **Importa un file di capitoli…** sostituisce tutti i capitoli con quelli di un file fatto altrove
+  ([qui sotto](#file-di-capitoli)).
 * **Rileva** cerca nel video stesso i fotogrammi neri, i silenzi o i cambi di scena e sostituisce tutti i
   capitoli con quelli che trova
   ([qui sotto](#rilevare-i-capitoli-dallimmagine-e-dal-suono)).
@@ -416,6 +418,24 @@ mantiene il loro **Indietro**: elimina quelle pagine, generale di nuovo come sop
 vecchio menu principale, di cui le nuove pagine copiano l'aspetto. Se l'impostazione **Alla fine** di un titolo, o
 un pulsante di un menu conservato, portava a uno dei menu eliminati, scegli di nuovo la sua destinazione: le
 verifiche di **Compila il disco** lo segnalano.
+
+#### File di capitoli
+
+Un video senza capitoli propri (la maggior parte dei file `.ts`, per esempio) può prendere quelli di un file
+scritto da un altro programma, senza essere reincapsulato. BDStyler legge queste forme, comunque si chiami il file:
+
+* il testo semplice di OGM, mkvmerge e mkvextract (`CHAPTER01=00:05:30.000`, poi `CHAPTER01NAME=…`);
+* i capitoli XML di Matroska (MKVToolNix);
+* il testo dei metadati di ffmpeg (`;FFMETADATA1`, poi `[CHAPTER]`);
+* un istante per riga, `HH:MM:SS.mmm` o `M:SS`, seguito o no da un nome;
+* un **numero di fotogramma** per riga, contato da 0, seguito o no da un nome: diventa un istante secondo la
+  frequenza del video, che deve quindi essere costante.
+
+I capitoli del file sostituiscono quelli del titolo, in un solo passo per **Ctrl+Z**. Un istante dopo la fine del
+video viene tralasciato, come un secondo capitolo nello stesso istante; il messaggio dice quanti. Un file
+inutilizzabile non cambia nulla, e il messaggio dice perché, con il numero di riga quando una riga di un elenco,
+di un testo OGM o dei metadati di ffmpeg non è capita, o quando una riga dell'XML è malformata. Da riga di
+comando, `bdstyler-cli new` ha l'opzione `--chapters VIDEO=FILE`.
 
 #### Collocare i capitoli sull'immagine
 

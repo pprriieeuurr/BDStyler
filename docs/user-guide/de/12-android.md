@@ -101,7 +101,8 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels oder lassen Sie es neu einlesen
     (**Erneut analysieren**: Ihre Spuren und deren Einstellungen bleiben erhalten, während die Wahl eines Videos
     sie neu anlegt; Versionen der App bis 2.10.5 haben die Schaltfläche nicht), legen Sie seine Kapitel fest (auch
-    automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
+    automatische Kapitel, die des Videos oder die einer [Kapiteldatei](05-videos-and-titles.md#kapiteldateien)),
+    die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
     **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
     zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe
     [Menüs](06-menus.md#menüs-verwalten), die Seiten wurden noch auf keinem Player ausprobiert, und nichts führt

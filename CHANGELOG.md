@@ -36,6 +36,11 @@ schema 16**: 2.11.0 and every earlier release refuse a project or a template sav
   has them, and chapters spread over a video without any where the menus of the template show chapters. The
   title written on the main menu (in smaller letters if it needs them to fit) and its music can be kept, the
   pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
+* **Chapters from a file**: in the chapters of a title, **Import a chapter file…** reads the text of OGM and
+  mkvmerge (`CHAPTER01=…`), the chapter XML of Matroska, the metadata text of ffmpeg, a list of times or a
+  list of frame numbers, counted from 0; on the command line, `bdstyler-cli new --chapters VIDEO=FILE`; on
+  Android too. Until now only the chapters that the video itself holds could be taken, so a `.ts` had to be
+  remuxed first.
 
 ### Fixed
 

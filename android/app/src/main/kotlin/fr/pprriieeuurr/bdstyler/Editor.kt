@@ -67,6 +67,9 @@ sealed interface Purpose {
 
     data class Subtitle(val titleId: String) : Purpose
 
+    /** A file of chapters for a title (frame numbers, OGM text, Matroska XML…). */
+    data class ChapterFile(val titleId: String) : Purpose
+
     /** The missing file `path`, of `kind` (video, image, audio, subtitle). */
     data class Relink(val path: String, val kind: String) : Purpose
 }
@@ -896,13 +899,20 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         if (errors.isNotEmpty()) _notice.value = Notice(R.string.editor_analysis, errors.joinToString("\n"))
     }
 
+    /** What an import of chapters left out, if anything. */
+    private fun reportChapterFile(result: Any?) {
+        val warnings = (result as? JSONObject)?.optJSONArray("warnings")?.strings().orEmpty()
+        if (warnings.isNotEmpty()) _notice.value = Notice(R.string.chapter_file, warnings.joinToString("\n"))
+    }
+
     /** The file chosen with a picker of Android, for [purpose]. */
     fun picked(uri: Uri?) {
         val purpose = purpose ?: return
         this.purpose = null
         if (uri == null) return
         task(slow = true) {
-            val path = files.localFile(uri).path
+            // A file of chapters is only read: a copy of it in the cache is enough.
+            val path = (if (purpose is Purpose.ChapterFile) files.cacheCopy(uri) else files.localFile(uri)).path
             when (purpose) {
                 is Purpose.AddImage -> {
                     val (width, height) = files.pictureSize(path)
@@ -941,6 +951,12 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                 )
                 is Purpose.Music -> edit("set_music", "menu_id" to purpose.menuId, "path" to path, slow = true)
                 is Purpose.Subtitle -> edit("add_subtitle_file", "title_id" to purpose.titleId, "path" to path)
+                is Purpose.ChapterFile -> edit(
+                    "import_chapter_file",
+                    "title_id" to purpose.titleId,
+                    "path" to path,
+                    then = ::reportChapterFile,
+                )
                 is Purpose.Relink -> edit("relink", "old" to purpose.path, "new" to path)
                 else -> {}
             }

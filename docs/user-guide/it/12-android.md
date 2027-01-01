@@ -95,8 +95,8 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
   * **Titoli**: aggiungi video, scegli il video di un titolo o rileggilo (**Analizza di nuovo**: le tue tracce e
     le loro impostazioni restano, mentre scegliere un video le ricrea; le versioni dell'applicazione fino
-    alla 2.10.5 non hanno questo pulsante), regola i suoi capitoli (anche capitoli automatici,
-    o quelli del file), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
+    alla 2.10.5 non hanno questo pulsante), regola i suoi capitoli (anche capitoli automatici, quelli del video o
+    quelli di un [file di capitoli](05-videos-and-titles.md#file-di-capitoli)), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
     menu dei capitoli** quando i capitoli cambiano: pagine di 3 colonne per 2 righe, **Indietro** verso il menu
     principale, l'aspetto del menu principale, nessuna immagine del video; vedi [I
     menu](06-menus.md#gestire-i-menu), le pagine non sono ancora state provate su un lettore, e niente porta

@@ -95,8 +95,8 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título o vuelve a leerlo (**Volver a analizar**: se conservan
     tus pistas y sus ajustes, mientras que elegir un vídeo las rehace; las versiones de la aplicación hasta
-    la 2.10.5 no tienen este botón), ajusta sus capítulos (también capítulos automáticos,
-    o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
+    la 2.10.5 no tienen este botón), ajusta sus capítulos (también capítulos automáticos, los del vídeo o los de
+    un [archivo de capítulos](05-videos-and-titles.md#archivos-de-capítulos)), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
     **Actualizar el menú de capítulos** cuando los capítulos cambian: páginas de 3 columnas por 2 filas,
     **Volver** al menú principal, el aspecto del menú principal, sin imagen del vídeo; consulta [Los
     menús](06-menus.md#gestionar-los-menús), las páginas todavía no se han probado en un reproductor, y nada

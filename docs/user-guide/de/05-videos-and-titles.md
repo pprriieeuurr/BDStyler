@@ -390,6 +390,8 @@ Um die Kapitel in einem Zug zu erzeugen, klappen Sie **Automatisch erstellen** u
 * **Kapitel erstellen** ersetzt alle Kapitel durch eines alle N Minuten (wählen Sie N bei **Alle**).
 * **Kapitel der Datei übernehmen** setzt die Kapitel wieder ein, die die Videodatei enthält, falls sie
   welche hat.
+* **Kapiteldatei importieren…** ersetzt alle Kapitel durch die einer anderswo erstellten Datei
+  ([siehe unten](#kapiteldateien)).
 * **Erkennen** sucht im Video selbst nach Schwarzbildern, Stille oder Szenenwechseln und ersetzt alle
   Kapitel durch die gefundenen
   ([weiter unten](#kapitel-anhand-von-bild-und-ton-erkennen)).
@@ -431,6 +433,25 @@ Inhalt bleibt, aber nichts führt mehr dorthin. Ein Titel, der schon Kapitelseit
 oben neu, und löschen Sie erst danach Ihr altes Hauptmenü, dessen Aussehen die neuen Seiten übernehmen.
 Führte **Am Ende** eines Titels oder eine Schaltfläche eines behaltenen Menüs zu einem der gelöschten Menüs,
 wählen Sie das Ziel neu: Die Prüfungen von **Disc kompilieren** nennen es.
+
+#### Kapiteldateien
+
+Ein Video ohne eigene Kapitel (etwa die meisten `.ts`-Dateien) kann die Kapitel einer Datei übernehmen, die ein
+anderes Programm geschrieben hat, ohne neu verpackt zu werden. BDStyler liest diese Formen, unabhängig vom
+Dateinamen:
+
+* den einfachen Text von OGM, mkvmerge und mkvextract (`CHAPTER01=00:05:30.000`, dann `CHAPTER01NAME=…`);
+* die XML-Kapitel von Matroska (MKVToolNix);
+* den Metadatentext von ffmpeg (`;FFMETADATA1`, dann `[CHAPTER]`);
+* je Zeile eine Zeit `HH:MM:SS.mmm` oder `M:SS`, mit oder ohne Namen dahinter;
+* je Zeile eine **Bildnummer**, ab 0 gezählt, mit oder ohne Namen dahinter: Sie wird anhand der Bildrate des
+  Videos in eine Zeit umgerechnet; das Video braucht also eine konstante Bildrate.
+
+Die Kapitel der Datei ersetzen die des Titels, in einem Schritt für **Strg+Z**. Eine Zeit nach dem Ende des Videos
+wird weggelassen, ebenso ein zweites Kapitel zum selben Zeitpunkt; die Meldung sagt, wie viele. Eine Datei, die
+sich nicht verwenden lässt, ändert nichts, und die Meldung nennt den Grund, mit der Zeilennummer, wenn eine Zeile
+einer Liste, eines OGM-Texts oder der ffmpeg-Metadaten nicht verstanden wird oder eine XML-Zeile fehlerhaft ist.
+In der Befehlszeile hat `bdstyler-cli new` die Option `--chapters VIDEO=DATEI`.
 
 #### Kapitel im Bild setzen
 

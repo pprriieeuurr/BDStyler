@@ -349,6 +349,12 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
                 }
             }
         }
+        // a row of its own: with the two others it would be wider than the screen of a phone
+        ButtonRow {
+            TextButton(onClick = { editor.choose(Purpose.ChapterFile(title.id)) }) {
+                Text(stringResource(R.string.chapter_file))
+            }
+        }
         val minutesField: @Composable () -> Unit = {
             NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
         }

@@ -48,6 +48,7 @@ from bdstyler.models import (
     ActionKind,
     BackgroundKind,
     Button,
+    Chapter,
     ImageElement,
     Menu,
     MenuMusic,
@@ -520,13 +521,19 @@ def _music(path: Path) -> MenuMusic:
 # Its videos
 # --------------------------------------------------------------------------- #
 def fill_slots(
-    project: Project, analyses: Sequence[Analysis], *, relink_series: bool = False
+    project: Project,
+    analyses: Sequence[Analysis],
+    *,
+    relink_series: bool = False,
+    chapters: Mapping[Path, Sequence[Chapter]] | None = None,
 ) -> list[Title]:
     """The empty slots of ``project`` play the videos of ``analyses``, in this order; the slots
     left empty are removed, with the buttons that led to them, and so are the buttons that ask a
     video for a chapter that it does not have (:func:`remove_missing_chapters`). The disc takes
-    the frame rate of the videos. ``relink_series``: see :func:`remove_empty_slots`. Returns the
-    titles filled; ``ValueError`` without any video, or for more videos than there are slots.
+    the frame rate of the videos. ``relink_series``: see :func:`remove_empty_slots`.
+    ``chapters``: chapters of some of the videos, by the path of the video, instead of those of
+    the file (:func:`video_fields`). Returns the titles filled; ``ValueError`` without any video,
+    or for more videos than there are slots.
     """
     slots = empty_slots(project)
     if not analyses or len(analyses) > len(slots):
@@ -534,7 +541,7 @@ def fill_slots(
     filled = slots[: len(analyses)]
     with popups_follow(project):
         for slot, analysis in zip(filled, analyses, strict=True):
-            fields = video_fields(project, slot, analysis)
+            fields = video_fields(project, slot, analysis, (chapters or {}).get(analysis.path))
             set_moments(project, thumbnail_moments(project, slot, fields))
             for name, value in fields.items():
                 setattr(slot, name, value)

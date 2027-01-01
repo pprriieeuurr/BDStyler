@@ -2270,6 +2270,30 @@ def test_the_chapters(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None
     assert len(chapters()) == 2
 
 
+def test_the_chapters_of_a_file(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
+    session = editor.Editor.new("blank")
+    video = touch(tmp_path / "a.mkv").as_posix()
+    [film] = session.apply("add_videos", {"paths": [video]})["added"]
+    listed = tmp_path / "chapters.txt"
+    chosen = {"title_id": film, "path": listed.as_posix()}
+
+    def chapters() -> list[tuple[str, str]]:
+        [title] = session.state()["titles"]
+        return [(chapter["time"], chapter["name"]) for chapter in title["chapters"]]
+
+    listed.write_text("00:00:00 Début\n00:02:00 Suite\n00:20:00\n", encoding="utf-8")
+    [warning] = session.apply("import_chapter_file", chosen)["warnings"]
+    assert "laissé de côté" in warning
+    assert chapters() == [("00:00:00.000", "Début"), ("00:02:00.000", "Suite")]
+    listed.write_text("00:00:00\n00:05:00\n", encoding="utf-8")
+    assert session.apply("import_chapter_file", chosen)["warnings"] == []
+    assert len(chapters()) == 2
+    listed.write_text("0\n240\n", encoding="utf-8")  # no frame rate is known of this video
+    with pytest.raises(editor.EditError, match="cadence"):
+        session.apply("import_chapter_file", chosen)
+    assert len(chapters()) == 2
+
+
 def test_the_pictures_of_the_chapter_cards_follow_the_chapters(
     editor: ModuleType, tmp_path: Path, ffprobe: None
 ) -> None:

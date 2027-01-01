@@ -27,7 +27,8 @@ under the table and change nothing.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
+from pathlib import Path
 
 from PySide6.QtCore import (
     QEvent,
@@ -43,12 +44,14 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QDoubleSpinBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
@@ -67,6 +70,7 @@ from bdstyler.core.chapter_detection import (
     detect_chapters,
     request_for,
 )
+from bdstyler.core.chapter_files import CHAPTER_FILE_PATTERNS, summary
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability, unavailable_text
 from bdstyler.core.slideshow import chapters_locked_text
@@ -92,6 +96,7 @@ from .pending_entry import (
 )
 from .properties_panel import ValueCombo
 from .qt_utils import NamedEditorDelegate, breakable, literal_tooltip
+from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 #: Selects a row too, keeping those selected already.
@@ -260,6 +265,16 @@ class ChapterEditor(QWidget):
         self.import_button = QPushButton(tr("Reprendre ceux du fichier"))
         self.import_button.setToolTip(tr("Remplace les chapitres par ceux que contient la vidéo."))
         self.import_button.clicked.connect(self._import)
+        self.file_button = QPushButton(tr("Importer un fichier de chapitres…"))
+        self.file_button.setToolTip(
+            tr(
+                "Remplace les chapitres par ceux d'un fichier : texte OGM (CHAPTER01=…), XML "
+                "Matroska, ffmetadata, ou un instant HH:MM:SS.mmm ou un numéro d'image par ligne."
+            )
+        )
+        self.file_button.clicked.connect(self._import_file)
+        #: Asks for the file (tests replace it).
+        self.choose_chapter_file: Callable[[], Path | None] = self._choose_chapter_file_box
 
         self.method_combo = ValueCombo()
         self.method_combo.set_options([(method, method.label) for method in Method])
@@ -344,6 +359,7 @@ class ChapterEditor(QWidget):
         self.automatic.rows.addWidget(self.auto_button)
         self.automatic.rows.addSpacing(4)  # three tools, apart from one another
         self.automatic.rows.addWidget(self.import_button)
+        self.automatic.rows.addWidget(self.file_button)
         self.automatic.rows.addSpacing(4)
         self.automatic.rows.addLayout(detect_form)
         layout = QVBoxLayout(self)
@@ -442,6 +458,7 @@ class ChapterEditor(QWidget):
         for widget in (
             self.time_input,
             self.add_button,
+            self.file_button,
             self.interval_input,
             self.method_combo,
             self.gap_input,
@@ -722,6 +739,67 @@ class ChapterEditor(QWidget):
         )
         self.refresh()
 
+    def _import_file(self) -> None:
+        """Replaces the chapters with those of a file that the user chooses."""
+        doc, title_id = self._doc, self._title_id
+        if doc is None or title_id is None:
+            return
+        path = self.choose_chapter_file()
+        if path is None or not self._shows(doc, title_id):
+            return  # cancelled, or the editor went elsewhere while the dialog was open
+
+        def run_probe(read: Callable[[], int]) -> int:
+            title = self._title()
+            assert title is not None and title.media is not None  # asked for an analysed video
+            value = run_task(
+                self.window(),
+                tr("Analyse de « {name} »…").format(name=title.media.path.name),
+                lambda _context: read(),
+            )
+            if not self._shows(doc, title_id):
+                raise OperationCancelled  # the editor went elsewhere (or away) meanwhile
+            return value
+
+        try:
+            imported = ops.import_chapter_file(doc, title_id, path, run_probe=run_probe)
+        except OperationCancelled:
+            return
+        except ValueError as exc:
+            self._show(str(exc), error=True)
+            # under the fold and the detection, it may be out of view: once it is laid out
+            QTimer.singleShot(0, self, self._reveal_message)
+            return
+        self._show(summary(imported, *self._missing(doc, title_id, len(imported.chapters))))
+        self.refresh()
+
+    def _reveal_message(self) -> None:
+        """Scrolls the panel that holds the editor until its message is in view."""
+        area = self.parentWidget()
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is not None:
+            area.ensureWidgetVisible(self.message_label, 0, 8)
+
+    def _choose_chapter_file_box(self) -> Path | None:
+        title = self._title()
+        video = title.source_path.parent if title and title.source_path else None
+        project = self._doc.path if self._doc else None
+        start = dialog_start(
+            VIDEOS, video, last_folder(VIDEOS), project.parent if project else None
+        )
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("Importer un fichier de chapitres"),
+            start,
+            tr("Chapitres ({patterns});;Tous les fichiers (*)").format(
+                patterns=" ".join(CHAPTER_FILE_PATTERNS)
+            ),
+        )
+        if not chosen:
+            return None
+        remember_folder(VIDEOS, chosen)
+        return Path(chosen)
+
     def _detect(self) -> None:
         """Looks for the chapters in the video and replaces the list with them.
 
@@ -762,22 +840,27 @@ class ChapterEditor(QWidget):
         """Whether the editor is alive and still on this title of this document."""
         return isValid(self) and self._doc is doc and self._title_id == title_id
 
-    @staticmethod
-    def _detected(doc: ProjectDocument, title_id: str, count: int) -> str:
-        """What a detection that found ``count`` chapters says, with the warning that buttons
-        ask for chapters that are not there any more (the compilation would refuse them).
-        """
+    @classmethod
+    def _detected(cls, doc: ProjectDocument, title_id: str, count: int) -> str:
+        """What a detection that found ``count`` chapters says."""
         parts = [
             trn("{count} chapitre détecté", "{count} chapitres détectés", count).format(count=count)
         ]
+        return " — ".join([*parts, *cls._missing(doc, title_id, count)]) + "."
+
+    @staticmethod
+    def _missing(doc: ProjectDocument, title_id: str, count: int) -> list[str]:
+        """The warning that buttons ask for chapters that are not there any more (the
+        compilation would refuse them) once the title has ``count`` chapters, if any.
+        """
         needed = chapters_needed(doc.project, title_id)
-        if needed > count:
-            parts.append(
-                tr("des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}").format(
-                    needed=needed, count=count
-                )
+        if needed <= count:
+            return []
+        return [
+            tr("des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}").format(
+                needed=needed, count=count
             )
-        return " — ".join(parts) + "."
+        ]
 
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         if self._loading or self._doc is None or self._title_id is None:
