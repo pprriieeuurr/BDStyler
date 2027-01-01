@@ -1018,9 +1018,11 @@ def test_a_cut_of_a_later_video_without_a_chapter_there_says_only_that(tmp_path:
     videos = titles(title(vob("a.mp4"), vob("b.mp4", "0:30", 'startTime="10"')))
     xml = document(menus(menu()), videos)
     imported = load(tmp_path, xml, files=("a.mp4", "b.mp4"))
-    _first, second = imported.project.titles
+    first, second = imported.project.titles
 
     assert [chapter.time_ms for chapter in second.chapters] == [40_000]
+    # the whole video, as the note says: not from its first chapter
+    assert first.end_action == Action(kind=ActionKind.JUMP_TITLE, title_id=second.id)
     assert noted(imported, "« b » : la coupe du début faite pour le DVD n'est pas appliquée")
     assert not noted(imported, "le DVD commençait à")
 

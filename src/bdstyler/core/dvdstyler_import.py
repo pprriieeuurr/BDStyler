@@ -552,10 +552,10 @@ class _Importer:
             if start and not part.chapters:
                 part.chapters = [_chapter(1, start)]
         if start:
-            title.trimmed.add(part.id)
             if times and times[0] >= _CHAPTER_GAP_MS:  # a later video: no chapter of it at the cut
-                self._cut_not_applied(part.name)
+                self._cut_not_applied(part.name)  # so it is played whole
             else:
+                title.trimmed.add(part.id)  # played from its first chapter, at the cut
                 self.note(
                     tr(
                         "« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, "
