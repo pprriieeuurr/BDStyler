@@ -103,7 +103,7 @@ class TestACopyIsMadeASecondTime:
 
     @staticmethod
     def jobs(*seconds: float) -> list[Any]:
-        return [SimpleNamespace(duration_s=length, copy=True) for length in seconds]
+        return [SimpleNamespace(duration_s=length, copy=True, tracks=()) for length in seconds]
 
     def test_the_second_pass_takes_the_part_of_a_copy_more(self) -> None:
         # Two copies of 100 s (20); the first, at 0.4, is made again. Left to do: that copy (10),
@@ -128,7 +128,7 @@ class TestACopyIsMadeASecondTime:
         encoding of 100 s that comes with it (``_encode_cost``)."""
         bar = _ClipsBar(0.0, 110.0)  # 100 s copied (10), 100 s encoded (100)
         bar.copied(100.0)
-        encoding = SimpleNamespace(duration_s=100.0, copy=False)
+        encoding = SimpleNamespace(duration_s=100.0, copy=False, tracks=())
         start, end = _plan_second_pass(bar, [*self.jobs(100.0), encoding], 100.0)
         scale = (1 - start) * 110 / (110 + 27.5)  # 27.5: a quarter of the 110 of the plan
         assert end - start == pytest.approx(scale * 10 / 110)
@@ -217,9 +217,13 @@ class TestTheBarNeverGoesBack:
             encoded = second and rng.random() < 0.5  # refused whatever the second pass does
             if second:  # made a second time: that copy once more
                 work: list[Any] = [
-                    SimpleNamespace(duration_s=length, copy=True) for length in copies[number - 1 :]
+                    SimpleNamespace(duration_s=length, copy=True, tracks=())
+                    for length in copies[number - 1 :]
                 ]
-                work += [SimpleNamespace(duration_s=length, copy=False) for length in encodings]
+                work += [
+                    SimpleNamespace(duration_s=length, copy=False, tracks=())
+                    for length in encodings
+                ]
                 start, end = _plan_second_pass(bar, work, seconds, encoded)
                 assert start == seen[-1] and bar.position == end
                 ends.append(bar.end)

@@ -25,6 +25,11 @@ whatever order a test collects them in. No Qt.
   that ffprobe names: ffmpeg's transport stream marks every DTS by its channels alone, and
   ``bdmvkit`` re-types it to the declared type when it writes the disc (and refuses a track of a
   kind other than the declared one). :func:`dts_decision` refuses what it cannot declare.
+* **TrueHD** (EXPERIMENTAL, not tried on a player; not on a DVD) is copied as it is, with its
+  Atmos objects, and an AC-3 core made from it beside it on its PID (:mod:`bdstyler.bdmv.truehd`),
+  for the players and receivers that do not decode TrueHD: 5.1 from 6 channels on, stereo
+  otherwise (:func:`core_channels`), at the rate of the disc or 640 kbit/s in 5.1
+  (:func:`core_bps`). :func:`truehd_decision` says what can be copied; the rest is kept as LPCM.
 
 Every refusal is a sentence for the user that names the reason, in French.
 """
@@ -52,9 +57,12 @@ __all__ = [
     "DtsChoice",
     "LpcmChoice",
     "Refusal",
+    "TrueHdChoice",
     "ac3_bps",
     "audio_bps",
     "changed_sound",
+    "core_bps",
+    "core_channels",
     "declared_track",
     "describe",
     "describe_briefly",
@@ -70,6 +78,8 @@ __all__ = [
     "lpcm_decision",
     "lpcm_slots",
     "sound_name",
+    "truehd_bps",
+    "truehd_decision",
 ]
 
 #: Maximum bitrate of an AC-3 track on Blu-ray, in bit/s.
@@ -79,9 +89,10 @@ AC3_STEREO_BPS = 192_000
 AC3_SURROUND_BPS = 448_000
 
 #: Codecs of a track on the disc (``AudioPlan.codec``): those of ``bdmvkit.formats.CODECS``.
-CODECS = ("ac3", "lpcm", "dts", "dtshd", "dtshd_ma")
+CODECS = ("ac3", "lpcm", "dts", "dtshd", "dtshd_ma", "truehd")
 DTS_CODECS = ("dts", "dtshd", "dtshd_ma")
-#: Lossless sources (ffprobe codec names) that become LPCM; every ``pcm_*`` is one too.
+#: Lossless sources (ffprobe codec names) that become LPCM — a TrueHD only where it cannot be
+#: copied (:func:`truehd_decision`); every ``pcm_*`` is one too.
 LOSSLESS_CODECS = frozenset({"truehd", "mlp", "flac", "alac"})
 
 #: Rates of an LPCM track on Blu-ray, and of a DTS-HD one; a DTS core runs at 48 kHz only.
@@ -123,12 +134,24 @@ _DTS_MA_PEAK = 1.5
 _DTS_MAX_CHANNELS = 8
 _DTS_CORE_PROFILES = frozenset({"DTS", "DTS-ES"})
 
+#: The most that the TrueHD of a Blu-ray takes (without its core), and how much above its average
+#: it is counted when the file says it, as for DTS-HD Master Audio (:data:`_DTS_MA_PEAK`).
+_TRUEHD_BPS = 18_000_000
+_TRUEHD_PEAK = 1.5
+#: A TrueHD has 1 200 access units a second at every rate, and ffmpeg gives each one of some size
+#: a PES of its own, which starts a packet: on the disc, it takes up to a packet of 192 bytes more
+#: for each.
+_TRUEHD_PACKING_BPS = 1_200 * 192 * 8
+#: A TrueHD track holds no more than 6 channels at 192 kHz (8 at 48 and 96 kHz).
+_TRUEHD_192K_CHANNELS = 6
+
 _NAMES = {
     "ac3": "AC-3",
     "lpcm": "LPCM",
     "dts": "DTS",
     "dtshd": "DTS-HD HRA",
     "dtshd_ma": "DTS-HD MA",
+    "truehd": "TrueHD",
 }
 
 
@@ -146,6 +169,14 @@ class DtsChoice:
     """A DTS source copied, declared as ``codec`` (``"dts"``, ``"dtshd"`` or ``"dtshd_ma"``)."""
 
     codec: str
+    channels: int
+    rate: int
+
+
+@dataclass(frozen=True, slots=True)
+class TrueHdChoice:
+    """A TrueHD source copied, an AC-3 core made from it beside it (:func:`core_channels`)."""
+
     channels: int
     rate: int
 
@@ -193,10 +224,45 @@ def dts_bps(codec: str, source_bps: int | None = None) -> int:
     return min(_DTS_MA_BPS, round(source_bps * _DTS_MA_PEAK))
 
 
+def core_channels(channels: int) -> int:
+    """The channels of the AC-3 core of a TrueHD track of ``channels`` channels: 5.1 from 6 on,
+    stereo otherwise, as for a sound converted to AC-3.
+    """
+    return 6 if channels >= 6 else 2
+
+
+def core_bps(channels: int, bit_rate: int | None = None) -> int:
+    """Rate of the AC-3 core of a TrueHD track of ``channels`` channels: ``bit_rate`` if the disc
+    asks for one, else the highest in 5.1 (640 kbit/s, that of the cores of the discs of the
+    studios) and 192 kbit/s in stereo.
+    """
+    if bit_rate is not None:
+        return bit_rate
+    return MAX_AC3_BIT_RATE if core_channels(channels) > 2 else AC3_STEREO_BPS
+
+
+def truehd_bps(channels: int, sample_rate: int, source_bps: int | None = None) -> int:
+    """What a copied TrueHD counts for on the disc, without its core. Its sound: a variable rate,
+    so ``source_bps``, the average that its file gives, counted 1.5 times, up to the most a
+    Blu-ray takes; if the file does not give it, what its samples take unpacked at 24 bits (a
+    lossless coding takes less), up to the same. Then its packing on the disc: an access unit
+    starts a packet of its own, which it does not fill.
+    """
+    if source_bps is None:
+        sound = min(_TRUEHD_BPS, lpcm_bps(channels, sample_rate, 24))
+    else:
+        sound = min(_TRUEHD_BPS, round(source_bps * _TRUEHD_PEAK))
+    return sound + _TRUEHD_PACKING_BPS
+
+
 def audio_bps(audio: AudioPlan) -> int:
     """Rate of a sound track on the disc: a copied AC-3 at most at the Blu-ray maximum, an
-    encoded one at the rate it is encoded at, LPCM at the rate of its samples, DTS at its bound.
+    encoded one at the rate it is encoded at, LPCM at the rate of its samples, DTS at its bound,
+    TrueHD at its own plus that of its core.
     """
+    if audio.codec == "truehd":
+        most = truehd_bps(audio.channels, audio.sample_rate, audio.source_bps)
+        return most + core_bps(audio.channels, audio.bit_rate)
     if audio.codec == "lpcm":
         return lpcm_bps(audio.channels, audio.sample_rate, audio.bit_depth)
     if audio.codec in DTS_CODECS:
@@ -277,6 +343,18 @@ def dts_decision(stream: AudioStreamInfo) -> DtsChoice | Refusal:
     return DtsChoice(codec, stream.channels, stream.sample_rate)
 
 
+def truehd_decision(stream: AudioStreamInfo) -> TrueHdChoice | None:
+    """What a TrueHD ``stream`` is copied as on a Blu-ray, or ``None`` if it cannot be: mono, more
+    than 8 channels, another rate than 48, 96 or 192 kHz, or more than 6 channels at 192 kHz.
+    LPCM takes none of these either, and says why (:func:`keep_choice`).
+    """
+    at_192_khz = stream.sample_rate == LPCM_RATES[-1]
+    most = _TRUEHD_192K_CHANNELS if at_192_khz else _DTS_MAX_CHANNELS
+    if stream.sample_rate not in LPCM_RATES or not 2 <= stream.channels <= most:
+        return None
+    return TrueHdChoice(stream.channels, stream.sample_rate)
+
+
 def _layout_refusal(stream: AudioStreamInfo) -> Refusal | None:
     """Why the channels of ``stream`` cannot be written as they are, if they cannot."""
     if stream.channels == 1:
@@ -344,13 +422,18 @@ def lpcm_decision(stream: AudioStreamInfo, avchd: bool = False) -> LpcmChoice | 
 
 def keep_choice(
     stream: AudioStreamInfo, avchd: bool = False
-) -> DtsChoice | LpcmChoice | Refusal | None:
-    """What ``stream`` becomes when its sound is kept: a DTS copy, an LPCM track, or why it
-    cannot be; ``None`` for a codec that has no kept form on a disc (the plan converts it).
+) -> DtsChoice | TrueHdChoice | LpcmChoice | Refusal | None:
+    """What ``stream`` becomes when its sound is kept: a DTS or a TrueHD copy, an LPCM track, or
+    why it cannot be; ``None`` for a codec that has no kept form on a disc (the plan converts it).
+    A TrueHD that cannot be copied (a DVD, ``avchd``, takes none) is written as LPCM where it can.
     ``avchd``: as :func:`lpcm_decision` says.
     """
     if stream.codec == "dts":
         return dts_decision(stream)
+    if stream.codec == "truehd" and not avchd:
+        copied = truehd_decision(stream)
+        if copied is not None:
+            return copied
     if stream.codec in LOSSLESS_CODECS or stream.codec.startswith("pcm_"):
         return lpcm_decision(stream, avchd)
     return None
@@ -411,8 +494,9 @@ def describe_briefly(audio: AudioPlan) -> str:
     """What becomes of a track, in as few words as the "Disc" column of the title panel can
     take (that pane is 310 px wide at its narrowest: a longer text takes its room from the "Track"
     column, or makes the table scroll): "copiée" for an AC-3 copied, the kind of sound for another
-    one copied (a DTS track is copied as it is: it keeps its layout), else the sound and its layout
-    that the track is encoded as ("AC-3 stéréo", "LPCM 5.1"). What :func:`describe` says on top of
+    one copied (a DTS or a TrueHD track is copied as it is: it keeps its layout), else the sound
+    and its layout that the track is encoded as ("AC-3 stéréo", "LPCM 5.1"). What :func:`describe`
+    says on top of
     it — the layout of a DTS track, the depth and the rate of an LPCM one — is in the tooltip of
     the cell, and in the sentence of the Android editor, whose rows have the room. The bit rate of
     an AC-3 track is a setting of the disc: this text never carries it. An AC-3 that is encoded
@@ -427,8 +511,9 @@ def describe_briefly(audio: AudioPlan) -> str:
 def changed_sound(
     audio: AudioPlan, stream: AudioStreamInfo | None, avchd: bool = False
 ) -> str | None:
-    """Why a track that the plan keeps (a DTS or an AC-3 copied, or an LPCM one) is no longer
-    what the plan says it is, as the file reads now (``stream``: the stream the plan designates,
+    """Why a track that the plan keeps (a DTS, a TrueHD or an AC-3 copied, or an LPCM one) is no
+    longer what the plan says it is, as the file reads now (``stream``: the stream the plan
+    designates,
     ``None`` if the file has no such one): a sentence, or ``None`` if it is. The plan was made from
     an analysis that the file may have outlived; the writer asks before it encodes anything, for a
     track declared wrongly would only be found out when the disc is written. ``avchd`` (a DVD):
@@ -442,6 +527,8 @@ def changed_sound(
         now = (stream.codec, stream.channels, stream.sample_rate, None)
     elif isinstance(choice, DtsChoice):
         now = (choice.codec, choice.channels, choice.rate, None)
+    elif isinstance(choice, TrueHdChoice):
+        now = ("truehd", choice.channels, choice.rate, None)
     elif isinstance(choice, LpcmChoice):
         rate = min(choice.rate, AVCHD_LPCM_RATE) if avchd else choice.rate
         now = ("lpcm", choice.channels, rate, choice.depth)

@@ -98,8 +98,8 @@ Queste impostazioni vengono salvate con il progetto.
   kb/s per una traccia stereo e 448 kb/s per una traccia 5.1. Le altre voci, da **192 kb/s** a **640 kb/s**
   (il massimo che un Blu-ray consente), fissano il bitrate di ogni traccia convertita. Un bitrate più alto
   conserva più audio e toglie più spazio all'immagine; oltre i 448 kb/s non si guadagna nulla su una
-  traccia stereo. Lo seguono solo le tracce convertite: una traccia AC-3 copiata così com'è mantiene il
-  suo bitrate, e la musica dei menu resta a 192 kb/s. L'indicatore delle dimensioni segue la scelta. È un
+  traccia stereo. Lo seguono solo le tracce convertite e il core AC-3 di un TrueHD mantenuto (640 kb/s in 5.1 in
+  automatico): una traccia AC-3 copiata così com'è mantiene il suo bitrate, e la musica dei menu resta a 192 kb/s. L'indicatore delle dimensioni segue la scelta. È un
   passo per **Ctrl+Z** (chiudi prima la finestra). Per mantenere l'audio originale di una traccia invece di
   convertirlo, vedi [l'audio di una traccia](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)
   (sperimentale).
@@ -111,7 +111,7 @@ Queste impostazioni vengono salvate con il progetto.
   compilazione, tra i suoi avvisi, una volta misurato l'audio: le verifiche che la precedono non possono
   saperlo). È **disattivata per impostazione predefinita**: un disco fatto senza di essa viene scritto
   esattamente come è sempre stato. Tre cose da sapere:
-  * **Un audio che viene mantenuto così com'è non viene mai toccato**: una traccia DTS o LPCM mantenuta
+  * **Un audio che viene mantenuto così com'è non viene mai toccato**: una traccia DTS, TrueHD o LPCM mantenuta
     come originale, o una traccia Dolby Digital che hai scelto di mantenere, resta al suo livello, e le
     verifiche le nominano una per una.
   * **Una traccia Dolby Digital (AC-3) che sarebbe copiata viene codificata di nuovo**, con una piccola
@@ -161,8 +161,9 @@ essere anche 720p. Le differenze:
   [forzi la copia](05-videos-and-titles.md#riproduzione). Un
   [video dietro un menu](06-menus.md#un-video-dietro-un-menu) viene convertito al massimo a 8 Mbit/s (10 su un
   disco Blu-ray).
-* **Audio**: AC-3 o LPCM, a 48 kHz. Una traccia DTS che hai chiesto di mantenere viene convertita in AC-3, e
-  una traccia LPCM a 96 o 192 kHz viene scritta a 48 kHz; le verifiche lo dicono.
+* **Audio**: AC-3 o LPCM, a 48 kHz. Una traccia DTS che hai chiesto di mantenere viene convertita in AC-3, un
+  TrueHD viene scritto in LPCM (in AC-3 per un 7.1 a 24 bit, che l'LPCM non supporta), e una traccia LPCM a 96 o
+  192 kHz viene scritta a 48 kHz; le verifiche lo dicono.
 * **Spazio**: 4,7 GB su un DVD-5, 8,5 GB su un DVD-9. Al bitrate massimo, un DVD-5 contiene circa 35 minuti
   di video. **Adattato al disco** riempie il DVD.
 

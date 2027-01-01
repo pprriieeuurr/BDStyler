@@ -54,7 +54,7 @@ from bdstyler.bdmv import (
     normalize_volume_label,
 )
 from bdstyler.bdmv.audio_chain import audio_bps
-from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, max_video_bps
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, fold_room, max_video_bps
 from bdstyler.bdmv.capacity import (
     BD25_BYTES,
     BD50_BYTES,
@@ -690,11 +690,19 @@ def check_space(
     """Volumes of the outputs that may run out of room: warnings, the bound being pessimistic.
 
     The disc folder and the ISO image add up when they share a volume. ``plan``: the plan of
-    the disc, whose slideshows are made into videos in the disc folder while it is written.
+    the disc, whose slideshows are made into videos in the disc folder while it is written, and
+    whose movies that keep a TrueHD are written twice in it for a while (:func:`fold_room`).
     """
     if size_bound is None:
         return []
     made = 0 if plan is None else work_bytes(plan)
+    folded = 0
+    if plan is not None:
+        # a draft is not fitted to the disc: as its bound says (``Assessment.draft_bound``)
+        if settings.draft and plan.video_quality is VideoQuality.FIT:
+            plan = replace(plan, video_quality=VideoQuality.STANDARD)
+        # done before the image is made: the room of the image holds it, on a volume shared
+        folded = min(size_bound, fold_room(plan))
     wanted = [(settings.disc_dir, size_bound + made)]
     if settings.iso_path is not None:
         wanted.append((settings.iso_path, size_bound + _ISO_SIDECAR_BYTES))
@@ -705,6 +713,11 @@ def check_space(
             volume, free = room
             first, _, before = volumes.get(volume, (path, free, 0))
             volumes[volume] = (first, free, before + needed)
+    disc_room = _room(settings.disc_dir)
+    if folded and disc_room is not None:
+        volume, _ = disc_room
+        first, free, needed = volumes[volume]
+        volumes[volume] = (first, free, max(needed, size_bound + made + folded))
     return [
         tr(
             "Le volume de « {path} » n'a que {free} de libre ; selon l'encodage, la compilation "

@@ -338,6 +338,7 @@ class Measured:
     ffmpeg: str | None = None
     cancel: Callable[[], bool] | None = None
     sound: bool = False
+    companion: int | None = None
 
 
 class FakeLoudness:
@@ -365,8 +366,9 @@ class FakeLoudness:
         on_fraction: Callable[[float], None] | None = None,
         cancel: Callable[[], bool] | None = None,
         sound: bool = False,
+        companion: int | None = None,
     ) -> Loudness:
-        call = Measured(source, stream, channels, duration_s, ffmpeg, cancel, sound)
+        call = Measured(source, stream, channels, duration_s, ffmpeg, cancel, sound, companion)
         self.calls.append(call)
         if cancel is not None and cancel():
             raise OperationCancelled

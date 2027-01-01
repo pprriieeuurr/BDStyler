@@ -664,7 +664,7 @@ class TestTheLoudnessToggle:
     def test_its_tooltip_says_what_the_user_cannot_see_from_the_box(self) -> None:
         hint = NORMALIZE_LOUDNESS.hint
         assert "n'est jamais touché" in hint  # a sound that is kept
-        assert "(DTS, LPCM, AC-3 gardé)" in hint
+        assert "(DTS, TrueHD, LPCM, AC-3 gardé)" in hint
         assert "Une piste AC-3 qui serait copiée est ré-encodée, avec une petite perte" in hint
         assert "jamais essayé sur une platine" in hint  # nothing was tried on a player
         assert "mesure logicielle (ebur128, environ 1 LU)" in hint  # how it was verified

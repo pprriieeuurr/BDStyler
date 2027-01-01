@@ -189,6 +189,15 @@ msgstr ""
 #: bdstyler/bdmv/audio_notes.py
 #, python-brace-format
 msgid ""
+"« {name} » : la piste audio {number} est copiée en {sound}, avec un cœur "
+"AC-3 {core} que BDStyler lui ajoute — expérimental, jamais essayé sur une "
+"platine. Une copie n'est pas complétée par du silence : si ce son est plus "
+"court que le film, il s'arrête avant la fin."
+msgstr ""
+
+#: bdstyler/bdmv/audio_notes.py
+#, python-brace-format
+msgid ""
 "« {name} » : la piste audio {number} est ramenée de {source:g} à {disc:g} "
 "kHz : un disque AVCHD ne porte pas davantage."
 msgstr ""
@@ -265,7 +274,9 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
-msgid "« {title} » : le flux {stream} n'est pas une piste audio de {file}"
+msgid ""
+"« {title} » : le flux {stream} n'est pas une piste audio de {file}. Analysez "
+"à nouveau le titre."
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -698,6 +709,17 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid ""
+"Assemblage du TrueHD et de son cœur AC-3 du film {number}/{count} : {name}"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "Assemblage du TrueHD de « {name} » impossible — {error}"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "Numérotation incohérente : film {planned} → {written}"
 msgstr ""
 
@@ -830,7 +852,11 @@ msgid "fréquence {frequency:g} kHz"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
-msgid "TrueHD sans cœur AC-3 : ne peut pas être repris tel quel"
+msgid "TrueHD : ne peut pas être repris tel quel"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+msgid "TrueHD : gardé seulement avec le choix expérimental « Son d'origine »"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
@@ -1426,8 +1452,8 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et à "
-"48, 96 ou 192 kHz"
+"AudioPlan : un DTS et un TrueHD sont toujours copiés, un LPCM jamais, à 16 "
+"ou 24 bits et à 48, 96 ou 192 kHz"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -4057,15 +4083,17 @@ msgstr ""
 msgid ""
 "EXPÉRIMENTAL, pas encore essayé sur une platine. Garde le son tel que le "
 "fichier l'a quand le format Blu-ray le permet : un DTS ou un DTS-HD est "
-"copié, un son sans perte (TrueHD, FLAC, ALAC, PCM) est écrit en LPCM, un "
-"AC-3 reste copié. Sur un DVD (AVCHD), un DTS est converti en AC-3 et le LPCM "
-"est écrit à 48 kHz. Ces pistes prennent beaucoup de place et en laissent "
-"moins au film ; la place d'un DTS-HD MA est estimée par le haut. Une copie "
-"n'est pas complétée par du silence : si ce son est plus court que le film, "
-"il s'arrête avant la fin. Un son que le format ne porte pas (mono, 44,1 kHz, "
-"E-AC-3, AAC…) est converti en AC-3, et la piste dit pourquoi. La "
-"normalisation du volume (fenêtre de compilation) ne touche pas un son gardé "
-"; un son converti est normalisé comme les autres."
+"copié, un TrueHD aussi (Atmos compris), avec un cœur AC-3 que BDStyler lui "
+"ajoute, un autre son sans perte (FLAC, ALAC, PCM) est écrit en LPCM, un AC-3 "
+"reste copié. Sur un DVD (AVCHD), un DTS est converti en AC-3, un TrueHD est "
+"écrit en LPCM quand le LPCM le porte (un 7.1 en 24 bits devient de l'AC-3), "
+"et le LPCM à 48 kHz. Ces pistes prennent beaucoup de place et en laissent "
+"moins au film ; la place d'un DTS-HD MA ou d'un TrueHD est estimée par le "
+"haut. Une copie n'est pas complétée par du silence : si ce son est plus "
+"court que le film, il s'arrête avant la fin. Un son que le format ne porte "
+"pas (mono, 44,1 kHz, E-AC-3, AAC…) est converti en AC-3, et la piste dit "
+"pourquoi. La normalisation du volume (fenêtre de compilation) ne touche pas "
+"un son gardé ; un son converti est normalisé comme les autres."
 msgstr ""
 
 #: bdstyler/core/bitmap_subtitles.py
@@ -4835,15 +4863,16 @@ msgstr ""
 
 #: bdstyler/core/disc_choices.py
 msgid ""
-"Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 "
-"copiée garde son débit ; la musique des menus reste à 192 kb/s"
+"Débit demandé à l'encodeur AC-3 pour chaque piste convertie et pour le cœur "
+"AC-3 d'un TrueHD gardé. Une piste AC-3 copiée garde son débit ; la musique "
+"des menus reste à 192 kb/s"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
 msgid ""
 "Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s "
-"et prend de la place pour rien. Ne concerne que les pistes converties ; une "
-"piste AC-3 copiée garde son débit"
+"et prend de la place pour rien. Ne concerne que les pistes converties et le "
+"cœur AC-3 d'un TrueHD gardé ; une piste AC-3 copiée garde son débit"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -4857,8 +4886,9 @@ msgstr ""
 #: bdstyler/core/disc_choices.py
 msgid ""
 "192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que "
-"BDStyler a toujours écrit. Ne concerne que les pistes converties en AC-3 ; "
-"une piste AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+"BDStyler a toujours écrit. Ne concerne que les pistes converties en AC-3 (le "
+"cœur AC-3 d'un TrueHD gardé est, lui, à 640 kb/s en 5.1) ; une piste AC-3 "
+"copiée garde son débit, la musique des menus reste à 192 kb/s"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -4901,7 +4931,8 @@ msgstr ""
 msgid ""
 "Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo "
 "n'y gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne "
-"concerne que les pistes converties ; une piste AC-3 copiée garde son débit"
+"concerne que les pistes converties et le cœur AC-3 d'un TrueHD gardé ; une "
+"piste AC-3 copiée garde son débit"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -5015,11 +5046,11 @@ msgid ""
 "{peak:g} dBTP : le son est d'abord mesuré en entier, puis écrit avec un gain "
 "constant, sans toucher à sa dynamique. Une piste AC-3 qui serait copiée est "
 "ré-encodée, avec une petite perte ; un son dont vous gardez l'original (DTS, "
-"LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors pas uniforme "
-"pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
-"logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on "
-"entend dépend du mixage stéréo, du contrôle de dynamique et du volume de la "
-"platine."
+"TrueHD, LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors pas "
+"uniforme pour lui. La compilation est plus longue. Niveau vérifié par une "
+"mesure logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : "
+"ce qu'on entend dépend du mixage stéréo, du contrôle de dynamique et du "
+"volume de la platine."
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -5868,7 +5899,16 @@ msgstr ""
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
+msgid "copiée telle quelle en {sound}, avec un cœur AC-3 (expérimental)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
 msgid "copiée telle quelle en {sound} (expérimental)"
+msgstr ""
+
+#: bdstyler/core/media_import.py
+msgid "un disque AVCHD ne porte pas de TrueHD"
 msgstr ""
 
 #: bdstyler/core/media_import.py
@@ -12690,6 +12730,14 @@ msgstr ""
 msgid ""
 "Piste {number} du disque : le son d'origine est gardé en {sound} "
 "(expérimental)"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : copiée telle quelle en {sound} (expérimental), "
+"avec un cœur AC-3 {core} pour les platines et les amplis qui ne lisent pas "
+"le TrueHD"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

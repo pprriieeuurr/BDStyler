@@ -195,6 +195,8 @@ from bdstyler.bdmv.audio_chain import (
     AC3_STEREO_BPS,
     audio_bps,
     changed_sound,
+    core_bps,
+    core_channels,
     declared_track,
     lpcm_args,
 )
@@ -250,6 +252,7 @@ from bdstyler.bdmv.resume import over_a_movie, resumable
 from bdstyler.bdmv.slideshow_clip import render_slideshow
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.title_sequences import played_in_turn, starting
+from bdstyler.bdmv.truehd import CORE_PID, TrueHdError, interleave, truehd_tracks
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
     ChapterAlignment,
@@ -285,6 +288,7 @@ from bdstyler.encoders.ffprobe import (
     probe_rotation,
     probe_sound,
     sounds_of_unknown_rate,
+    truehd_cores,
 )
 from bdstyler.encoders.runner import ProcessTimeout
 from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, TOOL_HINT, lacks_libx264
@@ -306,6 +310,7 @@ __all__ = [
     "VIDEO_AT_MOST_S",
     "BdmvkitWriter",
     "clip_seconds",
+    "fold_room",
     "max_video_bps",
     "menu_room",
     "music_plays",
@@ -380,6 +385,9 @@ _MAX_TS_BPS = 48_000_000
 #: this (nine of 640 kbit/s): the stream holds both, its packet headers taking less than the 8 %
 #: of the estimate. Past it, the picture has what the sounds leave.
 _AC3_BESIDE_40_BPS = 9 * 640_000
+#: The samples that ffmpeg's AC-3 encoder starts ahead of its input (its priming): cut from the
+#: input of the core of a TrueHD, so that the core starts with its TrueHD.
+_AC3_PRIMING = 256
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
 _HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
@@ -401,6 +409,9 @@ _COPY_MUX_SHARE = 0.5
 #: for the worst case and generous for the others.
 _IDR_COST = 0.05
 _IDR_WORK_SHARE = 0.75
+#: Cost, against an encoding of the same length, of folding the AC-3 core of a TrueHD into its
+#: track: the clip is read and written once more (:func:`~bdstyler.bdmv.truehd.interleave`).
+_FOLD_COST = 0.05
 #: Smallest move of a chapter worth a word to the user (s).
 _SHIFT_NOTED = 0.001
 #: The picture that the chapter editor shows at an instant is the first one at or after it. Farther
@@ -547,12 +558,18 @@ class _ClipTrack:
     """
 
     stream: int | None
-    codec: str  # "ac3", "lpcm" or "copy" (stream copied as is: AC-3 or DTS)
+    codec: str  # "ac3", "lpcm" or "copy" (stream copied as is: AC-3, DTS or TrueHD)
     channels: int
     bit_rate: int | None = None
     sample_rate: int = 48_000
     bit_depth: int = 16
     gain_db: float | None = None
+    #: A TrueHD copied: the channels and the rate of the AC-3 core made from it.
+    core: tuple[int, int] | None = None
+    #: The TrueHD stream whose PID holds ``stream``, the AC-3 core of a Blu-ray stream, read as
+    #: well: ffmpeg can give nothing of a core that it reads alone
+    #: (:func:`~bdstyler.encoders.ffprobe.truehd_cores`).
+    companion: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -825,6 +842,13 @@ def _clip_command(
     source instead of flagging whole pictures interlaced when the plan keeps them (EXPERIMENTAL,
     :func:`~bdstyler.bdmv.video_chain.coding_args`).
 
+    A TrueHD track is copied, and its AC-3 core (``_ClipTrack.core``) is encoded from it on a PID
+    of its own, after the other streams, which keep their places:
+    :func:`~bdstyler.bdmv.truehd.interleave` folds it into the TrueHD once the clip is made. The
+    PES of such a clip are short (a frame of sound, or a few short access units of TrueHD), so
+    that the two come in turn. A core that is read from a Blu-ray stream is read with its TrueHD,
+    mapped to nothing (``_ClipTrack.companion``).
+
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
     no chapter becomes a key frame, the writing moves them onto the copy's key pictures.
     ``repeat_headers`` (a copy only): the parameter sets of the stream are written ahead of each
@@ -864,6 +888,15 @@ def _clip_command(
             graph.append(f"[0:{track.stream}]{gain}apad[a{k}]")
             sound += ["-map", f"[a{k}]"]
         codecs += _audio_args(encode, track, k)
+    cores = [(k, track) for k, track in enumerate(job.tracks) if track.core is not None]
+    core_maps: list[str] = []
+    for number, (_, track) in enumerate(cores):
+        assert track.core is not None
+        channels, bit_rate = track.core
+        trim = f"aresample=48000,atrim=start_sample={_AC3_PRIMING}"
+        graph.append(f"[0:{track.stream}]{trim}[c{number}]")
+        core_maps += ["-map", f"[c{number}]"]
+        codecs += encode.audio_args("ac3", channels, len(job.tracks) + number, bitrate=bit_rate)
     subtitles: list[str] = []
     for subtitle in job.subtitles:  # produced .sup: inputs after the audio (as in bdmvkit)
         if subtitle.sup is not None:
@@ -874,8 +907,14 @@ def _clip_command(
             subtitles += ["-map", f"0:{subtitle.stream}"]
     if graph:
         command += ["-filter_complex", ";".join(graph)]
+    # the TrueHD of the cores that are read: an output of its own, to nothing
+    read = {track.stream for track in job.tracks}
+    for stream in sorted({t.companion for t in job.tracks if t.companion is not None} - read):
+        command += [
+            "-map", f"0:{stream}", "-c", "copy", "-t", f"{job.clip_s:.3f}", "-f", "null", "-",
+        ]  # fmt: skip
     picture = ["-map", f"0:{job.video_stream}"] if job.copy else ["-map", "[v]"]
-    command += [*picture, *sound, *subtitles]
+    command += [*picture, *sound, *subtitles, *core_maps]
     if job.copy:
         video = ["-c:v", "copy", *(["-bsf:v", _REPEAT_HEADERS] if repeat_headers else [])]
     else:
@@ -898,6 +937,13 @@ def _clip_command(
         command += ["-streamid", f"{1 + k}:{formats.AUDIO_PID + k}"]
     for k in range(len(job.subtitles)):
         command += ["-streamid", f"{1 + len(job.tracks) + k}:{formats.PG_PID + k}"]
+    first = 1 + len(job.tracks) + len(job.subtitles)  # the output streams of the cores
+    for number, (k, _) in enumerate(cores):
+        command += ["-streamid", f"{first + number}:{CORE_PID + k}"]
+    if cores:
+        # a PES for each AC-3 frame and for each access unit of TrueHD, those of less than 170
+        # bytes grouped up to it (ffmpeg rounds 0 up to that), so that the two come in turn
+        command += ["-pes_payload_size", "0"]
     command += [
         *SERVICE_NAME,  # not the title of the source, which can be too long
         "-t", f"{job.clip_s:.3f}", "-f", "mpegts", "-mpegts_m2ts_mode", "1",
@@ -978,8 +1024,14 @@ def _audio_args(encode: Any, track: _ClipTrack, k: int) -> list[str]:
     return args
 
 
-def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]) -> _ClipTrack:
-    """Clip track for ``audio``; ``audio_streams``: indexes of the file's audio streams.
+def _clip_track(
+    title: TitlePlan,
+    audio: AudioPlan,
+    audio_streams: Sequence[int],
+    companions: Mapping[int, int] | None = None,
+) -> _ClipTrack:
+    """Clip track for ``audio``; ``audio_streams``: indexes of the file's audio streams;
+    ``companions``: the TrueHD stream of each of its AC-3 cores of a Blu-ray stream.
 
     Without a designated stream, it is the file's first audio stream — or silence if it has none.
     """
@@ -988,9 +1040,10 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
         stream = audio_streams[0] if audio_streams else None
     elif stream not in audio_streams:
         raise BackendError(
-            tr("« {title} » : le flux {stream} n'est pas une piste audio de {file}").format(
-                title=title.name, stream=stream, file=title.source.name
-            )
+            tr(
+                "« {title} » : le flux {stream} n'est pas une piste audio de {file}. "
+                "Analysez à nouveau le titre."
+            ).format(title=title.name, stream=stream, file=title.source.name)
         )
     codec = "copy" if audio.copy else audio.codec
     if stream is None and codec == "copy":
@@ -999,13 +1052,18 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
                 title=title.name, file=title.source.name
             )
         )
+    core = None
+    if audio.codec == "truehd":
+        core = (core_channels(audio.channels), core_bps(audio.channels, audio.bit_rate))
     return _ClipTrack(
         stream=stream,
         codec=codec,
         channels=audio.channels,
-        bit_rate=audio.bit_rate,
+        bit_rate=None if core else audio.bit_rate,  # a TrueHD: its core has its own
         sample_rate=audio.sample_rate,
         bit_depth=audio.bit_depth,
+        core=core,
+        companion=None if stream is None or companions is None else companions.get(stream),
     )
 
 
@@ -1163,11 +1221,21 @@ def _music_not_repeated(menu: MenuPlan, error: Exception) -> BackendError:
     )
 
 
+def _fold_cost(job: _ClipJob) -> float:
+    """What folding the cores into the TrueHD of the clip of ``job`` costs the progress, in seconds
+    of picture encoded; 0 when it keeps no TrueHD.
+    """
+    if all(track.core is None for track in job.tracks):
+        return 0.0
+    return _FOLD_COST * job.duration_s
+
+
 def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
     """What making the clips costs the progress, in seconds of picture encoded: a copy of the
-    video counts :data:`_COPY_COST` of an encoding of the same length.
+    video counts :data:`_COPY_COST` of an encoding of the same length; folding the core of a
+    TrueHD comes on top (:func:`_fold_cost`).
     """
-    return sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
+    return sum(job.duration_s * (_COPY_COST if job.copy else 1.0) + _fold_cost(job) for job in jobs)
 
 
 class _ClipsBar:
@@ -1251,14 +1319,15 @@ def _plan_second_pass(
 
 
 def _plan_idr_start(
-    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float
+    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float, later: float = 0.0
 ) -> tuple[float, float]:
     """Plans the bar again for the first picture of a copy made an IDR picture, a work that the
     plan of the bar did not hold, and gives the part of the bar that it takes: from where the bar
-    is. ``work``: the clips still to make once this copy is; ``seconds``: its length.
+    is. ``work``: the clips still to make once this copy is; ``seconds``: its length; ``later``:
+    what this copy still costs after that (:func:`_fold_cost`).
     """
     cost = _IDR_COST * seconds
-    bar.replan(_encode_cost(work) + cost)
+    bar.replan(_encode_cost(work) + cost + later)
     start = bar.position
     return start, bar.spend(cost)
 
@@ -1296,6 +1365,55 @@ def _fixed_bytes(plan: DiscPlan) -> int:
     movie = _TITLE_FILES_BYTES + math.ceil(_VBV_BITS / 8 * _MUX_OVERHEAD) + 1
     menus = sum(_menu_bytes(menu) for menu in plan.menus) + clip_bytes(plan)
     return _DISC_FILES_BYTES + menus + movie * len(plan.titles)
+
+
+def _video_bound(title: TitlePlan, disc: DiscType, fitted: int | None) -> int:
+    """The video rate that ``size_bound`` counts for a movie: ``fitted``, that of the video fitted
+    to the disc, else the peak rate (a forced copy keeps that of its source, when it is more).
+    """
+    if fitted is not None:
+        return fitted
+    video = max_video_bps(title, disc)
+    if title.copy_unchecked:
+        video = max(video, title.copy_bps or 0)
+    return video
+
+
+def _movie_bytes(title: TitlePlan, video_bps: int, duration_s: float) -> int:
+    """The most room that the clip of a movie of ``duration_s`` takes, as ``size_bound`` counts
+    it, with a picture of ``video_bps``.
+    """
+    bits = (video_bps + _other_bps(title)) * duration_s + _VBV_BITS
+    return math.ceil(bits / 8 * _MUX_OVERHEAD)
+
+
+def _keeps_truehd(title: TitlePlan) -> bool:
+    return any(audio.codec == "truehd" for audio in title.audio)
+
+
+def fold_room(plan: DiscPlan) -> int:
+    """Room that a disc takes beside itself while it is written, to fold the AC-3 core of a
+    TrueHD into it (:func:`~bdstyler.bdmv.truehd.interleave`): the clip of the movie is written a
+    second time, then takes the place of the first. That of the largest movie that keeps a
+    TrueHD, as ``size_bound`` counts it; 0 without one, or while a length is unknown.
+    """
+    if not any(_keeps_truehd(title) for title in plan.titles):
+        return 0
+    durations = _durations(plan)
+    if durations is None:
+        return 0
+    rates = None
+    if plan.video_quality is VideoQuality.FIT:
+        rates = _fit_rates(plan, durations, _copy_rates(plan))
+    return max(
+        _movie_bytes(
+            title,
+            _video_bound(title, plan.disc_type, None if rates is None else rates[number]),
+            durations[number],
+        )
+        for number, title in enumerate(plan.titles)
+        if _keeps_truehd(title)
+    )
 
 
 def _durations(plan: DiscPlan) -> list[float] | None:
@@ -1681,14 +1799,8 @@ class BdmvkitWriter:
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
-            if rates is not None:
-                video = rates[number]
-            else:
-                video = max_video_bps(title, plan.disc_type)
-                if title.copy_unchecked:  # its video keeps the rate of its source
-                    video = max(video, title.copy_bps or 0)
-            bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
-            total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
+            video = _video_bound(title, plan.disc_type, None if rates is None else rates[number])
+            total += _movie_bytes(title, video, title.duration_s) + _TITLE_FILES_BYTES
         return total
 
     def video_rates(self, plan: DiscPlan) -> tuple[int, ...] | None:
@@ -1785,8 +1897,13 @@ class BdmvkitWriter:
         own_rates = any(
             title.video_rate is not None or title.declared_progressive for title in plan.titles
         )
+        # and TrueHD, which bdmvkit does not know, while the disc is made
+        truehd = any(audio.codec == "truehd" for title in plan.titles for audio in title.audio)
         try:
-            with declared_rates() if own_rates else nullcontext():
+            with (
+                declared_rates() if own_rates else nullcontext(),
+                truehd_tracks() if truehd else nullcontext(),
+            ):
                 disc, notes, clips_end = self._build_disc(
                     kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options,
                     context, lead,
@@ -1985,6 +2102,7 @@ class BdmvkitWriter:
         infos: dict[Path, MediaInfo] = {}
         probings: dict[Path, tuple[str, ...]] = {}
         starts: dict[Path, FileStarts] = {}
+        companions: dict[Path, Mapping[int, int]] = {}  # the TrueHD of each AC-3 core
         jobs: list[_ClipJob] = []
         for title in plan.titles:
             context.check()
@@ -2018,10 +2136,15 @@ class BdmvkitWriter:
                 else:
                     turned = self._rotation(title.source, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
+            if title.source not in companions:
+                companions[title.source] = self._companions(title.source, info)
             job = _ClipJob(
                 title=title,
                 video_stream=info.video.index,
-                tracks=tuple(_clip_track(title, audio, audio_streams) for audio in title.audio),
+                tracks=tuple(
+                    _clip_track(title, audio, audio_streams, companions[title.source])
+                    for audio in title.audio
+                ),
                 duration_s=duration_ms / 1000,
                 subtitles=tuple(
                     _clip_subtitle(title, subtitle, info, assets_dir)
@@ -2051,6 +2174,13 @@ class BdmvkitWriter:
             )
             jobs.append(_late_picture(job, delay, fps))
         return jobs
+
+    def _companions(self, source: Path, info: MediaInfo) -> Mapping[int, int]:
+        """:func:`~bdstyler.encoders.ffprobe.truehd_cores`, a failure said as the writer says it."""
+        try:
+            return truehd_cores(source, info)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
 
     def _popup_pages(
         self, kit: Any, encode: Any, plan: DiscPlan, assets_dir: Path
@@ -2205,7 +2335,11 @@ class BdmvkitWriter:
                 _plan_second_pass, bar, [*copies[number - 1 :], *encodings], job.duration_s
             )
             rewrite = partial(  # its first picture may be made an IDR picture: so may that
-                _plan_idr_start, bar, [*copies[number:], *encodings], job.duration_s
+                _plan_idr_start,
+                bar,
+                [*copies[number:], *encodings],
+                job.duration_s,
+                later=_fold_cost(job),
             )
             outcome = self._copy_clip(
                 encode, formats, ffmpeg, plan, _on_clip_clock(job), clip, context, start, end,
@@ -2213,6 +2347,8 @@ class BdmvkitWriter:
             )  # fmt: skip
             name = job.title.name
             if isinstance(outcome, _Copy):
+                start, end = bar.position, bar.spend(_fold_cost(job))
+                self._fold_cores(formats, plan, job, clip, context, start, end)
                 made[job.title.number] = (clip, outcome.chapters)
                 measured[job.title.number] = outcome.video_bps
                 notes += dropped[job.title.number].lost_if_copied
@@ -2279,16 +2415,19 @@ class BdmvkitWriter:
             todo = [job for job in _fitted(plan, everything, rates) if not job.copy]
         add_ready()
         base, span = bar.position, bar.end - bar.position
-        total = sum(job.duration_s for job in todo)
+        total = _encode_cost(todo)
         elapsed = 0.0
         for job in todo:
             start = base + span * elapsed / total
             elapsed += job.duration_s
+            middle = base + span * elapsed / total
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
             chapters = self._encode_clip(
-                encode, formats, ffmpeg, plan, job, clip, options, context, start,
-                base + span * elapsed / total,
-            )  # fmt: skip
+                encode, formats, ffmpeg, plan, job, clip, options, context, start, middle
+            )
+            elapsed += _fold_cost(job)
+            end = base + span * elapsed / total
+            self._fold_cores(formats, plan, job, clip, context, middle, end)
             made[job.title.number] = (clip, chapters)
             add_ready()
         languages = DiscLanguages.of(plan)
@@ -3210,6 +3349,40 @@ class BdmvkitWriter:
             )
         except (FfmpegError, ProcessTimeout):
             return PictureTimes(first=None, shown=())
+
+    def _fold_cores(
+        self,
+        formats: Any,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        context: TaskContext,
+        start: float,
+        end: float,
+    ) -> None:
+        """Folds into each TrueHD of the clip of ``job`` the AC-3 core that ffmpeg wrote on a PID
+        of its own (:func:`~bdstyler.bdmv.truehd.interleave`), before bdmvkit reads the clip.
+        ``start`` and ``end``: the part of the progress bar that it takes.
+        """
+        cores = {
+            CORE_PID + k: formats.AUDIO_PID + k
+            for k, track in enumerate(job.tracks)
+            if track.core is not None
+        }
+        if not cores:
+            return
+        title = job.title
+        message = tr("Assemblage du TrueHD et de son cœur AC-3 du film {number}/{count} : {name}")
+        message = message.format(number=title.number, count=len(plan.titles), name=title.name)
+        context.report(message, start)
+        try:
+            interleave(clip, cores, context.window(start, end, message))
+        except (TrueHdError, OSError) as exc:
+            raise BackendError(
+                tr("Assemblage du TrueHD de « {name} » impossible — {error}").format(
+                    name=title.name, error=exc
+                )
+            ) from exc
 
     def _add_title(
         self,

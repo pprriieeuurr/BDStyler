@@ -90,7 +90,7 @@ These settings are saved with the project.
   stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most
   a Blu-ray allows), set the rate of every converted track. A higher rate keeps more of the sound and takes
   more room from the picture; a rate above 448 kb/s gains nothing on a stereo track. Only converted tracks
-  follow it: an AC-3 track that is copied as it is keeps its own rate, and the music of the menus stays at
+  follow it, and the AC-3 core of a kept TrueHD (640 kb/s in 5.1 on automatic): an AC-3 track that is copied as it is keeps its own rate, and the music of the menus stays at
   192 kb/s. The size gauge follows the choice. It is one step for **Ctrl+Z** (close the dialog first). To
   keep the original sound of a track instead of converting it, see
   [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)
@@ -102,7 +102,7 @@ These settings are saved with the project.
   or that cannot be measured, says so in the log of the compilation, among its warnings, once the sound is
   measured: the checks before it cannot know). It is **off by default**: a disc made without it is written exactly as it always
   was. Three things to know:
-  * **A sound that is kept as it is is never touched**: a DTS or LPCM track kept as the original, or a
+  * **A sound that is kept as it is is never touched**: a DTS, TrueHD or LPCM track kept as the original, or a
     Dolby Digital track you chose to keep, stays at its own level, and the checks name each of them.
   * **A Dolby Digital (AC-3) track that would be copied is encoded again**, with a small loss of quality,
     because a copy cannot be adjusted. The checks name each track, with the rate it is encoded at.
@@ -147,8 +147,9 @@ The differences:
   rate, or the peak rate that it announces, is above 16 Mbit/s, unless you
   [force the copy](05-videos-and-titles.md#playback). A [video behind a menu](06-menus.md#a-video-behind-a-menu)
   is converted at 8 Mbit/s at most (10 on a Blu-ray disc).
-* **Sound**: AC-3 or LPCM, at 48 kHz. A DTS track that you asked to keep is converted to AC-3, and an LPCM
-  track of 96 or 192 kHz is written at 48 kHz; the checks say so.
+* **Sound**: AC-3 or LPCM, at 48 kHz. A DTS track that you asked to keep is converted to AC-3, a TrueHD is
+  written as LPCM (as AC-3 for a 7.1 at 24 bits, which LPCM cannot take), and an LPCM track of 96 or 192 kHz is
+  written at 48 kHz; the checks say so.
 * **Room**: 4.7 GB on a DVD-5, 8.5 GB on a DVD-9. At the highest rate, a DVD-5 holds about 35 minutes of
   video. **Fitted to the disc** fills the DVD.
 

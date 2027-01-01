@@ -249,15 +249,17 @@ start and when the size that it kept was made on a screen of another size; it wa
   thirty-second are left out, with a warning before anything is encoded. A title with that many tracks was
   **not tried on a player**.
 * **Keeping the original sound of a track is experimental and has been tried on one player only.** The choice
-  **Original sound (experimental)** copies a DTS or DTS-HD track and writes a lossless one as LPCM. A DTS 5.1
-  and a 24-bit LPCM 5.1 track played on a Panasonic DP-UB150, and **DTS-HD Master Audio could not be tried at
-  all** where
-  BDStyler is built: its size is an estimate from above (24.5 Mbit/s, or 1.5 times the rate of the file),
-  so the size gauge may say "does not fit" for a disc that would. Kept tracks take room from the picture
+  **Original sound (experimental)** copies a DTS, DTS-HD or TrueHD track (a TrueHD with an AC-3 core that
+  BDStyler adds to it) and writes another lossless one as LPCM. A DTS 5.1 and a 24-bit LPCM 5.1 track played on a
+  Panasonic DP-UB150, **a TrueHD was tried on no player**, and **DTS-HD Master Audio could not be tried at all**
+  where BDStyler is built. The size of a DTS-HD Master Audio (24.5 Mbit/s, or 1.5 times the rate of the file) and
+  of a TrueHD (1.5 times the rate of the file, or what its samples take unpacked when the file gives no rate,
+  18 Mbit/s at most, plus 1.8 for the way it is packed, plus its AC-3 core, 0.64 at most) are estimates from above, so the size
+  gauge may say "does not fit" for a disc that would. Kept tracks take room from the picture
   and can leave a movie less than 4 Mbit/s, in which case the disc is not written. A copied sound is not
   completed with silence.
-* What BDStyler never copies, even when you keep the original sound: E-AC-3 (Dolby Digital Plus) and Dolby
-  TrueHD as they are, DTS Express and DTS 96/24. It does not write LPCM that is mono, at 44.1 kHz, with
+* What BDStyler never copies, even when you keep the original sound: E-AC-3 (Dolby Digital Plus), DTS Express
+  and DTS 96/24. It does not write LPCM that is mono, at 44.1 kHz, with
   floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
   See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
 * **Normalizing the loudness** (since 1.3.0, off by default,
@@ -285,7 +287,7 @@ start and when the size that it kept was made on a screen of another size; it wa
     the level, at the AC-3 bit rate of the disc, with a small loss of quality, and a warning says it for
     each track. This is decided before any measure: a track whose level then cannot be measured stays encoded
     again, with no gain. A track set to **keep its sound** is the exception, and stays as it is.
-  * **A sound that is kept is not touched**: a DTS or DTS-HD track copied, a lossless track written as LPCM, an
+  * **A sound that is kept is not touched**: a DTS, DTS-HD or TrueHD track copied, a lossless track written as LPCM, an
     AC-3 track set to keep its sound that the disc takes as it is. They stay at their own level, and each is
     announced as not normalized. A track set to keep its sound that BDStyler cannot keep (an AAC track, for
     instance) is encoded, and brought to the level, like any other.

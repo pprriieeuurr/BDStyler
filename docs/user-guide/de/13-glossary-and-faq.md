@@ -314,15 +314,17 @@ DTS- oder verlustfreie Spur wird in AC-3 umgewandelt, ab sechs Kanälen in 5.1, 
 andere). Bei der Umwandlung geht ein Teil der Qualität eines verlustfreien Tons verloren.
 
 Um den Ton zu behalten, wählen Sie die Spur in der Tabelle **Tonspuren** des Titels aus und wählen Sie
-bei **Ton der ausgewählten Spur** **Originalton (experimentell)**. Eine DTS-Spur wird dann kopiert, eine
-verlustfreie als LPCM geschrieben. Das ist **experimentell: erst ein Player hat eine so erstellte Disc
+bei **Ton der ausgewählten Spur** **Originalton (experimentell)**. Eine DTS- oder TrueHD-Spur wird dann
+kopiert (TrueHD mit einem AC-3-Kern, den BDStyler hinzufügt), eine andere verlustfreie als LPCM
+geschrieben. Das ist **experimentell: erst ein Player hat eine so erstellte Disc
 abgespielt** (ein Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen
 Fernseher), und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal
-ausprobieren. Diese Töne brauchen viel Platz, der dem Bild dann fehlt, und die Größenanzeige kann
-**passt nicht** sagen, weil der Platz einer DTS-HD-Master-Audio-Spur nach oben geschätzt wird. Kann das
+ausprobieren; das Kopieren von TrueHD wurde auf keinem Player getestet. Diese Töne brauchen viel Platz, der dem Bild dann fehlt, und die Größenanzeige kann
+**passt nicht** sagen, weil der Platz einer DTS-HD-Master-Audio- oder TrueHD-Spur nach oben geschätzt wird. Kann das
 Blu-ray-Format einen Ton nicht unverändert tragen (Mono, 44,1 kHz, E-AC-3 …), wird er trotzdem umgewandelt,
 und die Spur sagt, warum. Auf einer Disc auf DVD (AVCHD) wird eine DTS-Spur immer in AC-3 umgewandelt, und
-eine verlustfreie wird als LPCM mit höchstens 48 kHz geschrieben. Siehe
+eine verlustfreie wird als LPCM mit höchstens 48 kHz geschrieben (ein 7.1-TrueHD mit 24 Bit, das LPCM
+nicht trägt, wird zu AC-3). Siehe
 [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original).
 
 ### Warum wird mein Dolby-Digital-Ton erneut kodiert, wenn ich die Lautstärke normalisiere?
@@ -334,7 +336,7 @@ kopieren würde, dekodiert, auf -23 LUFS gebracht und erneut als AC-3 kodiert, m
 Qualitätsverlust**. Die Prüfungen nennen jede dieser Spuren und die Rate, mit der sie kodiert wird. Nehmen
 Sie das Häkchen weg, und die Spur wird wieder kopiert, wie es immer war.
 
-Ein Ton, den Sie **unverändert behalten** (der Originalton einer Spur: DTS, LPCM oder eine
+Ein Ton, den Sie **unverändert behalten** (der Originalton einer Spur: DTS, TrueHD, LPCM oder eine
 Dolby-Digital-Spur, die Sie behalten wollten), wird nie angefasst, und die Prüfungen sagen, dass die Disc
 für ihn nicht einheitlich ist. Der Pegel wurde per Softwaremessung geprüft, auf etwa 1 LU genau; er wurde
 noch nicht auf einem Player ausprobiert. Siehe [die Lautstärke der Disc](05-videos-and-titles.md#die-lautstärke-der-disc).

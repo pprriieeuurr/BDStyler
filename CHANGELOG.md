@@ -13,6 +13,20 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
+### Changed
+
+* **With “Original sound”, a TrueHD is now copied, Dolby Atmos included** (experimental,
+  [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52)). Its sound is copied bit for bit, with an AC-3
+  core that BDStyler makes from it and puts with it in the same stream, as on a commercial Blu-ray: a player or
+  an amplifier that does not read TrueHD plays the core. Before, a 5.1 TrueHD was written as multichannel LPCM,
+  without the Atmos, and a 7.1 one at 24 bits (the usual Atmos) was converted to AC-3 5.1. The core is 5.1 for
+  six channels or more, stereo otherwise, at 640 kbit/s in 5.1 and 192 kbit/s in stereo, or at the **AC-3 bit
+  rate** of the disc. A TrueHD that a Blu-ray cannot take (mono, more than 8 channels, more than 6 at 192 kHz,
+  another rate than 48, 96 or 192 kHz), and every TrueHD on a DVD (AVCHD), is treated as before. **No player has
+  been tried**: the copy is checked bit for bit and the files of the disc are read back by software. A project
+  that already asked for the original sound of a TrueHD changes with this version: write it to a rewritable disc
+  or a folder first.
+
 ### Fixed
 
 * **An ffmpeg built without libx264 is refused before anything is encoded**
@@ -23,6 +37,9 @@ warning of the [README](README.md)).
 * **A TrueHD without an AC-3 core no longer comes with an empty second track**: in a Blu-ray stream (`.m2ts`)
   whose TrueHD has no core, the analysis listed a stereo AC-3 that held nothing. Analyzing such a file again
   removes it and keeps the choices made for the other tracks.
+* **The AC-3 core of a Blu-ray TrueHD is measured for the loudness normalization**: in a Blu-ray stream
+  (`.m2ts`), the core of a TrueHD read alone could give nothing, so it was taken for silence and its volume
+  was not set.
 
 ## 2.11.0 — 2027-01-01
 

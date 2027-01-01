@@ -577,7 +577,10 @@ La lista **Sonido de la pista seleccionada** tiene dos entradas:
 * **Sonido original (experimental)**: BDStyler conserva el sonido como lo tiene el archivo, cuando el
   formato Blu-ray lo permite:
   * una pista **DTS** (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) se **copia** tal cual;
-  * una pista **sin pérdida** (TrueHD, FLAC, ALAC, PCM) se escribe como **LPCM**, el sonido sin comprimir
+  * una pista **TrueHD** (Dolby Atmos incluido) se **copia** tal cual, con un **núcleo AC-3** que BDStyler
+    fabrica a partir de ella y le añade: los reproductores y amplificadores que no leen el TrueHD reproducen
+    ese núcleo;
+  * otra pista **sin pérdida** (FLAC, ALAC, PCM) se escribe como **LPCM**, el sonido sin comprimir
     del Blu-ray, con los canales, la frecuencia de muestreo y la profundidad (16 o 24 bits) del archivo;
   * una pista Dolby Digital sigue copiada, como por defecto.
 
@@ -589,15 +592,16 @@ La lista **Sonido de la pista seleccionada** tiene dos entradas:
 
 **Esta opción es experimental.** Solo un reproductor Blu-ray ha reproducido un disco hecho con ella (un
 Panasonic DP-UB150, con una pista DTS 5.1 y otra LPCM 5.1, con el sonido enviado a un televisor), y
-ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Haz primero un **disco
-regrabable** o una carpeta, y reprodúcelo en tu propio reproductor antes de grabar un disco que quieras
+ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler; la copia del TrueHD no se
+ha probado en ningún reproductor. Haz primero un **disco regrabable** o una carpeta, y reprodúcelo en tu propio reproductor antes de grabar un disco que quieras
 conservar. Tres cosas que conviene saber:
 
 * **Estas pistas ocupan mucho espacio.** Una pista DTS ocupa 1,5 Mbit/s, una pista LPCM 5.1 a 24 bits y
-  48 kHz unos 7 Mbit/s, y una pista DTS-HD Master Audio hasta 24,5 Mbit/s. Lo que ocupa el sonido, no lo
-  tiene la imagen: la película se codifica a una tasa más baja, y BDStyler te avisa cuando la imagen cae
-  por debajo del mínimo para un buen resultado. El espacio de una pista DTS-HD Master Audio se estima por
-  arriba, así que el medidor de tamaño puede decir **no cabe** para un disco que sí cabría.
+  48 kHz unos 7 Mbit/s, una pista DTS-HD Master Audio hasta 24,5 Mbit/s, y una pista TrueHD, con su núcleo,
+  hasta unos 20,5 Mbit/s. Lo que ocupa el sonido, no lo tiene la imagen: la película se codifica a una tasa más
+  baja, y BDStyler te avisa cuando la imagen cae por debajo del mínimo para un buen resultado. El espacio de una
+  pista DTS-HD Master Audio o TrueHD se estima por arriba, así que el medidor de tamaño puede decir **no cabe**
+  para un disco que sí cabría.
 * **Un sonido copiado no se completa con silencio.** Un sonido codificado se corta o se completa hasta la
   duración de la película; una copia no se toca. Si el sonido es más corto que la imagen, se detiene
   antes del final.
@@ -625,7 +629,7 @@ pistas:
   ajustar: con la casilla marcada se **codifica de nuevo**, y su celda **Disco** dice el sonido en
   que se convierte («AC-3 5.1») donde decía «copiada». La información emergente de la celda dice por qué,
   y las comprobaciones nombran la pista, la tasa a la que se codifica y la pequeña pérdida de calidad.
-* Un sonido que se **conserva tal cual** (el sonido original de una pista, experimental: una pista DTS, o
+* Un sonido que se **conserva tal cual** (el sonido original de una pista, experimental: una pista DTS o TrueHD, o
   una sin pérdida escrita como LPCM; una pista Dolby Digital que has elegido conservar) **nunca se toca**:
   se queda en el nivel de su archivo, así que el disco no es uniforme para él. La información emergente de
   su celda y las comprobaciones lo dicen.

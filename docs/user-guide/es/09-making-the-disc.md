@@ -97,8 +97,8 @@ Estos ajustes se guardan con el proyecto.
   escrito: 192 kb/s para una pista estéreo y 448 kb/s para una 5.1. Las demás opciones, de **192 kb/s** a
   **640 kb/s** (el máximo que permite un Blu-ray), fijan la tasa de todas las pistas convertidas. Una tasa
   más alta conserva más del sonido y quita más espacio a la imagen; una tasa por encima de 448 kb/s no
-  aporta nada en una pista estéreo. Solo la siguen las pistas convertidas: una pista AC-3 que se copia tal
-  cual conserva su propia tasa, y la música de los menús se queda en 192 kb/s. El medidor de tamaño sigue
+  aporta nada en una pista estéreo. Solo la siguen las pistas convertidas y el núcleo AC-3 de un TrueHD conservado (640 kb/s en 5.1 en
+  automático): una pista AC-3 que se copia tal cual conserva su propia tasa, y la música de los menús se queda en 192 kb/s. El medidor de tamaño sigue
   la elección. Es un paso de **Ctrl+Z** (cierra antes la ventana). Para conservar el sonido original de una
   pista en lugar de convertirlo, consulta [el sonido de una
   pista](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original) (experimental).
@@ -109,7 +109,7 @@ Estos ajustes se guardan con el proyecto.
   nivel, o que no se puede medir, lo dice en el registro de la compilación, entre sus advertencias, una vez
   medido el sonido: las comprobaciones previas no pueden saberlo). Está **desactivada por defecto**: un
   disco hecho sin ella se escribe exactamente como siempre. Tres cosas que conviene saber:
-  * **Un sonido que se conserva tal cual nunca se toca**: una pista DTS o LPCM conservada como original,
+  * **Un sonido que se conserva tal cual nunca se toca**: una pista DTS, TrueHD o LPCM conservada como original,
     o una pista Dolby Digital que has elegido conservar, se queda en su propio nivel, y las comprobaciones
     nombran cada una.
   * **Una pista Dolby Digital (AC-3) que se copiaría se codifica de nuevo**, con una pequeña pérdida de
@@ -157,8 +157,9 @@ y el disco también puede ser 720p. Las diferencias:
   tasa media, o la tasa máxima que anuncia, supera los 16 Mbit/s, a menos que
   [fuerces la copia](05-videos-and-titles.md#reproducción). Un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo) de
   un menú se convierte a 8 Mbit/s como máximo (10 en un disco Blu-ray).
-* **Sonido**: AC-3 o LPCM, a 48 kHz. Una pista DTS que pediste conservar se convierte a AC-3, y una pista
-  LPCM de 96 o 192 kHz se escribe a 48 kHz; las comprobaciones lo dicen.
+* **Sonido**: AC-3 o LPCM, a 48 kHz. Una pista DTS que pediste conservar se convierte a AC-3, un TrueHD se
+  escribe como LPCM (como AC-3 si es un 7.1 de 24 bits, que el LPCM no admite), y una pista LPCM de 96 o 192 kHz
+  se escribe a 48 kHz; las comprobaciones lo dicen.
 * **Espacio**: 4,7 GB en un DVD-5, 8,5 GB en un DVD-9. A la tasa más alta, en un DVD-5 caben unos 35 minutos
   de vídeo. **Ajustado al disco** llena el DVD.
 

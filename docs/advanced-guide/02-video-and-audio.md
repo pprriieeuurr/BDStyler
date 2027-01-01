@@ -105,8 +105,8 @@ rate    = for each movie to encode: the share, at most 40 Mbit/s,
 transport stream carries, 18 Mbit/s the most for AVCHD. A sound track counts for its rate on the disc:
 192 kbit/s for AC-3 stereo, 448 kbit/s for AC-3 5.1 (or the **AC-3 bit rate** of the disc), 640 kbit/s (the
 maximum) for a copied AC-3 track, and, for a sound that was kept
-([below](#keeping-the-original-sound-experimental)), the rate of its LPCM samples or its DTS bound, which can
-take tens of Mbit/s. The 3 % kept aside covers what the encoder misses of its average: the encoding is made
+([below](#keeping-the-original-sound-experimental)), the rate of its LPCM samples or the bound of its DTS or
+TrueHD, which can take tens of Mbit/s. The 3 % kept aside covers what the encoder misses of its average: the encoding is made
 in one pass, and the real sizes differ a little from the computed ones.
 
 * When the **Compile disc** dialog opens, the rate is computed from the lengths that the analysis
@@ -151,9 +151,10 @@ picture is looked at, so it can follow every edit.
   While a length is not known, the gauge shows no size ("— / 25.0 GB" on a BD-25); when nothing is left
   for the picture after the sound, the subtitles and the menus, the bar is red and the tooltip says so.
 * **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
-  the rate of its samples for LPCM, the bound of its kind for a copied DTS. A DTS-HD Master Audio track
-  is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
-  track may read as "does not fit" and fit once written.
+  the rate of its samples for LPCM, the bound of its kind for a copied DTS or TrueHD. A DTS-HD Master
+  Audio or a TrueHD track is an upper bound (up to 24.5 Mbit/s for a DTS-HD Master Audio, about 20.5 for a
+  TrueHD with its packing and its core, or 1.5 times the rate of its file), so a disc that holds such a track may read as "does not fit" and
+  fit once written.
 * **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
   **Fitted to the disc** it counts at the rate measured when it was analyzed (the peak while that rate is
   not known), and the encoded movies share what it leaves.
@@ -567,7 +568,7 @@ cannot play it. **No player was tried**, and no real DVD was burned
 |---|---|---|
 | Video at most | 40 Mbit/s, 30 Mbit buffer | 16 Mbit/s, 14 Mbit buffer |
 | Transport stream at most | 48 Mbit/s | 18 Mbit/s |
-| Sound | AC-3, DTS and DTS-HD, LPCM at 48, 96 or 192 kHz | AC-3, LPCM at 48 kHz |
+| Sound | AC-3, DTS and DTS-HD, TrueHD with an AC-3 core, LPCM at 48, 96 or 192 kHz | AC-3, LPCM at 48 kHz |
 | Capacity | 25 or 50 GB | 4.7 or 8.5 GB |
 
 On a DVD, the rates are those of the encoder, over its buffer, not of each instant: the packets are
@@ -575,8 +576,9 @@ timed as on a Blu-ray disc, without a hold at 18 Mbit/s, and a video copied with
 keeps its own buffer (30 Mbit at most).
 
 At the highest rate, a DVD-5 holds about 35 minutes of video: for more, choose **Fitted to the disc**, a DVD-9
-or a Blu-ray disc. A DTS track asked to be kept is converted to AC-3, and an LPCM track from a 96 or 192 kHz
-source is written at 48 kHz; the checks say so. A video copied without re-encoding is refused above 16 Mbit/s,
+or a Blu-ray disc. A DTS track asked to be kept is converted to AC-3, a TrueHD is written as LPCM when LPCM takes it
+(a 7.1 at 24 bits is converted to AC-3), and an LPCM track from a 96 or 192 kHz source is written at
+48 kHz; the checks say so. A video copied without re-encoding is refused above 16 Mbit/s,
 on average or at its announced peak (unless the copy is forced). The disc is written as a Blu-ray disc, then
 its navigation files are made those of AVCHD
 ([How a disc is built](01-how-a-disc-is-built.md#an-avchd-disc-on-a-dvd-experimental)).
@@ -1070,13 +1072,23 @@ checks and in the import report, and the track says in the **Disc** column what 
 | DTS, DTS-ES (48 kHz, 8 channels at most) | **copied**, declared as DTS |
 | DTS-HD High Resolution (48, 96 or 192 kHz) | **copied**, declared as DTS-HD |
 | DTS-HD Master Audio, with or without DTS:X (48, 96 or 192 kHz) | **copied**, declared as DTS-HD MA |
-| TrueHD, MLP, FLAC, ALAC, PCM with whole samples | **written as LPCM** (see below) |
+| TrueHD, with or without Atmos (48, 96 or 192 kHz, 2 to 8 channels, 6 at most at 192 kHz) | **copied**, with an **AC-3 core** that BDStyler adds to it (see below) |
+| MLP, FLAC, ALAC, PCM with whole samples, and a TrueHD on a DVD | **written as LPCM** (see below) |
 | anything else: mono, 44.1 kHz or another rate, E-AC-3, AAC, Opus, MP3, an AC-3 the disc does not take | **encoded** as AC-3, and the track says why |
 
 * **DTS** is copied by `bdmvkit` as the stream it is. The kind (DTS, DTS-HD High Resolution, DTS-HD
   Master Audio) is read from the **profile** that ffprobe gives; a DTS track whose profile is missing
   (analyze the file again), **DTS Express** (reserved for secondary tracks), **DTS 96/24** (neither DTS
   nor DTS-HD on a disc) or an unknown profile is not copied and is encoded.
+* **TrueHD** (Atmos included, which is inside the TrueHD) is copied bit for bit. A Blu-ray asks for an **AC-3
+  core** in the same stream: BDStyler **encodes one from the TrueHD** (5.1 for six channels or more, stereo
+  otherwise; 640 kbit/s in 5.1 and 192 kbit/s in stereo, or the **AC-3 bit rate** of the disc when one is
+  chosen) and puts the two together, as on a commercial disc. A `.m2ts` of a Blu-ray already has a core: it
+  stays a track of its own in the list. A player or an amplifier that reads TrueHD plays it; another plays the
+  core. The loudness normalization does not touch either of them. The core is encoded with ffmpeg's AC-3
+  encoder and the disc is read back by the tests; **no player has been tried**. A TrueHD that the
+  format cannot take (mono, more than 8 channels, 44.1 kHz or another rate, 7.1 at 192 kHz) is judged as a
+  lossless sound below, which cannot take it either: it becomes AC-3.
 * **LPCM** is written by ffmpeg's `pcm_bluray` encoder with the channels, the rate and the depth of the
   source, with no remixing:
   * rates **48, 96 and 192 kHz**; other rates, such as 44.1 kHz, are refused;
@@ -1089,13 +1101,14 @@ checks and in the import report, and the track says in the **Disc** column what 
   * only the arrangements of channels that the encoder writes exactly are kept (stereo, 3.0, 4.0, quad,
     5.0(side), 5.1, 7.0, 7.1, …); 2.1, 3.1, 4.1, 6.0, 6.1 and the like lose or remix a channel, and are
     refused. A file that does not say its arrangement is kept only for 2, 6 and 8 channels.
-* **A copied sound is not completed with silence**, and neither is an LPCM one that is shorter than the
-  film: it stops before the end. An *encoded* sound is cut or completed to the length of the video.
-* **On a DVD** ([AVCHD](#avchd-discs-on-dvd-experimental)), a DTS is encoded as AC-3 (AVCHD takes no DTS), and
-  an LPCM track from a 96 or 192 kHz source is written at 48 kHz; the track and the checks say so.
-* **E-AC-3 is never copied**, and neither is TrueHD as such: they are allowed on a Blu-ray as secondary
-  tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
-  LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
+* **A copied sound is not completed with silence**: one shorter than the film stops before the end. An
+  *encoded* sound, LPCM included, is cut or completed to the length of the video.
+* **On a DVD** ([AVCHD](#avchd-discs-on-dvd-experimental)), a DTS is encoded as AC-3 (AVCHD takes no DTS), a
+  TrueHD is written as LPCM when LPCM takes it (a 7.1 at 24 bits is encoded as AC-3), and an LPCM track from a
+  96 or 192 kHz source is written at 48 kHz; the track and the checks say so.
+* **E-AC-3 is never copied**: it is allowed on a Blu-ray as a secondary track or as an addition to an AC-3
+  core, not as the main track that BDStyler writes; it becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest
+  are not Blu-ray formats.
 * A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the **Title** tab
   and the import report say why it is encoded. Analyzing the file again keeps the wish of every track as
   long as all the tracks that were chosen are still in the file; if one is gone, the choices are made
@@ -1125,10 +1138,14 @@ the disc**, and for the limit of the transport stream:
 | DTS | 1.536 Mbit/s |
 | DTS-HD High Resolution | 6 Mbit/s |
 | DTS-HD Master Audio | **at most 24.5 Mbit/s**: 1.5 times the average rate of the file when it gives one, 24.5 Mbit/s when it does not |
+| TrueHD | 1.5 times the average rate of the file when it gives one, what its samples take unpacked at 24 bits when it does not (9.2 Mbit/s for 7.1 at 48 kHz, 6.9 for 5.1), **at most 18 Mbit/s**; plus **1.8 Mbit/s** for the way it is packed (each of its 1,200 access units a second may take a packet of its own) and **its AC-3 core** |
 
-The DTS-HD Master Audio rate is an **upper bound**, because that sound is of a variable rate: a disc whose
+The DTS-HD Master Audio and TrueHD rates are **upper bounds**, because those sounds are of a variable rate: a disc whose
 estimate does not fit may well fit once written, and the size gauge may say that it **does not fit**.
 Nothing here measures the real stream.
+
+While the AC-3 cores are put into a clip, the clip is written a second time beside itself: the check of the
+free room before a compilation counts the largest clip that keeps a TrueHD once more, on top of the disc.
 
 The movie keeps the rest of the transport stream: 48 Mbit/s divided by 1.08 (the share of the packet
 headers and tables), less its sound and 256 kbit/s per subtitle track, at most 40 Mbit/s. A disc whose kept
@@ -1152,9 +1169,10 @@ The **AC-3 bit rate** of the disc (the **Compile disc** dialog; `disc.ac3_bit_ra
 the rate of every track that is **encoded** as AC-3:
 
 * **Automatic** (the default) writes what `bdmvkit` always wrote: **192 kbit/s** in stereo and
-  **448 kbit/s** from 6 channels. A disc made with it is byte for byte the disc of the earlier versions.
-* **192, 224, 256, 320, 384, 448, 512, 576 or 640 kbit/s** apply to every encoded track, whatever its
-  channels. 640 kbit/s is the maximum of a Blu-ray AC-3 track. A rate above 448 kbit/s gains nothing on a
+  **448 kbit/s** from 6 channels. A disc made with it that keeps no TrueHD is byte for byte the disc of the
+  earlier versions. The AC-3 core of a kept TrueHD is **640 kbit/s** in 5.1 (192 in stereo) on Automatic.
+* **192, 224, 256, 320, 384, 448, 512, 576 or 640 kbit/s** apply to every encoded track, the core of a
+  TrueHD included, whatever its channels. 640 kbit/s is the maximum of a Blu-ray AC-3 track. A rate above 448 kbit/s gains nothing on a
   stereo track.
 * A track that is **copied** keeps the rate of its file; the music of a menu stays at 192 kbit/s.
 * The size gauge, the checks and **Fitted to the disc** count the sound at the rate chosen.
@@ -1198,7 +1216,7 @@ the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The tar
   within 0.5 LU of the target is not mentioned, and a gain that rounds to 0 dB adds no filter. What cannot be
   measured never makes the disc fail: only the cancel button stops the writing, and an ffmpeg without the
   `ebur128` filter, which is said before anything is encoded.
-* **What is not touched**: a track that is not encoded: a **DTS** or **LPCM** track kept
+* **What is not touched**: a track that is not encoded: a **DTS**, **TrueHD** or **LPCM** track kept
   ([keeping the original sound](#keeping-the-original-sound-experimental)), an AC-3 track that is set to keep
   its sound, a silence made for a file without sound. They stay at their own level, and each is announced as
   not normalized. An AC-3 track that follows the rules is **copied** by a disc without the setting, and

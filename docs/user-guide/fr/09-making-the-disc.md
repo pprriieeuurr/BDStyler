@@ -97,8 +97,8 @@ Ces réglages sont enregistrés avec le projet.
   pour une piste stéréo et 448 kb/s pour une piste 5.1. Les autres entrées, de **192 kb/s** à **640 kb/s**
   (le maximum qu'un Blu-ray permet), fixent le débit de chaque piste convertie. Un débit plus élevé garde
   plus du son et prend plus de place à l'image ; un débit au-dessus de 448 kb/s ne gagne rien sur une
-  piste stéréo. Seules les pistes converties le suivent : une piste AC-3 copiée telle quelle garde son
-  propre débit, et la musique des menus reste à 192 kb/s. La jauge de taille suit le choix. C'est une
+  piste stéréo. Seules les pistes converties le suivent, et le cœur AC-3 d'un TrueHD gardé (640 kb/s en 5.1 en
+  automatique) : une piste AC-3 copiée telle quelle garde son propre débit, et la musique des menus reste à 192 kb/s. La jauge de taille suit le choix. C'est une
   étape pour **Ctrl+Z** (fermez d'abord la boîte). Pour garder le son d'origine d'une piste au lieu de le
   convertir, voir [le son d'une piste](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)
   (expérimental).
@@ -110,7 +110,7 @@ Ces réglages sont enregistrés avec le projet.
   parmi ses avertissements, une fois le son mesuré : les vérifications qui la précèdent ne peuvent pas le
   savoir). Elle est **décochée par défaut** : un disque fait sans elle est écrit exactement comme il l'a
   toujours été. Trois choses à savoir :
-  * **Un son gardé tel quel n'est jamais touché** : une piste DTS ou LPCM gardée comme original, ou une
+  * **Un son gardé tel quel n'est jamais touché** : une piste DTS, TrueHD ou LPCM gardée comme original, ou une
     piste Dolby Digital que vous avez choisi de garder, reste à son propre niveau, et les vérifications
     nomment chacune d'elles.
   * **Une piste Dolby Digital (AC-3) qui serait copiée est encodée à nouveau**, avec une petite perte de
@@ -161,7 +161,8 @@ le disque peut aussi être en 720p. Les différences :
   [vidéo derrière un menu](06-menus.md#une-vidéo-derrière-un-menu) est convertie à 8 Mbit/s au plus (10 sur un
   Blu-ray).
 * **Son** : de l'AC-3 ou du LPCM, à 48 kHz. Une piste DTS que vous avez demandé de garder est convertie en
-  AC-3, et une piste LPCM à 96 ou 192 kHz est écrite à 48 kHz ; les vérifications le disent.
+  AC-3, un TrueHD est écrit en LPCM (en AC-3 pour un 7.1 en 24 bits, que le LPCM ne porte pas), et une piste
+  LPCM à 96 ou 192 kHz est écrite à 48 kHz ; les vérifications le disent.
 * **Place** : 4,7 Go sur un DVD-5, 8,5 Go sur un DVD-9. Au débit le plus élevé, un DVD-5 contient environ
   35 minutes de vidéo. **Ajustée au disque** remplit le DVD.
 

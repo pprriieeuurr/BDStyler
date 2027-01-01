@@ -271,7 +271,7 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 > rules block nothing — a non-compliant stream is *converted* — and add the anamorphic 1440×1080 variant, the
 > Main/High profile, level ≤ 4.1, 8-bit 4:2:0 and 40 Mb/s for video; AC-3 at 48 kHz, ≤ 5.1, ≤ 640 kb/s, the
 > DTS family (except DTS Express; plain DTS at 48 kHz only, DTS-HD at 48, 96 or 192 kHz) for audio; PGS for
-> subtitles. TrueHD (without an AC-3 core), E-AC-3 (secondary) and PCM (to be repackaged) are "to convert"
+> subtitles. TrueHD, E-AC-3 (secondary) and PCM (to be repackaged) are "to convert"
 > **unless the track asks for its original sound** (below). **The 1280×720 row (2026-12-11)** is still not
 > confirmed against the specification: what BDStyler writes for it was checked against what the files of a real
 > disc declare (the video format 5 and the rate codes 1, 6 and 7 of `bdmvkit`'s table, read back by the
@@ -299,7 +299,8 @@ by `bdmv/audio_chain.py`:
 | DTS, DTS-ES (48 kHz) | copied | 0x82 |
 | DTS-HD High Resolution (48, 96, 192 kHz) | copied | 0x85 |
 | DTS-HD Master Audio (48, 96, 192 kHz) | copied | 0x86 |
-| TrueHD, MLP, FLAC, ALAC, PCM | LPCM by ffmpeg's `pcm_bluray`: the channels, the rate (48, 96 or 192 kHz) and the depth (16 or 24 bits) of the source | 0x80 |
+| TrueHD, Atmos included (48, 96 or 192 kHz; 6 channels at most at 192 kHz) | copied, with an AC-3 core that BDStyler makes, on its PID | 0x83 |
+| MLP, FLAC, ALAC, PCM, and a TrueHD on a DVD | LPCM by ffmpeg's `pcm_bluray`: the channels, the rate (48, 96 or 192 kHz) and the depth (16 or 24 bits) of the source | 0x80 |
 | everything else (mono, 44.1 kHz, E-AC-3, AAC…) | AC-3, as by default | 0x81 |
 
 * The stream types are those of `bdmvkit`'s tables (`formats.CODECS`), which the independent parser of
@@ -308,6 +309,14 @@ by `bdmv/audio_chain.py`:
   declared type when it writes the disc, and refuses a track that is not the kind declared. **Whether a player
   takes ffmpeg's framing of a DTS-HD stream copied from a Matroska file is unproven**, and ffmpeg cannot write
   DTS-HD at all, so only a DTS core could be tested end to end.
+* **TrueHD** is copied bit for bit, but `bdmvkit` does not make such a track, so BDStyler does
+  (`bdmv/truehd.py`): a Blu-ray TrueHD has an **AC-3 core** in the same stream. BDStyler encodes it from the TrueHD
+  (5.1 for six channels or more, stereo otherwise; 640 kb/s in 5.1 and 192 kb/s in stereo, or the AC-3 bit rate of
+  the disc when one is chosen), even when the source has one (that one stays a track of its own), and folds it into
+  the PID of the TrueHD before `bdmvkit` writes the disc: PES stream_id 0xFD with extension 0x72 for the TrueHD and 0x76 for the core, PMT stream type 0x83 with the
+  HDMV registration, aligned units of 32 packets. The core starts with its TrueHD (the priming of the AC-3 encoder
+  is cut), is not completed with silence, and its loudness is not changed; a player or an amplifier that does not
+  read TrueHD plays it. Checked with ffmpeg and by reading the files of the disc, **on no player**.
 * The attributes of an audio stream hold the format of the channels (stereo or multichannel) and the rate code, **not
   the bit depth**, which is in the header of each LPCM packet. `bdmvkit` declares every stream of one or two channels
   as stereo, so a **mono LPCM track is refused** (it would be declared stereo); 7.1 at 24 bits is refused too
@@ -315,14 +324,14 @@ by `bdmv/audio_chain.py`:
   encoder writes exactly were measured on ffmpeg 6.1.1, not taken from the specification; the limits of LPCM that
   BDStyler uses (48, 96 or 192 kHz, 16 or 24 bits, 8 channels, 6 at 192 kHz) are those of the specification **as
   known, to be confirmed**.
-* **Not kept, whatever is asked**: TrueHD as such (it needs an AC-3 core in the same stream, and ffmpeg's
-  `truehd_core` filter does not make one: it becomes LPCM), E-AC-3 (a secondary format in the table above; a primary
-  track with an AC-3 base, stream type 0x84, was **not tried**), DTS Express (secondary only), DTS 96/24 and a DTS
-  whose profile is not known.
+* **Not kept, whatever is asked**: E-AC-3 (a secondary format in the table above; a primary track with an AC-3
+  base, stream type 0x84, was **not tried**), DTS Express (secondary only), DTS 96/24 and a DTS whose profile is not
+  known.
 * What a kept track takes of the transport stream (48 Mb/s, of which the picture keeps what is left after the sound
   and the subtitles) is counted from the rates of the specification as known: a DTS core 1.536 Mb/s, DTS-HD High
   Resolution 6 Mb/s, DTS-HD Master Audio **at most 24.5 Mb/s** (a variable rate: an upper bound, 1.5 times the average
-  of the file), LPCM its slots × rate × depth (5.1 at 48 kHz and 24 bits is 6.9 Mb/s). A copied sound is not completed
+  of the file), TrueHD 1.5 times the average of the file or, without one, what its samples take unpacked at 24 bits, at most
+  18 Mb/s, plus 1.8 Mb/s for its packing, plus its AC-3 core (up to 0.64 Mb/s), LPCM its slots × rate × depth (5.1 at 48 kHz and 24 bits is 6.9 Mb/s). A copied sound is not completed
   with silence, as an encoded one is.
 
 Interlaced sources (2026-12-10): a source that is itself interlaced (a 1080i camcorder, a television capture) is

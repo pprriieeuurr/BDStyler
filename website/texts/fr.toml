@@ -685,7 +685,7 @@ more = "guide:09-making-the-disc#avchd-discs-on-dvd-experimental"
 [[faq.groups.list]]
 id = "original-sound"
 question = "Le disque garde-t-il mon son DTS ou TrueHD ?"
-answer = "Par défaut, BDStyler le convertit en Dolby Digital, que tous les lecteurs Blu-ray lisent. Vous pouvez lui demander de garder le son d'origine : quand le format Blu-ray le permet, le DTS est alors copié, et le TrueHD écrit en LPCM, sans perte. C'est expérimental : un seul lecteur a lu un tel disque. Un disque AVCHD sur DVD (à partir de la 2.6.0) ne porte pas de DTS, et son LPCM est à 48 kHz au plus."
+answer = "Par défaut, BDStyler le convertit en Dolby Digital, que tous les lecteurs Blu-ray lisent. Vous pouvez lui demander de garder le son d'origine : quand le format Blu-ray le permet, le DTS et le TrueHD (Dolby Atmos compris) sont alors copiés, le TrueHD avec un cœur AC-3 que BDStyler lui ajoute. C'est expérimental : un seul lecteur a lu un tel disque, et la copie du TrueHD n'a été essayée sur aucun. Un disque AVCHD sur DVD (à partir de la 2.6.0) ne porte ni DTS ni TrueHD (un TrueHD y est écrit en LPCM, ou converti en Dolby Digital quand le LPCM ne peut pas le porter), et son LPCM est à 48 kHz au plus."
 more = "guide:13-glossary-and-faq#why-is-my-dts-or-truehd-or-flac-sound-converted-to-dolby-digital"
 
 [[faq.groups]]

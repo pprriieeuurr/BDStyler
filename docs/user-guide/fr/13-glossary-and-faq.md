@@ -311,15 +311,18 @@ au **Débit AC-3** du disque (192 kb/s en stéréo et 448 kb/s en 5.1, sauf si v
 Une partie de la qualité d'un son sans perte est perdue dans la conversion.
 
 Pour garder le son, sélectionnez la piste dans le tableau **Pistes audio** du titre et choisissez **Son
-d'origine (expérimental)** dans **Son de la piste sélectionnée**. Une piste DTS est alors copiée, et une
-piste sans perte est écrite en LPCM. C'est **expérimental : un seul lecteur a lu un disque ainsi fait** (un
+d'origine (expérimental)** dans **Son de la piste sélectionnée**. Une piste DTS ou TrueHD est alors
+copiée (un TrueHD avec un cœur AC-3 que BDStyler lui ajoute), et une autre piste sans perte est écrite en
+LPCM. C'est **expérimental : un seul lecteur a lu un disque ainsi fait** (un
 Panasonic DP-UB150, avec une piste DTS 5.1 et une piste LPCM 5.1, le son envoyé à un téléviseur), et le
-DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construit. Ces sons
+DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construit ; la copie d'un TrueHD n'a
+été essayée sur aucune platine. Ces sons
 prennent beaucoup de place, ce qui manque alors à l'image, et la jauge de taille peut dire **ne tient pas**
-parce que la place d'une piste DTS-HD Master Audio est estimée par le haut. Si le format Blu-ray ne peut
+parce que la place d'une piste DTS-HD Master Audio ou TrueHD est estimée par le haut. Si le format Blu-ray ne peut
 pas porter un son tel quel (mono, 44,1 kHz, E-AC-3…), il est converti malgré tout et la piste dit
 pourquoi. Sur un disque sur DVD (AVCHD), une piste DTS est toujours convertie en AC-3, et une piste sans
-perte est écrite en LPCM à 48 kHz au plus. Voir
+perte est écrite en LPCM à 48 kHz au plus (un TrueHD 7.1 en 24 bits, que le LPCM ne porte pas,
+devient de l'AC-3). Voir
 [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal).
 
 ### Pourquoi mon son Dolby Digital est-il encodé à nouveau quand je normalise le volume ?
@@ -331,7 +334,7 @@ amenée à -23 LUFS et encodée à nouveau en AC-3, avec une **petite perte de q
 nomment chacune de ces pistes, et le débit auquel chacune est encodée. Décochez la case et la piste est
 de nouveau copiée, comme elle l'a toujours été.
 
-Un son que vous **gardez tel quel** (le son d'origine d'une piste : DTS, LPCM, ou une piste Dolby Digital
+Un son que vous **gardez tel quel** (le son d'origine d'une piste : DTS, TrueHD, LPCM, ou une piste Dolby Digital
 que vous avez choisi de garder) n'est jamais touché, et les vérifications disent que le disque n'est pas
 uniforme pour lui. Le niveau a été vérifié par une mesure logicielle, à environ 1 LU près ; il n'a pas
 encore été essayé sur un lecteur. Voir [le volume du disque](05-videos-and-titles.md#le-volume-du-disque).

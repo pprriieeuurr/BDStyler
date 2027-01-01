@@ -49,7 +49,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from bdstyler.bdmv.audio_chain import describe_briefly, sound_name
+from bdstyler.bdmv.audio_chain import core_channels, describe_briefly, layout_name, sound_name
 from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
 from bdstyler.bdmv.plan import (
     FORCEABLE_SOURCES,
@@ -115,8 +115,15 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
     again, or that a sound that is kept as it is is not touched.
     """
     plan = decision.plan
+    core = ""
     if plan.codec == "lpcm":
         tip = tr("Piste {number} du disque : le son d'origine est gardé en {sound} (expérimental)")
+    elif plan.codec == "truehd":
+        core = layout_name(core_channels(plan.channels))
+        tip = tr(
+            "Piste {number} du disque : copiée telle quelle en {sound} (expérimental), avec un "
+            "cœur AC-3 {core} pour les platines et les amplis qui ne lisent pas le TrueHD"
+        )
     elif plan.codec == "ac3" and plan.copy:
         tip = tr("Piste {number} du disque : copiée telle quelle")
     elif plan.copy:
@@ -128,7 +135,7 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
         )
     else:
         tip = tr("Piste {number} du disque : encodée en {sound}")
-    tip = tip.format(number=number, sound=sound_name(plan))
+    tip = tip.format(number=number, sound=sound_name(plan), core=core)
     if normalize and (plan.copy or plan.codec == "lpcm"):
         tip += " — " + tr(
             "gardée telle quelle, elle n'est pas touchée par la normalisation du volume"

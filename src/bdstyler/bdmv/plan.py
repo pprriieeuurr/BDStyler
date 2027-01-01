@@ -39,6 +39,7 @@ from bdstyler.bdmv.audio_chain import (
     MAX_AC3_BIT_RATE,
     DtsChoice,
     LpcmChoice,
+    TrueHdChoice,
     keep_choice,
 )
 from bdstyler.bdmv.audio_notes import audio_notes
@@ -282,16 +283,18 @@ class AudioPlan:
     ``stream_index`` is the *absolute* ffprobe index of the stream in the source file (the one of
     ``TrackSelection.stream_index``); ``None`` = first audio stream of the file. ``codec`` is the
     codec *on the disc*: ``"ac3"``, ``"lpcm"`` (a lossless source kept, EXPERIMENTAL), or ``"dts"``,
-    ``"dtshd"`` (DTS-HD High Resolution) and ``"dtshd_ma"`` (DTS-HD Master Audio), always copied
-    (EXPERIMENTAL). ``copy`` says whether the source stream is kept as is (an AC-3 already
-    compliant, see :mod:`bdstyler.bdmv.compliance`, or a DTS) or encoded. ``bit_rate`` is what the
-    AC-3 encoder is asked for (bit/s, the ``ac3_bit_rate`` setting of the disc); ``None``: the
-    encoder's own rate (192 kbit/s in stereo, 448 kbit/s from 6 channels), always for a copy.
+    ``"dtshd"`` (DTS-HD High Resolution), ``"dtshd_ma"`` (DTS-HD Master Audio) and ``"truehd"``
+    (with an AC-3 core that the writer makes), always copied (EXPERIMENTAL). ``copy`` says whether
+    the source stream is kept as is (an AC-3 already compliant, see
+    :mod:`bdstyler.bdmv.compliance`, a DTS or a TrueHD) or encoded. ``bit_rate`` is what the AC-3
+    encoder is asked for (bit/s, the ``ac3_bit_rate`` setting of the disc), that of a TrueHD for
+    its core; ``None``: the encoder's own rate (192 kbit/s in stereo, 448 kbit/s from 6 channels;
+    for a core, :func:`~bdstyler.bdmv.audio_chain.core_bps`), always for a copy of the others.
     ``sample_rate`` and ``bit_depth`` are the rate and the depth of an LPCM track (what its source
-    has) and the rate of a DTS-HD one; ``source_bps``, the rate that the source file gives of a DTS
-    track (DTS-HD Master Audio: what the room it takes is counted from, see
-    :func:`~bdstyler.bdmv.audio_chain.dts_bps`). A plan that predates a field loads with its
-    default.
+    has) and the rate of a DTS-HD or a TrueHD one; ``source_bps``, the rate that the source file
+    gives of a DTS or TrueHD track (DTS-HD Master Audio and TrueHD: what the room it takes is
+    counted from, see :func:`~bdstyler.bdmv.audio_chain.audio_bps`). A plan that predates a field
+    loads with its default.
     """
 
     codec: str = "ac3"
@@ -309,20 +312,30 @@ class AudioPlan:
             raise ValueError(tr("AudioPlan : au moins un canal"))
         if self.codec not in CODECS:
             raise ValueError(tr("AudioPlan : codec « {codec} » inconnu").format(codec=self.codec))
+        encoded = self.codec == "ac3" and not self.copy
         if self.bit_rate is not None and (
-            self.copy or self.codec != "ac3" or not 0 < self.bit_rate <= MAX_AC3_BIT_RATE
+            not (encoded or self.codec == "truehd")  # a TrueHD: that of its core
+            or not 0 < self.bit_rate <= MAX_AC3_BIT_RATE
         ):
             raise ValueError(
                 tr("AudioPlan : un débit n'existe que pour un AC-3 encodé, de 1 à 640 kb/s")
             )
-        if (self.codec in DTS_CODECS and not self.copy) or (
-            self.codec == "lpcm"
-            and (self.copy or self.bit_depth not in (16, 24) or self.sample_rate not in LPCM_RATES)
+        if (
+            (self.codec in (*DTS_CODECS, "truehd") and not self.copy)
+            or (self.codec == "truehd" and self.sample_rate not in LPCM_RATES)
+            or (
+                self.codec == "lpcm"
+                and (
+                    self.copy
+                    or self.bit_depth not in (16, 24)
+                    or self.sample_rate not in LPCM_RATES
+                )
+            )
         ):
             raise ValueError(
                 tr(
-                    "AudioPlan : un DTS est toujours copié, un LPCM jamais, à 16 ou 24 bits et "
-                    "à 48, 96 ou 192 kHz"
+                    "AudioPlan : un DTS et un TrueHD sont toujours copiés, un LPCM jamais, à 16 "
+                    "ou 24 bits et à 48, 96 ou 192 kHz"
                 )
             )
 
@@ -1722,20 +1735,20 @@ def audio_decision(
     avchd: bool = False,
 ) -> AudioDecision:
     """What becomes of a source audio stream: compliant AC-3 copied as is; with ``KEEP``
-    (EXPERIMENTAL), a DTS copied, a lossless sound written as LPCM when the format allows it
-    (:func:`~bdstyler.bdmv.audio_chain.keep_choice`); the rest encoded to AC-3 (5.1 for a source
-    with 6 channels or more, stereo otherwise — unknown source included) at ``bit_rate`` (bit/s;
-    ``None``: the encoder's own, which a copy never has). Asked to keep a sound that is converted,
-    the decision says why.
+    (EXPERIMENTAL), a DTS or a TrueHD copied, another lossless sound written as LPCM when the
+    format allows it (:func:`~bdstyler.bdmv.audio_chain.keep_choice`); the rest encoded to AC-3
+    (5.1 for a source with 6 channels or more, stereo otherwise — unknown source included) at
+    ``bit_rate`` (bit/s; ``None``: the encoder's own; a copy has none, but a TrueHD, whose core it
+    is the rate of). Asked to keep a sound that is converted, the decision says why.
 
     With ``normalize`` (the loudness of the disc is set, :mod:`bdstyler.bdmv.loudness`) a sound
     that is encoded is normalized, which a copy cannot be: a compliant AC-3 that was copied is
     encoded again (``reencoded``) — unless the user keeps the original sound (``KEEP``), which is
     never touched.
 
-    ``avchd`` (a DVD): AVCHD takes AC-3 and LPCM only, so a DTS asked to be kept is converted, and
-    an LPCM track is written at 48 kHz at most — the limit of 6 channels of the 192 kHz of a Blu-ray
-    does not apply (:mod:`bdstyler.bdmv.avchd`).
+    ``avchd`` (a DVD): AVCHD takes AC-3 and LPCM only, so a DTS asked to be kept is converted, a
+    TrueHD is written as LPCM, and an LPCM track is written at 48 kHz at most — the limit of 6
+    channels of the 192 kHz of a Blu-ray does not apply (:mod:`bdstyler.bdmv.avchd`).
     """
     reencoded = False
     if stream is not None and stream.codec == "ac3" and check_audio(stream).verdict is Verdict.KEEP:
@@ -1763,6 +1776,19 @@ def audio_decision(
                     stream_index=index,
                     sample_rate=rate,
                     bit_depth=choice.depth,
+                )
+            )
+        if isinstance(choice, TrueHdChoice):  # never on a DVD (keep_choice)
+            return AudioDecision(
+                AudioPlan(
+                    codec="truehd",
+                    channels=choice.channels,
+                    language=language,
+                    stream_index=index,
+                    copy=True,
+                    bit_rate=bit_rate,  # of its core
+                    sample_rate=choice.rate,
+                    source_bps=stream.bit_rate,
                 )
             )
         if isinstance(choice, DtsChoice) and not avchd:

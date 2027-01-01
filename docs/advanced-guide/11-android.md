@@ -103,7 +103,7 @@ alone, one operation each, and undone by going back to a copy made before.
   that is not ticked. `set_audio` takes an `audio_mode` (`auto` or `keep`; another value is refused and changes
   nothing) next to `enabled` and `language`, and `choices` lists the modes (`audio_modes`) and the rates
   (`ac3_bit_rates`); the **Disc** tab has an **AC-3 bit rate** row, `set_disc` taking an `ac3_bit_rate`. The
-  plan and the writer are those of the computer, so a disc made on a phone keeps a DTS or an LPCM sound as a
+  plan and the writer are those of the computer, so a disc made on a phone keeps a DTS, a TrueHD or an LPCM sound as a
   computer does ([Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)).
   The build script of the ffmpeg of the application turns no encoder, decoder or parser off
   (`android/ffmpeg/build.sh`), so the `pcm_bluray` encoder and the decoders of the sounds that are kept are

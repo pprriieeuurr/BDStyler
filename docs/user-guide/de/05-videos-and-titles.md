@@ -593,9 +593,11 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
   Blu-ray-Format es erlaubt:
   * eine **DTS**-Spur (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) wird unverändert
     **kopiert**;
-  * eine **verlustfreie** Spur (TrueHD, FLAC, ALAC, PCM) wird als **LPCM** geschrieben, der
-    unkomprimierte Ton der Blu-ray, mit den Kanälen, der Abtastrate und der Tiefe (16 oder 24 Bit) der
-    Datei;
+  * eine **TrueHD**-Spur (Dolby Atmos eingeschlossen) wird unverändert **kopiert**, mit einem
+    **AC-3-Kern**, den BDStyler aus ihr erzeugt und hinzufügt: Player und Verstärker, die kein TrueHD lesen,
+    spielen diesen Kern ab;
+  * eine andere **verlustfreie** Spur (FLAC, ALAC, PCM) wird als **LPCM** geschrieben, der unkomprimierte
+    Ton der Blu-ray, mit den Kanälen, der Abtastrate und der Tiefe (16 oder 24 Bit) der Datei;
   * eine Dolby-Digital-Spur bleibt kopiert, wie es standardmäßig der Fall ist.
 
   Ein Ton, den das Blu-ray-Format nicht unverändert tragen kann (Mono, 44,1 kHz, E-AC-3, AAC, eine
@@ -606,16 +608,16 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
 
 **Diese Wahl ist experimentell.** Erst ein Blu-ray-Player hat eine damit erstellte Disc abgespielt (ein
 Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen Fernseher), und
-DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
-Erstellen Sie zuerst eine **wiederbeschreibbare Disc** oder einen Ordner und spielen Sie sie auf Ihrem
+DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren; das Kopieren von
+TrueHD wurde auf keinem Player getestet. Erstellen Sie zuerst eine **wiederbeschreibbare Disc** oder einen Ordner und spielen Sie sie auf Ihrem
 eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Dinge sind zu wissen:
 
 * **Diese Spuren brauchen viel Platz.** Eine DTS-Spur braucht 1,5 Mbit/s, eine 5.1-LPCM-Spur mit 24 Bit
-  und 48 kHz etwa 7 Mbit/s und eine DTS-HD-Master-Audio-Spur bis zu 24,5 Mbit/s. Was ein Ton braucht,
-  hat das Bild nicht: Der Film wird mit einer niedrigeren Rate kodiert, und BDStyler warnt Sie, wenn das
-  Bild unter die Untergrenze für ein gutes Ergebnis fällt. Der Platz einer DTS-HD-Master-Audio-Spur wird
-  nach oben geschätzt, sodass die Größenanzeige bei einer Disc, die passen würde, **passt nicht** sagen
-  kann.
+  und 48 kHz etwa 7 Mbit/s, eine DTS-HD-Master-Audio-Spur bis zu 24,5 Mbit/s und eine TrueHD-Spur mit ihrem
+  Kern bis zu etwa 20,5 Mbit/s. Was ein Ton braucht, hat das Bild nicht: Der Film wird mit einer niedrigeren
+  Rate kodiert, und BDStyler warnt Sie, wenn das Bild unter die Untergrenze für ein gutes Ergebnis fällt. Der
+  Platz einer DTS-HD-Master-Audio- oder TrueHD-Spur wird nach oben geschätzt, sodass die Größenanzeige bei einer
+  Disc, die passen würde, **passt nicht** sagen kann.
 * **Ein kopierter Ton wird nicht mit Stille aufgefüllt.** Ein kodierter Ton wird auf die Länge des Films
   gekürzt oder aufgefüllt; eine Kopie wird nicht angefasst. Ist der Ton kürzer als das Bild, endet er
   vor dem Ende.
@@ -643,7 +645,7 @@ macht:
   sich nicht anpassen: Bei angehaktem Kästchen wird sie **erneut kodiert**, und ihre Zelle **Disc**
   nennt den Ton, der sie wird („AC-3 5.1“), wo „kopiert“ stand. Der Tooltip der Zelle sagt, warum, und die
   Prüfungen nennen die Spur, die Rate, mit der sie kodiert wird, und den geringen Qualitätsverlust.
-* Ein Ton, der **unverändert behalten** wird (der Originalton einer Spur, experimentell: eine DTS-Spur oder
+* Ein Ton, der **unverändert behalten** wird (der Originalton einer Spur, experimentell: eine DTS- oder TrueHD-Spur oder
   eine verlustfreie, die als LPCM geschrieben wird; eine Dolby-Digital-Spur, die Sie behalten wollten),
   wird **nie angefasst**: Er bleibt auf dem Pegel seiner Datei, die Disc ist für ihn also nicht
   einheitlich. Der Tooltip seiner Zelle und die Prüfungen sagen das.

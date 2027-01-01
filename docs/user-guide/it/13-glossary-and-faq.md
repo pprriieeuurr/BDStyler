@@ -306,15 +306,18 @@ AC-3** del disco (192 kb/s in stereo e 448 kb/s in 5.1 a meno che tu non ne scel
 della qualità di un audio senza perdita si perde nella conversione.
 
 Per mantenere l'audio, seleziona la traccia nella tabella **Tracce audio** del titolo e scegli **Audio
-originale (sperimentale)** in **Audio della traccia selezionata**. Una traccia DTS viene allora copiata, e
-una senza perdita viene scritta come LPCM. È **sperimentale: un solo lettore ha riprodotto un disco fatto
+originale (sperimentale)** in **Audio della traccia selezionata**. Una traccia DTS o TrueHD viene allora
+copiata (un TrueHD con un core AC-3 che BDStyler le aggiunge), e un'altra senza perdita viene scritta come
+LPCM. È **sperimentale: un solo lettore ha riprodotto un disco fatto
 così** (un Panasonic DP-UB150, con una traccia DTS 5.1 e una LPCM 5.1, con l'audio inviato a un
-televisore), e il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Questi
+televisore), e il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler; la
+copia di un TrueHD non è stata provata su nessun lettore. Questi
 audio occupano molto spazio, che all'immagine allora manca, e l'indicatore delle dimensioni può dire **non
-entra** perché lo spazio di una traccia DTS-HD Master Audio è stimato per eccesso. Se il formato Blu-ray
+entra** perché lo spazio di una traccia DTS-HD Master Audio o TrueHD è stimato per eccesso. Se il formato Blu-ray
 non può portare un audio così com'è (mono, 44,1 kHz, E-AC-3…), viene comunque convertito e la traccia dice
 perché. Per un disco su DVD (AVCHD), una traccia DTS viene sempre convertita in AC-3, e una senza perdita
-viene scritta come LPCM a 48 kHz al massimo. Vedi
+viene scritta come LPCM a 48 kHz al massimo (un TrueHD 7.1 a 24 bit, che l'LPCM non supporta,
+diventa AC-3). Vedi
 [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale).
 
 ### Perché il mio audio Dolby Digital viene codificato di nuovo quando normalizzo il volume?
@@ -326,7 +329,7 @@ viene decodificata, portata a -23 LUFS e codificata di nuovo come AC-3, con una 
 qualità**. Le verifiche nominano ognuna di queste tracce, e il bitrate a cui ciascuna viene codificata.
 Deseleziona la casella e la traccia viene di nuovo copiata, come è sempre stato.
 
-Un audio che **mantieni com'è** (l'audio originale di una traccia: DTS, LPCM, o una traccia Dolby Digital
+Un audio che **mantieni com'è** (l'audio originale di una traccia: DTS, TrueHD, LPCM, o una traccia Dolby Digital
 che hai scelto di mantenere) non viene mai toccato, e le verifiche dicono che il disco non è uniforme per
 esso. Il livello è stato verificato con una misura software, entro circa 1 LU; non è ancora stato provato
 su un lettore. Vedi [il volume del disco](05-videos-and-titles.md#il-volume-del-disco).

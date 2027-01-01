@@ -675,10 +675,15 @@ def _audio_fate(
     if plan.codec == "lpcm":
         action = tr("écrite en {sound} (son d'origine, expérimental)")
         return action.format(sound=sound_name(plan)), ""
+    if plan.codec == "truehd":
+        action = tr("copiée telle quelle en {sound}, avec un cœur AC-3 (expérimental)")
+        return action.format(sound=sound_name(plan)), ""
     if plan.copy and plan.codec != "ac3":
         action = tr("copiée telle quelle en {sound} (expérimental)")
         return action.format(sound=sound_name(plan)), ""
     reasons = f" ({join_list(because)})" if because else ""
+    if avchd and stream.codec == "truehd":  # the analysis says what a Blu-ray does with it
+        reasons = " (" + tr("un disque AVCHD ne porte pas de TrueHD") + ")"
     if avchd and stream.codec == "dts" and mode is AudioMode.AUTO and not because:
         reasons = " (" + tr("un disque AVCHD ne porte pas de DTS") + ")"
     if plan.copy:

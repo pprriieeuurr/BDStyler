@@ -1,6 +1,6 @@
-"""The judge of the sound tracks (EXPERIMENTAL: a DTS kept and LPCM, not tried on a player): what a
-plan asks the files of the disc to declare, and what the judge says of a disc that declares
-something else.
+"""The judge of the sound tracks (EXPERIMENTAL: a DTS or TrueHD kept and LPCM, not tried on a
+player): what a plan asks the files of the disc to declare, and what the judge says of a disc that
+declares something else.
 
 The disc is the dictionary that ``bdparse.read_disc`` returns, as far as the sound is concerned:
 the table of the streams of the item of a PlayList, the program streams of a clip information
@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.plan import AudioPlan
+from bdstyler.bdmv.truehd import truehd_tracks
 from bdstyler.diagnostics.audio_types import (
     CODINGS,
     CORE_RATE_CODES,
@@ -36,6 +37,9 @@ LPCM_STEREO_192 = AudioPlan(codec="lpcm", channels=2, sample_rate=192_000, bit_d
 DTS_HD = AudioPlan(codec="dtshd", channels=6, copy=True, sample_rate=48_000)
 DTS_HD_MA_96 = AudioPlan(codec="dtshd_ma", channels=8, copy=True, sample_rate=96_000)
 DTS_HD_MA_192 = AudioPlan(codec="dtshd_ma", channels=6, copy=True, sample_rate=192_000)
+TRUEHD_48 = AudioPlan(codec="truehd", channels=6, copy=True)
+TRUEHD_96 = AudioPlan(codec="truehd", channels=8, copy=True, sample_rate=96_000)
+TRUEHD_192 = AudioPlan(codec="truehd", channels=2, copy=True, sample_rate=192_000)
 
 #: The movie of the disc below: a stereo AC-3, a DTS 5.1, an LPCM 5.1 at 96 kHz.
 MOVIE = (AC3_STEREO, DTS, LPCM_96)
@@ -50,7 +54,7 @@ class TestWhatAPlanAsks:
             == ()
         )
 
-    @pytest.mark.parametrize("kept", [DTS, LPCM_48, DTS_HD, DTS_HD_MA_96])
+    @pytest.mark.parametrize("kept", [DTS, LPCM_48, DTS_HD, DTS_HD_MA_96, TRUEHD_48])
     def test_one_track_that_is_kept_makes_every_track_of_the_movie_judged(
         self, kept: AudioPlan
     ) -> None:
@@ -73,6 +77,10 @@ class TestWhatAPlanAsks:
             (DTS_HD_MA_96, 0x86, 0x6E),
             (DTS_HD_MA_192, 0x86, 0x6C),
             (AudioPlan(codec="dtshd_ma", channels=6, copy=True), 0x86, 0x61),
+            # TrueHD: declared as it is, above 48 kHz with the code of its 48 kHz core
+            (TRUEHD_48, 0x83, 0x61),
+            (TRUEHD_96, 0x83, 0x6E),
+            (TRUEHD_192, 0x83, 0x3C),
             (AudioPlan(codec="lpcm", channels=1, bit_depth=16), 0x80, 0x31),
         ],
     )
@@ -98,14 +106,26 @@ class TestWhatAPlanAsks:
     def test_the_tables_are_those_of_the_library_of_the_writer(self) -> None:
         formats = pytest.importorskip("bdmvkit.formats")
         playlist = pytest.importorskip("bdmvkit.playlist")
-        assert CODINGS == formats.CODECS
-        assert RATE_CODES == formats.RATE_CODES
-        assert CORE_RATE_CODES == formats.CORE_RATE_CODES
-        for track in (AC3_STEREO, DTS, LPCM_48, LPCM_96, DTS_HD, DTS_HD_MA_96, DTS_HD_MA_192):
-            sound = expected_sounds((track, DTS))[0]
-            rate = [] if track.sample_rate == 48_000 else [track.sample_rate]
-            written = playlist._audio_attr((CODINGS[track.codec], track.channels, "eng", *rate))
-            assert (written[0], written[1]) == (sound.coding, sound.attributes)
+        with truehd_tracks():  # bdmvkit knows TrueHD only as the writer teaches it
+            assert CODINGS == formats.CODECS
+            assert RATE_CODES == formats.RATE_CODES
+            assert CORE_RATE_CODES == formats.CORE_RATE_CODES
+            for track in (
+                AC3_STEREO,
+                DTS,
+                LPCM_48,
+                LPCM_96,
+                DTS_HD,
+                DTS_HD_MA_96,
+                DTS_HD_MA_192,
+                TRUEHD_48,
+                TRUEHD_96,
+                TRUEHD_192,
+            ):
+                sound = expected_sounds((track, DTS))[0]
+                rate = [] if track.sample_rate == 48_000 else [track.sample_rate]
+                written = playlist._audio_attr((CODINGS[track.codec], track.channels, "eng", *rate))
+                assert (written[0], written[1]) == (sound.coding, sound.attributes)
 
 
 def judged(found: dict[str, Any], audio: tuple[AudioPlan, ...] = MOVIE) -> list[tuple[bool, str]]:

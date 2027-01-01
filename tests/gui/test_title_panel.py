@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import re
 from collections.abc import Callable, Iterator
@@ -628,12 +629,31 @@ class TestSoundOfTheTrack:
         doc.undo_stack.redo()
         assert audio_cell(sounds, 0, 3) == "1 · DTS"
 
+    def test_keeping_a_truehd_track_copies_it_with_an_ac3_core(
+        self,
+        sounds: TitlePanel,
+        choose_sound: Callable[[TitlePanel, AudioMode], None],
+    ) -> None:
+        sounds.audio_tracks.table.selectRow(2)
+        choose_sound(sounds, AudioMode.KEEP)
+        assert audio_cell(sounds, 2, 3) == "3 · TrueHD"
+        item = sounds.audio_tracks.table.item(2, 3)
+        assert item is not None
+        assert item.toolTip() == (
+            "Piste 3 du disque : copiée telle quelle en TrueHD 5.1 (expérimental), avec un cœur "
+            "AC-3 5.1 pour les platines et les amplis qui ne lisent pas le TrueHD"
+        )
+        assert sounds.audio_mode_box.reason.isHidden()  # it can be kept: nothing to explain
+
     def test_keeping_a_lossless_track_writes_it_as_lpcm(
         self,
         sounds: TitlePanel,
         film: Title,
         choose_sound: Callable[[TitlePanel, AudioMode], None],
     ) -> None:
+        assert film.media is not None
+        film.media.audio[2] = dataclasses.replace(film.media.audio[2], codec="flac")
+        sounds.refresh()
         sounds.audio_tracks.table.selectRow(2)
         choose_sound(sounds, AudioMode.KEEP)
         assert audio_cell(sounds, 2, 3) == "3 · LPCM 5.1"
@@ -723,7 +743,7 @@ class TestSoundOfTheTrack:
         ops.set_audio_track_mode(doc, film.id, 3, AudioMode.KEEP)  # a redo, the Android editor…
         box = sounds.audio_mode_box
         assert box.combo.value_at(box.combo.currentIndex()) is AudioMode.KEEP
-        assert audio_cell(sounds, 2, 3) == "3 · LPCM 5.1"
+        assert audio_cell(sounds, 2, 3) == "3 · TrueHD"
 
     def test_a_track_of_an_unknown_file_keeps_its_wish_without_a_refusal(
         self, panel: TitlePanel, film: Title
@@ -950,7 +970,7 @@ class TestTheNarrowestPanel:
         assert longest(kept) <= longest(automatic) + margin  # the texts of the column are short
         assert after.columnWidth(1) >= before.columnWidth(1) - margin  # "Track" keeps its room
         assert after.columnWidth(1) >= after.horizontalHeader().minimumSectionSize()
-        for row, said in ((1, ("DTS-HD MA 7.1",)), (3, ("LPCM 5.1", "96 kHz"))):
+        for row, said in ((1, ("DTS-HD MA 7.1",)), (3, ("TrueHD 5.1", "AC-3"))):
             item = after.item(row, 3)  # what the cell leaves out is in its tooltip
             assert item is not None and all(text in item.toolTip() for text in said)
 

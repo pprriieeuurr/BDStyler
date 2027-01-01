@@ -246,6 +246,14 @@ class TestTheCommand:
         command = loudness_command("ffmpeg", Path("a.wav"), None, 2, 10.0)
         assert command[command.index("-map") + 1] == "0:a:0"
 
+    def test_the_truehd_of_a_core_is_read_to_nothing_beside_it(self) -> None:
+        """The AC-3 core of a Blu-ray is read with its TrueHD, which ffmpeg may need to give it."""
+        command = loudness_command("ffmpeg", Path("disc.m2ts"), 3, 6, 10.0, companion=2)
+        assert command[command.index("-i") + 2 :][:10] == [
+            "-map", "0:2", "-c", "copy", "-t", "10.000", "-f", "null", "-", "-map",
+        ]  # fmt: skip
+        assert command[-3:] == ["-f", "null", "-"] and command.count("-t") == 2
+
     @pytest.mark.parametrize("duration_s", [None, 0, 0.0])
     def test_without_a_duration_the_whole_stream_is_read(self, duration_s: float | None) -> None:
         assert "-t" not in loudness_command("ffmpeg", Path("a.wav"), 1, 2, duration_s)

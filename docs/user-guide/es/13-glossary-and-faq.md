@@ -304,15 +304,17 @@ bits AC-3** del disco (192 kb/s en estéreo y 448 kb/s en 5.1 salvo que elijas o
 de un sonido sin pérdida se pierde en la conversión.
 
 Para conservar el sonido, selecciona la pista en la tabla **Pistas de audio** del título y elige **Sonido
-original (experimental)** en **Sonido de la pista seleccionada**. Una pista DTS se copia entonces, y una
-sin pérdida se escribe como LPCM. Es **experimental: solo un reproductor ha reproducido un disco hecho
+original (experimental)** en **Sonido de la pista seleccionada**. Una pista DTS o TrueHD se copia entonces
+(un TrueHD con un núcleo AC-3 que BDStyler le añade), y otra sin pérdida se escribe como LPCM. Es
+**experimental: solo un reproductor ha reproducido un disco hecho
 así** (un Panasonic DP-UB150, con una pista DTS 5.1 y otra LPCM 5.1, con el sonido enviado a un
-televisor), y ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Esos
+televisor), y ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler; la copia de
+un TrueHD no se ha probado en ningún reproductor. Esos
 sonidos ocupan mucho espacio, que entonces falta a la imagen, y el medidor de tamaño puede decir **no
-cabe** porque el espacio de una pista DTS-HD Master Audio se estima por arriba. Si el formato Blu-ray no
+cabe** porque el espacio de una pista DTS-HD Master Audio o TrueHD se estima por arriba. Si el formato Blu-ray no
 puede llevar un sonido tal cual (mono, 44,1 kHz, E-AC-3…), se convierte de todos modos y la pista dice por
 qué. En un disco en DVD (AVCHD), una pista DTS se convierte siempre a AC-3, y una sin pérdida se escribe
-como LPCM a 48 kHz como máximo. Consulta [Vídeos y
+como LPCM a 48 kHz como máximo (un TrueHD 7.1 de 24 bits, que el LPCM no admite, pasa a ser AC-3). Consulta [Vídeos y
 títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original).
 
 ### ¿Por qué mi sonido Dolby Digital se codifica de nuevo cuando normalizo el volumen?
@@ -324,7 +326,7 @@ decodifica, se lleva a -23 LUFS y se codifica de nuevo como AC-3, con una **pequ
 Las comprobaciones nombran cada una de estas pistas, y la tasa a la que se codifica. Desmarca la casilla y
 la pista se copia otra vez, como siempre.
 
-Un sonido que **conservas tal cual** (el sonido original de una pista: DTS, LPCM, o una pista Dolby
+Un sonido que **conservas tal cual** (el sonido original de una pista: DTS, TrueHD, LPCM, o una pista Dolby
 Digital que has elegido conservar) nunca se toca, y las comprobaciones dicen que el disco no es uniforme
 para él. El nivel se verificó con una medición por software, a unos 1 LU; todavía no se ha probado en un
 reproductor. Consulta [el volumen del disco](05-videos-and-titles.md#el-volumen-del-disco).

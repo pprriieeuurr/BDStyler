@@ -37,6 +37,9 @@ TRUEHD = AudioStreamInfo(
 MONO_FLAC = AudioStreamInfo(
     index=3, codec="flac", channels=1, language="ger", bit_depth=16, channel_layout="mono"
 )
+FLAC = AudioStreamInfo(
+    index=6, codec="flac", channels=6, language="eng", bit_depth=24, channel_layout="5.1(side)"
+)
 AC3 = AudioStreamInfo(index=4, codec="ac3", channels=6, bit_rate=448_000, language="spa")
 EAC3 = AudioStreamInfo(index=5, codec="eac3", channels=6, language="ita")
 STREAMS = (DTS, TRUEHD, MONO_FLAC, AC3, EAC3)
@@ -84,8 +87,8 @@ class TestWhatTheReportSays:
         assert audio_lines(film(*STREAMS)) == {
             1: "Audio #1 : DTS 5.1 · 1509 kb/s · 48 kHz · fre — encodée en AC-3 6 canaux",
             2: (
-                "Audio #2 : TrueHD 5.1 · 48 kHz · eng — encodée en AC-3 6 canaux (TrueHD sans "
-                "cœur AC-3 : ne peut pas être repris tel quel)"
+                "Audio #2 : TrueHD 5.1 · 48 kHz · eng — encodée en AC-3 6 canaux (TrueHD : gardé "
+                "seulement avec le choix expérimental « Son d'origine »)"
             ),
             3: (
                 "Audio #3 : FLAC mono · 48 kHz · ger — encodée en AC-3 2 canaux (codec FLAC non "
@@ -107,9 +110,15 @@ class TestWhatTheReportSays:
 
     def test_a_lossless_track_that_is_kept_is_said_written_as_lpcm(self) -> None:
         # no reason follows: the reasons of the analysis say why a sound is converted, and it is not
-        assert audio_lines(film(TRUEHD, mode=AudioMode.KEEP))[2] == (
-            "Audio #2 : TrueHD 5.1 · 48 kHz · eng — écrite en LPCM 5.1 24 bits 48 kHz "
+        assert audio_lines(film(FLAC, mode=AudioMode.KEEP))[6] == (
+            "Audio #6 : FLAC 5.1 · 48 kHz · eng — écrite en LPCM 5.1 24 bits 48 kHz "
             "(son d'origine, expérimental)"
+        )
+
+    def test_a_truehd_track_that_is_kept_is_said_copied_with_its_core(self) -> None:
+        assert audio_lines(film(TRUEHD, mode=AudioMode.KEEP))[2] == (
+            "Audio #2 : TrueHD 5.1 · 48 kHz · eng — copiée telle quelle en TrueHD 5.1, avec un "
+            "cœur AC-3 (expérimental)"
         )
 
     def test_a_track_that_cannot_be_kept_is_said_converted_with_the_reason(self) -> None:
@@ -135,7 +144,7 @@ class TestWhatTheReportSays:
         title.audio_tracks = with_audio_mode(title.audio_tracks, 1, AudioMode.KEEP)
         lines = audio_lines(title)
         assert lines[1].endswith("copiée telle quelle en DTS 5.1 (expérimental)")
-        assert lines[2].endswith("ne peut pas être repris tel quel)")  # the others, as before
+        assert lines[2].endswith("« Son d'origine »)")  # the others, as before
         assert lines[3].endswith("admis sur Blu-ray)")
 
     def test_a_track_that_is_not_burned_is_not_said_kept(self) -> None:
@@ -144,8 +153,9 @@ class TestWhatTheReportSays:
         assert audio_lines(title)[1].endswith("— non retenue")
 
     def test_a_title_of_an_older_analysis_does_not_pretend_to_know(self) -> None:
-        # a file analysed before the depth of the sound was read: the original cannot be kept
-        old = AudioStreamInfo(index=2, codec="truehd", channels=6, language="eng")
+        # a file analysed before the depth of the sound was read: a sound that would be written
+        # as LPCM cannot be kept (a TrueHD, which is copied, can: its depth does not matter)
+        old = AudioStreamInfo(index=2, codec="flac", channels=6, language="eng")
         line = audio_lines(film(old, mode=AudioMode.KEEP))[2]
         assert "écrite en LPCM" not in line
         assert "le son d'origine ne peut pas être gardé" in line
@@ -161,6 +171,41 @@ class TestWhatTheReportSays:
         for line in lines:
             assert "expérimental" not in line and "son d'origine" not in line
             assert "ne peut pas" not in line and "copiée" not in line and "encodée" not in line
+
+
+def dvd_line(title: Title) -> str:
+    """The line of the report about the only audio track of ``title``, on a DVD."""
+    report = describe_title(title, FPS_23_976, VideoFormat.HD_1080, avchd=True)
+    (line,) = [line for line in report if line.startswith("Audio #")]
+    return line
+
+
+class TestADvdCarriesNoTrueHd:
+    """An AVCHD disc has no TrueHD: the report does not say what a Blu-ray would do with one."""
+
+    SEVEN = AudioStreamInfo(
+        index=2, codec="truehd", channels=8, language="eng", bit_depth=24, channel_layout="7.1"
+    )
+    CONVERTED = (
+        "Audio #2 : TrueHD {layout} · 48 kHz · eng — encodée en AC-3 6 canaux (un disque AVCHD ne "
+        "porte pas de TrueHD)"
+    )
+
+    def test_a_track_that_is_converted_says_why(self) -> None:
+        assert dvd_line(film(TRUEHD)) == self.CONVERTED.format(layout="5.1")
+        assert dvd_line(film(self.SEVEN)) == self.CONVERTED.format(layout="7.1")
+
+    def test_a_track_that_lpcm_takes_is_said_written_as_lpcm(self) -> None:
+        line = dvd_line(film(TRUEHD, mode=AudioMode.KEEP))
+        assert "— écrite en LPCM 5.1 24 bits 48 kHz" in line
+
+    def test_a_track_asked_to_be_kept_that_lpcm_cannot_take_is_not_sent_to_the_choice(
+        self,
+    ) -> None:
+        line = dvd_line(film(self.SEVEN, mode=AudioMode.KEEP))
+        start = self.CONVERTED.format(layout="7.1")
+        assert line.startswith(f"{start} — le son d'origine ne peut pas être gardé : ")
+        assert "« Son d'origine »" not in line
 
 
 class TestANewAnalysis:

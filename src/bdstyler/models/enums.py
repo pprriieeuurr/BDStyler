@@ -153,9 +153,10 @@ class AudioMode(StrEnum):
     #: Compliant AC-3 copied as it is, any other sound converted to AC-3: what a disc always did.
     AUTO = "auto"
     #: EXPERIMENTAL, never chosen by ``AUTO``, not tried on a player: keep the original sound when
-    #: the Blu-ray format allows it. AC-3 stays copied, DTS and DTS-HD are copied, lossless sound
-    #: (TrueHD, FLAC, ALAC, PCM) is written as LPCM; any other sound, or a track that does not fit
-    #: the LPCM or DTS rules, is converted as in ``AUTO`` and the plan says why.
+    #: the Blu-ray format allows it. AC-3 stays copied, DTS and DTS-HD are copied, a TrueHD too
+    #: with an AC-3 core (on a DVD it is written as LPCM), other lossless sound (FLAC, ALAC, PCM)
+    #: is written as LPCM; any other sound, or a track that does not fit the TrueHD, LPCM or DTS
+    #: rules, is converted as in ``AUTO`` and the plan says why.
     KEEP = "keep"
 
 

@@ -21,12 +21,13 @@ No Qt here.
 from __future__ import annotations
 
 import importlib
+import os
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, BinaryIO, NamedTuple
 
-__all__ = ["set_stream_types", "stream_pids", "whole_program_maps"]
+__all__ = ["remove_streams", "set_stream_types", "stream_pids", "whole_program_maps"]
 
 #: Two discs written at once must not restore each other's functions.
 _LOCK = threading.Lock()
@@ -137,6 +138,88 @@ def set_stream_types(
                 found = data.find(head, found + 1)
             position += len(data)
             stream.seek(position)
+
+
+def remove_streams(
+    path: str,
+    pids: Collection[int],
+    pmt_pid: int = _PMT_PID,
+    on_fraction: Callable[[float], None] | None = None,
+) -> None:
+    """Takes the streams of ``pids`` out of every program map table of the clip, in place, its CRC
+    made again: what a table no longer holds is stuffing. For the packets of a stream that has
+    been folded into another (:mod:`bdstyler.bdmv.truehd`). ``on_fraction`` gets the fraction of
+    the clip read (0 to 1), and may raise to stop the work.
+    """
+    crc32: Callable[[bytes], int] = importlib.import_module("bdmvkit.igs").crc32
+    head = bytes([_SYNC, 0x40 | pmt_pid >> 8, pmt_pid & 0xFF])  # (a section starts in it)
+    made: dict[bytes, bytes] = {}
+    size = os.path.getsize(path)
+    with open(path, "r+b") as stream:
+        position = 0
+        while data := stream.read(1 << 22):
+            data = data[: len(data) - len(data) % _PACKET]
+            found = data.find(head)
+            while found >= 0:
+                start = found - 4  # the arrival time comes first
+                if start >= 0 and start % _PACKET == 0:
+                    _without(stream, position + start, pids, pmt_pid, crc32, made)
+                found = data.find(head, found + 1)
+            position += len(data)
+            stream.seek(position)
+            if on_fraction is not None and size:
+                on_fraction(position / size)
+            if not data:
+                break
+
+
+def _without(
+    stream: BinaryIO,
+    offset: int,
+    pids: Collection[int],
+    pmt_pid: int,
+    crc32: Callable[[bytes], int],
+    made: dict[bytes, bytes],
+) -> None:
+    """Takes the streams of ``pids`` out of the program map that starts in the packet at
+    ``offset``; ``made`` keeps what each table already met becomes.
+    """
+    section = _section_at(stream, offset, pmt_pid)
+    if section is None:
+        raise _error("a program map table is cut short")
+    before = bytes(section.data)
+    after = made.get(before)
+    if after is None:
+        shorter = _shortened(before, pids, crc32)
+        after = made[before] = shorter + b"\xff" * (len(before) - len(shorter))
+    if after == before:
+        return
+    written = 0
+    for where, length in section.pieces:
+        stream.seek(where)
+        stream.write(after[written : written + length])
+        written += length
+
+
+def _shortened(data: bytes, pids: Collection[int], crc32: Callable[[bytes], int]) -> bytes:
+    """A program map section without the streams of ``pids``, its length and CRC made again;
+    ``data`` itself when it is no program map or names none of them.
+    """
+    if len(data) < 16 or data[0] != 2:  # not a program map table
+        return data
+    if crc32(data[:-4]).to_bytes(4, "big") != data[-4:]:
+        raise _error("a program map table does not match its checksum")
+    section = bytearray(data)
+    kept = bytearray(data[: 12 + ((data[10] & 0x0F) << 8 | data[11])])
+    for at in _entries(section):
+        if (section[at + 1] & 0x1F) << 8 | section[at + 2] not in pids:
+            kept += data[at : at + 5 + ((data[at + 3] & 0x0F) << 8 | data[at + 4])]
+    if len(kept) + 4 == len(data):
+        return data
+    length = len(kept) + 4 - 3  # what follows the length field, the CRC included
+    kept[1] = kept[1] & 0xF0 | length >> 8
+    kept[2] = length & 0xFF
+    return bytes(kept) + crc32(bytes(kept)).to_bytes(4, "big")
 
 
 def _retype(

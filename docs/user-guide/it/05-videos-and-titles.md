@@ -574,9 +574,11 @@ L'elenco **Audio della traccia selezionata** ha due voci:
   lo permette:
   * una traccia **DTS** (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) viene **copiata** così
     com'è;
-  * una traccia **senza perdita** (TrueHD, FLAC, ALAC, PCM) viene scritta come **LPCM**, l'audio non
-    compresso del Blu-ray, con i canali, la frequenza di campionamento e la profondità (16 o 24 bit) del
-    file;
+  * una traccia **TrueHD** (Dolby Atmos compreso) viene **copiata** così com'è, con un **core AC-3** che
+    BDStyler ricava da essa e le aggiunge: i lettori e gli amplificatori che non leggono il TrueHD
+    riproducono quel core;
+  * un'altra traccia **senza perdita** (FLAC, ALAC, PCM) viene scritta come **LPCM**, l'audio non compresso
+    del Blu-ray, con i canali, la frequenza di campionamento e la profondità (16 o 24 bit) del file;
   * una traccia Dolby Digital resta copiata, come per impostazione predefinita.
 
   Un audio che il formato Blu-ray non può portare così com'è (mono, 44,1 kHz, E-AC-3, AAC, una traccia
@@ -588,16 +590,16 @@ L'elenco **Audio della traccia selezionata** ha due voci:
 
 **Questa scelta è sperimentale.** Un solo lettore Blu-ray ha riprodotto un disco fatto con essa (un
 Panasonic DP-UB150, con una traccia DTS 5.1 e una LPCM 5.1, con l'audio inviato a un televisore), e
-il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Fai prima un
-**disco riscrivibile** o una cartella, e riproducilo sul tuo lettore prima di masterizzare un disco che
+il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler; la copia del TrueHD
+non è stata provata su nessun lettore. Fai prima un **disco riscrivibile** o una cartella, e riproducilo sul tuo lettore prima di masterizzare un disco che
 vuoi conservare. Tre cose da sapere:
 
 * **Queste tracce occupano molto spazio.** Una traccia DTS occupa 1,5 Mbit/s, una traccia LPCM 5.1 a 24
-  bit e 48 kHz circa 7 Mbit/s, e una traccia DTS-HD Master Audio fino a 24,5 Mbit/s. Ciò che occupa l'audio,
-  l'immagine non lo ha: il film viene codificato a un bitrate più basso, e BDStyler ti avvisa quando
-  l'immagine scende sotto la soglia per un buon risultato. Lo spazio di una traccia DTS-HD Master Audio è
-  stimato per eccesso, quindi l'indicatore delle dimensioni può dire **non entra** per un disco che
-  entrerebbe.
+  bit e 48 kHz circa 7 Mbit/s, una traccia DTS-HD Master Audio fino a 24,5 Mbit/s, e una traccia TrueHD, con
+  il suo core, fino a circa 20,5 Mbit/s. Ciò che occupa l'audio, l'immagine non lo ha: il film viene codificato
+  a un bitrate più basso, e BDStyler ti avvisa quando l'immagine scende sotto la soglia per un buon risultato. Lo
+  spazio di una traccia DTS-HD Master Audio o TrueHD è stimato per eccesso, quindi l'indicatore delle dimensioni
+  può dire **non entra** per un disco che entrerebbe.
 * **Un audio copiato non viene completato con il silenzio.** Un audio codificato viene tagliato o
   completato alla lunghezza del film; una copia non viene toccata. Se l'audio è più corto dell'immagine, si
   interrompe prima della fine.
@@ -625,7 +627,7 @@ tabella delle tracce:
   può regolare: con la casella selezionata viene **codificata di nuovo**, e la sua cella **Disco** dice
   l'audio che diventa («AC-3 5.1») dove prima diceva «copiata». Il suggerimento della cella dice perché, e
   le verifiche nominano la traccia, il bitrate a cui viene codificata e la piccola perdita di qualità.
-* Un audio che viene **mantenuto com'è** (l'audio originale di una traccia, sperimentale: una traccia DTS,
+* Un audio che viene **mantenuto com'è** (l'audio originale di una traccia, sperimentale: una traccia DTS o TrueHD,
   o una senza perdita scritta come LPCM; una traccia Dolby Digital che hai scelto di mantenere) non viene
   **mai toccato**: resta al livello del suo file, quindi il disco non è uniforme per esso. Lo dicono il
   suggerimento della sua cella e le verifiche.

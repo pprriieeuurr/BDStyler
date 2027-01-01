@@ -535,7 +535,9 @@ The list **Sound of the selected track** has two entries:
 * **Original sound (experimental)**: BDStyler keeps the sound as the file has it, when the Blu-ray format
   allows it:
   * a **DTS** track (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) is **copied** as it is;
-  * a **lossless** track (TrueHD, FLAC, ALAC, PCM) is written as **LPCM**, the uncompressed sound of
+  * a **TrueHD** track (Dolby Atmos included) is **copied** as it is, with an **AC-3 core** that BDStyler
+    makes from it and adds to it: the players and amplifiers that do not read TrueHD play that core;
+  * another **lossless** track (FLAC, ALAC, PCM) is written as **LPCM**, the uncompressed sound of
     Blu-ray, with the channels, the sampling rate and the depth (16 or 24 bits) of the file;
   * a Dolby Digital track stays copied, as it is by default.
 
@@ -547,14 +549,15 @@ The list **Sound of the selected track** has two entries:
 
 **This choice is experimental.** Only one Blu-ray player has played a disc made with it (a Panasonic
 DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master Audio
-could not even be tried where BDStyler is built. Make a **rewritable disc** or a folder first,
+could not even be tried where BDStyler is built; the copy of a TrueHD was tried on no player. Make a
+**rewritable disc** or a folder first,
 and play it on your own player before you burn a disc you want to keep. Three things to know:
 
 * **These tracks take a lot of room.** A DTS track takes 1.5 Mbit/s, a 5.1 LPCM track at 24 bits and 48 kHz
-  about 7 Mbit/s, and a DTS-HD Master Audio track up to 24.5 Mbit/s. What a sound takes, the picture does not
-  have: the movie is encoded at a lower rate, and BDStyler warns you when the picture falls under the floor
-  for a good result. The room of a DTS-HD Master Audio track is estimated from above, so the size gauge
-  can say **does not fit** for a disc that would.
+  about 7 Mbit/s, a DTS-HD Master Audio track up to 24.5 Mbit/s, and a TrueHD track, with its core, up to about
+  20.5 Mbit/s. What a sound takes, the picture does not have: the movie is encoded at a lower rate, and BDStyler
+  warns you when the picture falls under the floor for a good result. The room of a DTS-HD Master Audio or TrueHD
+  track is estimated from above, so the size gauge can say **does not fit** for a disc that would.
 * **A copied sound is not completed with silence.** An encoded sound is cut or completed to the length of
   the movie; a copy is not touched. If the sound is shorter than the picture, it stops before the end.
 * The **Disc** column says it in a few words, because the pane is narrow: *1 · DTS-HD MA* for a DTS
@@ -578,7 +581,7 @@ meter does not say. What the box does to the table of tracks:
   adjusted: with the box ticked it is **encoded again**, and its **Disc** cell says the sound it becomes
   ("AC-3 5.1") where it said "copied". The tip of the cell says why, and the checks name the track, the rate
   it is encoded at and the small loss of quality.
-* A sound that is **kept as it is** (the original sound of a track, experimental: a DTS track, or a lossless
+* A sound that is **kept as it is** (the original sound of a track, experimental: a DTS or TrueHD track, or a lossless
   one written as LPCM; a Dolby Digital track you chose to keep) is **never touched**: it stays at the level
   of its file, so the disc is not uniform for it. The tip of its cell and the checks say so.
 

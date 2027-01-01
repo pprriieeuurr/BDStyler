@@ -27,6 +27,7 @@ from bdstyler.bdmv.audio_chain import (
     dts_rates,
     is_dts_ma,
     layout_name,
+    truehd_decision,
 )
 from bdstyler.bdmv.copy_rules import (
     CopyRule,
@@ -469,7 +470,12 @@ def check_audio(audio: AudioStreamInfo) -> StreamCheck:
                 tr("fréquence {frequency:g} kHz").format(frequency=audio.sample_rate / 1000)
             )
     elif codec == "truehd":
-        reasons.append(tr("TrueHD sans cœur AC-3 : ne peut pas être repris tel quel"))
+        if truehd_decision(audio) is None:
+            reasons.append(tr("TrueHD : ne peut pas être repris tel quel"))
+        else:
+            reasons.append(
+                tr("TrueHD : gardé seulement avec le choix expérimental « Son d'origine »")
+            )
     elif codec == "eac3":
         reasons.append(tr("E-AC-3 : réservé aux pistes secondaires"))
     elif codec.startswith("pcm_"):

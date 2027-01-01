@@ -282,14 +282,17 @@ the disc (192 kb/s in stereo and 448 kb/s in 5.1 unless you choose another). Som
 lossless sound is lost in the conversion.
 
 To keep the sound, select the track in the **Audio tracks** table of the title and choose **Original
-sound (experimental)** in **Sound of the selected track**. A DTS track is then copied, and a lossless one
-is written as LPCM. It is **experimental: only one player has played such a disc** (a Panasonic
+sound (experimental)** in **Sound of the selected track**. A DTS or TrueHD track is then copied (a TrueHD
+with an AC-3 core that BDStyler adds to it), and another lossless one is written as LPCM. It is
+**experimental: only one player has played such a disc** (a Panasonic
 DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master
-Audio could not even be tried where BDStyler is built. Those sounds take a lot of room, which the picture
-then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio track is
+Audio could not even be tried where BDStyler is built; the copy of a TrueHD was tried on no player. Those
+sounds take a lot of room, which the picture
+then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio or TrueHD track is
 estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is
 converted anyway and the track says why. On a disc on DVD (AVCHD), a DTS track is always converted to AC-3,
-and a lossless one is written as LPCM at 48 kHz at most. See
+and a lossless one is written as LPCM at 48 kHz at most (a TrueHD 7.1 at 24 bits, which LPCM cannot
+take, becomes AC-3). See
 [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original).
 
 ### Why is my Dolby Digital sound encoded again when I normalize the volume?
@@ -300,7 +303,7 @@ Digital (AC-3) track that follows the rules, and that BDStyler would copy, is de
 and encoded again as AC-3, with a **small loss of quality**. The checks name each of these tracks, and the
 rate each is encoded at. Untick the box and the track is copied again, as it always was.
 
-A sound that you **keep as it is** (the original sound of a track: DTS, LPCM, or a Dolby Digital track you
+A sound that you **keep as it is** (the original sound of a track: DTS, TrueHD, LPCM, or a Dolby Digital track you
 chose to keep) is never touched, and the checks say that the disc is not uniform for it. The level was
 verified by software measurement, within about 1 LU; it has not been tried on a player yet. See
 [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).

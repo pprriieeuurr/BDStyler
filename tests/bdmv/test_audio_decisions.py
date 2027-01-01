@@ -1,5 +1,6 @@
 """What a source sound can stay as on the disc: the rules of ``bdstyler.bdmv.audio_chain`` for the
-LPCM tracks (lossless sources) and the DTS ones, their rates, their ffmpeg arguments, their words.
+LPCM tracks (lossless sources), the DTS and the TrueHD ones, their rates, their ffmpeg arguments,
+their words.
 """
 
 from __future__ import annotations
@@ -14,7 +15,11 @@ from bdstyler.bdmv.audio_chain import (
     DtsChoice,
     LpcmChoice,
     Refusal,
+    TrueHdChoice,
+    audio_bps,
     changed_sound,
+    core_bps,
+    core_channels,
     declared_track,
     describe,
     describe_briefly,
@@ -29,8 +34,11 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_decision,
     lpcm_slots,
     sound_name,
+    truehd_bps,
+    truehd_decision,
 )
 from bdstyler.bdmv.plan import AudioPlan, audio_decision
+from bdstyler.bdmv.truehd import truehd_tracks
 from bdstyler.models import AudioMode, AudioStreamInfo
 
 
@@ -331,8 +339,119 @@ class TestDts:
         assert audio_chain.audio_bps(plan) == 3_000_000
 
 
+def truehd(**changes: Any) -> AudioStreamInfo:
+    """A TrueHD 5.1 of 24 bits at 48 kHz, by default."""
+    return lossless(codec="truehd", **changes)
+
+
+class TestTrueHd:
+    """A TrueHD is copied with its AC-3 core (EXPERIMENTAL), or written as LPCM where it cannot."""
+
+    @pytest.mark.parametrize(
+        ("channels", "rate"),
+        [(2, 48_000), (6, 48_000), (8, 48_000), (8, 96_000), (6, 192_000), (2, 192_000)],
+    )
+    def test_what_a_blu_ray_takes_is_copied(self, channels: int, rate: int) -> None:
+        stream = truehd(channels=channels, sample_rate=rate)
+        assert truehd_decision(stream) == TrueHdChoice(channels, rate)
+        assert keep_choice(stream) == TrueHdChoice(channels, rate)
+
+    @pytest.mark.parametrize(
+        ("changes", "fragment"),
+        [
+            ({"channels": 1, "channel_layout": "mono"}, "mono"),
+            ({"channels": 9, "channel_layout": None}, "9 canaux"),
+            ({"sample_rate": 44_100}, "44.1 kHz"),
+            ({"channels": 8, "sample_rate": 192_000, "channel_layout": "7.1"}, "192 kHz"),
+        ],
+    )
+    def test_the_rest_is_not_copied_and_lpcm_says_why(
+        self, changes: dict[str, Any], fragment: str
+    ) -> None:
+        stream = truehd(**changes)
+        assert truehd_decision(stream) is None
+        choice = keep_choice(stream)
+        assert isinstance(choice, Refusal) and fragment in choice.reason
+
+    def test_what_cannot_be_copied_goes_through_the_lpcm_rules(self) -> None:
+        # a DVD takes no TrueHD: it is written as LPCM
+        assert keep_choice(truehd(), avchd=True) == keep_choice(lossless(), avchd=True)
+        assert isinstance(keep_choice(truehd(), avchd=True), LpcmChoice)
+        # what neither takes says what LPCM refuses
+        assert keep_choice(truehd(sample_rate=44_100)) == lpcm_decision(truehd(sample_rate=44_100))
+
+    def test_the_plan_copies_it_with_the_rate_asked_for_its_core(self) -> None:
+        stream = truehd(channels=8, sample_rate=96_000, bit_rate=4_000_000)
+        decision = audio_decision(stream, "eng", 1, AudioMode.KEEP, 448_000)
+        assert decision.plan == AudioPlan(
+            codec="truehd",
+            channels=8,
+            language="eng",
+            stream_index=1,
+            copy=True,
+            bit_rate=448_000,
+            sample_rate=96_000,
+            source_bps=4_000_000,
+        )
+        assert decision.reason is None and not decision.reencoded
+
+    def test_the_plan_converts_it_unless_asked_to_keep_it(self) -> None:
+        plan = audio_decision(truehd(), "eng", 1, AudioMode.AUTO).plan
+        assert (plan.codec, plan.channels, plan.copy) == ("ac3", 6, False)
+
+    def test_on_a_dvd_the_plan_writes_it_as_lpcm(self) -> None:
+        plan = audio_decision(truehd(sample_rate=96_000), "eng", 1, AudioMode.KEEP, avchd=True).plan
+        assert (plan.codec, plan.sample_rate, plan.copy) == ("lpcm", 48_000, False)
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"copy": False},
+            {"copy": True, "sample_rate": 44_100},
+        ],
+    )
+    def test_a_plan_of_a_truehd_is_a_copy_at_a_rate_of_the_disc(
+        self, fields: dict[str, Any]
+    ) -> None:
+        with pytest.raises(ValueError, match="TrueHD"):
+            AudioPlan(codec="truehd", channels=6, **fields)
+
+    def test_its_core_is_in_five_one_from_six_channels(self) -> None:
+        assert [core_channels(n) for n in (2, 3, 4, 5, 6, 7, 8)] == [2, 2, 2, 2, 6, 6, 6]
+        assert core_bps(8) == 640_000 and core_bps(2) == 192_000
+        assert core_bps(8, 384_000) == 384_000 and core_bps(2, 224_000) == 224_000
+
+    def test_what_it_takes_of_the_disc(self) -> None:
+        packing = 1_200 * 192 * 8  # a packet that an access unit does not fill, 1 200 a second
+        # its average, and a peak above it
+        assert truehd_bps(8, 48_000, 3_000_000) == 4_500_000 + packing
+        assert truehd_bps(8, 48_000, 16_000_000) == 18_000_000 + packing  # the most of a Blu-ray
+        # no average: what the samples take unpacked, and no more than a Blu-ray takes
+        assert truehd_bps(8, 48_000) == 9_216_000 + packing
+        assert truehd_bps(2, 48_000) == 2_304_000 + packing
+        assert truehd_bps(8, 96_000) == 18_000_000 + packing
+        plan = AudioPlan(codec="truehd", channels=8, copy=True, source_bps=3_000_000)
+        assert audio_bps(plan) == 4_500_000 + 1_843_200 + 640_000
+        stereo = AudioPlan(codec="truehd", channels=2, copy=True, bit_rate=224_000)
+        assert audio_bps(stereo) == 2_304_000 + 1_843_200 + 224_000
+
+    def test_its_words(self) -> None:
+        plan = AudioPlan(codec="truehd", channels=8, language="eng", copy=True, sample_rate=96_000)
+        assert sound_name(plan) == "TrueHD 7.1"
+        assert describe(plan) == "TrueHD 7.1 copiée"
+        assert describe_briefly(plan) == "TrueHD"
+        assert declared_track(plan) == ("truehd", 8, "eng", 96_000)
+
+    def test_a_track_that_changed_in_the_file_is_caught(self) -> None:
+        plan = AudioPlan(codec="truehd", channels=6, copy=True, stream_index=1)
+        assert changed_sound(plan, truehd()) is None
+        assert changed_sound(plan, truehd(channels=8, channel_layout="7.1")) is not None
+        assert changed_sound(plan, truehd(sample_rate=96_000)) is not None
+        assert changed_sound(plan, lossless()) is not None  # it became a FLAC
+
+
 class TestWhatIsKept:
-    @pytest.mark.parametrize("codec", ["truehd", "mlp", "flac", "alac", "pcm_s16le", "pcm_s24le"])
+    @pytest.mark.parametrize("codec", ["mlp", "flac", "alac", "pcm_s16le", "pcm_s24le"])
     def test_a_lossless_source_goes_through_the_lpcm_rules(self, codec: str) -> None:
         assert isinstance(keep_choice(lossless(codec=codec)), LpcmChoice)
         assert isinstance(keep_choice(lossless(codec=codec, channels=1)), Refusal)
@@ -370,7 +489,8 @@ class TestAgreementWithBdmvkit:
         assert isinstance(dts_decision(dts("DTS", sample_rate=rate)), Refusal)
 
     def test_the_codecs_of_the_chain_are_those_of_bdmvkit(self, formats: Any) -> None:
-        assert set(audio_chain.CODECS) == set(formats.CODECS)
+        with truehd_tracks():  # bdmvkit knows TrueHD only as the writer teaches it
+            assert set(audio_chain.CODECS) == set(formats.CODECS)
         assert set(audio_chain.DTS_CODECS) == {"dts", "dtshd", "dtshd_ma"}
 
     def test_an_lpcm_track_is_declared_multichannel_from_three_channels(self) -> None:

@@ -268,11 +268,13 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   frames per second, the others not tried), choice, order and
   language of the audio tracks, and what the disc does with the sound of each one: a compliant AC-3 track
   is copied and any other is converted to AC-3 (the default, as always), or, as an **experimental** choice
-  that only one player has tried, **the original sound is kept** when the Blu-ray format allows it — a DTS or
-  DTS-HD track is copied, a lossless one (TrueHD, FLAC, ALAC, PCM) is written as multichannel LPCM, and
-  what the format cannot carry (mono, 44.1 kHz, 7.1 at 24 bits, E-AC-3…) is converted, with the reason
+  that only one player has tried, **the original sound is kept** when the Blu-ray format allows it — a DTS,
+  DTS-HD or TrueHD track is copied (a TrueHD, Atmos included, with an AC-3 core that BDStyler adds to it; no
+  player has tried that), another lossless one (FLAC, ALAC, PCM) is written as multichannel LPCM, and what the
+  format cannot carry (mono, 44.1 kHz, 7.1 LPCM at 24 bits, E-AC-3…) is converted, with the reason
   (the [qualification disc](docs/QUALIFICATION.md) has a variant with a DTS and an LPCM track,
-  `--keep-audio`). On a DVD (AVCHD), a DTS is converted too, and LPCM is written at 48 kHz at most.
+  `--keep-audio`). On a DVD (AVCHD), a DTS is converted too, a TrueHD is written as LPCM when LPCM takes it,
+  and LPCM is written at 48 kHz at most.
   An audio track chosen by its number with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for. Since 2.11.0, a button can choose by

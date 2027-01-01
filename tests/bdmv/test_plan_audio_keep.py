@@ -48,6 +48,9 @@ SOURCES: dict[str, AudioStreamInfo] = {
     "dts_express": stream("dts", profile="DTS Express"),
     "truehd": stream("truehd", bit_depth=24, channel_layout="5.1(side)"),
     "truehd_7_1": stream("truehd", channels=8, bit_depth=24, channel_layout="7.1"),
+    "truehd_192k_7_1": stream(
+        "truehd", channels=8, sample_rate=192_000, bit_depth=24, channel_layout="7.1"
+    ),
     "flac_96k": stream("flac", sample_rate=96_000, bit_depth=24, channel_layout="5.1"),
     "flac_mono": stream("flac", channels=1, bit_depth=16, channel_layout="mono"),
     "flac_cd": stream(
@@ -147,10 +150,21 @@ class TestKeepTheSoundThatCanBeKept:
         )
         assert set(messages) == {KEPT} and "DTS-HD MA 5.1" in messages[KEPT]
 
-    def test_lpcm_is_written_from_truehd_without_a_loss_warning(
+    def test_truehd_is_copied_with_a_core(self, sample_project: Project) -> None:
+        track, messages = plan_of(sample_project, SOURCES["truehd_7_1"])
+        assert track == AudioPlan(
+            codec="truehd", channels=8, language="eng", stream_index=1, copy=True
+        )
+        assert set(messages) == {KEPT} and LOSSY not in messages
+        assert "copiée en TrueHD 7.1, avec un cœur AC-3 5.1 " in messages[KEPT]
+        assert "expérimental" in messages[KEPT]
+        assert "pas complétée par du silence" in messages[KEPT]
+
+    def test_lpcm_is_written_from_a_lossless_file_without_a_loss_warning(
         self, sample_project: Project
     ) -> None:
-        track, messages = plan_of(sample_project, SOURCES["truehd"])
+        source = stream("flac", bit_depth=24, channel_layout="5.1(side)")
+        track, messages = plan_of(sample_project, source)
         assert track == AudioPlan(
             codec="lpcm", channels=6, language="eng", stream_index=1, bit_depth=24
         )
@@ -180,7 +194,7 @@ class TestWhatCannotBeKept:
     @pytest.mark.parametrize(
         ("source", "channels", "fragment"),
         [
-            ("truehd_7_1", 6, "7.1 en 24 bits"),
+            ("truehd_192k_7_1", 6, "8 canaux à 192 kHz"),
             ("flac_mono", 2, "mono"),
             ("flac_cd", 2, "44.1 kHz"),
             ("dts_express", 6, "DTS Express"),
@@ -198,7 +212,7 @@ class TestWhatCannotBeKept:
     def test_a_lossless_sound_that_is_converted_is_also_said_to_be_lossy(
         self, sample_project: Project
     ) -> None:
-        _, messages = plan_of(sample_project, SOURCES["truehd_7_1"])
+        _, messages = plan_of(sample_project, SOURCES["truehd_192k_7_1"])
         assert set(messages) == {NOT_KEPT, LOSSY}
 
     @pytest.mark.parametrize("source", ["dts_express", "eac3", "aac", "ac3_640"])
@@ -329,14 +343,16 @@ class TestPlanFile:
             audio=[
                 stream("dts", index=1, profile="DTS-HD MA", sample_rate=96_000, bit_rate=4_000_000),
                 stream("truehd", index=2, bit_depth=24, channel_layout="5.1(side)"),
+                stream("flac", index=3, bit_depth=24, channel_layout="5.1(side)"),
             ],
         )
-        for number in (1, 2):
+        for number in (1, 2, 3):
             film.audio_tracks = with_audio_mode(film.audio_tracks, number, AudioMode.KEEP)
         plan = compile_project(sample_project)
         assert plan_from_json(plan_to_json(plan)) == plan
-        dts, lpcm = plan.titles[0].audio
+        dts, truehd, lpcm = plan.titles[0].audio
         assert (dts.source_bps, dts.sample_rate) == (4_000_000, 96_000)
+        assert (truehd.codec, truehd.copy, truehd.sample_rate) == ("truehd", True, 48_000)
         assert (lpcm.bit_depth, lpcm.sample_rate) == (24, 48_000)
 
     def test_a_plan_that_predates_the_new_fields_loads_with_their_defaults(
@@ -355,7 +371,7 @@ class TestPlanFile:
 class TestAudioPlanIsValidated:
     @pytest.mark.parametrize("codec", ["dts", "dtshd", "dtshd_ma"])
     def test_a_dts_that_is_not_copied_is_refused(self, codec: str) -> None:
-        with pytest.raises(ValueError, match="un DTS est toujours copié"):
+        with pytest.raises(ValueError, match="un DTS et un TrueHD sont toujours copiés"):
             AudioPlan(codec=codec, channels=6, copy=False)
         assert AudioPlan(codec=codec, channels=6, copy=True).copy
 

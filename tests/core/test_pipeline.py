@@ -13,6 +13,7 @@ import re
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -961,6 +962,59 @@ class TestRoom:
             "l'encodage, la compilation peut demander jusqu'à 20,00 Go."
         ]
 
+    @pytest.mark.parametrize(
+        ("image", "needed"),
+        [("none", "18,00 Go"), ("same volume", "20,00 Go"), ("another", "18,00 Go")],
+    )
+    def test_the_folding_of_a_truehd_takes_room_beside_the_disc(
+        self,
+        settings: CompileSettings,
+        monkeypatch: pytest.MonkeyPatch,
+        image: str,
+        needed: str,
+    ) -> None:
+        """A movie with a TrueHD is written twice for a while, before the image is made."""
+        monkeypatch.setattr(pipeline, "fold_room", lambda plan: 8 * GB)
+        if image == "none":
+            settings = dataclasses.replace(settings, iso_path=None)
+        rooms = {settings.disc_dir: (1, 5 * GB), settings.iso_path: (1, 5 * GB)}
+        if image == "another":
+            rooms[settings.iso_path] = (2, 50 * GB)
+        monkeypatch.setattr(pipeline, "_room", rooms.__getitem__)
+        assert check_space(settings, 10 * GB, SimpleNamespace(titles=())) == [
+            f"Le volume de « {settings.disc_dir} » n'a que 5,00 Go de libre ; selon "
+            f"l'encodage, la compilation peut demander jusqu'à {needed}."
+        ]
+
+    @pytest.mark.parametrize(
+        ("draft", "quality", "counted"),
+        [
+            (False, VideoQuality.FIT, VideoQuality.FIT),
+            (True, VideoQuality.FIT, VideoQuality.STANDARD),  # a draft is not fitted to the disc
+            (True, VideoQuality.HIGH, VideoQuality.HIGH),
+        ],
+    )
+    def test_the_folding_counts_the_video_as_it_is_encoded(
+        self,
+        settings: CompileSettings,
+        monkeypatch: pytest.MonkeyPatch,
+        draft: bool,
+        quality: VideoQuality,
+        counted: VideoQuality,
+    ) -> None:
+        @dataclasses.dataclass(frozen=True)
+        class Plan:
+            video_quality: VideoQuality
+            titles: tuple[object, ...] = ()
+
+        asked: list[VideoQuality] = []
+        monkeypatch.setattr(
+            pipeline, "fold_room", lambda plan: asked.append(plan.video_quality) or 0
+        )
+        monkeypatch.setattr(pipeline, "_room", lambda path: (1, 50 * GB))
+        check_space(dataclasses.replace(settings, draft=draft), 10 * GB, Plan(quality))  # type: ignore[arg-type]
+        assert asked == [counted]
+
     def test_outputs_on_two_volumes_count_apart(
         self, settings: CompileSettings, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -1211,8 +1265,10 @@ class TestTheFloorWarningAndTheSoundThatIsKept:
             index=2, codec="truehd", channels=6, bit_depth=24, channel_layout="5.1(side)"
         )
         self.keeping(fitted, 0, dts, truehd, mode=AudioMode.KEEP)
-        # 1.509 Mbit/s of DTS and 6 channels of 24 bits at 48 kHz (6.912 Mbit/s) of LPCM
-        assert " en prend 8,4 Mbit/s : " in self.last_warning(fitted)
+        # 1.509 Mbit/s of DTS, and the TrueHD: what its 6 channels of 24 bits at 48 kHz take
+        # unpacked (6.912 Mbit/s, its file giving no rate), its packing on the disc (1.843) and
+        # its AC-3 core (0.640)
+        assert " en prend 10,9 Mbit/s : " in self.last_warning(fitted)
 
     def test_a_movie_that_converts_its_sound_is_warned_as_it_always_was(
         self, fitted: Project

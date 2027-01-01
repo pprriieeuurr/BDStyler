@@ -151,6 +151,7 @@ class TestTheDecision:
             "dts_hd_ma",
             "dts_hd_ma_96k",
             "truehd",
+            "truehd_7_1",
             "flac_96k",
             "flac_24bit",
             "pcm",
@@ -231,7 +232,7 @@ class TestThePlanOfADisc:
         assert [(a.codec, a.copy) for a in plan.titles[0].audio] == [
             ("ac3", True),
             ("dts", True),
-            ("lpcm", False),
+            ("truehd", True),
             ("ac3", False),
         ]
         assert not any(w.code in LOUDNESS_CODES for w in plan.warnings)
@@ -253,7 +254,7 @@ class TestThePlanOfADisc:
         assert [(a.codec, a.copy) for a in plan.titles[0].audio] == [
             ("ac3", False),
             ("dts", True),
-            ("lpcm", False),
+            ("truehd", True),
             ("ac3", False),
             ("ac3", True),
             ("ac3", False),  # a mono FLAC cannot be kept: converted, and so normalized

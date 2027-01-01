@@ -147,8 +147,9 @@ class ExpectedTitle:
     ``end``: a destination as for :class:`ExpectedButton`, or ``"stop"``. ``default_subtitle``:
     the subtitle track shown when the movie starts (``None``: subtitles off). ``audio`` is the
     number of sound tracks; ``sounds`` says what each one is, as the PMT, the clip information
-    and the PlayList must declare it (:mod:`.audio_types`), for a movie that keeps a DTS track
-    or writes LPCM (EXPERIMENTAL) and for no other: empty, its sound is not judged further.
+    and the PlayList must declare it (:mod:`.audio_types`), for a movie that keeps a DTS or a
+    TrueHD track or writes LPCM (EXPERIMENTAL) and for no other: empty, its sound is not judged
+    further.
     """
 
     name: str

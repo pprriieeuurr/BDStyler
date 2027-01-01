@@ -12,7 +12,12 @@ from types import SimpleNamespace
 import pytest
 
 from bdstyler.bdmv import program_map
-from bdstyler.bdmv.program_map import set_stream_types, stream_pids, whole_program_maps
+from bdstyler.bdmv.program_map import (
+    remove_streams,
+    set_stream_types,
+    stream_pids,
+    whole_program_maps,
+)
 from bdstyler.diagnostics import bdparse
 
 m2ts = pytest.importorskip("bdmvkit.m2ts")
@@ -191,6 +196,43 @@ def test_the_types_are_set_in_a_table_cut_by_other_packets(tmp_path: Path) -> No
     new_first, new_second = table_packets(retyped(streams, types))
     assert clip.read_bytes() == b"".join([new_first, video_packet(), new_second, video_packet()])
     assert stream_pids(str(clip))[0x110B] == DTS_HD_MA
+
+
+@pytest.mark.parametrize(("sounds", "subtitles"), [(2, 3), (12, 24), (32, 32)])
+def test_streams_are_taken_out_of_every_table_and_nothing_else(
+    tmp_path: Path, sounds: int, subtitles: int
+) -> None:
+    """The AC-3 cores, once they are folded into their TrueHD tracks (``bdmv.truehd``)."""
+    streams = [*streams_of(sounds, subtitles), (0x1F00, AC3, b""), (0x1F01, AC3, b"\x05\x00")]
+    clip = movie_clip(tmp_path, streams)
+    remove_streams(str(clip), {0x1F00, 0x1F01})
+    kept = streams[:-2]
+    assert stream_pids(str(clip)) == pids_of(kept)
+    data = clip.read_bytes()
+    assert len(data) == len(movie(streams))  # in place: what the table lost is stuffing
+    # the payloads of each table: the one made without them, then stuffing; the rest as it was
+    count = len(table_packets(streams))
+    found = b"".join(data[at * 192 + 8 : (at + 1) * 192] for at in range(count))
+    assert found == (b"\x00" + section(kept)).ljust(len(found), b"\xff")
+    assert data[count * 192 : (count + 2) * 192] == video_packet() * 2
+    assert bdparse.parse_pmt(section(kept))["crc_ok"]
+
+
+def test_a_stream_that_the_table_does_not_name_changes_nothing(tmp_path: Path) -> None:
+    clip = movie_clip(tmp_path, streams_of(2, 3))
+    before = clip.read_bytes()
+    remove_streams(str(clip), {0x1F00})
+    assert clip.read_bytes() == before
+
+
+def test_a_table_that_does_not_match_its_checksum_is_not_shortened(tmp_path: Path) -> None:
+    first, second = table_packets(streams_of(12, 24))
+    wrong = second[:20] + bytes([second[20] ^ 0xFF]) + second[21:]
+    clip = clip_of(tmp_path, first, wrong)
+    before = clip.read_bytes()
+    with pytest.raises(errors.BdmvError, match="does not match its checksum"):
+        remove_streams(str(clip), {0x1100})
+    assert clip.read_bytes() == before
 
 
 def test_a_table_of_one_packet_is_retyped_as_bdmvkit_retypes_it(tmp_path: Path) -> None:

@@ -579,7 +579,10 @@ La liste **Son de la piste sélectionnée** a deux entrées :
   Blu-ray le permet :
   * une piste **DTS** (DTS, DTS-ES, DTS-HD High Resolution, DTS-HD Master Audio) est **copiée** telle
     quelle ;
-  * une piste **sans perte** (TrueHD, FLAC, ALAC, PCM) est écrite en **LPCM**, le son non compressé du
+  * une piste **TrueHD** (Dolby Atmos compris) est **copiée** telle quelle, avec un **cœur AC-3** que
+    BDStyler fabrique à partir d'elle et lui ajoute : les platines et les amplis qui ne lisent pas le TrueHD
+    lisent ce cœur ;
+  * une autre piste **sans perte** (FLAC, ALAC, PCM) est écrite en **LPCM**, le son non compressé du
     Blu-ray, avec les canaux, la fréquence d'échantillonnage et la profondeur (16 ou 24 bits) du fichier ;
   * une piste Dolby Digital reste copiée, comme elle l'est par défaut.
 
@@ -591,15 +594,16 @@ La liste **Son de la piste sélectionnée** a deux entrées :
 
 **Ce choix est expérimental.** Un seul lecteur Blu-ray a lu un disque fait avec lui (un Panasonic
 DP-UB150, avec une piste DTS 5.1 et une piste LPCM 5.1, le son envoyé à un téléviseur), et le DTS-HD
-Master Audio n'a même pas pu être essayé là où BDStyler est construit. Faites d'abord un **disque
-réinscriptible** ou un dossier, et lisez-le sur votre propre lecteur avant de graver un disque que vous
+Master Audio n'a même pas pu être essayé là où BDStyler est construit ; la copie du TrueHD n'a été
+essayée sur aucune platine. Faites d'abord un **disque réinscriptible** ou un dossier, et lisez-le sur votre propre lecteur avant de graver un disque que vous
 voulez garder. Trois choses à savoir :
 
 * **Ces pistes prennent beaucoup de place.** Une piste DTS prend 1,5 Mbit/s, une piste LPCM 5.1 en
-  24 bits et 48 kHz environ 7 Mbit/s, et une piste DTS-HD Master Audio jusqu'à 24,5 Mbit/s. Ce que prend un
-  son, l'image ne l'a pas : le film est encodé à un débit plus bas, et BDStyler vous avertit quand l'image
-  tombe sous le plancher d'un bon résultat. La place d'une piste DTS-HD Master Audio est estimée par le
-  haut, si bien que la jauge de taille peut dire **ne tient pas** pour un disque qui tiendrait.
+  24 bits et 48 kHz environ 7 Mbit/s, une piste DTS-HD Master Audio jusqu'à 24,5 Mbit/s, et une piste TrueHD,
+  avec son cœur, jusqu'à environ 20,5 Mbit/s. Ce que prend un son, l'image ne l'a pas : le film est encodé à un
+  débit plus bas, et BDStyler vous avertit quand l'image tombe sous le plancher d'un bon résultat. La place d'une
+  piste DTS-HD Master Audio ou TrueHD est estimée par le haut, si bien que la jauge de taille peut dire **ne tient
+  pas** pour un disque qui tiendrait.
 * **Un son copié n'est pas complété par du silence.** Un son encodé est coupé ou complété à la durée du
   film ; une copie n'est pas touchée. Si le son est plus court que l'image, il s'arrête avant la fin.
 * La colonne **Disque** le dit en quelques mots, car le volet est étroit : *1 · DTS-HD MA* pour une
@@ -624,7 +628,7 @@ semble sonner, ce qu'un indicateur de crête ne dit pas. Ce que la case fait au 
   pas être réglée : la case cochée, elle est **encodée à nouveau**, et sa cellule **Disque** dit le
   son qu'elle devient (« AC-3 5.1 ») là où elle disait « copiée ». L'infobulle de la cellule dit pourquoi,
   et les vérifications nomment la piste, le débit auquel elle est encodée et la petite perte de qualité.
-* Un son **gardé tel quel** (le son d'origine d'une piste, expérimental : une piste DTS, ou une piste sans
+* Un son **gardé tel quel** (le son d'origine d'une piste, expérimental : une piste DTS ou TrueHD, ou une piste sans
   perte écrite en LPCM ; une piste Dolby Digital que vous avez choisi de garder) n'est **jamais touché** :
   il reste au niveau de son fichier, le disque n'est donc pas uniforme pour lui. L'infobulle de sa cellule
   et les vérifications le disent.

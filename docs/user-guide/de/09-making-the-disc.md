@@ -101,8 +101,8 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   geschrieben hat: 192 kbit/s für eine Stereospur und 448 kbit/s für eine 5.1-Spur. Die anderen
   Einträge, von **192 kbit/s** bis **640 kbit/s** (das Höchste, was eine Blu-ray erlaubt), legen die Rate
   jeder umgewandelten Spur fest. Eine höhere Rate bewahrt mehr vom Ton und nimmt dem Bild mehr Platz; eine
-  Rate über 448 kbit/s bringt bei einer Stereospur nichts. Nur umgewandelte Spuren folgen ihr: Eine
-  AC-3-Spur, die unverändert kopiert wird, behält ihre eigene Rate, und die Musik der Menüs bleibt bei
+  Rate über 448 kbit/s bringt bei einer Stereospur nichts. Nur umgewandelte Spuren folgen ihr, und der AC-3-Kern eines
+  behaltenen TrueHD (automatisch 640 kbit/s bei 5.1): Eine AC-3-Spur, die unverändert kopiert wird, behält ihre eigene Rate, und die Musik der Menüs bleibt bei
   192 kbit/s. Die Größenanzeige folgt der Wahl. Sie ist ein Schritt für **Strg+Z** (schließen Sie zuerst
   das Fenster). Um den Originalton einer Spur zu behalten, statt ihn umzuwandeln, siehe
   [den Ton einer Spur](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)
@@ -115,7 +115,7 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   Protokoll der Kompilierung, unter ihren Warnungen, sobald der Ton gemessen ist: Die Prüfungen davor
   können es nicht wissen). Es ist **standardmäßig aus**: Eine ohne es erstellte Disc wird genau so
   geschrieben wie immer. Drei Dinge sind zu wissen:
-  * **Ein Ton, der unverändert behalten wird, wird nie angefasst**: eine DTS- oder LPCM-Spur, die als
+  * **Ein Ton, der unverändert behalten wird, wird nie angefasst**: eine DTS-, TrueHD- oder LPCM-Spur, die als
     Original behalten wird, oder eine Dolby-Digital-Spur, die Sie behalten wollten, bleibt auf ihrem
     eigenen Pegel, und die Prüfungen nennen jede von ihnen.
   * **Eine Dolby-Digital-Spur (AC-3), die kopiert würde, wird erneut kodiert**, mit einem geringen
@@ -166,7 +166,8 @@ kann auch 720p sein. Die Unterschiede:
   [Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü) wird mit höchstens 8 Mbit/s umgewandelt
   (10 auf einer Blu-ray-Disc).
 * **Ton**: AC-3 oder LPCM, mit 48 kHz. Eine DTS-Spur, die behalten werden sollte, wird in AC-3
-  umgewandelt, und eine LPCM-Spur mit 96 oder 192 kHz wird mit 48 kHz geschrieben; die Prüfungen sagen das.
+  umgewandelt, ein TrueHD als LPCM geschrieben (ein 7.1 mit 24 Bit, das LPCM nicht trägt, als AC-3), und eine
+  LPCM-Spur mit 96 oder 192 kHz wird mit 48 kHz geschrieben; die Prüfungen sagen das.
 * **Platz**: 4,7 GB auf einer DVD-5, 8,5 GB auf einer DVD-9. Bei der höchsten Rate fasst eine DVD-5 etwa
   35 Minuten Video. **An die Disc angepasst** füllt die DVD.
 

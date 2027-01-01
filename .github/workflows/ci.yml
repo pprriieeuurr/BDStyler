@@ -404,6 +404,10 @@ jobs:
           for decoder in dca flac alac truehd; do
             ffmpeg -hide_banner -decoders | grep -E "^ A\S* $decoder "
           done
+          # A TrueHD that is copied gets an AC-3 core made from it: the ac3 encoder, and atrim,
+          # which takes its priming out.
+          ffmpeg -hide_banner -encoders | grep -E '^ A\S* ac3 '
+          ffmpeg -hide_banner -filters | grep -E '^ \S+ +atrim +A->A '
           # The normalization of the volume: the meter that measures a sound (ebur128, with the
           # aformat that lays it out as the disc will) and the gain that is applied to it (volume).
           # The music of a menu fades in and out (afade), and is cut at the length chosen for it

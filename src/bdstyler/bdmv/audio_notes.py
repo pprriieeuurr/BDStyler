@@ -12,7 +12,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from bdstyler.bdmv import loudness
-from bdstyler.bdmv.audio_chain import DTS_CODECS, ac3_bps, layout_name, sound_name
+from bdstyler.bdmv.audio_chain import (
+    DTS_CODECS,
+    ac3_bps,
+    core_channels,
+    layout_name,
+    sound_name,
+)
 from bdstyler.bdmv.compliance import describe_audio, is_lossless
 from bdstyler.i18n import tr
 from bdstyler.models import Issue, Severity
@@ -41,7 +47,8 @@ def audio_notes(
     of the disc is set (:mod:`bdstyler.bdmv.loudness`); ``reencoded``: this AC-3 was to be copied
     and is encoded again for it.
 
-    * ``title.audio_kept``: a DTS or LPCM track, kept — experimental;
+    * ``title.audio_kept``: a DTS, TrueHD or LPCM track, kept — experimental; a TrueHD one with
+      the AC-3 core that it is given;
     * ``title.audio_resampled``: an LPCM track kept at a lower sampling rate than its source's,
       which only a DVD (AVCHD) asks for;
     * ``title.audio_not_kept``: a sound that was to be kept and is converted, and why;
@@ -50,11 +57,12 @@ def audio_notes(
       encoded again to be normalized: with a loss, at the rate said, and in the layout said when
       it is not the source's (a sound of 3 to 5 channels becomes stereo, as every AC-3 that is
       encoded does, the music of a menu included);
-    * ``title.audio_not_normalized``: a sound that is kept as it is (a DTS, an LPCM track, an AC-3
-      the user keeps), so that the loudness of the disc does not touch it.
+    * ``title.audio_not_normalized``: a sound that is kept as it is (a DTS or TrueHD, an LPCM
+      track, an AC-3 the user keeps), so that the loudness of the disc does not touch it.
     """
     notes: list[Issue] = []
     text: str | None = None
+    core = ""
     if plan.codec == "lpcm":
         text = tr(
             "« {name} » : la piste audio {number} est gardée en {sound} — expérimental, jamais "
@@ -66,12 +74,20 @@ def audio_notes(
             "essayé sur une platine. Une copie n'est pas complétée par du silence : si ce son "
             "est plus court que le film, il s'arrête avant la fin."
         )
+    elif plan.codec == "truehd":
+        core = layout_name(core_channels(plan.channels))
+        text = tr(
+            "« {name} » : la piste audio {number} est copiée en {sound}, avec un cœur AC-3 "
+            "{core} que BDStyler lui ajoute — expérimental, jamais essayé sur une platine. Une "
+            "copie n'est pas complétée par du silence : si ce son est plus court que le film, il "
+            "s'arrête avant la fin."
+        )
     if text is not None:
         notes.append(
             Issue(
                 Severity.WARNING,
                 "title.audio_kept",
-                text.format(name=name, number=number, sound=sound_name(plan)),
+                text.format(name=name, number=number, sound=sound_name(plan), core=core),
                 title_id=title_id,
             )
         )

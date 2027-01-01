@@ -382,13 +382,13 @@ FRAME_RATE_720 = DiscSetting(
     ),
 )
 _AC3_CONVERTED = tr_noop(
-    "Débit demandé à l'encodeur AC-3 pour chaque piste convertie. Une piste AC-3 copiée garde son "
-    "débit ; la musique des menus reste à 192 kb/s"
+    "Débit demandé à l'encodeur AC-3 pour chaque piste convertie et pour le cœur AC-3 d'un TrueHD "
+    "gardé. Une piste AC-3 copiée garde son débit ; la musique des menus reste à 192 kb/s"
 )
 _AC3_STEREO_NOTHING = tr_noop(
     "Pour un 5.1 exigeant : une piste stéréo n'y gagne rien au-delà de 448 kb/s et prend de la "
-    "place pour rien. Ne concerne que les pistes converties ; une piste AC-3 copiée garde son "
-    "débit"
+    "place pour rien. Ne concerne que les pistes converties et le cœur AC-3 d'un TrueHD gardé ; "
+    "une piste AC-3 copiée garde son débit"
 )
 #: What the encoder is asked for each track that the disc gets by conversion to AC-3: the rates of
 #: the standard, up to the 640 kb/s that a Blu-ray allows. The first, ``AUTO``, is the 192 / 448
@@ -404,8 +404,9 @@ AC3_BIT_RATE = DiscSetting(
             tr_noop("Automatique (192 / 448 kb/s)"),
             tr_noop(
                 "192 kb/s pour une piste stéréo, 448 kb/s à partir de 6 canaux : ce que BDStyler "
-                "a toujours écrit. Ne concerne que les pistes converties en AC-3 ; une piste "
-                "AC-3 copiée garde son débit, la musique des menus reste à 192 kb/s"
+                "a toujours écrit. Ne concerne que les pistes converties en AC-3 (le cœur AC-3 "
+                "d'un TrueHD gardé est, lui, à 640 kb/s en 5.1) ; une piste AC-3 copiée garde son "
+                "débit, la musique des menus reste à 192 kb/s"
             ),
         ),
         DiscOption(Ac3BitRate.K192, tr_noop("192 kb/s"), _AC3_CONVERTED),
@@ -422,7 +423,8 @@ AC3_BIT_RATE = DiscSetting(
             tr_noop(
                 "Le maximum d'un AC-3 sur Blu-ray, pour un 5.1 exigeant : une piste stéréo n'y "
                 "gagne rien au-delà de 448 kb/s et prend de la place pour rien. Ne concerne que "
-                "les pistes converties ; une piste AC-3 copiée garde son débit"
+                "les pistes converties et le cœur AC-3 d'un TrueHD gardé ; une piste AC-3 copiée "
+                "garde son débit"
             ),
         ),
     ),
@@ -526,10 +528,10 @@ NORMALIZE_LOUDNESS = DiscToggle(
         "des films, la musique des menus), avec des crêtes sous {peak:g} dBTP : le son est d'abord "
         "mesuré en entier, puis écrit avec un gain constant, sans toucher à sa dynamique. Une "
         "piste AC-3 qui serait copiée est ré-encodée, avec une petite perte ; un son dont vous "
-        "gardez l'original (DTS, LPCM, AC-3 gardé) n'est jamais touché, et le disque n'est alors "
-        "pas uniforme pour lui. La compilation est plus longue. Niveau vérifié par une mesure "
-        "logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on entend "
-        "dépend du mixage stéréo, du contrôle de dynamique et du volume de la platine."
+        "gardez l'original (DTS, TrueHD, LPCM, AC-3 gardé) n'est jamais touché, et le disque "
+        "n'est alors pas uniforme pour lui. La compilation est plus longue. Niveau vérifié par "
+        "une mesure logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on "
+        "entend dépend du mixage stéréo, du contrôle de dynamique et du volume de la platine."
     ),
 )
 
