@@ -6,7 +6,7 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 2.11**, whose discs are those of 1.6.0, but for the effects of the menus,
+Everything here describes **BDStyler 2.12**, whose discs are those of 1.6.0, but for the effects of the menus,
 the pictures, frames and shapes of the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs
 (the menu clips, large button pictures, the first milliseconds of a sound), since 2.6.0, the discs on DVD and,
 since 2.11.0, for the projects that use them, titles played in a row, sound and subtitles chosen by their

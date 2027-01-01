@@ -18,13 +18,17 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.11.0.** It adds a real **Play all** (a button plays several videos in a row), the **choice
-> of the sound and subtitles by their language**, a **Resume** button and **slideshows of photos** (both
-> **experimental**), the **import of DVDStyler projects** (**experimental**, not tried on projects made with
-> DVDStyler) and, in the Android editor, the selection of several elements, copy and paste, the simulation
-> and templates of your own. **Nothing of it has been tried on a set-top player, a phone or a tablet**. It
-> also keeps **Delete**, pressed in the **Title** tab, from removing an element of the menu
-> ([CHANGELOG](CHANGELOG.md)). **The project file moves to schema 15.**
+> **Version 2.12.0.** It adds **Add an empty slot**: a title that waits for its video, added by hand, so
+> that a template can take more videos than you have yet
+> ([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The Android editor has it too (tried on
+> no phone or tablet). Discs and project files do not change ([CHANGELOG](CHANGELOG.md)).
+> 2.11.0 added a real **Play all** (a button plays several videos in a row), the **choice of the sound and
+> subtitles by their language**, a **Resume** button and **slideshows of photos** (both **experimental**),
+> the **import of DVDStyler projects** (**experimental**, not tried on projects made with DVDStyler) and, in
+> the Android editor, the selection of several elements, copy and paste, the simulation and templates of
+> your own. **Nothing of it has been tried on a set-top player, a phone or a tablet**. It also kept
+> **Delete**, pressed in the **Title** tab, from removing an element of the menu. **The project file moved
+> to schema 15.**
 > 2.10.6 fixed subtitle lines missing at the end of a video whose sound starts before
 > its picture (from a subtitle file, or a text, DVD or DVB track), and warns of the lines that a negative
 > time offset takes before the first picture of a copied video; compile such a disc again if a line was
@@ -209,7 +213,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   **Export…** writes one, **Import a template…** (or a drop on the window, or a double click where BDStyler
   is installed) adds one that you received. A template holds no video, photo, subtitle, chapter or pop-up
   menu: a slideshow becomes an empty video slot. Since 2.11.0, the Android editor keeps and shares them too
-  (tried on no phone or tablet).
+  (tried on no phone or tablet). Since 2.12.0, **Add an empty slot** adds video slots by hand, for a
+  template with more videos than you have.
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
@@ -536,7 +541,8 @@ where the same commands use `.venv/bin/python`.
    videos fill the free slots of the template first, in the order of their names, then become new titles,
    each one analyzed right away (tracks, chapters, compliance). Double-click a free slot in the list of the
    titles, on the left, to choose its video alone; **Remove the empty slots**, above that list, takes out
-   the slots left over and the buttons that lead to them.
+   the slots left over and the buttons that lead to them. **Add an empty slot**, above that list too, adds
+   a title that waits for its video.
 
    ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 

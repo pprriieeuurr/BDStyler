@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.12.0 — 2027-01-02
 
 **An empty video slot can be added by hand**, to compose a template with more videos than you have yet
 ([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The project file and the `.bdtemplate` file

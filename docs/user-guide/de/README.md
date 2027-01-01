@@ -8,11 +8,15 @@ Experiment auch auf einer DVD erstellt werden:
 wie eine Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt,
 und das [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
-Das Handbuch beschreibt **BDStyler 2.11**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
+Das Handbuch beschreibt **BDStyler 2.12**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.1 erstellt dieselben Discs wie
 Version 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
 durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
 [Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.4.0 (experimentell).
+
+Neu in 2.12.0: [**Leeren Platzhalter hinzufügen**](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen)
+gibt einem Projekt mehr Videoplatzhalter, als es Videos hat, für eine eigene Vorlage (nur mit
+automatischen Tests geprüft).
 
 Neu in 2.11.0: Eine Schaltfläche kann [Titel nacheinander abspielen](07-buttons.md#titel-nacheinander-abspielen)
 und [Ton und Untertitel nach ihrer Sprache wählen](07-buttons.md#nach-sprache-auswählen). Die

@@ -7,11 +7,14 @@ te (dalla 2.6.0, un disco così si può creare anche su un DVD, come esperimento
 funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che compare, e il
 [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
-La guida segue **BDStyler 2.11**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
+La guida segue **BDStyler 2.12**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.1 crea gli stessi dischi della
 versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
 immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)). Il
 [menu a comparsa di un titolo](05-videos-and-titles.md#menu-a-comparsa) è nuovo nella 2.4.0 (sperimentale).
+
+Novità della 2.12.0: [**Aggiungi uno slot vuoto**](05-videos-and-titles.md#aggiungere-uno-slot-vuoto) dà a
+un progetto più slot video di quanti video abbia, per un modello tuo (provato solo con test automatici).
 
 Novità della 2.11.0: un pulsante può [riprodurre titoli di seguito](07-buttons.md#riprodurre-titoli-di-seguito)
 e [scegliere audio e sottotitoli per lingua](07-buttons.md#scegliere-per-lingua). Il

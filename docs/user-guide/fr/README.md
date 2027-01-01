@@ -7,11 +7,15 @@ d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-
 Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
 fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
-Le guide suit **BDStyler 2.11**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.12**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
 [menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.4.0 (expérimental).
+
+Nouveau dans la 2.12.0 : [**Ajouter un emplacement vide**](05-videos-and-titles.md#ajouter-un-emplacement-vide)
+donne à un projet plus d'emplacements vidéo qu'il n'a de vidéos, pour un modèle à vous (essayé par les
+seuls tests automatiques).
 
 Nouveau dans la 2.11.0 : un bouton peut [lire des titres à la suite](07-buttons.md#lire-des-titres-à-la-suite)
 et [choisir le son et les sous-titres par leur langue](07-buttons.md#choisir-par-la-langue). Le
