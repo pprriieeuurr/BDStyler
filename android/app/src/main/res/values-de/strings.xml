@@ -203,6 +203,7 @@
     <string name="label_place_above">Über dem Bild</string>
     <string name="label_place_custom">Von Hand platziert</string>
     <string name="titles_add_videos">Videos hinzufügen</string>
+    <string name="titles_add_slot">Leeren Platzhalter hinzufügen</string>
     <string name="titles_none">Noch kein Titel: Fügen Sie Videos hinzu.</string>
     <string name="title_choose_video">Video auswählen…</string>
     <string name="title_analyze_again">Erneut analysieren</string>
