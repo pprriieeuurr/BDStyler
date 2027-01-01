@@ -1,11 +1,12 @@
-"""Opening and saving, recent projects, files a project lost, unsaved changes recovered at
-startup.
+"""Opening and saving, recent projects, the import of a DVDStyler project, files a project
+lost, unsaved changes recovered at startup.
 
 :class:`ProjectFiles` is a base class of :class:`~bdstyler.gui.main_window.MainWindow`, above
 its actions (:mod:`bdstyler.gui.actions`, which create the recent projects menu). The window
 provides the rest, declared below for the type checkers: the document shown, the preferences,
-the File view that offers new projects, and the dialogs that the tests replace
-(``ask_missing_folder``, ``ask_save_changes``, ``ask_recovery``, ``report_error``).
+the File view that offers new projects, the analysis of videos, and the dialogs that the tests
+replace (``ask_missing_folder``, ``ask_save_changes``, ``ask_recovery``, ``report_error``,
+``choose_dvdstyler_file``, ``show_import_notes``).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
-from bdstyler.core import locations, media_import
+from bdstyler.core import dvdstyler_import, locations, media_import
 from bdstyler.core import recovery as recovery_copies
 from bdstyler.core.project_io import FILE_EXTENSION, ProjectFormatError, load_project, save_project
 from bdstyler.core.recovery import Recovery
@@ -30,18 +31,33 @@ from bdstyler.tasks import OperationCancelled
 from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
+from .dvdstyler_dialog import DvdStylerNotesDialog
 from .pending_entry import enter_typed_field
 from .qt_utils import literal_tooltip
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
-from .start_folders import DOCUMENTS, dialog_start, forget_folders
+from .start_folders import (
+    DOCUMENTS,
+    dialog_start,
+    forget_folders,
+    last_folder,
+    remember_folder,
+)
 from .template_gallery import StartChoice
 
-__all__ = ["PROJECT_FILTER", "ProjectFiles", "is_project_file", "project_filter"]
+__all__ = [
+    "DVDSTYLER_FILTER",
+    "PROJECT_FILTER",
+    "ProjectFiles",
+    "is_project_file",
+    "project_filter",
+]
 
 _LOG = logging.getLogger(__name__)
 
 #: Filter of the project file dialog (translated when displayed: ``project_filter()``).
 PROJECT_FILTER = tr_noop("Projets BDStyler (*{extension});;Tous les fichiers (*)")
+#: Filter of the DVDStyler project file dialog (translated when displayed).
+DVDSTYLER_FILTER = tr_noop("Projets DVDStyler (*.dvds);;Tous les fichiers (*)")
 
 
 def project_filter() -> str:
@@ -64,6 +80,8 @@ class ProjectFiles(WindowActions):
         ask_recovery: Callable[[list[Recovery]], RecoveryChoice]
         ask_save_changes: Callable[[], QMessageBox.StandardButton]
         ask_missing_folder: Callable[[list[Path], str], Path | None]
+        choose_dvdstyler_file: Callable[[], Path | None]
+        show_import_notes: Callable[[str, list[str]], None]
         _doc: ProjectDocument | None
 
         @property
@@ -80,6 +98,12 @@ class ProjectFiles(WindowActions):
             raise NotImplementedError
 
         def _alive(self) -> bool:
+            raise NotImplementedError
+
+        def _analyze_all(self, paths: list[Path]) -> list[media_import.Analysis] | None:
+            raise NotImplementedError
+
+        def _offer_preferences(self, analyses: list[media_import.Analysis]) -> None:
             raise NotImplementedError
 
     def show_startup(self, *, start_dialog: bool = True) -> None:
@@ -280,6 +304,74 @@ class ProjectFiles(WindowActions):
             self, tr("Dossier où chercher les fichiers"), start
         )
         return Path(chosen) if chosen else None
+
+    # ------------------------------------------------------------------ DVDStyler
+    def import_dvdstyler(self, source: Path | None = None) -> bool:
+        """File → Import a DVDStyler project (experimental): replaces the project by one made
+        from a ``.dvds`` file, saved nowhere yet, its videos analyzed, and lists what could not
+        be converted. Nothing changes when the import is stopped, fails or finds nothing.
+        """
+        if not self._confirm_discard_changes():
+            return False
+        source = source if source is not None else self.choose_dvdstyler_file()
+        if source is None:
+            return False
+        source = source.absolute()  # the videos are looked for from its folder
+        try:
+            imported = dvdstyler_import.import_dvdstyler(source)
+        except dvdstyler_import.DvdStylerError as exc:
+            _LOG.info("DVDStyler project not imported: %s (%s)", source, exc)
+            self.report_error(tr("Importation impossible"), f"{source.name}\n\n{exc}")
+            return False
+        if imported.is_empty:
+            message = tr("Rien à importer de « {name} » : le projet ouvert est gardé.")
+            self.show_import_notes(message.format(name=source.name), imported.notes)
+            return False
+        imported.project, _found, _missing = self._find_missing_files(imported.project)
+        paths = dvdstyler_import.video_paths(imported.project)
+        analyses = self._analyze_all(paths) if paths else []
+        if analyses is None:
+            return False
+        dvdstyler_import.apply_analyses(imported, analyses)
+        _LOG.info("DVDStyler project imported: %s (%d notes)", source, len(imported.notes))
+        document = ProjectDocument(imported.project)
+        document.mark_modified()  # made here: it has no file of its own yet
+        self.set_document(document)
+        forget_folders()  # its files are beside the .dvds, not where the last ones were
+        menus = len(imported.project.menus)
+        titles = len(imported.project.titles)
+        summary = tr(
+            "« {name} » importé : {menus} et {videos}. Enregistrez le projet pour le garder."
+        ).format(
+            name=source.name,
+            menus=trn("{count} menu", "{count} menus", menus).format(count=menus),
+            videos=trn("{count} vidéo", "{count} vidéos", titles).format(count=titles),
+        )
+        self.statusBar().showMessage(summary, 10000)
+        advice = tr(
+            "L'importation de DVDStyler est expérimentale : vérifiez les menus, les boutons et "
+            "la navigation avant de graver."
+        )
+        self.show_import_notes(f"{summary}\n\n{advice}", imported.notes)
+        self._offer_preferences(analyses)
+        return True
+
+    def _choose_dvdstyler_file_box(self) -> Path | None:
+        start = dialog_start(
+            DOCUMENTS, last_folder(DOCUMENTS), self._project_folder(), self._recent_folder()
+        )
+        chosen, _ = QFileDialog.getOpenFileName(
+            self, tr("Importer un projet DVDStyler"), start, tr(DVDSTYLER_FILTER)
+        )
+        if not chosen:
+            return None
+        remember_folder(DOCUMENTS, chosen)
+        return Path(chosen)
+
+    def _show_import_notes_box(self, summary: str, notes: list[str]) -> None:
+        dialog = DvdStylerNotesDialog(summary, notes, self)
+        dialog.exec()
+        dialog.deleteLater()
 
     # ------------------------------------------------------------ recent projects
     def open_recent(self, path: Path) -> bool:

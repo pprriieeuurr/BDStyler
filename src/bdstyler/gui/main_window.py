@@ -256,6 +256,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.confirm_replace_slideshow: Callable[[Title], bool] = (
             self._confirm_replace_slideshow_box
         )
+        #: The DVDStyler project to import, or ``None``; what the import could not convert.
+        self.choose_dvdstyler_file: Callable[[], Path | None] = self._choose_dvdstyler_file_box
+        self.show_import_notes: Callable[[str, list[str]], None] = self._show_import_notes_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
         #: How the chapter menu of a title is made: the choices of the user, or ``None``.
@@ -526,6 +529,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         view.deleteRequested.connect(self.delete_template)
         view.recentChosen.connect(self._open_from_backstage)
         view.browseRequested.connect(self._browse_from_backstage)
+        view.dvdstylerRequested.connect(self.import_dvdstyler)
         view.folderRequested.connect(self._open_project_folder)
         view.namesListToggled.connect(self._use_names_file)
         view.namesListRequested.connect(self._choose_names_for_templates)

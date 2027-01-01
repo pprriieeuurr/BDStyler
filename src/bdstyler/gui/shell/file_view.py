@@ -583,6 +583,7 @@ class FileView(QWidget):
     deleteRequested = Signal(str)
     recentChosen = Signal(str)  # path of a recent project
     browseRequested = Signal()  # another project is to be opened
+    dvdstylerRequested = Signal()  # a DVDStyler project is to be imported
     folderRequested = Signal(str)  # the folder of the project is to be shown
     namesListToggled = Signal(bool)  # whether a new project takes its names from the list
     namesListRequested = Signal()  # a list of names is to be chosen
@@ -867,6 +868,10 @@ class FileView(QWidget):
         self.browse_button.clicked.connect(self.browseRequested)
         self._painted.append((self.browse_button, "open", "accent_text"))
         inside.addLayout(_row(self.browse_button))
+        self.dvdstyler_button = _button(tr("Importer un projet DVDStyler…"))
+        self.dvdstyler_button.clicked.connect(self.dvdstylerRequested)
+        self._painted.append((self.dvdstyler_button, "import", "text_soft"))
+        inside.addLayout(_row(self.dvdstyler_button))
         inside.addSpacing(10)
         self.clear_button = _button(plain_text(clear_recent.text()), "ghost")
         self.clear_button.clicked.connect(clear_recent.trigger)

@@ -44,6 +44,7 @@ __all__ = ["WindowActions", "zoom_text"]
 _ICONS = {
     "act_new": "new",
     "act_open": "open",
+    "act_import_dvdstyler": "import",
     "act_save": "save",
     "act_save_as": "save_as",
     "act_save_template": "template",
@@ -185,6 +186,13 @@ class WindowActions(QMainWindow):
             tip=tr("Partir d'un modèle (menus et boutons prêts) ou d'un projet vide"),
         )
         self.act_open = a(tr("&Ouvrir…"), window.open_project, shortcut=SK.Open)
+        self.act_import_dvdstyler = a(
+            tr("&Importer un projet DVDStyler…"),
+            window.import_dvdstyler,
+            tip=tr(
+                "Reprendre les vidéos, les menus et les boutons d'un projet .dvds (expérimental)"
+            ),
+        )
         self.act_save = a(tr("&Enregistrer"), window.save, shortcut=SK.Save)
         self.act_save_as = a(tr("Enregistrer &sous…"), window.save_as, shortcut="Ctrl+Shift+S")
         self.act_save_template = a(
@@ -640,6 +648,8 @@ class WindowActions(QMainWindow):
         file_menu.addActions([self.act_new, self.act_open])
         self._build_recent_menu()
         file_menu.addMenu(self._recent_menu)
+        file_menu.addAction(self.act_import_dvdstyler)
+        file_menu.addSeparator()
         file_menu.addActions([self.act_save, self.act_save_as, self.act_save_template])
         file_menu.addSeparator()
         file_menu.addActions(

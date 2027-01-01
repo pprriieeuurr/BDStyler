@@ -20,6 +20,7 @@
                      [--picture PICTURE=IMAGE] [--text TEXT=VALUE] [--subtitles VIDEO=FILE]
                      [--names FILE] [--keep-order] [--use-copies] [--overwrite]
                      [--language CODE] [--json]
+    bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT [--overwrite] [--language CODE] [--json]
 
 * ``validate`` says whether a project can be compiled, with the checks of the "Compile disc"
   dialog (:func:`~bdstyler.core.pipeline.assess`): what blocks, what will be degraded, the disc
@@ -102,14 +103,20 @@
   Without ``MENU=``, they apply to every menu that they can apply to (an error if there is none),
   and a menu named that they cannot apply to is an error. A project already there is only replaced
   with ``--overwrite``. Nothing is written if a video cannot be analyzed.
+* ``import-dvdstyler``, **experimental**, writes the project made from a DVDStyler project
+  (:mod:`bdstyler.core.dvdstyler_import`): the videos with their chapters, the menus and their
+  buttons, and lists what could not be converted as it was. Its videos are analyzed; one that
+  cannot be, or is not found, is noted and keeps its title. A project already there is only
+  replaced with ``--overwrite``. Return code 1 if the DVDStyler project holds neither a video nor
+  a menu (nothing is written then), 2 if it cannot be read or is not one.
 
 TEMPLATE is the key of a template of BDStyler ("series"), or a template of the user: its key
 ("user:Series"), its name, or the path of a .bdtemplate file.
 
 Like the interface, the commands use the ffmpeg folder and the language of the Preferences
-(otherwise the system's language); ``--language`` of ``templates`` and ``new`` takes another one, in
-which the texts of the menus of a template are made. The JSON keys never change. Their output is
-UTF-8.
+(otherwise the system's language); ``--language`` of ``templates``, ``new`` and ``import-dvdstyler``
+takes another one, in which the texts of the menus of a template, or those that an import adds, are
+made. The JSON keys never change. Their output is UTF-8.
 
 Return codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has
 problems, the burn or the check of a disc failed or cannot be done, or no burning tool could be
@@ -164,7 +171,7 @@ from bdstyler.burn.system_tool import (
     restore_library_path,
     start_burn,
 )
-from bdstyler.core import diagnosis, quick_disc
+from bdstyler.core import diagnosis, dvdstyler_import, quick_disc
 from bdstyler.core.disc_choices import DISC_RATES, VIDEO_FORMAT
 from bdstyler.core.folder_image import (
     TemporaryImage,
@@ -550,7 +557,46 @@ def _parser() -> argparse.ArgumentParser:
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
     burn.set_defaults(command=_burn)
     _add_template_commands(commands)
+    _add_import_command(commands)
     return parser
+
+
+def _add_import_command(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """``import-dvdstyler``."""
+    importing = commands.add_parser(
+        "import-dvdstyler",
+        add_help=False,
+        help=tr("importe un projet DVDStyler (expérimental)"),
+        description=tr(
+            "Crée un projet depuis un projet DVDStyler (.dvds), EXPÉRIMENTAL : ses vidéos et leurs "
+            "chapitres, ses menus et leurs boutons. Ce qui n'a pas pu être repris tel quel est "
+            "listé. Code de sortie : 0 si le projet est écrit, 1 si le projet DVDStyler ne "
+            "contient ni vidéo ni menu, 2 sinon."
+        ),
+    )
+    arguments = importing.add_argument_group(tr("arguments"))
+    arguments.add_argument(
+        "source", type=Path, metavar=tr("FICHIER"), help=tr("projet DVDStyler (.dvds)")
+    )
+    options = importing.add_argument_group(tr("options"))
+    options.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        metavar=tr("PROJET"),
+        help=tr("fichier de projet (.bdstyler) à écrire (obligatoire)"),
+    )
+    options.add_argument("--overwrite", action="store_true", help=tr("remplace un projet déjà là"))
+    options.add_argument(
+        "--language",
+        metavar=tr("LANGUE"),
+        help=tr("langue des textes ajoutés au projet et des messages : {codes}").format(
+            codes=", ".join(i18n.available_languages())
+        ),
+    )
+    options.add_argument("--json", action="store_true", help=tr("écrit le résultat en JSON"))
+    options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
+    importing.set_defaults(command=_import_dvdstyler)
 
 
 def _add_template_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1701,6 +1747,75 @@ def _report_new(
         )
         print(tr("Avertissement : {warning}").format(warning=warning))
     print(tr("Projet enregistré : {path}").format(path=target))
+
+
+# --------------------------------------------------------------------------- #
+# import-dvdstyler
+# --------------------------------------------------------------------------- #
+def _import_dvdstyler(args: argparse.Namespace) -> int:
+    _use_language(args.language)
+    source = quick_disc.absolute(args.source)
+    target = quick_disc.absolute(args.out)
+    _check_new_project(target, [], args)
+    try:
+        imported = dvdstyler_import.import_dvdstyler(source)
+    except dvdstyler_import.DvdStylerError as exc:
+        raise _Unusable(tr("« {path} » : {error}").format(path=source, error=exc)) from exc
+    if imported.is_empty:
+        _report_import(args, None, imported)
+        return PROBLEMS
+    progress = _Progress(sys.stderr)
+    videos = dvdstyler_import.video_paths(imported.project)
+    analyses = []
+    for number, video in enumerate(videos):
+        progress(tr("Analyse de {file}").format(file=video.name), number / len(videos))
+        analyses.append(analyze(video))
+    dvdstyler_import.apply_analyses(imported, analyses)
+    try:
+        save_project(imported.project, target)
+    except (OSError, UnicodeError) as exc:
+        raise _Unusable(
+            tr("impossible d'écrire « {path} » : {error}").format(path=target, error=exc)
+        ) from exc
+    _report_import(args, target, imported)
+    return SUCCESS
+
+
+def _report_import(
+    args: argparse.Namespace, target: Path | None, imported: dvdstyler_import.DvdStylerImport
+) -> None:
+    """What was imported into ``target`` (``None``: nothing was written) and the notes."""
+    project = imported.project
+    if args.json:
+        _print_json(
+            {
+                "project": None if target is None else str(target),
+                "source": str(imported.source),
+                "titles": [
+                    {"name": title.name, "video": str(title.source_path or "")}
+                    for title in project.titles
+                ],
+                "menus": [menu.name for menu in project.menus],
+                "notes": imported.notes,
+            }
+        )
+        return
+    if target is None:
+        print(tr("Rien à importer : ni vidéo ni menu."))
+    else:
+        titles, menus = len(project.titles), len(project.menus)
+        print(trn("{count} vidéo", "{count} vidéos", titles).format(count=titles))
+        print(trn("{count} menu", "{count} menus", menus).format(count=menus))
+    for note in imported.notes:
+        print(tr("Remarque : {note}").format(note=_printable(note)))
+    if target is not None:
+        print(
+            tr(
+                "L'importation de DVDStyler est expérimentale : vérifiez les menus, les boutons "
+                "et la navigation avant de graver."
+            )
+        )
+        print(tr("Projet enregistré : {path}").format(path=target))
 
 
 # --------------------------------------------------------------------------- #

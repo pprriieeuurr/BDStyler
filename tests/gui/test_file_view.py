@@ -54,6 +54,7 @@ class Heard:
             "deleteRequested",
             "recentChosen",
             "browseRequested",
+            "dvdstylerRequested",
             "folderRequested",
         ):
             getattr(view, name).connect(lambda *args, name=name: self.asked.append((name, *args)))
@@ -354,6 +355,8 @@ class TestProjects:
         assert heard.take() == [("recentChosen", str(paths[1]))]
         view.browse_button.click()
         assert heard.take() == [("browseRequested",)]
+        view.dvdstyler_button.click()
+        assert heard.take() == [("dvdstylerRequested",)]
         view.clear_button.click()
         assert cleared == [True]
 
