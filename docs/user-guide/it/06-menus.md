@@ -720,7 +720,8 @@ disco, per esempio). Un [video dietro un menu](#un-video-dietro-un-menu) non vie
 suo posto resta il colore di sfondo del menu. I menu a comparsa dei titoli restano fuori: i loro pulsanti sono
 le tracce e i capitoli dei tuoi video. Una
 [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) diventa uno slot vuoto,
-come un video qualsiasi. Vedi
+come un video qualsiasi. Per un modello con più titoli dei video che hai,
+[aggiungi degli slot vuoti](05-videos-and-titles.md#aggiungere-uno-slot-vuoto). Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).

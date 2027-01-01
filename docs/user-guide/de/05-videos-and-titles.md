@@ -26,6 +26,17 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * Bei einem Titel, der schon ein Video hat, heißt die Schaltfläche **Video ersetzen…**. Der Titel behält
   seinen Namen, was auf ihn folgt, und die Schaltflächen, die zu ihm führen.
 
+### Einen leeren Platzhalter hinzufügen
+
+Für eine [eigene Vorlage](06-menus.md#ihre-menüs-als-vorlage-speichern) mit mehr Titeln, als Sie Videos
+haben, fügen Sie selbst **leere Platzhalter** hinzu: Klicken Sie auf **Leeren Platzhalter hinzufügen**, die
+Schaltfläche mit dem gestrichelten Quadrat in der Kopfzeile **Titel & Videos** (oder klicken Sie mit der
+rechten Maustaste auf diese Kopfzeile und wählen Sie den Befehl). Am Ende der Liste erscheint ein Titel,
+nach seinem Platz benannt (**Video 3** für den dritten) und mit **(auszuwählen)** gekennzeichnet. Benennen
+Sie ihn auf der Registerkarte **Titel** um und geben Sie ihm dann auf Ihrem Menü eine Schaltfläche, die ihn
+abspielt ([Schaltflächen](07-buttons.md)): Vorher führt keine Schaltfläche zu ihm. Danach hinzugefügte
+Videos füllen zuerst die freien Platzhalter.
+
 ### Die Namen der Videos
 
 Ein Text oder eine Schaltfläche kann **den Namen eines Videos zeigen**: Wird der Titel umbenannt, ändert sich

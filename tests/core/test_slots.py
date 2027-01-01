@@ -16,6 +16,7 @@ from bdstyler.core.slots import (
     is_slot,
     moments_following,
     natural_order,
+    new_slot,
     picture_following_actions,
     plan_slot_removal,
     set_moments,
@@ -114,6 +115,20 @@ def test_a_slot_is_a_title_without_a_video() -> None:
         "Épisode 5",
         "Épisode 6",
     ]
+
+
+def test_a_new_slot_is_named_after_its_place_in_the_list() -> None:
+    project = build_template("movie-bonuses")
+    slot = new_slot(project)
+    assert (slot.name, is_slot(slot)) == ("Vidéo 5", True)
+    assert slot.id not in {title.id for title in project.titles}
+    assert slot.end_action.kind is ActionKind.JUMP_MENU  # as every new title
+    assert len(project.titles) == 4  # not added: the caller does it, so that it can be undone
+
+
+def test_a_new_slot_does_not_take_the_name_of_another_title() -> None:
+    project = Project(titles=[Title(name="Vidéo 3"), Title(name=" Vidéo  4 ")])
+    assert new_slot(project).name == "Vidéo 5"
 
 
 def test_natural_order_puts_episode_2_before_episode_10() -> None:

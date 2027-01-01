@@ -75,7 +75,8 @@ para dar más sitio a una.
   sus palabras deja fuera las que ya dicen los signos del final o la forma de su punto. Haz clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un
   hueco para elegir su vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, o fotos en el caso
   de un hueco, volver a analizarlo, renombrarlo, eliminarlo, reproducirlo al iniciar el disco, crear, editar o
-  quitar su menú emergente). El botón de encima de la lista añade vídeos; un clic derecho en el encabezado de la
+  quitar su menú emergente). Encima de la lista, un botón añade vídeos y otro
+  [un hueco vacío](05-videos-and-titles.md#añadir-un-hueco-vacío); un clic derecho en el encabezado de la
   lista añade un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) (experimental).
 * **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para
   ocultarlo y un candado para protegerlo, y después una fila para el **Fondo** del menú. El botón del embudo

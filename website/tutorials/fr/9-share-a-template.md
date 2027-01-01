@@ -15,6 +15,8 @@ Chaque année, l'école de danse filme son gala. Les menus ont été dessinés u
 
 ## 1. Enregistrez vos menus comme modèle
 
+Le modèle doit accueillir plus de vidéos que votre projet n'en a ? Avant de l'enregistrer, cliquez sur **Ajouter un emplacement vide**, le petit bouton au signe plus dans un carré en pointillés au-dessus de la liste des vidéos, une fois pour chacune, et donnez à chaque nouveau titre un bouton sur votre menu.
+
 1. Ouvrez le projet dont vous voulez garder les menus.
 2. Cliquez sur **Fichier**, puis sur **Enregistrer comme modèle**.
 3. Donnez-lui un nom, et une **Description** si vous voulez : les deux s'affichent sur la page **Nouveau**.

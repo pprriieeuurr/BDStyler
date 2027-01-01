@@ -15,6 +15,8 @@ Todos los años, la escuela de danza filma su gala. Los menús se dibujaron una 
 
 ## 1. Guarda tus menús como plantilla
 
+¿La plantilla debe admitir más vídeos de los que tiene tu proyecto? Antes de guardarla, haz clic en **Añadir un hueco vacío**, el botoncito con un signo más en un cuadrado discontinuo encima de la lista de vídeos, una vez por cada uno, y dale a cada título nuevo un botón en tu menú.
+
 1. Abre el proyecto cuyos menús quieres conservar.
 2. Haz clic en **Archivo** y luego en **Guardar como plantilla**.
 3. Ponle un nombre y, si quieres, una **Descripción**: los dos se ven en la página **Nuevo**.

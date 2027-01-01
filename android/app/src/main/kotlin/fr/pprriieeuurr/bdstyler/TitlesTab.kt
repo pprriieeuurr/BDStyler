@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,19 +69,41 @@ private fun LanguageField(editor: EditorContext, code: String, choose: (String) 
 }
 
 /** The titles of the disc: their videos, chapters, tracks and what follows each. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TitlesTab(editor: EditorContext) {
     val project = editor.project
     var open by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
+    val focus = LocalFocusManager.current
+    // The slot just added is the last one of the list: it opens, and the list goes to it.
+    var added by remember { mutableStateOf("") }
+    LaunchedEffect(added, project.titles.size) {
+        val index = project.titles.indexOfFirst { it.id == added }
+        if (index < 0) return@LaunchedEffect
+        list.animateScrollToItem(index + 1) // after the buttons
+        added = ""
+    }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 8.dp),
+        state = list,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Column {
-                ButtonRow {
+                // The buttons wrap: a phone is too narrow for the three of them.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Button(onClick = { editor.choose(Purpose.AddVideos) }) {
                         Text(stringResource(R.string.titles_add_videos))
+                    }
+                    TextButton(onClick = {
+                        focus.clearFocus() // a value typed is applied first
+                        editor.model.addSlot {
+                            open = it
+                            added = it
+                        }
+                    }) {
+                        Text(stringResource(R.string.titles_add_slot))
                     }
                     if (project.emptySlots > 0) {
                         TextButton(onClick = { editor.model.edit("remove_empty_slots") }) {

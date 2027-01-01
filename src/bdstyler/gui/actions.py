@@ -89,6 +89,7 @@ _ICONS = {
     "act_auto_nav": "auto_nav",
     "act_add_title": "video_add",
     "act_add_slideshow": "slideshow_add",
+    "act_add_slot": "slot",
     "act_remove_slots": "slots_remove",
     "act_name_videos": "name_list",
     "act_title_video": "video_choose",
@@ -334,6 +335,14 @@ class WindowActions(QMainWindow):
             tip=tr(
                 "Un titre qui montre des photos, une par chapitre, avec la musique de votre "
                 "choix (expérimental)"
+            ),
+        )
+        self.act_add_slot = a(
+            tr("Ajouter un &emplacement vide"),
+            window.add_slot,
+            tip=tr(
+                "Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+                "vidéos ajoutées ensuite le remplissent"
             ),
         )
         self.act_remove_slots = a(
@@ -709,6 +718,7 @@ class WindowActions(QMainWindow):
             [
                 self.act_add_title,
                 self.act_add_slideshow,
+                self.act_add_slot,
                 self.act_remove_slots,
                 self.act_name_videos,
             ]

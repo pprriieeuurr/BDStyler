@@ -2238,6 +2238,26 @@ def test_the_empty_slots_are_removed(editor: ModuleType) -> None:
     assert session.state()["titles"] == [] and session.state()["empty_slots"] == 0
 
 
+def test_an_empty_slot_is_added_and_the_next_video_fills_it(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    session = editor.Editor.new("blank")
+    slot = session.apply("add_slot", {})
+    [title] = session.state()["titles"]
+    assert (title["id"], title["name"], title["path"]) == (slot, "Vidéo 1", None)
+    assert session.state()["empty_slots"] == 1
+
+    session.undo()  # one change
+    assert session.state()["titles"] == []
+    session.redo()
+
+    video = touch(tmp_path / "a.mkv").as_posix()
+    assert session.apply("add_videos", {"paths": [video]})["added"] == []
+    [title] = session.state()["titles"]
+    assert (title["id"], title["path"]) == (slot, video)
+    assert session.state()["empty_slots"] == 0
+
+
 def test_the_chapters(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     session = editor.Editor.new("blank")
     video = touch(tmp_path / "a.mkv").as_posix()

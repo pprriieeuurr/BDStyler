@@ -7640,6 +7640,12 @@ msgstr ""
 msgid "Diaporama"
 msgstr "Presentazione"
 
+#: bdstyler/core/slots.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr "Video {number}"
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -7673,11 +7679,6 @@ msgstr "Video"
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
 msgstr "Chiudi"
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
-msgstr "Video {number}"
 
 #: bdstyler/core/standard_popup.py
 #, python-brace-format
@@ -9189,6 +9190,18 @@ msgid ""
 msgstr ""
 "Un titolo che mostra delle foto, una per capitolo, con la musica che "
 "preferisci (sperimentale)"
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter un &emplacement vide"
+msgstr "Aggiungi uno &slot vuoto"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+"vidéos ajoutées ensuite le remplissent"
+msgstr ""
+"Un titolo senza video, da riempire più tardi o da tenere in un modello; i "
+"video aggiunti dopo lo riempiono"
 
 #: bdstyler/gui/actions.py
 msgid "&Retirer les emplacements vides"
@@ -11419,6 +11432,11 @@ msgstr "Menu a comparsa di «{name}» creato"
 msgid "Ajouter des vidéos"
 msgstr "Aggiungi video"
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Emplacement « {name} » ajouté"
+msgstr "Slot «{name}» aggiunto"
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter un diaporama"
 msgstr "Aggiungi presentazione"
@@ -11913,6 +11931,11 @@ msgstr "Sposta il menu"
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
 msgstr "Rifai il menu a comparsa"
+
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter un emplacement vide"
+msgstr "Aggiungi uno slot vuoto"
 
 #: bdstyler/gui/operations.py
 msgid "Modifier le diaporama"

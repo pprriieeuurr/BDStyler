@@ -98,7 +98,9 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
-  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels oder lassen Sie es neu einlesen
+  * **Titel**: Fügen Sie Videos oder [einen leeren Platzhalter](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen)
+    hinzu, der auf ein Video wartet (**Leeren Platzhalter hinzufügen**); wählen Sie das Video eines Titels oder
+    lassen Sie es neu einlesen
     (**Erneut analysieren**: Ihre Spuren und deren Einstellungen bleiben erhalten, während die Wahl eines Videos
     sie neu anlegt; Versionen der App bis 2.10.5 haben die Schaltfläche nicht), legen Sie seine Kapitel fest (auch
     automatische Kapitel, die des Videos oder die einer [Kapiteldatei](05-videos-and-titles.md#kapiteldateien)),

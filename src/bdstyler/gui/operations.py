@@ -55,6 +55,7 @@ from bdstyler.core.slots import (
     empty_slots,
     lists_without,
     moments_following,
+    new_slot,
     plan_slot_removal,
     thumbnail_moments,
     video_fields,
@@ -666,6 +667,16 @@ def add_title(doc: ProjectDocument, path: Path, analysis: Analysis | None = None
     title = new_title(path, analysis)
     doc.undo_stack.push(AddTitleCommand(doc, title))
     return title.id
+
+
+def add_slot(doc: ProjectDocument) -> str:
+    """Adds a title that waits for its video (:func:`bdstyler.core.slots.new_slot`), which the
+    videos added afterwards fill; returns its identifier.
+    """
+    command = AddTitleCommand(doc, new_slot(doc.project))
+    command.setText(tr("Ajouter un emplacement vide"))
+    doc.undo_stack.push(command)
+    return command.title_id
 
 
 def add_slideshow(doc: ProjectDocument, photos: Sequence[Path], name: str = "") -> str:

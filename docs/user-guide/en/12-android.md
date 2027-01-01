@@ -88,7 +88,8 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     or is longer than the menu, and after the item was changed by something other than that field, such as
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
-  * **Titles**: add videos, choose the video of a title or read it again (**Analyze again**: your tracks and
+  * **Titles**: add videos or [an empty slot](05-videos-and-titles.md#adding-an-empty-slot) that waits for one
+    (**Add an empty slot**); choose the video of a title or read it again (**Analyze again**: your tracks and
     their settings are kept, whereas choosing a video makes them anew; versions of the application up to 2.10.5
     lack it), set its chapters (also automatic chapters, those of the video, or those of a
     [chapter file](05-videos-and-titles.md#chapter-files)), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**

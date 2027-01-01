@@ -7518,6 +7518,12 @@ msgstr ""
 msgid "Diaporama"
 msgstr "Slideshow"
 
+#: bdstyler/core/slots.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr "Video {number}"
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -7551,11 +7557,6 @@ msgstr "Videos"
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
 msgstr "Close"
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
-msgstr "Video {number}"
 
 #: bdstyler/core/standard_popup.py
 #, python-brace-format
@@ -9055,6 +9056,18 @@ msgid ""
 msgstr ""
 "A title that shows photos, one per chapter, with the music of your choice "
 "(experimental)"
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter un &emplacement vide"
+msgstr "Add an &empty slot"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+"vidéos ajoutées ensuite le remplissent"
+msgstr ""
+"A title without a video, to fill later or to keep in a template; the videos "
+"added afterwards fill it"
 
 #: bdstyler/gui/actions.py
 msgid "&Retirer les emplacements vides"
@@ -11256,6 +11269,11 @@ msgstr "Pop-up menu of “{name}” created"
 msgid "Ajouter des vidéos"
 msgstr "Add videos"
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Emplacement « {name} » ajouté"
+msgstr "Slot “{name}” added"
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter un diaporama"
 msgstr "Add a slideshow"
@@ -11742,6 +11760,11 @@ msgstr "Move menu"
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
 msgstr "Make the pop-up menu again"
+
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter un emplacement vide"
+msgstr "Add an empty slot"
 
 #: bdstyler/gui/operations.py
 msgid "Modifier le diaporama"

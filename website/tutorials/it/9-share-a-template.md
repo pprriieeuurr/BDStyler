@@ -15,6 +15,8 @@ Ogni anno la scuola di danza filma il suo saggio. I menu sono stati disegnati un
 
 ## 1. Salva i tuoi menu come modello
 
+Il modello deve accogliere più video di quanti ne ha il tuo progetto? Prima di salvarlo, fai clic su **Aggiungi uno slot vuoto**, il piccolo pulsante con il segno più in un quadrato tratteggiato sopra l'elenco dei video, una volta per ciascuno, e dai a ogni nuovo titolo un pulsante sul tuo menu.
+
 1. Apri il progetto di cui vuoi conservare i menu.
 2. Fai clic su **File**, poi su **Salva come modello**.
 3. Dai un nome al modello e, se vuoi, una **Descrizione**: si vedono tutti e due nella pagina **Nuovo**.

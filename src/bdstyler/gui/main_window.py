@@ -394,6 +394,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.popupRemovalRequested.connect(self.remove_title_popup)
         tree.chapterMenuRequested.connect(self.request_chapter_menu)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
+        tree.addSlotRequested.connect(self.add_slot)
         tree.nameVideosRequested.connect(self.name_videos_from_list)
 
     def _build_window(self) -> None:
@@ -2335,6 +2336,18 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         summary = media_import.summarize(analyses, len(filled), avchd)
         self.statusBar().showMessage(summary, 10000)
         self._offer_preferences(analyses)
+
+    def add_slot(self) -> None:
+        """Adds a title without a video to the project, and shows it, to name it: the videos added
+        afterwards fill it. Undoable.
+        """
+        enter_typed_field(self)  # first: the panel of the title is filled for the new one
+        title_id = ops.add_slot(self.document)
+        name = self.document.require_title(title_id).name
+        message = tr("Emplacement « {name} » ajouté").format(name=name)
+        self.statusBar().showMessage(self._with_undo_advice(message), 10000)
+        self._navigation.select_title(title_id)
+        self.show_title(title_id)
 
     def add_slideshow(self) -> None:
         """Asks for photos and adds a title that shows them in a slideshow, sorted by name, one

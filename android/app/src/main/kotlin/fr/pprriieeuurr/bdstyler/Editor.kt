@@ -411,6 +411,12 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     fun addElement(menuId: String, kind: String, shape: String = "rectangle") =
         edit("add_element", "menu_id" to menuId, "kind" to kind, "shape" to shape, then = ::selectResult)
 
+    /** Adds an empty slot, a title that waits for its video; the screen is then given its
+     * identifier (`show`), on its own thread. */
+    fun addSlot(show: (String) -> Unit) = edit("add_slot", then = { result ->
+        (result as? String)?.let { id -> viewModelScope.launch { show(id) } }
+    })
+
     /** Selects what an operation made: one element, or several (a paste, copies). */
     private fun selectResult(result: Any?) {
         (result as? JSONObject)?.stringOrNull("element_id")?.let { choose(listOf(it)) }

@@ -71,8 +71,9 @@ more room.
   **slideshow**. A line too narrow for all of its words
   leaves out those that the signs at its end or the shape of its dot already say. Click a title to see the **Title** tab on the right; double-click a slot to choose
   its video; right-click a title for its commands (choose its video, or photos for a slot, analyze it again,
-  rename it, delete it, play it when the disc starts, create, edit or remove its pop-up menu). The button above
-  the list adds videos; a right-click on the heading of the list adds a
+  rename it, delete it, play it when the disc starts, create, edit or remove its pop-up menu). Above the list,
+  one button adds videos and another [an empty slot](05-videos-and-titles.md#adding-an-empty-slot); a
+  right-click on the heading of the list adds a
   [slideshow of photos](05-videos-and-titles.md#photo-slideshows-experimental) (experimental).
 * **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
   and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the

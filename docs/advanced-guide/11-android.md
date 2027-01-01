@@ -224,11 +224,13 @@ alone, one operation each, and undone by going back to a copy made before.
   application keeps them in its private storage: uninstalling it or clearing its data deletes them, so export
   the ones to keep. A project made from one gets copies of its pictures and musics in
   `Download/BDStyler/Media/Templates` (in the application's own folder where `Download` cannot be written).
-  There is no renaming of slots nor keeping of linked files, and the [quick disc](#the-quick-disc) uses
+  **Add an empty slot** (`op_add_slot`, [`new_slot`](../../src/bdstyler/core/slots.py) of the core) gives a
+  project more titles than it has videos, for such a template, as on the computer. There is no renaming of
+  slots nor keeping of linked files, and the [quick disc](#the-quick-disc) uses
   BDStyler's templates only.
 
-Nothing of what 2.11.0 adds has been run on a phone or a tablet: it is compiled and checked by lint, and its
-Python side is tested on a computer.
+Nothing of what 2.11.0 adds, nor **Add an empty slot**, has been run on a phone or a tablet: they are compiled
+and checked by lint, and their Python side is tested on a computer.
 
 What neither editor does, compared with the computer: group elements, burn, make or edit a photo slideshow,
 or import a DVDStyler project; the tablet window's full list is in [its own section](#the-tablet-window-20).

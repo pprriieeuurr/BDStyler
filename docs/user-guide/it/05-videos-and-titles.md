@@ -25,6 +25,16 @@ titoli, in fondo all'elenco.
 * Per un titolo che ha già un video, il pulsante si chiama **Sostituisci il video…**. Il titolo conserva il
   nome, ciò che viene dopo e i pulsanti che portano a esso.
 
+### Aggiungere uno slot vuoto
+
+Per un [modello tuo](06-menus.md#salvare-i-tuoi-menu-come-modello) con più titoli dei video che hai,
+aggiungi tu stesso degli **slot vuoti**: fai clic su **Aggiungi uno slot vuoto**, il pulsante con il
+quadrato tratteggiato nell'intestazione **Titoli & video** (o fai clic destro su quell'intestazione e
+sceglilo). In fondo all'elenco compare un titolo, chiamato secondo la sua posizione (**Video 3** per il
+terzo) e indicato con **(da scegliere)**. Rinominalo nella scheda **Titolo**, poi dagli sul tuo menu un
+pulsante che lo riproduca ([I pulsanti](07-buttons.md)): prima di allora nessun pulsante porta a esso. I
+video aggiunti dopo riempiono prima gli slot liberi.
+
 ### I nomi dei video
 
 Un testo, o un pulsante, può **mostrare il nome di un video**: rinominando il titolo, si riscrive subito. Lo

@@ -211,6 +211,7 @@
     <string name="label_place_above">Encima de la imagen</string>
     <string name="label_place_custom">Colocado a mano</string>
     <string name="titles_add_videos">Añadir vídeos</string>
+    <string name="titles_add_slot">Añadir un hueco vacío</string>
     <string name="titles_none">Todavía no hay títulos: añade vídeos.</string>
     <string name="title_choose_video">Elegir el vídeo…</string>
     <string name="title_analyze_again">Volver a analizar</string>

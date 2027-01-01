@@ -4,7 +4,8 @@ A template (:mod:`bdstyler.core.templates`) gives a project whose buttons alread
 that have no video yet (``Title.source_path`` is ``None``, and there is no slideshow): these titles
 are the *slots*. The user only brings the videos: they fill the free slots in order, or one slot at
 a time, and the buttons, menus and navigation stay as they are. What a template leaves unused can
-be removed in one go, buttons included.
+be removed in one go, buttons included. Whoever composes a template adds slots of their own
+(:func:`new_slot`).
 
 Everything here works on the model alone (no Qt): ``gui/operations.py`` turns it into undoable
 commands.
@@ -43,6 +44,7 @@ __all__ = [
     "lists_without",
     "moments_following",
     "natural_order",
+    "new_slot",
     "picture_following_actions",
     "plan_slot_removal",
     "set_moments",
@@ -77,6 +79,19 @@ def empty_slots(project: Project) -> list[Title]:
     they fill up).
     """
     return [title for title in project.titles if is_slot(title)]
+
+
+def new_slot(project: Project) -> Title:
+    """A slot ready to add to ``project``: a title that waits for its video, as the templates have.
+
+    It is named after its place in the list of titles, and passes over a number whose name another
+    title has already, so that the two can be told apart. No button leads to it yet.
+    """
+    names = {" ".join(title.name.split()) for title in project.titles}
+    number = len(project.titles) + 1
+    while (name := tr("Vidéo {number}").format(number=number)) in names:
+        number += 1
+    return Title(name=name)
 
 
 def natural_order(paths: Sequence[Path]) -> list[Path]:

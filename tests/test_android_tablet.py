@@ -304,7 +304,8 @@ def test_the_tablet_says_over_which_title_a_pop_up_menu_is_shown() -> None:
     of 2"."""
     window = function(kotlin("TabletEditor.kt"), "TabletEditor")
     assert "val markedTitle = titleId ?: project.popupOwner(menuId)?.id\n" in window
-    sidebar = window[window.index("TabletSidebar(") : window.index("showTitle = {")]
+    start = window.index("TabletSidebar(")
+    sidebar = window[start : window.index("showTitle = ", start)]
     assert "markedTitle," in sidebar
     # and the Title tab of the inspector shows that title, not an invitation to choose one
     assert "val title = project.title(markedTitle)\n" in window
@@ -333,3 +334,13 @@ def test_each_language_of_the_guide_names_the_commands_of_a_pop_up_menu_as_they_
             assert f"**{shown[name]}**" in text, (language, name)
         before, _, _ = shown["menu_popup_of"].partition("%1$s")  # then the name of a title
         assert text.count(f"**{before}") == 2, language  # on the phone, and on a tablet
+
+
+def test_the_phone_and_the_tablet_offer_to_add_an_empty_slot() -> None:
+    """The command that composes a template (issue #51): beside **Add videos** on the phone; in
+    the heading of the titles of the side panel and in the search for a command on the tablet.
+    Each one then shows the slot that it added.
+    """
+    assert "editor.model.addSlot {" in function(kotlin("TitlesTab.kt"), "TitlesTab")
+    assert "model.addSlot(showTitle)" in function(kotlin("TabletSidebar.kt"), "TitlesSection")
+    assert "model.addSlot(showTitle)" in function(kotlin("TabletEditor.kt"), "windowCommands")

@@ -15,6 +15,8 @@ Jedes Jahr filmt die Tanzschule ihre Gala. Die Menüs wurden einmal gestaltet, s
 
 ## 1. Die Menüs als Vorlage speichern
 
+Soll die Vorlage mehr Videos aufnehmen, als Ihr Projekt hat? Klicken Sie vor dem Speichern für jedes davon auf **Leeren Platzhalter hinzufügen**, die kleine Schaltfläche mit dem Pluszeichen im gestrichelten Quadrat über der Liste der Videos, und geben Sie jedem neuen Titel eine Schaltfläche auf Ihrem Menü.
+
 1. Öffnen Sie das Projekt, dessen Menüs Sie behalten möchten.
 2. Klicken Sie auf **Datei**, dann auf **Als Vorlage speichern**.
 3. Geben Sie der Vorlage einen Namen und, wenn Sie möchten, eine **Beschreibung**: Beides steht dann auf der Seite **Neu**.

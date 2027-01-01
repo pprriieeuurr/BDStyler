@@ -100,6 +100,7 @@ from bdstyler.core.slots import (
     lists_without,
     moments_following,
     natural_order,
+    new_slot,
     picture_following_actions,
     set_moments,
     thumbnail_moments,
@@ -1243,6 +1244,14 @@ class Editor:
         set_moments(self.project, thumbnail_moments(self.project, title, fields))
         for name, value in fields.items():
             setattr(title, name, value)
+
+    def op_add_slot(self) -> str:
+        """Adds an empty slot, a title that waits for its video, as **Add an empty slot** does on
+        the desktop; answers its identifier.
+        """
+        title = new_slot(self.project)
+        self.project.add_title(title)
+        return title.id
 
     def op_add_videos(self, paths: Sequence[str]) -> dict[str, Any]:
         """The videos fill the free slots first, then become new titles, as on the desktop;
