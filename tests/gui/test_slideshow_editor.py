@@ -14,7 +14,7 @@ import shiboken6
 from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, QSize, Qt, QUrl
 from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QImage, QKeyEvent, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QMessageBox
 
 from bdstyler import i18n
 from bdstyler.core import media_import
@@ -461,6 +461,24 @@ def test_the_panel_shows_what_a_slideshow_has(
 
     panel.set_context(doc, film.id)
     assert all(widget.isVisibleTo(panel) for widget in video_only(panel))  # type: ignore[attr-defined]
+
+
+def test_the_names_of_the_photos_widen_those_of_a_video_only_beside_photos(
+    qapp: QApplication, doc: ProjectDocument, show_title: str
+) -> None:
+    panel = TitlePanel()
+    (fade,) = (
+        label for label in panel.slideshow.findChildren(QLabel) if label.text() == "Durée du fondu"
+    )
+    (analysis,) = (label for label in panel.findChildren(QLabel) if label.text() == "Analyse")
+    fade.setText("Dauer der Überblendung zwischen zwei Fotos")  # some languages are long
+    video, photos = doc.project.titles[0].id, show_title
+    panel.set_context(doc, video)
+    of_a_video = analysis.minimumWidth()
+    panel.set_context(doc, photos)
+    assert analysis.minimumWidth() == fade.minimumWidth() > of_a_video  # lined up with them
+    panel.set_context(doc, video)
+    assert analysis.minimumWidth() == of_a_video
 
 
 def test_a_title_without_a_video_offers_photos(qapp: QApplication, doc: ProjectDocument) -> None:

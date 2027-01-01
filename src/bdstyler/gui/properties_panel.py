@@ -799,6 +799,18 @@ class _ItemsAsWideAsTheList(QStyledItemDelegate):
         return QSize(0, super().sizeHint(option, index).height())
 
 
+def _cut_long_texts_short(view: QListWidget) -> None:
+    view.setItemDelegate(_ItemsAsWideAsTheList(view))
+    view.setTextElideMode(Qt.TextElideMode.ElideRight)
+    view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+
+def _say_whole(item: QListWidgetItem, text: str) -> None:
+    """Gives a list item its text, and the tooltip that says it whole when it is cut short."""
+    item.setText(text)
+    item.setToolTip(text)
+
+
 class ActionsEditor(QWidget):
     """Ordered list of actions + form of the current action.
 
@@ -830,6 +842,7 @@ class ActionsEditor(QWidget):
         self._list = _ActionList()
         self._list.setObjectName("actionList")
         self._list.setAccessibleName(tr("Actions à la validation"))  # the title of its section
+        _cut_long_texts_short(self._list)
         self._list.setMaximumHeight(96)
         self._list.currentRowChanged.connect(self._on_row_changed)
 
@@ -871,9 +884,7 @@ class ActionsEditor(QWidget):
         self._titles = QListWidget()
         self._titles.setObjectName("titleList")
         self._titles.setAccessibleName(tr("Titres lus à la suite"))
-        self._titles.setItemDelegate(_ItemsAsWideAsTheList(self._titles))
-        self._titles.setTextElideMode(Qt.TextElideMode.ElideRight)
-        self._titles.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        _cut_long_texts_short(self._titles)
         self._titles.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
         self._titles.setMaximumHeight(144)
         self._titles.itemChanged.connect(self._on_title_checked)
@@ -998,13 +1009,14 @@ class ActionsEditor(QWidget):
         try:
             self._list.clear()
             for action in self._actions:
-                self._list.addItem(self._text_for(action))
+                item = QListWidgetItem(self._list)
+                _say_whole(item, self._text_for(action))
             if self._actions:
                 self._list.setCurrentRow(max(0, min(select, len(self._actions) - 1)))
             elif self._owner is not None:  # what a button without an action does in such a menu
-                closing = QListWidgetItem(self._text_for(Action()))
+                closing = QListWidgetItem(self._list)
+                _say_whole(closing, self._text_for(Action()))
                 closing.setFlags(Qt.ItemFlag.NoItemFlags)  # nothing to choose nor to remove
-                self._list.addItem(closing)
         finally:
             self._loading = False
         # what the empty list shows, for a screen reader too
@@ -1014,7 +1026,7 @@ class ActionsEditor(QWidget):
     def _refresh_item(self, row: int) -> None:
         item = self._list.item(row)
         if item is not None:
-            item.setText(self._text_for(self._actions[row]))
+            _say_whole(item, self._text_for(self._actions[row]))
 
     # -- form of the current action ---------------------------------------
     def _current(self) -> Action | None:

@@ -246,7 +246,7 @@ class TitlePanel(QScrollArea):
         subtitles = self._build_subtitles()
         subtitles.rule.hide()  # the last one of the panel
         layout.addWidget(subtitles)
-        align_names(host)
+        self._align_names()
         self._wheel = WheelGuard(self, always=True)  # the wheel changes what has the focus
         self._wheel.protect(host)
         self.refresh()
@@ -319,7 +319,23 @@ class TitlePanel(QScrollArea):
             )
         )
         self.slideshow_section = section
+        section.hide()  # shown for a slideshow only
         return section
+
+    def _show_photos_section(self, slideshow: bool) -> None:
+        """A slideshow shows its photos in place of the audio tracks, which the music replaces."""
+        if slideshow != self.slideshow_section.isHidden():
+            return
+        self.audio_section.setVisible(not slideshow)
+        self.slideshow_section.setVisible(slideshow)
+        self._align_names()
+
+    def _align_names(self) -> None:
+        """One width for the names of the rows of the sections shown: some names of the photos
+        are long in some languages, and would widen those of a video.
+        """
+        shown = (s for s in self.content.findChildren(FormSection) if not s.isHidden())
+        align_names(*shown)
 
     def _build_playback(self) -> FormSection:
         section = FormSection(tr("Lecture"))
@@ -607,8 +623,7 @@ class TitlePanel(QScrollArea):
             # what only a video has; its audio tracks give way to the music of the photos
             for widget in (self.encoding_combo, self.unchecked_check, self.deinterlace_combo):
                 self._playback_form.setRowVisible(widget, show is None)
-            self.audio_section.setVisible(show is None)
-            self.slideshow_section.setVisible(show is not None)
+            self._show_photos_section(show is not None)
             if show is not None:
                 said = tr("Photos ({count})").format(count=len(show.slides))
                 self.slideshow_section.box.setTitle(said)

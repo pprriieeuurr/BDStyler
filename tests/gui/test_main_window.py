@@ -1616,6 +1616,22 @@ class TestActionsEditor:
         editor = self.make(qapp, sample_project, [])  # empty, its description says how to fill it
         assert editor._list.accessibleName() == "Actions à la validation"
 
+    def test_a_long_action_is_cut_short_and_said_whole_in_its_tooltip(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        sample_project.titles[0].name = "Le grand voyage " * 8
+        ids = [title.id for title in sample_project.titles]
+        action = Action(kind=ActionKind.PLAY_TITLES, title_ids=ids)
+        editor = self.make(qapp, sample_project, [action])
+        editor.resize(300, 600)
+        editor.show()
+        qapp.processEvents()
+        item = editor._list.item(0)
+        assert item is not None and sample_project.titles[0].name in item.text()
+        assert item.toolTip() == item.text()
+        assert editor._list.horizontalScrollBar().maximum() == 0
+        editor.close()
+
     def test_edit_flow_emits_copies(self, qapp: QApplication, sample_project: Project) -> None:
         editor = self.make(qapp, sample_project, [])
         emitted: list[list[Action]] = []
