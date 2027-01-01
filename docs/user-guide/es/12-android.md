@@ -92,7 +92,8 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
-  * **Títulos**: añade vídeos, elige el vídeo de un título o vuelve a leerlo (**Volver a analizar**: se conservan
+  * **Títulos**: añade vídeos o [un hueco vacío](05-videos-and-titles.md#añadir-un-hueco-vacío) que espera uno
+    (**Añadir un hueco vacío**); elige el vídeo de un título o vuelve a leerlo (**Volver a analizar**: se conservan
     tus pistas y sus ajustes, mientras que elegir un vídeo las rehace; las versiones de la aplicación hasta
     la 2.10.5 no tienen este botón), ajusta sus capítulos (también capítulos automáticos,
     o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después

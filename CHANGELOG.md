@@ -23,8 +23,10 @@ do not change: 2.11.0 opens a project or a template that has such a slot, like a
   menu of that heading and of the room beside the titles, the command search, and the **Titles** menu of a Mac.
   The new title is added at the end of the list, named after its place (**Video 3** for the third one), and
   waits for its video as the slots of the templates do: the videos added afterwards fill it, and **Remove the
-  empty slots** takes it away. No button of a menu leads to it until you give it one. The editor for Android
-  does not have the command yet.
+  empty slots** takes it away. No button of a menu leads to it until you give it one.
+* **Add an empty slot on Android** too: beside **Add videos** on a phone; in the heading of the titles of the
+  side panel and in the search for a command on a tablet. The slot that it adds opens on the screen. It has not
+  been run on a phone or a tablet.
 
 ## 2.11.0 — 2027-01-01
 
