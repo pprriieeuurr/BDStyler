@@ -7,7 +7,7 @@ colours it with its instant.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -16,11 +16,12 @@ import shiboken6
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication
 
-from bdstyler.core.frames import FrameCache, FrameKey
+from bdstyler.core.frames import Frame, FrameCache, FrameKey
 from bdstyler.core.thumbnails import wanted_thumbnails
 from bdstyler.encoders.ffmpeg import FfmpegError, NoFrameError
 from bdstyler.encoders.runner import ProcessTimeout
 from bdstyler.gui import frame_loader
+from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_loader import FrameLoader, running_jobs, stop_all_jobs
 from bdstyler.gui.thumbnail_loader import (
@@ -717,6 +718,53 @@ class TestTheOtherMenus:
         pump(lambda: not world.loader._timer.isActive())
         pump(idle(world))
         assert len(fake_frames.calls) == 1 + BACKGROUND_KEYS
+
+    def test_a_card_does_not_keep_the_photo_that_its_button_showed_before(
+        self,
+        make_world: Callable[..., World],
+        fake_frames: FakeFrames,
+        pump: Pump,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        """The photos of a slideshow moved: the buttons of a menu that was never shown have their
+        new photo, or the sign, even once no more pictures are asked for that menu.
+        """
+        extracted: list[int] = []
+
+        def of_photo(key: FrameKey, _cancel: object) -> Frame:  # its colour says which photo
+            extracted.append(int(key.path.stem))
+            assert key.height is not None
+            return fake_frames.frame(int(key.path.stem), (key.width, key.height))
+
+        monkeypatch.setattr(frame_loader, "extract_for_preview", of_photo)
+        photos = [tmp_path / f"{number}.jpg" for number in range(BACKGROUND_KEYS + 6)]
+        for path in photos:
+            path.write_bytes(b"photo")
+        world = make_world(())
+        title = world.doc.require_title(ops.add_slideshow(world.doc, photos))
+        chapters = Menu(name="Chapitres")
+        world.project.add_menu(chapters)
+        for number, chapter in enumerate(title.sorted_chapters()[:BACKGROUND_KEYS]):
+            shot(chapters, title, number, chapter.time_ms)
+        world.loader.request_menu(world.menu)  # no button there: the other menu is asked for
+        pump(idle(world))
+        assert extracted == list(range(BACKGROUND_KEYS))  # all that the other menus get
+        heard = Heard(world.loader)
+        show = title.slideshow
+        assert show is not None
+        ops.set_slideshow(world.doc, title.id, replace(show, slides=show.slides[::-1]))
+        pump(lambda: not world.loader._timer.isActive())
+        pump(idle(world))
+        for number, button in enumerate(chapters.buttons()):
+            now = len(photos) - 1 - number  # the photo of its chapter now
+            frame = world.loader.frame_for(chapters.id, button)
+            if now < BACKGROUND_KEYS:  # its picture is here
+                assert frame == fake_frames.frame(now, (464, 51))
+            else:
+                assert frame is None
+        assert len(extracted) == BACKGROUND_KEYS  # nothing more is asked for it
+        assert (chapters.id,) in heard.menus  # its card is drawn again
 
 
 # --------------------------------------------------------------------------- #

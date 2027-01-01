@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
+from PySide6.QtGui import QUndoStack
 from PySide6.QtWidgets import QDialog, QWidget
 
 from bdstyler.core.chapter_menus import ChapterMenuError, ChapterMenuOptions
@@ -35,6 +36,11 @@ __all__ = ["ChapterMenuActions"]
 class ChapterMenuActions:
     """Mixin: the chapter menu of a title, in the window."""
 
+    #: A page of a chapter menu that the step of the undo stack under way changed, to show once
+    #: the step is done; and the stack that says when its steps are done.
+    _edited_page: str | None = None
+    _followed_stack: QUndoStack | None = None
+
     if TYPE_CHECKING:  # provided by the window
         #: How the chapter menu is made: the choices of the user, or ``None`` (they gave up).
         ask_chapter_menu: Callable[[Project, Title], ChapterMenuOptions | None]
@@ -42,6 +48,7 @@ class ChapterMenuActions:
         _doc: ProjectDocument | None
 
         def statusBar(self) -> QStatusBar: ...
+        def _alive(self) -> bool: ...
         def _dialog_parent(self) -> QWidget | None: ...
         def _selected_title(self) -> Title | None: ...
         def _with_undo_advice(self, message: str) -> str: ...
@@ -143,14 +150,37 @@ class ChapterMenuActions:
 
     def _on_menu_edited(self, menu_id: str, *_args: object) -> None:
         """An element or a setting of a menu changed: the entries of the chapter menu say again
-        whether its pages are up to date, if that menu is one of them.
+        whether its pages are up to date, if that menu is one of them. A step of the undo stack
+        makes them say it once, when it is done: an edit of a long slideshow moves a chapter
+        button for each photo, and each look at the entries reads all the buttons of the pages.
         """
         doc = self._doc
         menu = doc.project.get_menu(menu_id) if doc is not None else None
-        if menu is not None and menu.chapter_pages is not None:
-            title = self._selected_title()
-            self._update_chapter_menu_action(title.id if title is not None else None)
-            cast("MainWindow", self)._title_panel.on_menu_edited(menu_id)
+        if doc is None or menu is None or menu.chapter_pages is None:
+            return
+        stack = doc.undo_stack
+        if not stack.busy:
+            self._show_edited_page(menu_id)
+            return
+        self._edited_page = menu_id
+        if stack is not self._followed_stack:  # the first such change of this project
+            self._followed_stack = stack
+            stack.indexChanged.connect(self._on_step_done)
+
+    def _on_step_done(self, _index: int) -> None:
+        """A step of the undo stack was taken in, undone or redone."""
+        menu_id, self._edited_page = self._edited_page, None
+        # A project being destroyed tells its steps too, after the widgets of the window.
+        if menu_id is not None and self._alive():
+            self._show_edited_page(menu_id)
+
+    def _show_edited_page(self, menu_id: str) -> None:
+        """The command of the window and the button of the Title panel, after a change of a page
+        of a chapter menu.
+        """
+        title = self._selected_title()
+        self._update_chapter_menu_action(title.id if title is not None else None)
+        cast("MainWindow", self)._title_panel.on_menu_edited(menu_id)
 
     def _update_chapter_menu_action(self, title_id: str | None) -> None:
         """Gives the command of the window the text, the state and the tip that the title shown

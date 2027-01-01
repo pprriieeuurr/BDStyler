@@ -42,7 +42,15 @@ MAIN_MENU = (
     "Français, sans sous-titres",
 )
 CHAPTERS_MENU = ("Scène 3", "Reprendre", "Retour", "Reprendre en VO", "Tout lire")
-POPUP = ("VO sous-titrée", "Menu principal", "Scènes", "Fermer")
+# the last two choose tracks, then leave the film for a menu
+POPUP = (
+    "VO sous-titrée",
+    "Menu principal",
+    "Scènes",
+    "Fermer",
+    "VO, menu principal",
+    "Sous-titres anglais, scènes",
+)
 
 
 def _column(menu: Menu, buttons: Sequence[tuple[str, Sequence[Action]]], top: int) -> None:
@@ -126,6 +134,13 @@ def _main_menu(project: Project, film: Title, bonus: Title) -> None:
     scene_actions = [[chapter(3)], [resume], [menu()], [*english, resume], [both]]
     _column(scenes, list(zip(CHAPTERS_MENU, scene_actions, strict=True)), 340)
     popup = Menu(name="Pendant le film")
-    popup_actions = [[sound(2), subtitles(2)], [menu()], [menu(scenes)], []]
-    _column(popup, list(zip(POPUP, popup_actions, strict=True)), 560)
+    popup_actions = [
+        [sound(2), subtitles(2)],
+        [menu()],
+        [menu(scenes)],
+        [],
+        [sound(2), menu()],
+        [menu(scenes), Action(kind=ActionKind.SET_SUBTITLE, language="eng")],
+    ]
+    _column(popup, list(zip(POPUP, popup_actions, strict=True)), 340)
     film.popup = popup

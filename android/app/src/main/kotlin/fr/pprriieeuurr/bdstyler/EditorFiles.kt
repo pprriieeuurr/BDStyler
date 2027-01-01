@@ -63,10 +63,24 @@ class EditorFiles(private val context: Context) {
         }
     }
 
-    /** Writes `source` over the file chosen. */
-    fun write(source: File, uri: Uri) {
+    /** Writes `source` over the file chosen; `begun` is run once that file has been emptied. */
+    fun write(source: File, uri: Uri, begun: () -> Unit = {}) {
         val target = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(uri.toString())
-        target.use { output -> source.inputStream().use { it.copyTo(output) } }
+        target.use { output ->
+            begun()
+            source.inputStream().use { it.copyTo(output) }
+        }
+    }
+
+    /** After a failure, removes the file chosen: the empty one that the picker made, or one that
+     * the write had begun to replace (`begun`). A file that has content and that nothing has
+     * written to, one chosen to be replaced, is kept. */
+    fun discard(uri: Uri, begun: Boolean) {
+        runCatching {
+            if (begun || describe(uri).second == 0L) {
+                DocumentsContract.deleteDocument(context.contentResolver, uri)
+            }
+        }
     }
 
     /** The path of a file chosen with the picker of Android, where it gives one away: a file of

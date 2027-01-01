@@ -2615,31 +2615,109 @@ def _missing_text_language(language: str, lacking: Sequence[str]) -> str:
     return text.format(language=_language_name(language), names=_some_names(lacking))
 
 
+def _several_sound_tracks(language: str, several: Sequence[str]) -> str:
+    """The movies with several sound tracks of the language chosen."""
+    text = trn(
+        "plusieurs pistes audio « {language} » dans {names} : la première est prise.",
+        "plusieurs pistes audio « {language} » dans {names} : la première de chaque titre est "
+        "prise.",
+        len(several),
+    )
+    return text.format(language=_language_name(language), names=_some_names(several))
+
+
+def _several_text_tracks(language: str, several: Sequence[str], forced: Sequence[str]) -> str:
+    """The movies with several subtitle tracks of the language chosen; ``forced``: those of them
+    whose first one, which the disc takes, is forced while a full one follows it.
+    """
+    text = trn(
+        "plusieurs pistes de sous-titres « {language} » dans {names} : la première est prise.",
+        "plusieurs pistes de sous-titres « {language} » dans {names} : la première de chaque "
+        "titre est prise.",
+        len(several),
+    )
+    message = text.format(language=_language_name(language), names=_some_names(several))
+    if not forced:
+        return message
+    text = trn(
+        "Dans {names}, c'est la forcée : montez la piste complète au-dessus d'elle, dans la "
+        "liste des sous-titres du titre, pour que le disque la prenne.",
+        "Dans {names}, c'est la forcée : montez la piste complète au-dessus d'elle, dans la "
+        "liste des sous-titres de chaque titre, pour que le disque la prenne.",
+        len(forced),
+    )
+    return f"{message} {text.format(names=_some_names(forced))}"
+
+
+def _has_sound(title: Title) -> bool:
+    """Whether the movie of ``title`` has a sound of its own: neither what a slideshow plays (a
+    music of no language, or silence) nor the silence written for a video without sound is one.
+    """
+    return title.slideshow is None and (title.media is None or bool(title.media.audio))
+
+
+def _forced_on_disc(title: Title, track: SubtitlePlan) -> bool:
+    """Whether the disc has forced subtitles in ``track``: as the plan says, but for a copied
+    track (``PGS``), which keeps the flags of its own pictures, as the file says.
+    """
+    if track.source is not SubtitleSource.PGS or title.media is None:
+        return track.forced
+    return any(s.forced for s in title.media.subtitles if s.index == track.stream_index)
+
+
 def _language_notes(
     project_titles: Sequence[Title], titles: Sequence[TitlePlan], menus: Sequence[MenuPlan]
 ) -> list[Issue]:
-    """One warning for each language that a button of the disc chooses and that movies lack, on
-    the first such button: they play their first sound track, or show their own subtitles "at
-    start".
+    """The warnings of the languages that the buttons of the disc choose, each on the first button
+    concerned: the movies that lack a language play their first sound track, or show their own
+    subtitles "at start"; of those with several tracks of it, the disc takes the first one. Only
+    movies that have sound, or subtitle tracks, are named.
     """
     by_id = {title.id: title for title in project_titles}
     places: list[tuple[MenuPlan, Title | None]] = [(menu, None) for menu in menus]
     places += [(t.popup, by_id[t.source_id]) for t in titles if t.popup is not None]
+    sounding = [t for t in titles if _has_sound(by_id[t.source_id])]
+    subtitled = [t for t in titles if t.subtitles]
     notes: list[Issue] = []
     told: set[tuple[str, str]] = set()
     for menu, owner in places:
         for button in menu.buttons:
             found: list[tuple[str, str, str]] = []  # the code, the language and the message
             if language := button.audio_language:
-                lacking = [t.name for t in titles if t.audio and t.audio_track(language) is None]
+                lacking = [t.name for t in sounding if t.audio_track(language) is None]
                 if lacking:
                     message = _missing_sound_language(language, lacking)
                     found.append(("action.audio_language_missing", language, message))
+                several = [
+                    t.name
+                    for t in sounding
+                    if sum(disc_language(track.language) == language for track in t.audio) > 1
+                ]
+                if several:
+                    message = _several_sound_tracks(language, several)
+                    found.append(("action.audio_language_several", language, message))
             if language := button.subtitle_language:
-                lacking = [t.name for t in titles if t.subtitle_track(language) is None]
+                lacking = [t.name for t in subtitled if t.subtitle_track(language) is None]
                 if lacking:
                     message = _missing_text_language(language, lacking)
                     found.append(("action.subtitle_language_missing", language, message))
+                several, forced = [], []
+                for movie in subtitled:
+                    tracks = [
+                        track
+                        for track in movie.subtitles
+                        if disc_language(track.language) == language
+                    ]
+                    if len(tracks) < 2:
+                        continue
+                    several.append(movie.name)
+                    title = by_id[movie.source_id]
+                    first, *others = (_forced_on_disc(title, track) for track in tracks)
+                    if first and not all(others):
+                        forced.append(movie.name)
+                if several:
+                    message = _several_text_tracks(language, several, forced)
+                    found.append(("action.subtitle_language_several", language, message))
             for code, language, message in found:
                 if (code, language) in told:
                     continue

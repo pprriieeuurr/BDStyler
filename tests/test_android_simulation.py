@@ -6,6 +6,7 @@ where it cannot be made yet.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -17,6 +18,7 @@ from bdstyler.core.templates import build_template
 from bdstyler.models import Button, ButtonState, SubtitleTrack
 
 from .test_android_bridge import run_android
+from .test_android_editor_kotlin import function, sources, squeezed
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
 
@@ -110,6 +112,60 @@ def test_the_pop_up_menu_of_a_film_opens_over_it(editor: ModuleType) -> None:
     out = session.simulate("activate", labelled(popup, "Menu principal").id)
     assert left["menu"] == popup.id
     assert (out["screen"], out["menu"]) == ("menu", session.project.main_menu().id)
+
+
+def ok_code(where: str) -> str:
+    """What the Kotlin runs for the OK of the simulation, that of the ``screen`` or those of a
+    ``keyboard``.
+    """
+    text = dict(sources())["Simulation.kt"]
+    if where == "screen":
+        written = squeezed(function(text, "Remote"))
+        button = r"Button\( onClick = \{ (.+?) \}, enabled = played\.focus != null"
+        found = re.search(button, written)
+    else:
+        written = squeezed(function(text, "remoteKey"))
+        keys = r"Key\.Enter, Key\.NumPadEnter, Key\.DirectionCenter, Key\.Spacebar"
+        found = re.search(rf"{keys} -> (.+?) Key\.MoveHome", written)
+    assert found is not None, where
+    return found[1]
+
+
+@pytest.mark.parametrize("where", ["screen", "keyboard"])
+def test_ok_pressed_just_after_an_arrow_is_on_the_button_that_the_arrow_leads_to(
+    editor: ModuleType, where: str
+) -> None:
+    """The model sends each key to the one thread of the core, which plays them in order, and the
+    screen may not have shown an arrow yet when OK is pressed (that thread still drawing the
+    pictures of a key). OK is then on the button that has the keys once the arrow is played, as on
+    a player, not on the one that the screen shows.
+    """
+    session = movie(editor)
+    main, chapters = session.project.menus
+    shown = session.simulate("start", main.id)  # what the screen shows, until it is drawn again
+    assert shown["focus"] != labelled(main, "Chapitres").id
+
+    model = squeezed(dict(sources())["Editor.kt"])
+    code = ok_code(where)
+    if code == "model.ok()":  # the focus is read when the core comes to the key
+        assert "fun ok() = task { _simulation.value?.focus?.let(::activate) }" in model
+
+        def pressed(state: dict[str, Any]) -> Any:
+            return session.simulate("activate", state["focus"])
+
+    else:  # the focus of the screen, read as the key is pressed
+        assert code == "played.focus?.let { model.press(it) }"
+
+        def pressed(state: dict[str, Any]) -> Any:
+            return session.simulate("activate", shown["focus"])
+
+    state = shown
+    for key in (lambda state: session.simulate("down"), pressed):  # queued, then played in turn
+        state = key(state)
+
+    assert (state["screen"], state["menu"]) == ("menu", chapters.id)
+    # a touch still names the button that is touched
+    assert "fun press(buttonId: String) = task { activate(buttonId) }" in model
 
 
 def unplannable(editor: ModuleType) -> Any:

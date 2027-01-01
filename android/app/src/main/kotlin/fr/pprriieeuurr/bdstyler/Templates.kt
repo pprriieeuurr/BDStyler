@@ -158,11 +158,9 @@ internal fun RenameTemplateDialog(model: EditorModel, template: TemplateChoice, 
         title = { Text(stringResource(R.string.template_rename_title)) },
         text = { NameFields(name, { name = it }, description, { description = it }) },
         confirmButton = {
+            // The dialog stays, with what was typed, where the core refuses the name.
             TextButton(
-                onClick = {
-                    model.renameTemplate(template.key, name, description)
-                    done()
-                },
+                onClick = { model.renameTemplate(template.key, name, description, done) },
                 enabled = name.isNotBlank(),
             ) {
                 Text(stringResource(R.string.template_rename_confirm))

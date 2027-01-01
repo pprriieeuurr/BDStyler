@@ -154,7 +154,8 @@ def canvas_of(element: ElementTree.Element, aspects: Iterable[str | None], syste
         viewed = [length(each, 0, 0) for each in box] if len(box) == 4 else [0.0, 0.0, 0.0, 0.0]
         width = length(svg.get("width"), viewed[2], viewed[2])
         height = length(svg.get("height"), viewed[3], viewed[3])
-    if width <= 0 or height <= 0:  # a DVD picture, in its own pixels
+    # a DVD picture, in its own pixels, for none or one too small to be scaled to the frame
+    if width < 1 or height < 1:
         width, height = 720.0, 480.0 if system == "ntsc" else 576.0
     for aspect in (element.get("aspectRatio"), *aspects):
         wide = _WIDE.get((aspect or "").strip())
@@ -995,7 +996,8 @@ def _fragment(written: str) -> tuple[str, int | None]:
     A "#" that no number follows is part of the name.
     """
     path, separator, fragment = written.rpartition("#")
-    if separator and path and fragment.isdigit() and len(fragment) <= 9:
+    digits = fragment.isascii() and fragment.isdigit()  # "²" is a digit that int() refuses
+    if separator and path and digits and len(fragment) <= 9:
         return path, int(fragment)
     return written, None
 

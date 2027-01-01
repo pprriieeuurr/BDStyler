@@ -4,7 +4,8 @@ format that DVDStyler's source code reads and writes.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,7 +31,7 @@ from bdstyler.core.dvdstyler_import import (
     video_paths,
 )
 from bdstyler.core.media_import import Analysis
-from bdstyler.core.playback import Player, Screen
+from bdstyler.core.playback import Player, RemoteKey, Screen
 from bdstyler.core.project_io import load_project, save_project
 from bdstyler.models import (
     FPS_25,
@@ -767,32 +768,195 @@ def test_the_arrows_of_the_dvd_replace_those_computed(tmp_path: Path) -> None:
     one, two, three = imported.project.menus[0].buttons()
     assert (one.navigation.down, one.navigation.up) == (three.id, None)
     assert two.navigation.up == one.id and two.navigation.down == three.id
-    assert noted(imported, "une flèche mène à un bouton absent")
+    assert noted(imported, "une touche fléchée menait à un bouton absent")
 
 
-def test_play_all_chains_the_titles_that_have_no_button(tmp_path: Path) -> None:
+def test_play_all_plays_the_videos_in_turn(tmp_path: Path) -> None:
+    """Also beside the buttons that play each video alone, which still come back to the menu."""
+    buttons = (
+        button("button01", "Tout", action(playAll="true", tsi="0", pgci="1")),
+        button("button02", "Un", action(tsi="0", pgci="1"), box=(100, 200, 200, 40)),
+        button("button03", "Deux", action(tsi="0", pgci="3"), box=(100, 300, 200, 40)),
+    )
+    videos = titles(title(vob("a.mp4")), title(vob("b.mp4")))
+    imported = load(tmp_path, document(menus(menu(*buttons)), videos), files=("a.mp4", "b.mp4"))
+    apply_analyses(imported, [analysed(each.source_path) for each in imported.project.titles])
+    first, second = imported.project.titles
+    [main] = imported.project.menus
+    every, one, _two = main.buttons()
+
+    assert every.actions == [Action(kind=ActionKind.PLAY_TITLES, title_ids=[first.id, second.id])]
+    assert one.actions == [Action(kind=ActionKind.JUMP_TITLE, title_id=first.id)]
+    assert first.end_action == second.end_action == Action(kind=ActionKind.JUMP_MENU)
+    assert not noted(imported, "« Tout lire »")
+    assert errors(imported) == []
+
+    player = Player(compile_project(imported.project))
+    player.show_menu(main.id)
+    assert player.activate(every.id).title.source_id == first.id
+    assert player.end_of_title().title.source_id == second.id
+    assert player.end_of_title().screen is Screen.MENU
+    assert player.activate(one.id).title.source_id == first.id
+    assert player.end_of_title().screen is Screen.MENU
+
+
+def test_a_video_with_its_own_button_comes_back_to_its_menu(tmp_path: Path) -> None:
+    """Also when a "play all" of another menu plays it: a title of the DVD made of two videos
+    comes back to the menu that offers it.
+    """
+    main = menu(
+        button("button01", "Tout", action(playAll="true", tsi="0", pgci="1")),
+        button("button02", "Épisodes", action(tsi="-1", pgci="2"), box=(100, 200, 200, 40)),
+        entry="title",
+    )
+    episodes = menu(
+        button("button01", "Un", action(tsi="0", pgci="1")),
+        button("button02", "Deux", action(tsi="0", pgci="3"), box=(100, 200, 200, 40)),
+    )
+    videos = titles(title(vob("a.mp4")), title(vob("b.mp4"), vob("c.mp4")))
+    xml = document(menus(main, episodes), videos)
+    imported = load(tmp_path, xml, files=("a.mp4", "b.mp4", "c.mp4"))
+    first, second, third = imported.project.titles
+    top, sub = imported.project.menus
+    every = buttons_named(top)["Tout"]
+
+    ids = [first.id, second.id, third.id]
+    assert every.actions == [Action(kind=ActionKind.PLAY_TITLES, title_ids=ids)]
+    back = Action(kind=ActionKind.JUMP_MENU, menu_id=sub.id)
+    assert first.end_action == third.end_action == back
+    assert second.end_action == Action(kind=ActionKind.JUMP_TITLE, title_id=third.id)
+    assert not noted(imported, "plusieurs menus")
+    assert errors(imported) == []
+
+
+def test_the_videos_of_a_play_all_alone_come_back_to_its_menu(tmp_path: Path) -> None:
+    main = menu(button("button01", "Films", action(tsi="-1", pgci="2")), entry="title")
+    films = menu(button("button01", "&lt;title&gt;", action(playAll="true", tsi="0", pgci="1")))
+    videos = titles(title(vob("a.mp4")), title(vob("b.mp4")))
+    imported = load(tmp_path, document(menus(main, films), videos), files=("a.mp4", "b.mp4"))
+    first, second = imported.project.titles
+    sub = imported.project.menus[1]
+    [every] = sub.buttons()
+
+    assert every.actions == [Action(kind=ActionKind.PLAY_TITLES, title_ids=[first.id, second.id])]
+    # "<title>" names the first video that it plays
+    assert (every.label, every.name_title_id) == ("a", first.id)
+    back = Action(kind=ActionKind.JUMP_MENU, menu_id=sub.id)
+    assert first.end_action == second.end_action == back
+    assert errors(imported) == []
+
+
+def test_play_all_says_that_a_cut_start_is_played(tmp_path: Path) -> None:
     buttons = (button("button01", "Tout", action(playAll="true", pgci="1")),)
-    xml = document(menus(menu(*buttons)), titles(title(vob("a.mp4")), title(vob("b.mp4"))))
-    imported = load(tmp_path, xml, files=("a.mp4", "b.mp4"))
+    videos = titles(title(vob("a.mp4", "0:00", 'startTime="10"')), title(vob("b.mp4")))
+    imported = load(tmp_path, document(menus(menu(*buttons)), videos), files=("a.mp4", "b.mp4"))
+    [every] = imported.project.menus[0].buttons()
+
+    assert every.actions[0].kind is ActionKind.PLAY_TITLES
+    assert noted(imported, "« a » : avec « Tout lire », la vidéo est lue depuis son début")
+    assert not noted(imported, "« b » : avec « Tout lire »")
+
+
+def test_play_all_of_one_title_keeps_where_the_dvd_started_it(tmp_path: Path) -> None:
+    """The videos of one title of the DVD go on to one another already: no list is needed."""
+    buttons = (button("button01", "Tout", action(playAll="true", pgci="1")),)
+    videos = titles(title(vob("a.mp4", "0:00", 'startTime="10"'), vob("b.mp4")))
+    imported = load(tmp_path, document(menus(menu(*buttons)), videos), files=("a.mp4", "b.mp4"))
     first, second = imported.project.titles
     [every] = imported.project.menus[0].buttons()
 
-    assert every.actions == [Action(kind=ActionKind.JUMP_TITLE, title_id=first.id)]
+    assert every.actions == [
+        Action(kind=ActionKind.PLAY_CHAPTER, title_id=first.id, chapter_number=1)
+    ]
     assert first.end_action == Action(kind=ActionKind.JUMP_TITLE, title_id=second.id)
-    assert second.end_action == Action(kind=ActionKind.JUMP_MENU)
+    assert not noted(imported, "« Tout lire »")
 
 
-def test_play_all_leaves_the_titles_with_their_own_button(tmp_path: Path) -> None:
-    buttons = (
-        button("button01", "Tout", action(playAll="true", pgci="1")),
-        button("button02", "Premier", action("jump titleset 1 title 1;"), box=(100, 200, 200, 40)),
+def test_play_all_titlesets_starts_at_the_video_targeted(tmp_path: Path) -> None:
+    def every(titleset: str, pgci: str) -> str:
+        return action(playAll="1", playAllTitlesets="true", tsi=titleset, pgci=pgci)
+
+    main = menu(
+        button("button01", "Saison 2", every("1", "1")),
+        button("button02", "Depuis b", every("0", "3"), box=(100, 160, 200, 40)),
+        button("button03", "Fin", every("1", "3"), box=(100, 220, 200, 40)),
+        button("button04", "Rien", every("1", "9"), box=(100, 280, 200, 40)),
+        entry="title",
     )
-    xml = document(menus(menu(*buttons)), titles(title(vob("a.mp4")), title(vob("b.mp4"))))
-    imported = load(tmp_path, xml, files=("a.mp4", "b.mp4"))
-    first, _second = imported.project.titles
+    seasons = (
+        titles(title(vob("a.mp4")), title(vob("b.mp4"))),
+        titles(title(vob("c.mp4")), title(vob("d.mp4"))),
+    )
+    files = ("a.mp4", "b.mp4", "c.mp4", "d.mp4")
+    imported = load(tmp_path, document(menus(main), *seasons), files=files)
+    _a, b, c, d = imported.project.titles
+    season, from_b, last, missing = imported.project.menus[0].buttons()
 
-    assert first.end_action == Action(kind=ActionKind.JUMP_MENU)
-    assert noted(imported, "« Tout lire »")
+    assert season.actions == [Action(kind=ActionKind.PLAY_TITLES, title_ids=[c.id, d.id])]
+    assert from_b.actions == [Action(kind=ActionKind.PLAY_TITLES, title_ids=[b.id, c.id, d.id])]
+    assert last.actions == [Action(kind=ActionKind.JUMP_TITLE, title_id=d.id)]  # a single video
+    assert missing.actions == []
+    assert noted(imported, "bouton « button04 » : la cible n'existe pas")
+
+
+def test_only_a_video_plays_all(tmp_path: Path) -> None:
+    """DVDStyler writes its two flags apart, and follows playAll only, for a video."""
+    main = menu(
+        button("button01", "Deux", action(playAllTitlesets="true", tsi="0", pgci="3")),
+        button(
+            "button02",
+            "Bonus",
+            action(playAllTitlesets="true", tsi="-1", pgci="2"),
+            box=(100, 160, 200, 40),
+        ),
+        button(
+            "button03", "Suite", action(playAll="true", tsi="-1", pgci="2"), box=(100, 220, 200, 40)
+        ),
+        entry="title",
+    )
+    bonus = menu(button("button01", "Retour", action(tsi="-1", pgci="0")))
+    videos = titles(title(vob("a.mp4")), title(vob("b.mp4")), title(vob("c.mp4")))
+    xml = document(menus(main, bonus), videos)
+    imported = load(tmp_path, xml, files=("a.mp4", "b.mp4", "c.mp4"))
+    _a, b, _c = imported.project.titles
+    top, sub = imported.project.menus
+    pressed = buttons_named(top)
+
+    assert pressed["Deux"].actions == [Action(kind=ActionKind.JUMP_TITLE, title_id=b.id)]
+    shown = [Action(kind=ActionKind.JUMP_MENU, menu_id=sub.id)]
+    assert pressed["Bonus"].actions == shown and pressed["Suite"].actions == shown
+    assert b.end_action == Action(kind=ActionKind.JUMP_MENU)
+
+
+def test_the_resume_buttons_of_the_dvd(tmp_path: Path) -> None:
+    buttons = (
+        button("button01", "Lire", action("jump title 1;")),
+        button("button02", "Reprendre", action("resume;"), box=(100, 160, 200, 40)),
+        button("button03", "En VO", action("audio=1; resume;"), box=(100, 220, 200, 40)),
+        button("button04", "Autre", action("jump title 1; resume;"), box=(100, 280, 200, 40)),
+    )
+    videos = titles(title(vob("a.mp4")))
+    imported = load(tmp_path, document(menus(menu(*buttons)), videos), files=("a.mp4",))
+    apply_analyses(imported, [analysed(imported.project.titles[0].source_path)])
+    [film] = imported.project.titles
+    [main] = imported.project.menus
+    pressed = buttons_named(main)
+
+    assert pressed["Reprendre"].actions == [Action(kind=ActionKind.RESUME)]
+    assert pressed["En VO"].actions == [
+        Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+        Action(kind=ActionKind.RESUME),
+    ]
+    assert pressed["Autre"].actions == [Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)]
+    assert noted(imported, "bouton « button04 » : commandes non reprises (resume)")
+    assert not noted(imported, "bouton « button02 » : commandes non reprises")
+    assert errors(imported) == []
+
+    player = Player(compile_project(imported.project))
+    player.show_menu(main.id)
+    player.activate(pressed["Lire"].id)
+    player.press(RemoteKey.TOP_MENU)
+    assert player.activate(pressed["Reprendre"].id).screen is Screen.MOVIE
 
 
 def test_a_title_of_several_videos_becomes_a_chain(tmp_path: Path) -> None:
@@ -847,7 +1011,18 @@ def test_a_cut_start_is_kept_as_a_chapter(tmp_path: Path) -> None:
     ]
     assert first.end_action == Action(kind=ActionKind.JUMP_TITLE, title_id=second.id)
     assert noted(imported, "le DVD commençait à 0:00:10")
-    assert noted(imported, "« b » : le début coupé de la vidéo n'est pas repris.")
+    assert noted(imported, "« b » : la coupe du début faite pour le DVD n'est pas appliquée")
+
+
+def test_a_cut_of_a_later_video_without_a_chapter_there_says_only_that(tmp_path: Path) -> None:
+    videos = titles(title(vob("a.mp4"), vob("b.mp4", "0:30", 'startTime="10"')))
+    xml = document(menus(menu()), videos)
+    imported = load(tmp_path, xml, files=("a.mp4", "b.mp4"))
+    _first, second = imported.project.titles
+
+    assert [chapter.time_ms for chapter in second.chapters] == [40_000]
+    assert noted(imported, "« b » : la coupe du début faite pour le DVD n'est pas appliquée")
+    assert not noted(imported, "le DVD commençait à")
 
 
 def test_the_names_of_the_videos_in_buttons_and_texts(tmp_path: Path) -> None:
@@ -889,7 +1064,7 @@ def test_what_a_video_cannot_keep_is_listed(tmp_path: Path) -> None:
     assert second.source_path == tmp_path / "b.mp4"
     for words in (
         "la coupe de la fin, les fondus, le recadrage et les bandes, les filtres vidéo, la copie "
-        "sans réencodage (BDStyler décide seul), les pauses",
+        "sans ré-encodage (BDStyler décide seul), les pauses",
         "les pistes son venant d'un autre fichier",
         "La police des sous-titres",
         "sous-titres « a.sub » non repris",
@@ -900,6 +1075,40 @@ def test_what_a_video_cannot_keep_is_listed(tmp_path: Path) -> None:
         "l'image fixe « photo.jpg »",
     ):
         assert noted(imported, words), words
+
+
+def test_the_subtitle_files_take_the_languages_of_the_dvd(tmp_path: Path) -> None:
+    """The DVD numbers them after the subtitles of the video, those left out counted; a name
+    that gives a language keeps it.
+    """
+    languages = "".join(f'<subpicture lang="{code}"/>' for code in ("EN", "FR", "DE", "IT"))
+    files = "".join(f'<textsub filename="{name}"/>' for name in ("x.sub", "a.srt", "b.es.srt"))
+    videos = titles(title(vob("a.mp4", content=files)), languages=languages)
+    imported = load(tmp_path, document("", videos), files=("a.mp4", "x.sub", "a.srt", "b.es.srt"))
+
+    apply_analyses(imported, [analysed(imported.project.titles[0].source_path, subtitles=("und",))])
+
+    embedded, first, second = imported.project.titles[0].subtitle_tracks
+    assert (embedded.language, first.language, second.language) == ("eng", "ger", "spa")
+    assert (first.path, second.path) == (tmp_path / "a.srt", tmp_path / "b.es.srt")
+
+
+@pytest.mark.parametrize("there", [True, False], ids=["no ffprobe", "video missing"])
+def test_subtitle_files_of_a_video_not_analyzed_take_their_languages(
+    tmp_path: Path, there: bool
+) -> None:
+    videos = titles(
+        title(vob("a.mp4", content='<textsub filename="a.srt"/>')),
+        languages='<subpicture lang="FR"/>',
+    )
+    files = ("a.srt", "a.mp4") if there else ("a.srt",)
+    imported = load(tmp_path, document("", videos), files=files)
+    [film] = imported.project.titles
+
+    analyses = [Analysis(film.source_path, error="ffprobe", tool_missing=True)] if there else []
+    apply_analyses(imported, analyses)
+
+    assert [track.language for track in imported.project.titles[0].subtitle_tracks] == ["fre"]
 
 
 # --------------------------------------------------------------------------- #
@@ -961,6 +1170,32 @@ def test_files_beyond_the_bounds_are_refused(
         import_dvdstyler(path)
     with pytest.raises(DvdStylerError, match="illisible"):
         import_dvdstyler(tmp_path / "missing.dvds")
+
+
+@pytest.mark.parametrize(
+    "size", ['width="1e-320" height="405"', 'width="720" height="1e-320"'], ids=["width", "height"]
+)
+def test_a_canvas_too_small_is_that_of_a_dvd_picture(tmp_path: Path, size: str) -> None:
+    buttons = menu(button("button01", "Lire", action(pgci="1")))
+    xml = document(menus(buttons), titles(title(vob("a.mp4"))))
+    imported = load(tmp_path, xml.replace('width="720" height="405"', size), files=("a.mp4",))
+
+    [play] = imported.project.menus[0].buttons()
+    assert play.rect.center == pytest.approx((200 * 1920 / 720, 120 * 1080 / 576), abs=1)
+    assert errors(imported) == []
+
+
+def test_a_hash_that_no_number_follows_is_part_of_the_name(tmp_path: Path) -> None:
+    picture = button(
+        "button01",
+        "",
+        action(pgci="1"),
+        symbol='<image id="image" width="100%" height="100%" xlink:href="a.mp4#²"/>',
+    )
+    imported = load(tmp_path, document(menus(menu(picture)), titles(title(vob("a.mp4")))))
+
+    [play] = imported.project.menus[0].buttons()
+    assert play.style.image_path == tmp_path / "a.mp4#²"
 
 
 def test_drawings_that_repeat_one_another_are_cut_short(
@@ -1095,6 +1330,24 @@ def test_lengths() -> None:
     assert length("7.5px", 0, 0) == 7.5
     assert length("1e400", 0, 3) == 3
     assert length("nope", 0, 3) == 3
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        lambda: length("1" + " " * 40_000 + "x", 200, 7),
+        lambda: placed(0, 0, 10, 10, "a" * 30_000),
+        lambda: parse_commands("/* " * 30_000),
+    ],
+    ids=["length", "transform", "comment"],
+)
+def test_long_values_are_read_at_once(read: Callable[[], object]) -> None:
+    """A crafted file cannot hold the window: these took a time that grew with the square of
+    their length.
+    """
+    started = time.perf_counter()
+    read()
+    assert time.perf_counter() - started < 3
 
 
 def test_a_placement_turns_and_moves() -> None:

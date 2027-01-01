@@ -17,7 +17,6 @@ dvdauthor commands.
 
 from __future__ import annotations
 
-import itertools
 import ntpath
 import os
 import posixpath
@@ -120,6 +119,10 @@ class DvdStylerImport:
     #: order, by title id: for the tracks that the videos do not name (:func:`apply_analyses`).
     audio_languages: dict[str, tuple[str, ...]] = field(default_factory=dict)
     subtitle_languages: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The number (from 0) that each subtitle file of a title has among those that the DVD had for
+    #: its video, those left out counted, by title id: ``subtitle_languages`` gives the files the
+    #: languages that follow those of the subtitles of the video.
+    subtitle_files: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
@@ -171,11 +174,6 @@ def apply_analyses(imported: DvdStylerImport, analyses: Sequence[media_import.An
             continue
         for name, value in media_import.refreshed_fields(title, analysis.info).items():
             setattr(title, name, value)
-        _set_languages(
-            title,
-            imported.audio_languages.get(title.id, ()),
-            imported.subtitle_languages.get(title.id, ()),
-        )
         if removed := _drop_late_chapters(project, title):
             note(
                 trn(
@@ -184,6 +182,13 @@ def apply_analyses(imported: DvdStylerImport, analyses: Sequence[media_import.An
                     removed,
                 ).format(name=title.name, count=removed)
             )
+    for title in project.titles:  # the subtitle files of a video not analyzed too
+        _set_languages(
+            title,
+            imported.audio_languages.get(title.id, ()),
+            imported.subtitle_languages.get(title.id, ()),
+            imported.subtitle_files.get(title.id, ()),
+        )
     videos = {title.source_path for title in project.titles}
     for path in missing_files(project):
         if path not in videos:
@@ -211,13 +216,21 @@ def apply_analyses(imported: DvdStylerImport, analyses: Sequence[media_import.An
     _trim_notes(imported.notes)
 
 
-def _set_languages(title: Title, audio: Sequence[str], subtitles: Sequence[str]) -> None:
-    """Gives the tracks that the video does not name the languages of the DVD, in order."""
+def _set_languages(
+    title: Title, audio: Sequence[str], subtitles: Sequence[str], files: Sequence[int]
+) -> None:
+    """Gives the tracks that nothing names the languages of the DVD, in order. The DVD numbers
+    the subtitle files after the subtitles of the video; ``files`` are their numbers among the
+    files, from 0.
+    """
     for track, language in zip(title.audio_tracks, audio, strict=False):
         if track.language == UNDETERMINED and (code := language_code(language)):
             track.language = code
     embedded = [track for track in title.subtitle_tracks if not track.is_file]
-    for subtitle, language in zip(embedded, subtitles, strict=False):
+    external = [track for track in title.subtitle_tracks if track.is_file]
+    numbers = [*range(len(embedded)), *(len(embedded) + number for number in files)]
+    for number, subtitle in zip(numbers, [*embedded, *external], strict=False):
+        language = subtitles[number] if number < len(subtitles) else ""
         if subtitle.language == UNDETERMINED and (code := language_code(language)):
             subtitle.language = code
 
@@ -289,8 +302,9 @@ class _TitleRef:
 
 @dataclass(frozen=True, slots=True)
 class _PlayAll:
-    domain: int  # -1: the titles of all the titlesets
+    domain: int  # -1: the titles are numbered across all the titlesets
     start: int = 0
+    every: bool = False  # goes on with the titlesets after that of ``domain``
 
 
 _Jump = _MenuRef | _TitleRef | _PlayAll
@@ -372,6 +386,7 @@ class _Importer:
         self.sources: dict[Path, str] = {}
         self.audio_languages: dict[str, tuple[str, ...]] = {}
         self.subtitle_languages: dict[str, tuple[str, ...]] = {}
+        self.subtitle_files: dict[str, tuple[int, ...]] = {}
         #: The main menu of the disc.
         self.top: _DvdMenu | None = None
         self.name = (root.get("name") or "").strip()[:_MAX_NAME] or source.stem
@@ -423,6 +438,7 @@ class _Importer:
             notes=self.notes,
             audio_languages=self.audio_languages,
             subtitle_languages=self.subtitle_languages,
+            subtitle_files=self.subtitle_files,
         )
 
     def _project(self, kept: Sequence[_DvdMenu], first_play: Action) -> Project:
@@ -528,11 +544,7 @@ class _Importer:
         self._title_subtitles(part, vob)
         start = parse_time(vob.get("startTime") or "0") or 0
         if 0 < start < _TRIM_MS:
-            self.note(
-                tr("« {name} » : le début coupé de la vidéo n'est pas repris.").format(
-                    name=part.name
-                )
-            )
+            self._cut_not_applied(part.name)
             start = 0
         local = [0] if times else []
         if explicit or start:
@@ -541,16 +553,27 @@ class _Importer:
                 part.chapters = [_chapter(1, start)]
         if start:
             title.trimmed.add(part.id)
-            self.note(
-                tr(
-                    "« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, avec "
-                    "un chapitre à cet instant où mènent les boutons."
-                ).format(name=part.name, time=_clock(start))
-            )
+            if times and times[0] >= _CHAPTER_GAP_MS:  # a later video: no chapter of it at the cut
+                self._cut_not_applied(part.name)
+            else:
+                self.note(
+                    tr(
+                        "« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, "
+                        "avec un chapitre à cet instant où mènent les boutons."
+                    ).format(name=part.name, time=_clock(start))
+                )
         index = len(title.parts)
         title.parts.append(part)
         self.parts.append(part)
         title.chapters.extend((index, each) for each in local)
+
+    def _cut_not_applied(self, name: str) -> None:
+        self.note(
+            tr(
+                "« {name} » : la coupe du début faite pour le DVD n'est pas appliquée ; la "
+                "vidéo entière est gravée."
+            ).format(name=name)
+        )
 
     def _video_source(self, vob: ElementTree.Element, where: str) -> Path | None:
         """The video file of a ``vob``; ``None``, noted, when it is not one."""
@@ -636,7 +659,7 @@ class _Importer:
         if (vob.get("videoFilters") or "").strip():
             lost.append(tr("les filtres vidéo"))
         if (vob.get("doNotTranscode") or "").lower() in _YES:
-            lost.append(tr("la copie sans réencodage (BDStyler décide seul)"))
+            lost.append(tr("la copie sans ré-encodage (BDStyler décide seul)"))
         if any((each.get("pause") or "").strip() not in ("", "0") for each in (vob, *cells)):
             lost.append(tr("les pauses"))
         if any((cell.text or "").strip() for cell in cells):
@@ -655,7 +678,8 @@ class _Importer:
             )
 
     def _title_subtitles(self, part: Title, vob: ElementTree.Element) -> None:
-        for textsub in vob.findall("textsub"):
+        taken = []  # the numbers of the files taken, among all those of the video
+        for number, textsub in enumerate(vob.findall("textsub")):
             written = textsub.get("filename") or (textsub.text or "")
             path = self._resolve(written, where=part.name)
             if path is None:
@@ -678,6 +702,7 @@ class _Importer:
                     forced=forced,
                 )
             )
+            taken.append(number)
             if textsub.get("fontFamily") or textsub.get("fontsize"):
                 self.note(
                     tr(
@@ -685,6 +710,7 @@ class _Importer:
                         "apparence dans les paramètres du disque."
                     )
                 )
+        self.subtitle_files[part.id] = tuple(taken)
 
     # -- files -----------------------------------------------------------------
     def _resolve(self, written: str, *, where: str) -> Path | None:
@@ -959,8 +985,8 @@ class _Importer:
                 if target is None:
                     self.note(
                         tr(
-                            "« {menu} » : une flèche mène à un bouton absent ; celle que "
-                            "BDStyler calcule la remplace."
+                            "« {menu} » : une touche fléchée menait à un bouton absent ; "
+                            "BDStyler calcule sa destination à la place."
                         ).format(menu=menu.name)
                     )
                     continue
@@ -1022,14 +1048,13 @@ class _Importer:
             return self._command_action(commands, settings, item.domain, where)
         domain = integer(action.get("tsi"))
         domain = item.domain if domain is None else domain
-        every = (action.get("playAllTitlesets") or "").lower() == "true"
-        if every or (action.get("playAll") or "").lower() == "true":
-            pgci = integer(action.get("pgci"))
-            start = pgci // 2 if pgci is not None and pgci % 2 else 0
-            return settings, _PlayAll(-1 if every else domain, start)
         pgci = integer(action.get("pgci"))
         if pgci is not None and pgci >= 0:
             if pgci % 2:
+                # DVDStyler writes its two flags apart: playAllTitlesets only widens playAll
+                if (action.get("playAll") or "").lower() in _YES:
+                    every = (action.get("playAllTitlesets") or "").lower() in _YES
+                    return settings, _PlayAll(domain, pgci // 2, every)
                 chapter = integer(action.get("chapter")) or 0
                 return settings, _TitleRef(domain, pgci // 2, max(chapter, 0))
             return settings, _MenuRef(domain, pgci // 2)
@@ -1050,6 +1075,7 @@ class _Importer:
     ) -> tuple[list[Action], _Jump | None]:
         jump: _Jump | None = None
         lost = []
+        resumes = []
         for command in commands:
             value = command.number
             if command.kind is CommandKind.AUDIO and value is not None and value < 32:
@@ -1059,8 +1085,14 @@ class _Importer:
                 settings.append(Action(kind=ActionKind.SET_SUBTITLE, stream_number=track))
             elif command.kind in (CommandKind.TITLE, CommandKind.MENU) and jump is None:
                 jump = self._command_ref(command, domain)
+            elif command.kind is CommandKind.RESUME:
+                resumes.append(command.text)
             else:
                 lost.append(command.text)
+        if jump is None and resumes:  # where the button goes, when it goes nowhere else
+            settings.append(Action(kind=ActionKind.RESUME))
+        else:
+            lost.extend(resumes)
         if lost:
             self.note(
                 tr("{where} : commandes non reprises ({commands}).").format(
@@ -1107,7 +1139,18 @@ class _Importer:
             if not titles:
                 self._missing(where)
                 return None
-            return _start(titles[0], 0)
+            if len(titles) == 1:  # one title of the DVD: its videos go on to one another already
+                return _start(titles[0], 0)
+            videos = [(each, part) for each in titles for part in each.parts]
+            for each, part in videos:
+                if part.id in each.trimmed:  # a list plays each video from its start
+                    self.note(
+                        tr(
+                            "« {name} » : avec « Tout lire », la vidéo est lue depuis son début, "
+                            "y compris la partie que le DVD sautait."
+                        ).format(name=part.name)
+                    )
+            return Action(kind=ActionKind.PLAY_TITLES, title_ids=[part.id for _, part in videos])
         titles = self._titles_of(jump.domain)
         title = titles[jump.index] if 0 <= jump.index < len(titles) else None
         if title is None or not title.parts:
@@ -1138,7 +1181,11 @@ class _Importer:
         )
 
     def _play_all(self, jump: _PlayAll) -> list[_DvdTitle]:
-        return [title for title in self._titles_of(jump.domain)[jump.start :] if title.parts]
+        """From the title targeted to the last one of its titleset, or of the disc."""
+        titles, start = self._titles_of(jump.domain), jump.start
+        if jump.every and jump.domain >= 0 and start < len(titles):
+            titles, start = self.titles, self._global_index(titles[start])
+        return [title for title in titles[start:] if title.parts]
 
     def _resolve_buttons(self, kept: Sequence[_DvdMenu]) -> None:
         parts = {part.id: part for part in self.parts}
@@ -1160,11 +1207,10 @@ class _Importer:
                     self._name_after_title(button, parts)
 
     def _name_after_title(self, button: Button, parts: dict[str, Title]) -> None:
-        """A label "<title>" shows the name of the video that the button plays."""
-        played = next(
-            (parts[a.title_id] for a in button.actions if a.title_id in parts),
-            None,
-        )
+        """A label "<title>" shows the name of the video that the button plays, the first one of
+        those that it plays in turn.
+        """
+        played = next((parts[ids[0]] for a in button.actions if (ids := a.played_titles())), None)
         if played is not None and button.label == "<title>":
             button.name_title_id = played.id
         button.label = button.label.replace("<title>", played.name if played else self.name)
@@ -1174,21 +1220,28 @@ class _Importer:
         """What follows each title: the next video of its DVD title, then what its ``post``
         says.
         """
-        #: The menus with a button that plays each video, by its title id.
+        #: The menus with a button that plays each video, by its title id: alone, or in turn
+        #: with others ("play all").
         leading: dict[str, list[str]] = {}
+        in_turn: dict[str, list[str]] = {}
         for item in self._all_menus():
             if item.menu is None:
                 continue
-            played = (a.title_id for b in item.menu.buttons() for a in b.actions)
-            for title_id in dict.fromkeys(each for each in played if each is not None):
+            actions = [a for b in item.menu.buttons() for a in b.actions]
+            for title_id in dict.fromkeys(a.title_id for a in actions if a.title_id is not None):
                 leading.setdefault(title_id, []).append(item.menu.id)
+            for title_id in dict.fromkeys(each for a in actions for each in a.title_ids):
+                in_turn.setdefault(title_id, []).append(item.menu.id)
         titles = [title for title in self.titles if title.parts]
+        # a "play all" button counts only for the titles that no button of their own plays
+        for title in titles:
+            if not any(part.id in leading for part in title.parts):
+                leading.update((part.id, in_turn.get(part.id, [])) for part in title.parts)
         for position, title in enumerate(titles):
             for index, part in enumerate(title.parts[:-1]):
                 part.end_action = _start(title, index + 1)
             following = titles[position + 1] if position + 1 < len(titles) else None
             title.parts[-1].end_action = self._end_of(title, following, leading)
-        self._chain_play_all()
 
     def _end_of(
         self, title: _DvdTitle, following: _DvdTitle | None, leading: dict[str, list[str]]
@@ -1255,35 +1308,6 @@ class _Importer:
                 )
             )
         return Action(kind=ActionKind.JUMP_MENU)
-
-    def _chain_play_all(self) -> None:
-        """A "play all" button plays the titles one after the other, unless one of them is also
-        played by a button of its own, which would then go on to the next.
-        """
-        buttons = [button for item in self._all_menus() for button in item.buttons]
-        direct = {
-            action.title_id
-            for each in buttons
-            if not isinstance(each.jump, _PlayAll)
-            for action in each.button.actions
-        }
-        done: set[str] = set()
-        for jump in dict.fromkeys(b.jump for b in buttons if isinstance(b.jump, _PlayAll)):
-            row = self._play_all(jump)
-            if len(row) < 2:
-                continue
-            if any(part.id in direct for title in row[:-1] for part in title.parts):
-                self.note(
-                    tr(
-                        "« Tout lire » : seule la première vidéo est lancée, car des vidéos ont "
-                        "aussi leur propre bouton et enchaîneraient sur la suivante."
-                    )
-                )
-                continue
-            for title, following in itertools.pairwise(row):
-                if title.parts[-1].id not in done:
-                    title.parts[-1].end_action = _start(following, 0)
-                    done.add(title.parts[-1].id)
 
     # -- the start of the disc ---------------------------------------------------
     def _first_play(self, vmgm: ElementTree.Element | None) -> Action:

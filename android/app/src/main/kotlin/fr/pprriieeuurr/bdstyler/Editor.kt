@@ -622,24 +622,33 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Writes the template `key` to the file chosen, to share it. */
+    /** Writes the template `key` to the file chosen, to share it. The picker has made that file
+     * already: a failure removes it. */
     fun exportTemplate(key: String, uri: Uri) = task(R.string.template_not_exported, slow = true) {
         val copy = File(context.cacheDir, "export.bdtemplate")
+        var begun = false
+        var done = false
         try {
             val response = call("editor_export_template", key, copy.path)
             if (succeeded(response, R.string.template_not_exported)) {
-                files.write(copy, uri)
+                files.write(copy, uri) { begun = true }
+                done = true
                 _message.value = Message(context.getString(R.string.template_exported, response.getString("name")))
             }
         } finally {
             copy.delete()
+            if (!done) files.discard(uri, begun)
         }
     }
 
-    fun renameTemplate(key: String, name: String, description: String) = task(R.string.template_not_renamed) {
-        succeeded(call("editor_rename_template", key, name, description), R.string.template_not_renamed)
-        readChoices()
-    }
+    /** Gives the template `key` another name and description; `renamed` is then run on the thread
+     * of the screen, unless the core refused (a name that another template has). */
+    fun renameTemplate(key: String, name: String, description: String, renamed: () -> Unit) =
+        task(R.string.template_not_renamed) {
+            val response = call("editor_rename_template", key, name, description)
+            if (succeeded(response, R.string.template_not_renamed)) viewModelScope.launch { renamed() }
+            readChoices()
+        }
 
     fun deleteTemplate(key: String) = task(R.string.template_not_deleted) {
         val response = call("editor_delete_template", key)
@@ -674,10 +683,17 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         if (_simulation.value != null) played(parseSimulation(call("editor_simulate", key)))
     }
 
-    /** OK, or a touch, on a button of the menu shown. A button that stays on the screen is drawn
+    /** OK: on the button that has the keys once the keys pressed before it have been played,
+     * which the screen may not show yet. */
+    fun ok() = task { _simulation.value?.focus?.let(::activate) }
+
+    /** A touch on a button of the menu shown. */
+    fun press(buttonId: String) = task { activate(buttonId) }
+
+    /** Activates a button, on the thread of the core. One that stays on the screen is drawn
      * activated for a moment, as on the computer. */
-    fun press(buttonId: String) = task {
-        if (_simulation.value == null) return@task
+    private fun activate(buttonId: String) {
+        if (_simulation.value == null) return
         var state = parseSimulation(call("editor_simulate", "activate", buttonId))
         if (state.focus == buttonId) state = state.copy(pressed = true)
         played(state)

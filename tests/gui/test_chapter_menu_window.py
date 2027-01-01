@@ -10,8 +10,10 @@ The operations themselves: ``tests/gui/test_chapter_menu_ops.py``; the dialog:
 
 from __future__ import annotations
 
+import copy
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -22,13 +24,14 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyleOptionViewItem, QWidget
 from bdstyler import i18n
 from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.settings import SettingsStore
+from bdstyler.gui import chapter_menu_actions, title_panel
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.shell import sidebar
 from bdstyler.models import Menu, Project, Title, pages_of, validate_project
 
-from ..core.chapter_menus_support import film, project_of
+from ..core.chapter_menus_support import chapter_buttons, film, project_of
 
 GENERATE = "Générer le menu de chapitres…"
 UPDATE = "Mettre à jour le menu de chapitres"
@@ -179,6 +182,31 @@ class TestTheTabs:
 # --------------------------------------------------------------------------- #
 # What it costs
 # --------------------------------------------------------------------------- #
+def slideshow_menu(w: Window, folder: Path, count: int) -> str:
+    """A slideshow of ``count`` photos with a chapter menu with thumbnails, shown in the panel:
+    its title.
+    """
+    photos = [folder / f"{number}.jpg" for number in range(count)]
+    for path in photos:
+        path.write_bytes(b"photo")
+    title_id = ops.add_slideshow(w.doc, photos, "Vacances")
+    w.options = ChapterMenuOptions(columns=4, rows=3, thumbnails=True)
+    w.window.request_chapter_menu(title_id)
+    assert w.errors == []
+    w.window.show_title(title_id)
+    return title_id
+
+
+def moments(w: Window, title_id: str) -> dict[tuple[str, str], int]:
+    """The instant that each button of the pages of ``title_id`` takes its picture at."""
+    return {
+        (page.id, button.id): button.thumbnail_time_ms
+        for page in pages_of(w.doc.project, title_id)
+        for button in page.buttons()
+        if button.thumbnail_title_id == title_id
+    }
+
+
 class TestCost:
     @pytest.fixture
     def renders(self, monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
@@ -236,6 +264,39 @@ class TestCost:
         assert opened == []
         w.doc.undo_stack.redo()
         assert opened == [first]
+
+    def test_a_step_that_moves_many_chapter_buttons_reads_the_pages_once_done(
+        self, make_window: Callable[..., Window], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """A photo shown longer moves the chapters after it, and the picture of each of their
+        buttons: what the entries of the chapter menu say is read for the step, not once for
+        each button (each reading goes through all the pages).
+        """
+        w = make_window()
+        title_id = slideshow_menu(w, tmp_path, 25)
+        looks: list[str] = []
+        for module in (chapter_menu_actions, title_panel):
+            real = module.chapter_menu_entry
+
+            def counted(project: Project, title: str, real: Callable[..., object] = real) -> object:
+                looks.append(title)
+                return real(project, title)
+
+            monkeypatch.setattr(module, "chapter_menu_entry", counted)
+        show = w.doc.require_title(title_id).slideshow
+        assert show is not None
+        slides = [replace(show.slides[0], duration_ms=9_000), *show.slides[1:]]
+        for step in (
+            lambda: ops.set_slideshow(w.doc, title_id, replace(show, slides=slides)),
+            w.doc.undo_stack.undo,
+            w.doc.undo_stack.redo,
+        ):
+            before = moments(w, title_id)
+            looks.clear()
+            step()
+            moved = [key for key, ms in moments(w, title_id).items() if before[key] != ms]
+            assert len(moved) >= 24
+            assert 0 < len(looks) < 10
 
     def test_the_handler_of_the_tabs_hears_every_page(
         self, make_window: Callable[..., Window], monkeypatch: pytest.MonkeyPatch
@@ -481,6 +542,37 @@ def seen(w: Window, title: Title | None = None) -> list[tuple[str, bool]]:
 
 
 class TestTheEntryPoints:
+    def test_they_follow_a_step_that_changes_only_the_pages_and_its_undo(
+        self, make_window: Callable[..., Window]
+    ) -> None:
+        w = make_window(13)
+        w.window.request_chapter_menu(w.title.id)
+
+        def stale() -> list[bool]:
+            tips = (
+                w.window._title_panel.chapter_menu_button.toolTip(),
+                w.window.act_title_chapter_menu.statusTip(),
+            )
+            return [tip.startswith("Les chapitres ont changé") for tip in tips]
+
+        def delete_two_chapter_buttons() -> None:
+            page = w.pages()[0]
+            ops.delete_elements(w.doc, page.id, [b.id for b in chapter_buttons(page)[:2]])
+
+        w.window.show_title(w.title.id)
+        assert stale() == [False, False]
+        delete_two_chapter_buttons()
+        assert stale() == [True, True]
+        w.doc.undo_stack.undo()
+        assert stale() == [False, False]
+        # another project, whose history the window follows as well
+        w.window.set_document(ProjectDocument(copy.deepcopy(w.doc.project)))
+        w.window.show_title(w.title.id)
+        delete_two_chapter_buttons()
+        assert stale() == [True, True]
+        w.doc.undo_stack.undo()
+        assert stale() == [False, False]
+
     def test_they_offer_the_generation_then_the_update(
         self, make_window: Callable[..., Window]
     ) -> None:

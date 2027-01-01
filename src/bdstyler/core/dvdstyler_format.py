@@ -133,8 +133,8 @@ def _parse(data: bytes) -> ElementTree.Element:
 # --------------------------------------------------------------------------- #
 _INTEGER = re.compile(r"\s*(-?\d{1,9})\s*")
 _NUMBER = re.compile(r"\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d{1,3})?)\s*")
-#: A length of SVG: a number with its unit.
-_LENGTH = re.compile(r"(.*?)(%|px|pt|em)?\s*", re.DOTALL)
+#: The units of a length of SVG that are read.
+_UNITS = ("%", "px", "pt", "em")
 #: Values beyond this are no position of a menu that any DVD could show.
 _LARGEST = 1_000_000.0
 
@@ -158,11 +158,11 @@ def length(text: str | None, reference: float, default: float) -> float:
     """An SVG length in user units: a percentage is of ``reference``, ``pt`` are 4/3 of them;
     ``default`` for none, or one that cannot be read.
     """
-    match = _LENGTH.fullmatch((text or "").strip())
-    value = number(match[1]) if match else None
-    if value is None or match is None:
+    written = (text or "").strip()
+    unit = next((each for each in _UNITS if written.endswith(each)), "")
+    value = number(written.removesuffix(unit))
+    if value is None:
         return default
-    unit = match[2]
     if unit == "%":
         return value * reference / 100
     if unit == "pt":
@@ -312,7 +312,9 @@ class Style:
 # --------------------------------------------------------------------------- #
 # Positions
 # --------------------------------------------------------------------------- #
-_TRANSFORM = re.compile(r"([a-zA-Z]+)\s*\(([^)]*)\)")
+#: A name and its arguments. A match starts where its name does, and its arguments hold no
+#: parenthesis: a long value is read in one pass.
+_TRANSFORM = re.compile(r"(?<![a-zA-Z])([a-zA-Z]+)\s*\(([^()]*)\)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -430,7 +432,9 @@ _JUMP = re.compile(
 _SET = re.compile(
     r"(?P<name>audio|subtitle|button)\s*=\s*(?P<value>\d{1,6})(?:\s*\*\s*(?P<factor>\d{1,6}))?"
 )
-_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+#: A comment, up to the end of the text when it is not closed: looking for the end of each
+#: "/*" again would take a time that grows with the square of the length of the script.
+_COMMENT = re.compile(r"/\*.*?(?:\*/|\Z)", re.DOTALL)
 _CONDITION = re.compile(r"\bif\b|\{", re.IGNORECASE)
 _SHOWN_COMMAND = 80
 

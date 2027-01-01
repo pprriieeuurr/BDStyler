@@ -37,6 +37,10 @@ from bdstyler.models import (
     Button,
     Project,
     Severity,
+    Slide,
+    Slideshow,
+    SubtitleTrack,
+    Title,
     validate_project,
 )
 
@@ -472,6 +476,88 @@ class TestPlan:
         read = load_project(target)
         french = read.menus[0].buttons()[0].actions[0]
         assert (french.language, french.stream_number) == ("fr", None)
+
+
+def choices_of(*titles: Title) -> Project:
+    """These titles, and a button of the main menu that chooses French sound and subtitles."""
+    made_project = Project.new("Langues")
+    for title in titles:
+        made_project.add_title(title)
+    french = Button(id="fr", label="fr", actions=[sound_of("fr"), text_of("fre")])
+    made_project.menus[0].elements.append(french)
+    made_project.menus[0].default_button_id = "fr"
+    return made_project
+
+
+def language_warnings(source: Project, suffix: str) -> dict[str, str]:
+    """The messages of the warnings about languages whose code ends with ``suffix``, by code."""
+    found = [each for each in compile_project(source).warnings if each.code.endswith(suffix)]
+    assert all(each.severity is Severity.WARNING for each in found)
+    assert len({each.code for each in found}) == len(found)  # each kind said once
+    return {each.code: each.message for each in found}
+
+
+def files(root: Path, *forced: bool) -> list[SubtitleTrack]:
+    """French subtitle files in ``root``, forced or full, in this order."""
+    tracks = []
+    for place, each in enumerate(forced):
+        path = root / f"{place}-{each}.srt"
+        path.write_text("1\n00:00:01,000 --> 00:00:02,000\nOui\n", encoding="utf-8")
+        tracks.append(SubtitleTrack(path=path, language="fre", forced=each))
+    return tracks
+
+
+class TestSeveralTracks:
+    """Several tracks of a language in a title: the first one is taken (issue #15), and said."""
+
+    def test_the_titles_that_have_them_are_named(self, tmp_path: Path) -> None:
+        commented = film("Commenté", sounds=("fra", "fre", "eng"), texts=("fre", "eng"))
+        forced = film("Forcés")
+        forced.subtitle_tracks = files(tmp_path, True, False)
+        copied = film("Copiés", texts=("fra", "fra"))  # a copied track: the flags of its file
+        assert copied.media is not None
+        copied.media.subtitles[0].forced = True
+        full = film("Complets")
+        full.subtitle_tracks = files(tmp_path, False, True)  # the full one is taken
+        source = choices_of(commented, forced, copied, full)
+        popup_of(commented, ("pop", [sound_of("fre"), text_of("fre")]))
+        messages = language_warnings(source, "_language_several")
+        sound = messages["action.audio_language_several"]
+        assert sound.endswith("dans « Commenté » : la première est prise.")
+        text = messages["action.subtitle_language_several"]
+        assert (
+            "dans « Forcés » ; « Copiés » ; « Complets » : la première de chaque titre est prise. "
+            "Dans « Forcés » ; « Copiés », c'est la forcée : montez la piste complète au-dessus"
+            in text
+        )
+        assert "« Commenté »" not in text
+
+    def test_without_a_full_one_after_it_nothing_more_is_said(self, tmp_path: Path) -> None:
+        only_forced = film("Forcés")
+        only_forced.subtitle_tracks = files(tmp_path, True, True)  # no full one to move above
+        commented = film("Commenté", texts=("fre", "fre"))
+        messages = language_warnings(choices_of(only_forced, commented), "_language_several")
+        text = messages["action.subtitle_language_several"]
+        assert text.endswith("« Commenté » : la première de chaque titre est prise.")
+        assert "action.audio_language_several" not in messages
+
+
+class TestMissingLanguage:
+    def test_only_titles_with_a_sound_or_subtitles_are_named(self) -> None:
+        english = film("Anglais", sounds=("eng",), texts=("eng",))  # one sound: still named
+        mute = film("Muet", sounds=())
+        shows = [
+            Title(name="Diaporama", slideshow=Slideshow(slides=[Slide(path=Path("a.jpg"))])),
+            Title(
+                name="Mis en musique",
+                slideshow=Slideshow(slides=[Slide(path=Path("b.jpg"))], music=Path("air.mp3")),
+            ),
+        ]
+        french = film("Film", sounds=("fra",), texts=("fra",))
+        source = choices_of(french, mute, *shows, english)
+        messages = language_warnings(source, "_language_missing")
+        assert "dans « Anglais »," in messages["action.audio_language_missing"]
+        assert "dans « Anglais »," in messages["action.subtitle_language_missing"]
 
 
 class TestChecks:

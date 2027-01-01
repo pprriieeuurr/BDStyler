@@ -567,7 +567,7 @@ def _check_slideshow(title: Title) -> list[Issue]:
     if show.transition is SlideTransition.FADE and not (
         MIN_TRANSITION_MS <= show.transition_ms <= MAX_TRANSITION_MS
     ):
-        message = tr("« {name} » : un fondu du diaporama dure de {low} à {high} s.").format(
+        message = tr("« {name} » : un fondu du diaporama doit durer de {low} à {high} s.").format(
             name=name, low=_seconds(MIN_TRANSITION_MS), high=_seconds(MAX_TRANSITION_MS)
         )
         issues.append(issue(Severity.ERROR, "title.slideshow_transition", message))

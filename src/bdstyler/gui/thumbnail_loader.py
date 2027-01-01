@@ -38,7 +38,9 @@ What is remembered, and until when:
 Only the menus that the window shows are asked for first. The thumbnails of the other menus in
 the panel on the left are asked for once the queue is empty, :data:`BACKGROUND_KEYS` pictures at
 most for a project: a project of fifty chapter buttons does not queue fifty extractions that nobody
-looked at. The others keep the play sign until their menu is opened.
+looked at. The others keep the play sign until their menu is opened. Once asked for, a menu says
+again at each pause what its buttons show, even when no more pictures are asked for it: its card
+shows what they show now (a picture that is here, or the sign), not what they showed before.
 
 Everything here runs in the interface thread, but the extractions. Experimental: a picture of a
 video in a button has not been tried on a player yet (since 2.2.0).
@@ -408,7 +410,11 @@ class ThumbnailLoader(QObject):
 
     @Slot()
     def _settle(self) -> None:
-        """The pause is over: the open menus say again what their buttons show."""
+        """The pause is over: the open menus say again what their buttons show, and so do the
+        others whose pictures were asked for, which queue nothing here: their cards must not keep
+        what a button showed before (the photos of a slideshow moved), even once no more pictures
+        of menus that are not shown may be asked for.
+        """
         doc = self._doc
         if doc is None:
             return
@@ -417,6 +423,10 @@ class ThumbnailLoader(QObject):
             menu = doc.project.get_menu(menu_id)
             if menu is not None:
                 self._ask(menu)
+        others = {menu_id for menu_id, _ in self._shown}.difference(self._open)
+        for menu in doc.project.menus:
+            if menu.id in others:
+                self._ask(menu, 0)
         self._pump()
 
     @Slot()

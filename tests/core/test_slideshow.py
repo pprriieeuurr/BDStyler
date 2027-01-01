@@ -301,6 +301,14 @@ class TestChecks:
         with pytest.raises(PlanError):
             compile_project(project)
 
+    def test_a_fade_out_of_range_is_said_as_a_requirement(self, tmp_path: Path) -> None:
+        title = new_slideshow_title(photos(tmp_path, "a", "b"))
+        project = with_slideshow(title)
+        assert title.slideshow is not None
+        title.slideshow.transition_ms = 6000
+        [issue] = [i for i in validate_project(project) if i.code == "title.slideshow_transition"]
+        assert issue.message.endswith("un fondu du diaporama doit durer de 0,2 à 5 s.")
+
     def test_short_photos_without_fades_are_fine(self, tmp_path: Path) -> None:
         title = new_slideshow_title(photos(tmp_path, "a", "b"), duration_ms=1000)
         assert title.slideshow is not None

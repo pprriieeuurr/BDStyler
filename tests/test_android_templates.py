@@ -17,6 +17,7 @@ import pytest
 from bdstyler.core.user_templates import TemplateStore
 
 from .test_android_bridge import run_android
+from .test_android_editor_kotlin import block, function, sources, squeezed
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
 
@@ -215,6 +216,38 @@ def test_the_copies_of_a_store_may_be_apart(tmp_path: Path) -> None:
     assert not apart.is_copy(tmp_path / "store" / "template-files" / "image.png")
     own = TemplateStore(tmp_path / "store")
     assert own.is_copy(tmp_path / "store" / "template-files" / "image.png")
+
+
+def test_the_dialog_that_renames_a_template_stays_until_the_core_has_renamed_it() -> None:
+    """A name that another template has is refused (above): the dialog, closed by the core's yes
+    alone, keeps what was typed below the error, to be corrected.
+    """
+    text = dict(sources())
+    renaming = squeezed(block(text["Editor.kt"], "fun renameTemplate("))
+    succeeded = "if (succeeded(response, R.string.template_not_renamed))"
+    assert f"{succeeded} viewModelScope.launch {{ renamed() }}" in renaming
+    dialog = squeezed(function(text["Templates.kt"], "RenameTemplateDialog"))
+    assert "onClick = { model.renameTemplate(template.key, name, description, done) }" in dialog
+    assert "done()" not in dialog  # the button does not close it by itself
+
+
+def test_a_failed_export_leaves_no_file_at_the_place_chosen() -> None:
+    """The picker of Android makes the file before anything is written: a template that cannot be
+    exported, or a write that stops, removes it. A file that has content and that nothing has
+    written to, one that the user chose to replace, is kept.
+    """
+    text = dict(sources())
+    exporting = squeezed(block(text["Editor.kt"], "fun exportTemplate("))
+    assert "files.write(copy, uri) { begun = true } done = true" in exporting
+    assert "} finally { copy.delete() if (!done) files.discard(uri, begun) }" in exporting
+    writing = squeezed(text["EditorFiles.kt"])
+    # told once the file is emptied, before it is written
+    assert "target.use { output -> begun() source.inputStream()" in writing
+    discarding = squeezed(block(text["EditorFiles.kt"], "fun discard("))
+    assert (
+        "if (begun || describe(uri).second == 0L) "
+        "{ DocumentsContract.deleteDocument(context.contentResolver, uri) }"
+    ) in discarding
 
 
 def test_the_templates_need_no_qt(tmp_path: Path) -> None:

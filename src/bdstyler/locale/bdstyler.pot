@@ -1946,6 +1946,38 @@ msgstr[1] ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
+"plusieurs pistes audio « {language} » dans {names} : la première est prise."
+msgid_plural ""
+"plusieurs pistes audio « {language} » dans {names} : la première de chaque "
+"titre est prise."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"plusieurs pistes de sous-titres « {language} » dans {names} : la première "
+"est prise."
+msgid_plural ""
+"plusieurs pistes de sous-titres « {language} » dans {names} : la première de "
+"chaque titre est prise."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"Dans {names}, c'est la forcée : montez la piste complète au-dessus d'elle, "
+"dans la liste des sous-titres du titre, pour que le disque la prenne."
+msgid_plural ""
+"Dans {names}, c'est la forcée : montez la piste complète au-dessus d'elle, "
+"dans la liste des sous-titres de chaque titre, pour que le disque la prenne."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
 "Bouton « {label} » : seule la première destination est gardée (un bouton de "
 "disque ne fait qu'un saut)."
 msgstr ""
@@ -5140,14 +5172,16 @@ msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
 #, python-brace-format
-msgid "« {name} » : le début coupé de la vidéo n'est pas repris."
+msgid ""
+"« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, avec "
+"un chapitre à cet instant où mènent les boutons."
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
 #, python-brace-format
 msgid ""
-"« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, avec "
-"un chapitre à cet instant où mènent les boutons."
+"« {name} » : la coupe du début faite pour le DVD n'est pas appliquée ; la "
+"vidéo entière est gravée."
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
@@ -5197,7 +5231,7 @@ msgid "les filtres vidéo"
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
-msgid "la copie sans réencodage (BDStyler décide seul)"
+msgid "la copie sans ré-encodage (BDStyler décide seul)"
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
@@ -5305,8 +5339,8 @@ msgstr ""
 #: bdstyler/core/dvdstyler_import.py
 #, python-brace-format
 msgid ""
-"« {menu} » : une flèche mène à un bouton absent ; celle que BDStyler calcule "
-"la remplace."
+"« {menu} » : une touche fléchée menait à un bouton absent ; BDStyler calcule "
+"sa destination à la place."
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
@@ -5321,6 +5355,13 @@ msgstr ""
 #: bdstyler/core/dvdstyler_import.py
 #, python-brace-format
 msgid "{where} : commandes non reprises ({commands})."
+msgstr ""
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : avec « Tout lire », la vidéo est lue depuis son début, y "
+"compris la partie que le DVD sautait."
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
@@ -5344,12 +5385,6 @@ msgstr ""
 msgid ""
 "Le DVD revient au dernier menu affiché : à la fin d'une vidéo proposée par "
 "plusieurs menus, le Blu-ray revient au menu principal."
-msgstr ""
-
-#: bdstyler/core/dvdstyler_import.py
-msgid ""
-"« Tout lire » : seule la première vidéo est lancée, car des vidéos ont aussi "
-"leur propre bouton et enchaîneraient sur la suivante."
 msgstr ""
 
 #: bdstyler/core/dvdstyler_import.py
@@ -13425,7 +13460,7 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
-msgid "« {name} » : un fondu du diaporama dure de {low} à {high} s."
+msgid "« {name} » : un fondu du diaporama doit durer de {low} à {high} s."
 msgstr ""
 
 #: bdstyler/models/validation.py

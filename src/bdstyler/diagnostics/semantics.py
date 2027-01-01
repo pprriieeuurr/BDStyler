@@ -1373,7 +1373,8 @@ class _Judge(_Files):
         buttons: Mapping[str, list[list[Command]]],
     ) -> None:
         """Each movie, however it was started, is left by "Top Menu" or by a pop-up menu; the menus
-        are browsed and their tracks chosen; then the button goes back to it.
+        are browsed and their tracks chosen; then the button goes back to it, with the tracks that
+        it had when it was left: those that a button of its pop-up menu chose on the way included.
         """
         starts: list[tuple[_Machine, int, int | None]] = []  # player, movie, PlayList
         for number in range(1, len(self.expected.titles) + 1):
@@ -1399,6 +1400,8 @@ class _Judge(_Files):
             tracks = self.tracks(machine, playlist)
             goes_on = self.follow(machine.copy())[0]
             for how, left in self.leavings(machine, number, playlist):
+                # a button of the pop-up menu may choose tracks before it leaves the movie
+                had = tracks if how == "Top Menu" else self.tracks(left, playlist)
                 for menu, place, _ in resumers:
                     for away in (False, True):
                         player = left.copy()
@@ -1414,7 +1417,7 @@ class _Judge(_Files):
                             continue
                         outcome = player.run(buttons[menu.id][place])
                         good = outcome is not None and outcome[:2] == ("RESUME", playlist)
-                        good = good and self.tracks(player, playlist) == tracks
+                        good = good and self.tracks(player, playlist) == had
                         good = good and self.follow(player)[0] == goes_on
                         if not good:
                             wrong.setdefault((menu.id, place), set()).add(

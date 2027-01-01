@@ -65,7 +65,7 @@ internal fun SimulationScreen(editor: EditorContext, played: SimulationState) {
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .onKeyEvent { remoteKey(it, model, played) }
+            .onKeyEvent { remoteKey(it, model) }
             .focusRequester(keyboard)
             .focusable(),
     ) {
@@ -195,7 +195,7 @@ private fun Remote(model: EditorModel, played: SimulationState) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ArrowKey("◀", stringResource(R.string.remote_left), menu) { model.remote("left") }
             Button(
-                onClick = { played.focus?.let { model.press(it) } },
+                onClick = { model.ok() },
                 enabled = played.focus != null,
                 shape = CircleShape,
                 modifier = Modifier.size(64.dp),
@@ -233,14 +233,14 @@ private fun ArrowKey(symbol: String, description: String, enabled: Boolean, clic
  * The keys of a keyboard that stand for those of the remote, as in the simulation on the computer,
  * and the OK key of a TV remote. A button of the screen that has the keyboard keeps its own keys.
  */
-private fun remoteKey(event: KeyEvent, model: EditorModel, played: SimulationState): Boolean {
+private fun remoteKey(event: KeyEvent, model: EditorModel): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     when (event.key) {
         Key.DirectionUp -> model.remote("up")
         Key.DirectionDown -> model.remote("down")
         Key.DirectionLeft -> model.remote("left")
         Key.DirectionRight -> model.remote("right")
-        Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> played.focus?.let { model.press(it) }
+        Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar -> model.ok()
         Key.MoveHome -> model.remote("top_menu")
         Key.PageUp -> model.remote("previous_chapter")
         Key.PageDown -> model.remote("next_chapter")
