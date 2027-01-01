@@ -382,6 +382,10 @@ def align_names(*roots: QWidget) -> None:
             if isinstance(widget, QLabel):
                 names.append(widget)
     for label in names:
+        # QLabel counts its minimum width in the size that it asks, and keeps that size: both are
+        # given up, or a width given before, wider, would stay (seen after a change of theme)
+        label.setMinimumWidth(0)
+        label.setContentsMargins(0, 0, 0, 0)
         label.setContentsMargins(0, 0, _NAME_GAP, 0)
     widest = max([_NAME_WIDTH + _NAME_GAP, *(label.sizeHint().width() for label in names)])
     for label in names:

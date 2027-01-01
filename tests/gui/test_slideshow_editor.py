@@ -479,6 +479,10 @@ def test_the_names_of_the_photos_widen_those_of_a_video_only_beside_photos(
     assert analysis.minimumWidth() == fade.minimumWidth() > of_a_video  # lined up with them
     panel.set_context(doc, video)
     assert analysis.minimumWidth() == of_a_video
+    panel.set_context(doc, photos)
+    panel.setStyleSheet("QLabel { padding: 0px; }")  # as a change of theme applies the style again
+    panel.set_context(doc, video)
+    assert analysis.minimumWidth() == of_a_video
 
 
 def test_a_title_without_a_video_offers_photos(qapp: QApplication, doc: ProjectDocument) -> None:
