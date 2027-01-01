@@ -1632,6 +1632,20 @@ class TestActionsEditor:
         assert editor._list.horizontalScrollBar().maximum() == 0
         editor.close()
 
+    def test_a_tooltip_says_a_name_that_looks_like_rich_text_as_written(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        sample_project.titles[0].name = "<i>Alien</i>"
+        ids = [title.id for title in sample_project.titles]
+        action = Action(kind=ActionKind.PLAY_TITLES, title_ids=ids)
+        editor = self.make(qapp, sample_project, [action])
+        item, title = editor._list.item(0), editor._titles.item(0)
+        assert item is not None and title is not None
+        for tooltip, written in ((item.toolTip(), item.text()), (title.toolTip(), "<i>Alien</i>")):
+            shown = QTextDocument()
+            shown.setHtml(tooltip)
+            assert shown.toPlainText() == written
+
     def test_edit_flow_emits_copies(self, qapp: QApplication, sample_project: Project) -> None:
         editor = self.make(qapp, sample_project, [])
         emitted: list[list[Action]] = []

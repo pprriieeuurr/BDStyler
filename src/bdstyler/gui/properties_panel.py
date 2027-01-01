@@ -812,7 +812,7 @@ def _cut_long_texts_short(view: QListWidget) -> None:
 def _say_whole(item: QListWidgetItem, text: str) -> None:
     """Gives a list item its text, and the tooltip that says it whole when it is cut short."""
     item.setText(text)
-    item.setToolTip(text)
+    item.setToolTip(literal_tooltip(text))
 
 
 class ActionsEditor(QWidget):
@@ -1142,7 +1142,7 @@ class ActionsEditor(QWidget):
                 place += 1
                 text = f"{place} · {name}"
             item.setText(text)
-            item.setToolTip(name)
+            item.setToolTip(literal_tooltip(name))
         self._show_title_moves()
 
     def _show_title_moves(self) -> None:
