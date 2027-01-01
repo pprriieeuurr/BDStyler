@@ -416,7 +416,7 @@ def test_times_that_differ_are_blank_until_one_is_given(
     QTest.keyClicks(spin, "5")
     one_step(doc, lambda: QTest.keyClick(spin, Qt.Key.Key_Return), "Durée des photos")
     assert times(doc, show_title) == [5000, 5000, 5000]
-    assert spin.text() == "5,0 s"
+    assert spin.text() == spin.textFromValue(5.0) + spin.suffix()  # "5,0 s" or "5.0 s"
 
 
 # --------------------------------------------------------------------------- #
