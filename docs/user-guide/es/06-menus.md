@@ -645,7 +645,8 @@ en lugar de solo copiarlo: cada proyecto nuevo lee entonces ese archivo tal como
 para cada disco, por ejemplo). Un [vídeo de fondo](#un-vídeo-de-fondo) no se conserva: el menú toma en su lugar
 su color de fondo liso. Los menús emergentes de los títulos quedan fuera: sus botones son las pistas y
 los capítulos de tus vídeos. Un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) pasa a ser
-un hueco vacío, como cualquier vídeo.
+un hueco vacío, como cualquier vídeo. Para una plantilla con más títulos que los vídeos que tienes,
+[añade huecos vacíos](05-videos-and-titles.md#añadir-un-hueco-vacío).
 Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
 otra persona.
 

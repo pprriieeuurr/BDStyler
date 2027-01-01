@@ -77,8 +77,9 @@ spazio a una.
   punto. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
   comandi (scegliere il video, o le foto per uno slot, analizzarlo di nuovo, rinominarlo, eliminarlo,
-  riprodurlo all'avvio del disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra
-  l'elenco aggiunge video; un clic destro sull'intestazione dell'elenco permette di aggiungere una
+  riprodurlo all'avvio del disco, creare, modificare o rimuovere il suo menu a comparsa). Sopra l'elenco, un
+  pulsante aggiunge video e un altro [uno slot vuoto](05-videos-and-titles.md#aggiungere-uno-slot-vuoto); un
+  clic destro sull'intestazione dell'elenco permette di aggiungere una
   [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) (sperimentale).
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma

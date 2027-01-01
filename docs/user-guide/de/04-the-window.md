@@ -79,9 +79,10 @@ mehr Platz zu geben.
   die Registerkarte **Titel** zu sehen; doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein
   Rechtsklick auf einen Titel öffnet seine Befehle (sein Video wählen, oder Fotos für einen Platzhalter,
   erneut analysieren, umbenennen, löschen, beim Start der Disc abspielen, sein Pop-up-Menü erstellen,
-  bearbeiten oder entfernen). Die Schaltfläche über der Liste fügt Videos hinzu; ein Rechtsklick auf die
-  Kopfzeile der Liste fügt eine [Diashow aus Fotos](05-videos-and-titles.md#foto-diashows-experimentell)
-  hinzu (experimentell).
+  bearbeiten oder entfernen). Über der Liste fügt eine Schaltfläche Videos hinzu, eine andere
+  [einen leeren Platzhalter](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen); ein Rechtsklick
+  auf die Kopfzeile der Liste fügt eine
+  [Diashow aus Fotos](05-videos-and-titles.md#foto-diashows-experimentell) hinzu (experimentell).
 * **Ebenen**: eine Zeile für jedes Element des geöffneten Menüs, das vorderste oben, mit einem Auge, um es
   auszublenden, und einem Schloss, um es zu schützen, dann eine Zeile für den **Hintergrund** des Menüs.
   Die Schaltfläche mit dem Trichter filtert die Zeilen. Der [Abschnitt Ebenen von

@@ -25,6 +25,15 @@ of the list.
 * For a title that already has a video, the button reads **Replace the video…**. The title keeps its name,
   what follows it and the buttons that lead to it.
 
+### Adding an empty slot
+
+For a [template of your own](06-menus.md#saving-your-menus-as-a-template) with more titles than you have
+videos, add **empty slots** yourself: click **Add an empty slot**, the button with the dashed square in the
+**Titles & videos** heading (or right-click that heading and choose it). A title appears at the end of the
+list, named after its place (**Video 3** for the third one) and marked **(to choose)**. Rename it on the
+**Title** tab, then give it a button on your menu that plays it ([Buttons](07-buttons.md)): no button leads to
+it before you do. The videos you add afterwards fill the free slots first.
+
 ### The names of the videos
 
 A text, or a button, can **show the name of a video**: renaming the title rewrites it at once. The heading

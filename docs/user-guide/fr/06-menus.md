@@ -655,7 +655,8 @@ un fichier **lié** au lieu de le copier seulement : chaque nouveau projet lit a
 menu](#une-vidéo-derrière-un-menu) n'est pas gardée : le menu prend à la place sa couleur de fond unie. Les menus
 pop-up des titres ne font pas partie du modèle : leurs boutons sont les pistes et les chapitres de vos vidéos. Un
 [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) devient un emplacement vide,
-comme toute vidéo. Voir
+comme toute vidéo. Pour un modèle qui propose plus de titres que vous n'avez de vidéos, [ajoutez des
+emplacements vides](05-videos-and-titles.md#ajouter-un-emplacement-vide). Voir
 [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

@@ -689,7 +689,9 @@ Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Ein
 seine einfarbige Hintergrundfarbe. Die Pop-up-Menüs der Titel gehören nicht zur Vorlage: Ihre Schaltflächen
 sind die Spuren und die Kapitel Ihrer Videos. Eine
 [Foto-Diashow](05-videos-and-titles.md#foto-diashows-experimentell) wird wie jedes Video zu einem leeren
-Platzhalter. Siehe [Templates](../../advanced-guide/05-templates.md) (auf
-Englisch), um eine Vorlage an jemand anderen weiterzugeben.
+Platzhalter. Für eine Vorlage mit mehr Titeln, als Sie Videos haben,
+[fügen Sie leere Platzhalter hinzu](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen). Siehe
+[Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an jemand anderen
+weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

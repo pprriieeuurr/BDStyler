@@ -53,6 +53,11 @@ are not changed.
 A slot is a title without its video, shown with **(to choose)** after its name in the **Titles & videos**
 list.
 
+* **Add an empty slot** (a button of the **TITLES & VIDEOS** heading in the left pane; also the right-click
+  menu of that heading and of the room beside the titles, the command search and, on a Mac, the **Titles**
+  menu) adds one of your own at the end of the list, named after its place (**Video 3** for the third title),
+  so that a [template of your own](#your-own-templates) can have more videos than you have. No button of a menu
+  leads to it until you give it one, as for any title. One step that **Ctrl+Z** undoes.
 * Videos added to the project fill the free slots first, in the order of the project, then become new
   titles. **Choose the video…** on a slot gives it one in particular.
 * When a slot gets its video, its name, its end of playback and the buttons that lead to it stay; its
@@ -110,6 +115,8 @@ project file: the template, its color schemes, and for each color the items and 
 a name and a description. It comes before BDStyler's templates, after **Empty project**, on the **New**
 page (and on **Home**, which shows the first ones of that list). Choose it on **New** to **Export…**,
 **Rename…** or **Delete…** it; **Import a template…**, on the same page, adds one that someone gave you.
+To compose a template from nothing, [add as many empty slots](#slots) as it must offer, and the buttons that
+lead to them.
 
 What a template keeps:
 

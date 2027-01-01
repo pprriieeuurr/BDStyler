@@ -26,6 +26,16 @@ convierten en títulos nuevos, al final de la lista.
 * En un título que ya tiene vídeo, el botón pone **Sustituir el vídeo…**. El título conserva su nombre, lo
   que viene después y los botones que llevan a él.
 
+### Añadir un hueco vacío
+
+Para una [plantilla tuya](06-menus.md#guardar-tus-menús-como-plantilla) con más títulos que los vídeos que
+tienes, añade tú mismo **huecos vacíos**: haz clic en **Añadir un hueco vacío**, el botón del cuadrado
+discontinuo del encabezado **Títulos y vídeos** (o haz clic derecho en ese encabezado y elígelo). Aparece un
+título al final de la lista, con el nombre según su posición (**Vídeo 3** el tercero) y la indicación
+**(por elegir)**. Cámbiale el nombre en la pestaña **Título** y dale en tu menú un botón que lo reproduzca
+([Los botones](07-buttons.md)): hasta entonces ningún botón lleva a él. Los vídeos que añadas después
+llenan primero los huecos libres.
+
 ### Los nombres de los vídeos
 
 Un texto, o un botón, puede **mostrar el nombre de un vídeo**: al cambiar el nombre del título, se reescribe

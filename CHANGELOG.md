@@ -11,6 +11,21 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+**An empty video slot can be added by hand**, to compose a template with more videos than you have yet
+([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The project file and the `.bdtemplate` file
+do not change: 2.11.0 opens a project or a template that has such a slot, like any other.
+
+### Added
+
+* **Add an empty slot**: the button with the dashed square in the **Titles & videos** heading, the right-click
+  menu of that heading and of the room beside the titles, the command search, and the **Titles** menu of a Mac.
+  The new title is added at the end of the list, named after its place (**Video 3** for the third one), and
+  waits for its video as the slots of the templates do: the videos added afterwards fill it, and **Remove the
+  empty slots** takes it away. No button of a menu leads to it until you give it one. The editor for Android
+  does not have the command yet.
+
 ## 2.11.0 — 2027-01-01
 
 **Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the

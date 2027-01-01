@@ -26,6 +26,16 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 * Pour un titre qui a déjà une vidéo, le bouton indique **Remplacer la vidéo…**. Le titre garde son nom,
   ce qui le suit et les boutons qui y mènent.
 
+### Ajouter un emplacement vide
+
+Pour un [modèle à vous](06-menus.md#enregistrer-vos-menus-comme-modèle) qui propose plus de titres que vous
+n'avez de vidéos, ajoutez vous-même des **emplacements vides** : cliquez sur **Ajouter un emplacement
+vide**, le bouton au carré en pointillés de l'en-tête **Titres & vidéos** (ou faites un clic droit sur cet
+en-tête et choisissez-le). Un titre apparaît à la fin de la liste, nommé d'après son rang (**Vidéo 3** pour
+le troisième) et suivi de **(à choisir)**. Renommez-le dans l'onglet **Titre**, puis donnez-lui sur votre
+menu un bouton qui le lit ([Les boutons](07-buttons.md)) : aucun bouton n'y mène avant. Les vidéos ajoutées
+ensuite remplissent d'abord les emplacements libres.
+
 ### Les noms des vidéos
 
 Un texte, ou un bouton, peut **montrer le nom d'une vidéo** : renommer le titre le réécrit aussitôt. C'est

@@ -15,6 +15,8 @@ Every year, the dance school films its gala. The menus were drawn once; from now
 
 ## 1. Save your menus as a template
 
+Should the template take more videos than your project has? Before you save it, click **Add an empty slot**, the small button with a plus in a dashed square above the list of videos, once for each, and give each new title a button on your menu.
+
 1. Open the project whose menus you want to keep.
 2. Click **File**, then **Save as template**.
 3. Give it a name, and a **Description** if you like: both are shown on the **New** page.
