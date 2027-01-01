@@ -620,7 +620,7 @@ class MenuPlan:
     video_max_bps: int = MENU_VIDEO_BPS
     #: Where the disc goes once the menu has been shown for its length (``Menu.end_action``), the
     #: clip of a menu that moves then playing once; ``None``: nowhere, a still menu stays and a
-    #: menu that moves starts over. Since 2.12.0, EXPERIMENTAL, tried on no player.
+    #: menu that moves starts over. Since 2.13.0, EXPERIMENTAL, tried on no player.
     end: Destination | None = None
     #: How long a still menu that has an ``end`` is shown (s); ``None`` for the other menus: the
     #: clip of a menu that moves lasts ``length_s``.

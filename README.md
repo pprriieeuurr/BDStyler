@@ -219,7 +219,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   snapping (to the other items, the frame, the safe areas, the guides and the grid), rulers with guides you drag
   out of them, alignment and even spacing, grouping, a layers list (hide, lock, rename, reorder), copy and paste
   (from one menu or project to another), zoom, undo/redo.
-  Since 2.12.0, a menu of the disc can also stop the playback, play a title or show another menu **once it has
+  Since 2.13.0, a menu of the disc can also stop the playback, play a title or show another menu **once it has
   been shown for a set time** (**experimental, never tried on a player**).
   Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
   a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show

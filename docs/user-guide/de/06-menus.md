@@ -108,7 +108,7 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Re
   umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
-* **Am Ende seiner Dauer** (seit 2.12.0, experimentell): was der Player tut, wenn das Menü so lange angezeigt
+* **Am Ende seiner Dauer** (seit 2.13.0, experimentell): was der Player tut, wenn das Menü so lange angezeigt
   wurde, wie es dauert ([Was nach einem Menü geschieht](#was-nach-einem-menü-geschieht)).
 * **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik, mit einem Video dahinter oder mit etwas, das an
   seinem Ende geschehen soll: wie lange sein Clip auf der Disc dauert oder wie lange das Menü stehen bleibt
@@ -206,7 +206,7 @@ ohne Musik und ohne Video ist kein solcher Film: Bei ihm gibt es dieses Feld ers
 
 ## Was nach einem Menü geschieht
 
-Seit 2.12.0 legt **Am Ende seiner Dauer** im Abschnitt **Menü** der Eigenschaften eines Menüs fest, was der
+Seit 2.13.0 legt **Am Ende seiner Dauer** im Abschnitt **Menü** der Eigenschaften eines Menüs fest, was der
 Player tut, wenn das Menü so lange angezeigt wurde, wie es dauert:
 
 * **Das Menü beginnt von vorn** (ein Menü mit Musik oder Video) oder **Das Menü bleibt stehen** (ein

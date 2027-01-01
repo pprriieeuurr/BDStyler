@@ -61,7 +61,7 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     telefono, e **Adattamento**. Il telefono misura il video e rifiuta un file che non riesce a leggere
     ([Un video dietro un menu](06-menus.md#un-video-dietro-un-menu)). Un menu con musica o con un video ha
     **Durata del menu (s, 0 = automatica)**, e la sua musica ha **Dissolvenza in entrata (s)** e
-    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)). Dalla 2.12.0, **Al termine della sua durata** dice cosa segue un menu (sperimentale: [Cosa segue un menu](06-menus.md#cosa-segue-un-menu)).
+    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)). Dalla 2.13.0, **Al termine della sua durata** dice cosa segue un menu (sperimentale: [Cosa segue un menu](06-menus.md#cosa-segue-un-menu)).
     Un pulsante che mostra un video ha una scelta **Etichetta**: **Nel pulsante**, **Sotto l'immagine**,
     **A destra dell'immagine**, **A sinistra dell'immagine** o **Sopra l'immagine**
     ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). Trascinando la

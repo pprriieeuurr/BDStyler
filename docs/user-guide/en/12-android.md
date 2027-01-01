@@ -58,7 +58,7 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     **Background**, then **Video** to choose a file of the phone, and **Scaling**. The phone measures the video
     and refuses a file that it cannot read ([A video behind a menu](06-menus.md#a-video-behind-a-menu)). A menu with
     music or a video has **Menu length (s, 0 = automatic)**, and its music has **Fade-in (s)** and **Fade-out (s)**,
-    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). Since 2.12.0, **At the end of its duration** says what follows a menu (experimental: [What happens after a menu](06-menus.md#what-happens-after-a-menu)). A button that shows a video has
+    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). Since 2.13.0, **At the end of its duration** says what follows a menu (experimental: [What happens after a menu](06-menus.md#what-happens-after-a-menu)). A button that shows a video has
     a **Label** choice: **In the button**, **Under the picture**, **Right of the picture**, **Left of the picture**
     or **Above the picture** ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). Dragging
     the plate moves the whole button; the text alone cannot be moved on the phone, and **Placed by hand** says

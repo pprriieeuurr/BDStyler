@@ -131,7 +131,7 @@ is given the video as the background of that menu, so that its PlayList plays ag
 with a music; the sound of the video is not used, only the music of the menu. The video is measured
 with its music, before anything is encoded (:meth:`BdmvkitWriter._measured_videos`).
 
-End of a menu (``MenuPlan.end``, since 2.12.0, **experimental**, tried on no player): a menu that
+End of a menu (``MenuPlan.end``, since 2.13.0, **experimental**, tried on no player): a menu that
 ends once it has been shown for its length is given to ``bdmvkit`` with a loop count of 1 and an
 end action, its clip then playing once; what ``bdmvkit`` does not do of it is completed by
 :mod:`bdstyler.bdmv.menu_end`.

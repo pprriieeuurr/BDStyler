@@ -80,6 +80,7 @@ from .media import (
     VideoStreamInfo,
 )
 from .menu import (
+    AUTOMATIC_END_AFTER_MS,
     DEFAULT_END_AFTER_MS,
     END_ACTION_KINDS,
     Background,
@@ -110,6 +111,7 @@ from .title import (
 from .validation import Issue, Severity, validate_project
 
 __all__ = [
+    "AUTOMATIC_END_AFTER_MS",
     "BLACK",
     "DEFAULT_END_AFTER_MS",
     "DEFAULT_SLIDE_MS",

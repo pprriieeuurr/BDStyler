@@ -319,6 +319,52 @@ class TestAutoNavigation:
         assert (nav["5"].right, nav["1"].left) == ("back", "back")
         assert (nav["back"].left, nav["back"].right) == ("5", "1")
 
+    @pytest.mark.parametrize("chapters", [4, 7])
+    def test_the_way_round_goes_straight_up_from_a_last_button_under_the_first(
+        self, chapters: int
+    ) -> None:
+        # rows of three, one button on the last one: with the neighbor of geometry, Right went
+        # round the last buttons and never came back to the first
+        buttons = [
+            _button(str(n + 1), 160 + 560 * (n % 3), 200 + 260 * (n // 3), 480, 225)
+            for n in range(chapters)
+        ]
+        nav = auto_navigation(buttons)
+        order = [str(n + 1) for n in range(chapters)]
+        for button_id, after in zip(order, order[1:] + order[:1], strict=True):
+            assert (nav[button_id].right, nav[after].left) == (after, button_id)
+
+    def test_back_under_the_last_chapter_does_not_make_a_round_of_the_others(self) -> None:
+        # five chapters on three columns, "Back" centered right under the last one: left from
+        # "Back" went to chapter 4, and round 4, 3, 2, 1 and "Back" without ever reaching 5
+        buttons = [
+            _button(str(n + 1), 160 + 560 * (n % 3), 320 + 260 * (n // 3), 480, 225)
+            for n in range(5)
+        ]
+        buttons.append(_link_button("back", 810, 850))
+        nav = auto_navigation(buttons)
+        order = ["1", "2", "3", "4", "5", "back"]
+        for button_id, after in zip(order, order[1:] + order[:1], strict=True):
+            assert (nav[button_id].right, nav[after].left) == (after, button_id)
+
+    def test_arrows_never_go_round_a_few_buttons_of_a_grid(self) -> None:
+        # seven films filled column after column on three columns, "Previous" under them: linked
+        # row after row, right went round two films and "Previous" alone
+        buttons = [
+            _button(str(n + 1), 100 + 420 * (n // 3), 250 + 220 * (n % 3), 300, 150)
+            for n in range(7)
+        ]
+        buttons.append(_link_button("previous", 100, 950, 200, 70))
+        nav = auto_navigation(buttons)
+        for direction in (Direction.LEFT, Direction.RIGHT):
+            for start in (str(n + 1) for n in range(7)):
+                path = [start]
+                while (target := nav[path[-1]].get(direction)) is not None and target not in path:
+                    path.append(target)
+                assert target is None or set(path[path.index(target) :]) >= {
+                    str(n + 1) for n in range(7)
+                }
+
     def test_no_arrow_goes_to_a_hidden_button(self) -> None:
         buttons = [_button(str(n + 1), 300 + 460 * (n % 3), 300 + 200 * (n // 3)) for n in range(6)]
         buttons[2].visible = False  # the end of the first row

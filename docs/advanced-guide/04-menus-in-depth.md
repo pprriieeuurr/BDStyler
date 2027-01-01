@@ -391,17 +391,20 @@ within half the button's height wins over any other, so that **Right** goes from
 leave a button that the arrows cannot reach, such as one between two rows, distance and offset alone
 decide, for the whole menu. On a tie, the first button of the list wins.
 
-In a grid, **Left** and **Right** also go on from one row to the next, as text is read (since 2.12.0):
+In a grid, **Left** and **Right** also go on from one row to the next, as text is read (since 2.13.0):
 **Right** at the end of a row leads to the start of the next one (from chapter 4 to chapter 5 in rows of
 four), **Left** at the start of a row to the end of the one above, and from the last button back to the
 first. A grid is two rows or more, at least one of them with several buttons, of buttons of about one size
 that do more than lead to a menu (or, in a menu of links only, of any). The buttons above and under it are
 read with it, such as a **Play all** above the episodes or the buttons of the pages under the chapters:
-**Left** from the first chapter of a page goes to **Previous** (to **Back** on the first page), **Right**
-from the last one to **Next** (to **Back** on the last page). An arrow keeps the button that is beside it
-on that side and never goes straight up or down, and none of this is done where it would put a button out
-of reach. Elsewhere, a side without any button stays empty: you can fill it by hand. **Up** and **Down**
-never go round. A menu that you already have keeps its arrows until they are computed again.
+**Left** from the first chapter of a page goes to the leftmost button of the pages (**Previous**, or
+**Back** or **Next** on the first page), **Right** from the last one to the rightmost (**Next**, or **Back**
+or **Previous** on the last page). An arrow keeps the button that is beside it on that side. It goes straight
+up or down only in a grid filled row after row (every row as long as the first one, but for a shorter last one):
+with seven chapters in rows of three, **Right** from the seventh goes straight up to the first. The rows are not
+linked where that would put a button out of reach, or make the arrows go round a few of the buttons only, as in
+some lists filled column after column. Elsewhere, a side without any button stays empty: you can fill it by hand.
+**Up** and **Down** never go round. A menu that you already have keeps its arrows until they are computed again.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
 chosen one is hidden). In a menu that moves (with music, or with a video behind it), the button chosen

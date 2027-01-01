@@ -28,6 +28,8 @@ CLIP_OFFERED_S = 5
 FADE_MS_MAX = 60_000
 #: How long a still menu with an end action is shown when no length was chosen, in ms.
 DEFAULT_END_AFTER_MS = 60_000
+#: The shortest automatic length of a menu that moves, in ms (the writer's ``MUSIC_AT_LEAST_S``).
+AUTOMATIC_END_AFTER_MS = 300_000
 #: The kinds of action that the disc can make of the end of a menu (:attr:`Menu.end_action`).
 END_ACTION_KINDS = frozenset(
     {ActionKind.NONE, ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER, ActionKind.JUMP_MENU}
@@ -90,13 +92,13 @@ class Menu:
     #: :attr:`end_action`, the player shows the menu again from its start when the clip ends.
     #: ``None``: automatic, long enough that this is rare (at least 5 minutes). Since 2.8.0.
     #: For a still menu with an end action, how long it is shown, ``None`` being
-    #: :data:`DEFAULT_END_AFTER_MS` (since 2.12.0); ignored for a still menu without one.
+    #: :data:`DEFAULT_END_AFTER_MS` (since 2.13.0); ignored for a still menu without one.
     clip_duration_ms: int | None = None
     #: What the disc does once the menu has been shown for that length, counted from the moment
     #: it appears (a key of the remote does not start the count again): stop, play a title or a
     #: chapter, or go to another menu. ``None``: nothing of that, a still menu stays and a menu
     #: that moves starts over. Not used for a pop-up menu. EXPERIMENTAL, tried on no player.
-    #: Since 2.12.0, schema 16.
+    #: Since 2.13.0, schema 16.
     end_action: Action | None = None
     #: Stacking order: the last element is in the foreground.
     elements: list[MenuElement] = field(default_factory=list)

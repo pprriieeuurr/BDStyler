@@ -92,7 +92,7 @@ itself, in sections: **Menu**, **Background**, **Music** and **Info**.
   the exact way back. Changing the video format of the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
-* **At the end of its duration** (since 2.12.0, experimental): what the player does once the menu has been
+* **At the end of its duration** (since 2.13.0, experimental): what the player does once the menu has been
   shown for its length ([What happens after a menu](#what-happens-after-a-menu)).
 * **Menu length** (since 2.8.0), only for a menu with music or a video behind it, or with something to do at
   its end: how long its clip lasts on the disc, or the menu stays on screen
@@ -181,7 +181,7 @@ A short length makes the disc smaller and quicker to make, but the menu starts o
 
 ## What happens after a menu
 
-Since 2.12.0, **At the end of its duration**, in the **Menu** section of a menu's properties, says what the player
+Since 2.13.0, **At the end of its duration**, in the **Menu** section of a menu's properties, says what the player
 does once the menu has been shown for its length:
 
 * **The menu starts over** (a menu with music or a video) or **The menu stays on screen** (a still menu): the

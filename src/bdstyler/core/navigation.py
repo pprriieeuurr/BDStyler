@@ -72,22 +72,26 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
     In a grid, left and right also go from one row to the next, as text is read: right at the end
     of a row leads to the start of the next one, left at its start to the end of the one above, and
     the last row and the first one lead to each other (:func:`_link_grid`). That is on top of the
-    above, and only where it puts no button out of the arrows' reach.
+    above, and only where it puts no button out of the arrows' reach and makes no few buttons of
+    the grid lead round to one another (:func:`_goes_round_a_part`).
     """
     on_rows = _neighbors(buttons, rows=True)
     plain = _neighbors(buttons, rows=False)
     keeps = all(_reached(plain, start) <= _reached(on_rows, start) for start in on_rows)
     found = on_rows if keeps else plain
     linked = {key: replace(navigation) for key, navigation in found.items()}
-    _link_grid(linked, buttons)
+    grid = _link_grid(linked, buttons)
     # on the disc, an arrow towards a hidden button does nothing
     shown = {button.id for button in buttons if button.visible}
-    keeps = all(_reached(found, start, shown) <= _reached(linked, start, shown) for start in shown)
+    keeps = not _goes_round_a_part(linked, grid, shown) and all(
+        _reached(found, start, shown) <= _reached(linked, start, shown) for start in shown
+    )
     return linked if keeps else found
 
 
-def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> None:
-    """In a grid, makes left and right go on from a row to the next one.
+def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> set[str]:
+    """In a grid, makes left and right go on from a row to the next one; returns the buttons of
+    the grid, none when there is no grid and nothing is changed.
 
     A grid is two rows or more, one of which at least holds several buttons, of buttons of one
     size (:func:`_grid_buttons`) that do something else than lead to a menu, unless none does.
@@ -99,8 +103,12 @@ def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> 
     the grid, the grid alone is read. Hidden buttons are left out: an arrow towards one does
     nothing on the disc.
 
-    An arrow is changed only where no button is beside on that side, and never to one straight
-    above or below, which left and right would not show.
+    An arrow is changed only where no button is beside on that side. In a grid filled row after
+    row (all its rows as long as the first one, but for a shorter last one), it may lead straight
+    above or below: refused, as the way round from a last button under the first, or from "Retour"
+    to the chapter right above it, it would keep the neighbor that geometry gave it, and go round
+    the same few buttons. In another layout, a list filled column after column say, it never does:
+    left and right would not show it.
     """
     shown = {button.id: button for button in buttons if button.visible}
     boxes = {key: navigation_box(button) for key, button in shown.items()}
@@ -113,7 +121,7 @@ def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> 
     grid = _grid_buttons(others or list(shown.values()))
     rows = _rows({key: boxes[key] for key in grid})
     if len(rows) < 2 or max(len(row) for row in rows) < 2:
-        return
+        return set()
     top = min(boxes[key].y for key in grid)
     bottom = max(boxes[key].bottom for key in grid)
     around = {key: box for key, box in boxes.items() if key not in grid}
@@ -122,13 +130,35 @@ def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> 
     above = _rows({key: box for key, box in around.items() if box.center[1] < top})
     below = _rows({key: box for key, box in around.items() if box.center[1] > bottom})
     order = [key for row in (*above, *rows, *below) for key in row]
+    width = len(rows[0])
+    filled = all(len(row) == width for row in rows[:-1]) and len(rows[-1]) <= width
     for current, following in zip(order, order[1:] + order[:1], strict=True):
-        _link(navigation, boxes, current, following, Direction.RIGHT)
-        _link(navigation, boxes, following, current, Direction.LEFT)
+        _link(navigation, boxes, current, following, Direction.RIGHT, straight=filled)
+        _link(navigation, boxes, following, current, Direction.LEFT, straight=filled)
     pages = next((row for row in below if all(key in links for key in row)), None)
     if pages:
         _link(navigation, boxes, rows[0][0], pages[0], Direction.LEFT, straight=True)
         _link(navigation, boxes, rows[-1][-1], pages[-1], Direction.RIGHT, straight=True)
+    return grid
+
+
+def _goes_round_a_part(
+    navigation: Mapping[str, Navigation], grid: set[str], shown: set[str]
+) -> bool:
+    """Whether left or right, pressed again and again from a button of ``grid``, comes back to
+    where it was without having gone through all of them, on the visible buttons ``shown``:
+    never with the neighbors of geometry, which only go one way.
+    """
+    for direction in (Direction.LEFT, Direction.RIGHT):
+        for start in grid:
+            path = [start]
+            while (target := navigation[path[-1]].get(direction)) in shown:
+                if target in path:
+                    if not grid <= set(path[path.index(target) :]):
+                        return True
+                    break
+                path.append(target)
+    return False
 
 
 def _link(

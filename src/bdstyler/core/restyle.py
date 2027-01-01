@@ -44,6 +44,7 @@ from bdstyler.core.chapter_menus import (
     page_parts,
     refusal,
 )
+from bdstyler.core.chapter_series import carried_length
 from bdstyler.core.label_placement import Placement
 from bdstyler.core.quick_disc import navigate_again, remove_empty_slots, remove_missing_chapters
 from bdstyler.core.slots import automatic_moments, is_slot, set_moments, spread_chapters
@@ -669,18 +670,33 @@ def _label_place(button: Button) -> Placement:
 
 def _same_menus(project: Project, result: Project) -> dict[str, str]:
     """The new menu that has the name of each old one, but for the main menu: what jumped to a
-    menu that goes jumps to its like.
+    menu that goes jumps to its like. Menus of one name are matched in their order (the last new
+    one serving the old ones beyond it), and a chapter page never with one of another video, whose
+    pages can have its name until they take that of the video in their place.
     """
     main = project.main_menu()
     new_main = result.main_menu()
-    by_name = {
-        menu.name.strip().casefold(): menu.id for menu in result.menus if menu is not new_main
-    }
-    return {
-        menu.id: by_name[key]
-        for menu in project.menus
-        if menu is not main and (key := menu.name.strip().casefold()) in by_name
-    }
+    named: dict[str, list[Menu]] = {}
+    for menu in result.menus:
+        if menu is not new_main:
+            named.setdefault(menu.name.strip().casefold(), []).append(menu)
+    found: dict[str, str] = {}
+    met: dict[tuple[str, str | None], int] = {}
+    for menu in project.menus:
+        if menu is main:
+            continue
+        name = menu.name.strip().casefold()
+        video = None if menu.chapter_pages is None else menu.chapter_pages.title_id
+        likes = [
+            like
+            for like in named.get(name, ())
+            if video is None or like.chapter_pages is None or like.chapter_pages.title_id == video
+        ]
+        if likes:
+            rank = met.get((name, video), 0)
+            met[name, video] = rank + 1
+            found[menu.id] = likes[min(rank, len(likes) - 1)].id
+    return found
 
 
 def _retarget(result: Project, renewed: dict[str, str]) -> None:
@@ -748,9 +764,19 @@ def _keep_end(project: Project, result: Project, renewed: dict[str, str]) -> Non
     ending = _followed(ending, result, renewed)
     if ending.title_id is not None and result.get_title(ending.title_id) is None:
         return
-    new.end_action, new.clip_duration_ms = ending, old.clip_duration_ms
+    new.end_action, new.clip_duration_ms = ending, carried_length(old, new)
     if ending.kind is ActionKind.JUMP_MENU and result.end_of_menu(new) is None:
         new.end_action = None  # the menu that it showed gave way to the main menu
+
+
+def _on_main(ending: Action | None, project: Project) -> Action | None:
+    """``ending`` with the main menu of ``project`` said one way: both editors offer to name it,
+    or to say "the main menu".
+    """
+    main = project.main_menu()
+    if ending is None or ending.kind is not ActionKind.JUMP_MENU or main is None:
+        return ending
+    return replace(ending, menu_id=None) if ending.menu_id == main.id else ending
 
 
 def _lost_ends(project: Project, result: Project, renewed: dict[str, str]) -> tuple[str, ...]:
@@ -764,7 +790,9 @@ def _lost_ends(project: Project, result: Project, renewed: dict[str, str]) -> tu
         if (ending := project.end_of_menu(menu)) is None:
             continue
         place = new_main if menu is main else result.get_menu(_successor(menu.id, ids, renewed))
-        if place is None or result.end_of_menu(place) != _followed(ending, result, renewed):
+        if place is None or _on_main(result.end_of_menu(place), result) != _on_main(
+            _followed(ending, result, renewed), result
+        ):
             lost.append(menu.name)
     return tuple(lost)
 

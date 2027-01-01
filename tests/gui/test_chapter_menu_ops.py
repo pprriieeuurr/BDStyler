@@ -519,11 +519,15 @@ class TestTheDiscsMenu:
         assert state(doc) == after
 
     @pytest.mark.parametrize("slot", [False, True])
-    def test_the_end_of_a_main_menu_that_goes_passes_on_in_the_same_step(self, slot: bool) -> None:
+    @pytest.mark.parametrize("length", [None, 45_000])
+    def test_the_end_of_a_main_menu_that_goes_passes_on_in_the_same_step(
+        self, slot: bool, length: int | None
+    ) -> None:
         doc, [a, b] = series(9, 9)
         gone = pages_of(doc.project, a.id)
         new_main = pages_of(doc.project, b.id)[0]
-        gone[0].end_action, gone[0].clip_duration_ms = Action(kind=ActionKind.NONE), 45_000
+        gone[0].end_action, gone[0].clip_duration_ms = Action(kind=ActionKind.NONE), length
+        new_main.clip_duration_ms = 5_000  # left from an end that it no longer has
         # the new main page showed a page that goes: its end is changed, then replaced
         new_main.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=gone[1].id)
         if slot:
@@ -536,7 +540,7 @@ class TestTheDiscsMenu:
         assert doc.undo_stack.count() == 1
         main = doc.project.main_menu()
         assert main is not None and main.id == new_main.id
-        assert (main.end_action, main.clip_duration_ms) == (Action(kind=ActionKind.NONE), 45_000)
+        assert (main.end_action, main.clip_duration_ms) == (Action(kind=ActionKind.NONE), length)
         after = state(doc)
         doc.undo_stack.undo()
         assert state(doc) == before

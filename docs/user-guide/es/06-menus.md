@@ -100,7 +100,7 @@ muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Inf
   vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
-* **Al final de su duración** (desde la 2.12.0, experimental): lo que hace el reproductor cuando el menú ha
+* **Al final de su duración** (desde la 2.13.0, experimental): lo que hace el reproductor cuando el menú ha
   estado en pantalla durante su duración ([Lo que sigue a un menú](#lo-que-sigue-a-un-menú)).
 * **Duración del menú** (desde la 2.8.0), solo en un menú con música, con un vídeo de fondo o con algo que
   hacer al final: cuánto dura su clip en el disco, o cuánto sigue el menú en pantalla
@@ -193,7 +193,7 @@ para [su final](#lo-que-sigue-a-un-menú). Un menú emergente no lo tiene nunca.
 
 ## Lo que sigue a un menú
 
-Desde la 2.12.0, **Al final de su duración**, en la sección **Menú** de las propiedades de un menú, decide lo que
+Desde la 2.13.0, **Al final de su duración**, en la sección **Menú** de las propiedades de un menú, decide lo que
 hace el reproductor cuando el menú ha estado en pantalla durante su duración:
 
 * **El menú vuelve a empezar** (un menú con música o vídeo) o **El menú sigue en pantalla** (un menú fijo): el

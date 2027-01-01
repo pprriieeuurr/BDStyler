@@ -101,7 +101,7 @@ mostra il menu stesso, in sezioni: **Menu**, **Sfondo**, **Musica** e **Informaz
   video del disco converte tutti i suoi menu in una volta.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare il menu; **(primo pulsante)**
   significa il primo pulsante del menu.
-* **Al termine della sua durata** (dalla 2.12.0, sperimentale): ciò che fa il lettore quando il menu è rimasto
+* **Al termine della sua durata** (dalla 2.13.0, sperimentale): ciò che fa il lettore quando il menu è rimasto
   sullo schermo per la sua durata ([Cosa segue un menu](#cosa-segue-un-menu)).
 * **Durata del menu** (dalla 2.8.0), solo per un menu con musica, con un video dietro o con qualcosa da fare
   alla fine: quanto dura il suo clip sul disco, o quanto il menu resta sullo schermo
@@ -194,7 +194,7 @@ per [la sua fine](#cosa-segue-un-menu). Un menu a comparsa non ce l'ha mai.
 
 ## Cosa segue un menu
 
-Dalla 2.12.0, **Al termine della sua durata**, nella sezione **Menu** delle proprietà di un menu, dice che cosa fa
+Dalla 2.13.0, **Al termine della sua durata**, nella sezione **Menu** delle proprietà di un menu, dice che cosa fa
 il lettore quando il menu è rimasto sullo schermo per la sua durata:
 
 * **Il menu ricomincia** (un menu con musica o video) o **Il menu resta sullo schermo** (un menu fisso): il

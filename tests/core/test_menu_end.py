@@ -21,6 +21,7 @@ from bdstyler.core.chapter_menu_update import apply_update, plan_update
 from bdstyler.core.chapter_series import (
     apply_generation,
     apply_series_removal,
+    carried_length,
     plan_generation,
     plan_series_removal,
 )
@@ -37,6 +38,7 @@ from bdstyler.models import (
     Button,
     Chapter,
     Menu,
+    MenuMusic,
     Project,
     Rect,
     Title,
@@ -336,6 +338,7 @@ def test_the_end_of_a_main_menu_that_goes_follows_the_page_that_takes_its_place(
 ) -> None:
     project, [first, second], [one, _], [new_main, _] = two_series_films()
     one.end_action, one.clip_duration_ms = play(second, 2), length
+    new_main.clip_duration_ms = 5_000  # left from an end that it no longer has
     new_main.end_action = {
         "none": None,
         "back to main": to_menu(),
@@ -346,6 +349,21 @@ def test_the_end_of_a_main_menu_that_goes_follows_the_page_that_takes_its_place(
     main = project.main_menu()
     assert main is not None
     assert (main.end_action, main.clip_duration_ms) == (play(second, 2), length)
+
+
+@pytest.mark.parametrize("length", [None, 45_000])
+def test_a_page_that_moves_takes_the_length_of_the_end_that_it_takes_over(
+    length: int | None,
+) -> None:
+    project, [first, _], [one, _], [new_main, _] = two_series_films()
+    one.end_action, one.clip_duration_ms = stop(), length
+    new_main.music = MenuMusic(path=Path("theme.mp3"), duration_ms=30_000)
+    new_main.clip_duration_ms = 20_000
+    remove_first(project, first, slot=False)
+    main = project.main_menu()
+    assert main is not None and main.id == new_main.id
+    # a still main menu without a chosen length ended after 60 s: so does the page that moves
+    assert (main.end_action, main.clip_duration_ms) == (stop(), length or 60_000)
 
 
 @pytest.mark.parametrize("slot", [False, True])
@@ -484,6 +502,78 @@ def test_an_end_that_a_chapter_page_loses_is_said_though_the_first_page_has_it()
     assert result.lost_ends == (two.name,)
 
 
+# Both editors offer "the main menu" and that menu by its name.
+@pytest.mark.parametrize("by_name", ["in the project", "in the template"])
+def test_the_main_menu_named_or_not_is_the_same_end(by_name: str) -> None:
+    project, _title, main, other = two_menus()
+    other.end_action = to_menu(main if by_name == "in the project" else None)
+    saved = copy.deepcopy(project)
+    saved.menus[1].end_action = to_menu(None if by_name == "in the project" else saved.menus[0])
+
+    result = restyle(project, template_project(saved), RestyleChoices())
+
+    assert result.project.end_of_menu(result.project.menus[1]) is not None
+    assert result.lost_ends == ()
+
+
+def test_menus_of_one_name_keep_their_ends_in_their_order() -> None:
+    project, title, _main, other = two_menus()
+    twin = Menu(name=other.name, elements=copy.deepcopy(other.elements))
+    twin.elements[0].id = "twin"
+    project.add_menu(twin)
+    other.end_action, twin.end_action = stop(), play(title)
+
+    result = restyle(project, template_project(project), RestyleChoices())
+
+    ends = [menu.end_action for menu in result.project.menus[1:]]
+    assert [end.kind for end in ends if end is not None] == [ActionKind.NONE, ActionKind.JUMP_TITLE]
+    assert result.lost_ends == ()
+
+
+# The pages of the template bear the name of the video of their place until they are renamed.
+def test_an_end_is_not_led_to_the_chapter_page_of_another_video() -> None:
+    project = project_of(film(12, name="Alpha"), film(12, name="Beta"))
+    alpha, beta = project.titles
+    main = project.main_menu()
+    assert main is not None
+    main.elements = [
+        Button(label=title.name, rect=Rect(160, y, 600, 90), actions=[play(title)])
+        for title, y in ((alpha, 200), (beta, 400))
+    ]
+    _one, two = pages_for(project, beta, measure=narrow)[:2]
+    main.end_action = to_menu(two)
+    assert alpha.popup is None
+    alpha.popup = Menu(name="Mon pop-up", resolution=project.disc.menu_resolution)
+    alpha.popup.elements = [
+        Button(label="Beta", rect=Rect(160, 200, 600, 90), actions=[to_menu(two)])
+    ]
+
+    result = restyle(project, template_project(project), RestyleChoices(videos=(beta.id, alpha.id)))
+
+    new = result.project
+    assert result.lost == (beta.id,)  # its pages have no place
+    new_main = new.main_menu()
+    assert new_main is not None and new_main.end_action is None
+    assert result.lost_ends == (main.name,)
+    popup = new.titles[0].popup
+    assert popup is not None and popup.buttons()[0].actions == [to_menu()]
+
+
+def test_a_template_end_that_asks_for_a_missing_chapter_goes() -> None:
+    long, title, main, other = two_menus()
+    other.end_action = play(title, 2)
+    main.end_action = play(title, 2)
+    short = copy.deepcopy(long)
+    short.titles[0].chapters = [Chapter(time_ms=0)]
+    for menu in short.menus:
+        menu.end_action = None
+
+    result = restyle(short, template_project(long), RestyleChoices())
+
+    assert [menu.end_action for menu in result.project.menus] == [None, None]
+    assert "action.chapter_range" not in codes(result.project)
+
+
 # --------------------------------------------------------------------------- #
 # The command line
 # --------------------------------------------------------------------------- #
@@ -524,3 +614,23 @@ def test_the_end_key_does_nothing_in_a_menu_without_an_end() -> None:
     played = player(project, main)
     before = played.state
     assert played.press(RemoteKey.END) is before
+
+
+@pytest.mark.parametrize(
+    ("old_moves", "new_moves", "chosen", "expected"),
+    [
+        (False, False, None, None),
+        (False, True, None, 60_000),
+        (True, True, None, None),
+        (True, False, None, 300_000),
+        (False, True, 45_000, 45_000),
+        (True, False, 45_000, 45_000),
+    ],
+)
+def test_a_carried_end_comes_as_long_after_the_menu_appears(
+    old_moves: bool, new_moves: bool, chosen: int | None, expected: int | None
+) -> None:
+    music = MenuMusic(path=Path("theme.mp3"), duration_ms=30_000)
+    old = Menu(name="old", music=music if old_moves else None, clip_duration_ms=chosen)
+    new = Menu(name="new", music=music if new_moves else None, clip_duration_ms=20_000)
+    assert carried_length(old, new) == expected

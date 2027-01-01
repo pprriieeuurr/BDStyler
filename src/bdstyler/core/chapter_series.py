@@ -42,6 +42,8 @@ from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_edit import PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.models import (
+    AUTOMATIC_END_AFTER_MS,
+    DEFAULT_END_AFTER_MS,
     Action,
     ActionKind,
     Background,
@@ -61,6 +63,7 @@ __all__ = [
     "SeriesRemoval",
     "apply_generation",
     "apply_series_removal",
+    "carried_length",
     "crosses",
     "has_back",
     "is_blank_menu",
@@ -436,8 +439,8 @@ class ChapterMenuGeneration:
     menu_end_actions: tuple[tuple[str, Action | None], ...] = ()
     first_play: Action | None = None
     remove_menu_id: str | None = None
-    #: What followed the empty main menu that goes, and the length that it was shown for (``None``:
-    #: none was chosen); ``None``: the main menu keeps what it has.
+    #: What followed the empty main menu that goes, and the length that the new main menu gets for
+    #: it (``None``: automatic); ``None``: that menu keeps what it has.
     top_menu_end: tuple[Action, int | None] | None = None
 
 
@@ -668,8 +671,8 @@ class SeriesRemoval:
     end_actions: tuple[tuple[str, Action], ...] = ()
     menu_end_actions: tuple[tuple[str, Action | None], ...] = ()
     first_play: Action | None = None
-    #: What followed the main menu that goes, and the length that it was shown for (``None``: none
-    #: was chosen); ``None``: the new main menu keeps what it has.
+    #: What followed the main menu that goes, and the length that the new main menu gets for it
+    #: (``None``: automatic); ``None``: that menu keeps what it has.
     top_menu_end: tuple[Action, int | None] | None = None
 
 
@@ -773,6 +776,9 @@ def _passed_on_end(
     which takes its place while the menus ``gone`` and the titles ``removed`` go. ``None``: ``new``
     keeps what it has, because it has an end of its own, or ``old`` had none that can follow it:
     one that plays a removed title, or shows a menu that goes or ``new`` itself.
+
+    The length goes with the end (:func:`carried_length`), even when none was chosen: what a still
+    menu has left from an end that it no longer has would count.
     """
     ending = project.end_of_menu(old)
     if ending is None or ending.title_id in removed:
@@ -785,7 +791,18 @@ def _passed_on_end(
         own.kind is ActionKind.JUMP_MENU and (own.menu_id is None or own.menu_id in here)
     ):
         return None
-    return copy.deepcopy(ending), old.clip_duration_ms
+    return copy.deepcopy(ending), carried_length(old, new)
+
+
+def carried_length(old: Menu, new: Menu) -> int | None:
+    """The length with which ``new`` takes over the end of ``old``, so that it comes as long after
+    the menu appears: the one chosen for ``old``; without one, the same automatic length, or, from
+    a still menu to one that moves or back, what ``old`` was shown for: 60 s for a still menu,
+    5 minutes at least for one that moves.
+    """
+    if old.clip_duration_ms is not None or old.moves == new.moves:
+        return old.clip_duration_ms
+    return DEFAULT_END_AFTER_MS if new.moves else AUTOMATIC_END_AFTER_MS
 
 
 def _menu_ends(
@@ -928,5 +945,4 @@ def _apply(
         assert main is not None
         ending, length = top_menu_end
         main.end_action = copy.deepcopy(ending)
-        if length is not None:
-            main.clip_duration_ms = length
+        main.clip_duration_ms = length

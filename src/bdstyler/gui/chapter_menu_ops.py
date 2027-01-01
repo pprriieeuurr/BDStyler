@@ -158,11 +158,8 @@ def _push_outcome(
     if top_menu_end is not None:
         assert top_menu_id is not None
         ending, length = top_menu_end
-        fields: list[tuple[str, object]] = [("end_action", ending)]
-        if length is not None:
-            fields.append(("clip_duration_ms", length))
         # made one by one, after the commands above: one of them may have changed the same end
-        for field, value in fields:
+        for field, value in (("end_action", ending), ("clip_duration_ms", length)):
             command = SetFieldCommand.for_menu(doc, top_menu_id, field, value, text)
             if not command.changes_nothing:
                 doc.undo_stack.push(command)

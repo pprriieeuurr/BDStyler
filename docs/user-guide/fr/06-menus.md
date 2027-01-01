@@ -100,7 +100,7 @@ montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Inf
   Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
-* **À la fin de sa durée** (depuis la 2.12.0, expérimental) : ce que fait la platine quand le menu a été
+* **À la fin de sa durée** (depuis la 2.13.0, expérimental) : ce que fait la platine quand le menu a été
   affiché pendant sa durée ([Ce qui suit un menu](#ce-qui-suit-un-menu)).
 * **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui, ou
   quelque chose à faire à sa fin : combien de temps dure son clip sur le disque, ou combien de temps le menu
@@ -193,7 +193,7 @@ Une durée courte donne un disque plus petit et plus vite fait, mais le menu rec
 
 ## Ce qui suit un menu
 
-Depuis la 2.12.0, **À la fin de sa durée**, dans la section **Menu** des propriétés d'un menu, dit ce que fait la
+Depuis la 2.13.0, **À la fin de sa durée**, dans la section **Menu** des propriétés d'un menu, dit ce que fait la
 platine quand le menu a été affiché pendant sa durée :
 
 * **Le menu recommence** (un menu avec une musique ou une vidéo) ou **Le menu reste affiché** (un menu fixe) : la

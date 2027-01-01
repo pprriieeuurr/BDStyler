@@ -45,6 +45,7 @@ from bdstyler.core.user_templates import (
 )
 from bdstyler.i18n import join_list, tr
 from bdstyler.models import (
+    Action,
     ActionKind,
     BackgroundKind,
     Button,
@@ -619,7 +620,8 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
 
 def remove_missing_chapters(project: Project) -> None:
     """The buttons that ask a video for a chapter that it does not have are removed, and the menus
-    that lose some get their navigation computed again.
+    that lose some get their navigation computed again. So is the end of a menu
+    (``Menu.end_action``) that asks for one, which only a file written by hand holds.
 
     A chapter menu of a template gets as many chapters as it has buttons, spread over a video
     without any (``core.slots.video_fields``), unless the video is too short for them (a second
@@ -633,15 +635,16 @@ def remove_missing_chapters(project: Project) -> None:
         if not is_slot(title)
     }
 
-    def asks_too_much(button: Button) -> bool:
-        return any(
-            action.kind is ActionKind.PLAY_CHAPTER
-            and action.chapter_number > chapters.get(action.title_id or "", action.chapter_number)
-            for action in button.actions
+    def asks_too_much(action: Action) -> bool:
+        number = action.chapter_number
+        return action.kind is ActionKind.PLAY_CHAPTER and number > chapters.get(
+            action.title_id or "", number
         )
 
     for menu in project.menus:
-        gone = {button.id for button in menu.buttons() if asks_too_much(button)}
+        if menu.end_action is not None and asks_too_much(menu.end_action):
+            menu.end_action = None
+        gone = {button.id for button in menu.buttons() if any(map(asks_too_much, button.actions))}
         if gone:
             menu.elements = [element for element in menu.elements if element.id not in gone]
             if menu.default_button_id in gone:

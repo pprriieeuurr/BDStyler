@@ -64,7 +64,7 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     Le téléphone mesure la vidéo et refuse un fichier qu'il ne peut pas lire ([Une vidéo derrière un
     menu](06-menus.md#une-vidéo-derrière-un-menu)). Un menu avec une musique ou une vidéo a **Durée du menu (s,
     0 = automatique)**, et sa musique a **Fondu d’entrée (s)** et **Fondu de sortie (s)**, en secondes entières
-    ([La durée d'un menu](06-menus.md#la-durée-dun-menu)). Depuis la 2.12.0, **À la fin de sa durée** dit ce qui suit un menu (expérimental : [Ce qui suit un menu](06-menus.md#ce-qui-suit-un-menu)). Un bouton qui montre une vidéo a un choix
+    ([La durée d'un menu](06-menus.md#la-durée-dun-menu)). Depuis la 2.13.0, **À la fin de sa durée** dit ce qui suit un menu (expérimental : [Ce qui suit un menu](06-menus.md#ce-qui-suit-un-menu)). Un bouton qui montre une vidéo a un choix
     **Libellé** : **Dans le bouton**, **Sous l'image**, **À droite de l'image**, **À gauche de l'image** ou
     **Au-dessus de l'image** ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Faire
     glisser la plaque déplace tout le bouton ; le texte seul ne peut pas être déplacé sur le téléphone, et

@@ -77,7 +77,7 @@ list.
 
 ## Applying a template to an open project
 
-Since 2.12.0, the **New** page offers **Apply to open project** for a project that has titles: the project
+Since 2.13.0, the **New** page offers **Apply to open project** for a project that has titles: the project
 keeps its videos and takes the menus of the chosen template, in one step that **Ctrl+Z** undoes.
 
 * **What stays**: the name of the project, the settings of the disc, the videos with their tracks,

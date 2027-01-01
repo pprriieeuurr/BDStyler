@@ -64,7 +64,7 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Telefons; **Skalierung** passt es an. Das Telefon misst das Video und lehnt eine Datei ab, die es nicht
     lesen kann ([Ein Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü)). Ein Menü mit Musik oder
     mit einem Video hat **Menüdauer (s, 0 = automatisch)**, und seine Musik hat **Einblenden (s)** und
-    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Seit 2.12.0 legt **Am Ende seiner Dauer** fest, was nach einem Menü geschieht (experimentell: [Was nach einem Menü geschieht](06-menus.md#was-nach-einem-menü-geschieht)). Eine
+    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Seit 2.13.0 legt **Am Ende seiner Dauer** fest, was nach einem Menü geschieht (experimentell: [Was nach einem Menü geschieht](06-menus.md#was-nach-einem-menü-geschieht)). Eine
     Schaltfläche, die ein Video zeigt, hat eine Auswahl **Beschriftung**: **In der Schaltfläche**,
     **Unter dem Bild**, **Rechts vom Bild**, **Links vom Bild** oder **Über dem Bild**
     ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Wenn Sie am Feld mit dem Text ziehen,
