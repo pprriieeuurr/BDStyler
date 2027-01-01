@@ -193,7 +193,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
   pop-up menu: all **experimental** (see above), and each can be taken off. Since 2.11.0, each video of the
   series, wedding, travel and baby templates goes back to the menu at its end, and **Play all** (**The whole
-  trip**) plays them in a row (tried on no set-top player).
+  trip**) plays them in a row (tried on no set-top player). Since 2.13.0, **Apply to open project** gives the
+  project that you work on the menus of another template: its videos take the places of the template and keep
+  their tracks, chapters and settings.
 * **Video names that follow**: the heading and the video buttons of the templates show the names of the videos,
   and renaming a video rewrites them. A **list of names** (a text file, one name per line) names all the videos
   at once, also each time a project is made from a template; any text or button can be made to show a video's
