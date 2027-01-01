@@ -11,6 +11,33 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.8.13 — 2027-01-01
+
+Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
+and a faster edit of a title whose chapter menu has many thumbnails: all three come from 2.11.0. The
+project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **The first of the cases that the notes of 2.8.9 leave open is mended.** When an **Undo** or a **Redo**
+  disables or hides the control of the panel of a title that had the keys (**Force the copy**, the sound
+  list of an audio track, **Remove** under the subtitle tracks, the buttons of the pop-up menu, the
+  chapter and picture controls, among others), the panel now keeps them: **Delete**, **B**, **T** and the
+  arrows do not reach the menu until another control is chosen. The function keys and the shortcuts with
+  **Ctrl** or **Alt** still work, and **Tab** goes on from the top of the panel. The same holds when a
+  button takes itself away (**Remove**, an arrow that brings a track to the end of its list), and when an
+  **Undo** turns the panel to the properties of the selection. The other case that those notes name, about
+  the offset box, remains.
+* **Delete pressed in the Title tab removed an element of the menu.** With a button selected on the menu
+  and the keyboard on a button, a list or a box of the **Title** tab (after a click on the arrow that
+  moves an audio track, for example), **Delete** removed that button from the menu, and **T** or **B**
+  added a text or a button to it. From there, these keys no longer change the menu. The shortcuts with
+  Ctrl or Alt and the function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters).
+
+Nothing was tried on a set-top player.
+
 ## 2.8.12 — 2026-12-31
 
 Two fixes, those of 2.10.6, for the subtitles of a video whose sound starts before its picture. The
