@@ -239,9 +239,10 @@ def assess(
     a font of the subtitles that it lacks (the project names one, and a track is drawn from a
     text); ``None``: the machine cannot say, nothing is announced. It is only called when needed.
 
-    Nothing is extracted here, nor any process run: the thumbnails of the buttons are said by what
-    the model and one ``stat`` of each video tell (``core.thumbnails.thumbnail_warnings``, last),
-    and the callers that compile get the pictures before :func:`prepare`.
+    Nothing is extracted here: the thumbnails of the buttons are said by what the model and one
+    ``stat`` of each video tell (``core.thumbnails.thumbnail_warnings``, last), and the callers
+    that compile get the pictures before :func:`prepare`. The only process that the writer may
+    run here asks ffmpeg which encoders it has, once for a given executable.
     """
     try:
         plan = compile_project(project)

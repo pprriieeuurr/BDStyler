@@ -11,6 +11,16 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **An ffmpeg built without libx264 is refused before anything is encoded**
+  ([issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52)). Some builds of ffmpeg (the “LGPL” ones, for
+  example) leave this encoder out, and the compilation stopped in the middle, on an error of `-x264-params` that
+  said nothing of it. **Compile** now says so at once, with the path of the ffmpeg in question and what to
+  install.
+
 ## 2.11.0 — 2027-01-01
 
 **Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the
