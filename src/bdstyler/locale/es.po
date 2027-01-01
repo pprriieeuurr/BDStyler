@@ -286,6 +286,15 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid ""
+"Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
+"vous-même (il n'entre pas dans l'image ISO)."
+msgstr ""
+"No se pudo borrar la carpeta de trabajo «{folder}»: bórrala tú mismo (no "
+"forma parte de la imagen ISO)."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
 msgstr "vídeo girado {degrees}°, que una copia no endereza"
 
@@ -566,17 +575,18 @@ msgstr "Carpeta BDMV terminada"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
-msgid ""
-"Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
-"vous-même (il n'entre pas dans l'image ISO)."
-msgstr ""
-"No se pudo borrar la carpeta de trabajo «{folder}»: bórrala tú mismo (no "
-"forma parte de la imagen ISO)."
+msgid "source introuvable : {source}"
+msgstr "fuente no encontrada: {source}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
-msgid "source introuvable : {source}"
-msgstr "fuente no encontrada: {source}"
+msgid "photo introuvable : {photo}"
+msgstr "foto no encontrada: {photo}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "musique introuvable : {music}"
+msgstr "música no encontrada: {music}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -587,11 +597,6 @@ msgstr "faltan los subtítulos: {asset}"
 #, python-brace-format
 msgid "image manquante : {name}"
 msgstr "falta la imagen: {name}"
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid "musique introuvable : {music}"
-msgstr "música no encontrada: {music}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -616,6 +621,12 @@ msgid "Le dossier de sortie « {out_dir} » doit être vide ou absent."
 msgstr ""
 "La carpeta de salida «{out_dir}» debe estar vacía o no existir todavía."
 
+#: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
+#: bdstyler/raster/picture_decode.py
+#, python-brace-format
+msgid "« ffmpeg » est introuvable : {hint}."
+msgstr "No se encuentra «ffmpeg»: {hint}."
+
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "« {title} » : {file} ne contient aucune piste vidéo."
@@ -635,12 +646,6 @@ msgstr "Menú «{menu}»: {file} no contiene ninguna pista de audio."
 #, python-brace-format
 msgid "Menu « {menu} » : durée de {file} inconnue."
 msgstr "Menú «{menu}»: duración de {file} desconocida."
-
-#: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/raster/picture_decode.py
-#, python-brace-format
-msgid "« ffmpeg » est introuvable : {hint}."
-msgstr "No se encuentra «ffmpeg»: {hint}."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -806,7 +811,7 @@ msgstr "texto MP4"
 msgid "codec inconnu"
 msgstr "códec desconocido"
 
-#: bdstyler/bdmv/compliance.py bdstyler/gui/descriptions.py
+#: bdstyler/bdmv/compliance.py bdstyler/core/descriptions.py
 msgid "forcés"
 msgstr "forzados"
 
@@ -1578,8 +1583,8 @@ msgstr "El proyecto no se puede compilar: {shown}{more}"
 msgid "Fin du titre « {name} »"
 msgstr "Fin del título «{name}»"
 
-#: bdstyler/bdmv/plan.py bdstyler/gui/operations.py
-#: bdstyler/models/validation.py
+#: bdstyler/bdmv/plan.py bdstyler/core/dvdstyler_import.py
+#: bdstyler/gui/operations.py bdstyler/models/validation.py
 msgid "Lancement du disque"
 msgstr "Inicio del disco"
 
@@ -1595,6 +1600,14 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 msgid "Le projet ne contient aucun titre à graver."
 msgstr "El proyecto no contiene ningún título que grabar."
+
+#: bdstyler/bdmv/plan.py bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » : le diaporama n'a aucune photo. Ajoutez-en ou retirez ce titre."
+msgstr ""
+"«{name}»: el pase de fotos no tiene ninguna foto. Añade alguna o quita este "
+"título."
 
 #: bdstyler/bdmv/plan.py bdstyler/models/validation.py
 #, python-brace-format
@@ -1634,6 +1647,15 @@ msgid ""
 msgstr ""
 "El menú «{name}» no tiene ningún botón visible: un menú de disco necesita al "
 "menos uno."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {name} » : le diaporama de photos est une fonction expérimentale, jamais "
+"essayée sur une platine."
+msgstr ""
+"«{name}»: el pase de fotos es una función experimental, nunca probada en un "
+"reproductor."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -2057,6 +2079,24 @@ msgstr[1] ""
 "aproximadamente {size} como máximo."
 
 #: bdstyler/bdmv/plan.py
+msgid ""
+"« Reprendre la lecture » : fonction expérimentale, jamais essayée sur une "
+"platine."
+msgstr ""
+"«Reanudar la reproducción»: función experimental, nunca probada en un "
+"reproductor."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"Bouton « {label} » : la lecture reprise garde son son et ses sous-titres ; "
+"le choix de ce bouton vaut pour les vidéos lancées ensuite."
+msgstr ""
+"Botón «{label}»: la reproducción reanudada conserva su sonido y sus "
+"subtítulos; lo que elige este botón vale para los vídeos que se inicien "
+"después."
+
+#: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "Bouton « {label} » : {message}"
 msgstr "Botón «{label}»: {message}"
@@ -2127,7 +2167,8 @@ msgstr ""
 "elegir el audio sin indicar los subtítulos los desactiva en algunos "
 "reproductores (libbluray); añádele «Elegir los subtítulos»."
 
-#: bdstyler/bdmv/plan.py bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
+#: bdstyler/bdmv/plan.py bdstyler/core/descriptions.py
+#: bdstyler/core/pipeline.py
 #, python-brace-format
 msgid "« {name} »"
 msgstr "«{name}»"
@@ -2161,6 +2202,36 @@ msgstr[0] ""
 msgstr[1] ""
 "la pista de subtítulos {number} no existe en {names}, que conservan entonces "
 "sus subtítulos «al inicio»."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"aucune piste audio « {language} » dans {names}, qui joue alors sa première "
+"piste."
+msgid_plural ""
+"aucune piste audio « {language} » dans {names}, qui jouent alors leur "
+"première piste."
+msgstr[0] ""
+"no hay ninguna pista de audio «{language}» en {names}, que reproduce "
+"entonces su primera pista."
+msgstr[1] ""
+"no hay ninguna pista de audio «{language}» en {names}, que reproducen "
+"entonces su primera pista."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"aucun sous-titre « {language} » dans {names}, qui garde alors ses "
+"sous-titres « au lancement »."
+msgid_plural ""
+"aucun sous-titre « {language} » dans {names}, qui gardent alors leurs "
+"sous-titres « au lancement »."
+msgstr[0] ""
+"no hay subtítulos «{language}» en {names}, que conserva entonces sus "
+"subtítulos «al inicio»."
+msgstr[1] ""
+"no hay subtítulos «{language}» en {names}, que conservan entonces sus "
+"subtítulos «al inicio»."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -2348,6 +2419,48 @@ msgid ""
 "Cadence : {source} i/s convertis en {disc} i/s pour le disque — {sentence}"
 msgstr ""
 "Fotogramas: {source} fps convertidos a {disc} fps para el disco — {sentence}"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid "Diaporama « {name} » : photo {number} sur {count}"
+msgstr "Pase de fotos «{name}»: foto {number} de {count}"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid ""
+"Diaporama « {name} » : la photo {number} ({path}) ne peut pas être lue : "
+"{error}"
+msgstr ""
+"Pase de fotos «{name}»: no se puede leer la foto {number} ({path}): {error}"
+
+#: bdstyler/bdmv/slideshow_clip.py
+msgid "aucune image dans le fichier"
+msgstr "no hay ninguna imagen en el archivo"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid "Diaporama « {name} » : musique"
+msgstr "Pase de fotos «{name}»: música"
+
+#: bdstyler/bdmv/slideshow_clip.py
+msgid "aucun son dans le fichier"
+msgstr "no hay sonido en el archivo"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid "Diaporama « {name} » : assemblage"
+msgstr "Pase de fotos «{name}»: montaje"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid "Diaporama « {name} » : ffmpeg n'a pas pu l'encoder : {error}"
+msgstr "Pase de fotos «{name}»: ffmpeg no ha podido codificarlo: {error}"
+
+#: bdstyler/bdmv/slideshow_clip.py
+#, python-brace-format
+msgid ""
+"Diaporama « {name} » : la musique « {path} » ne peut pas être lue : {error}"
+msgstr "Pase de fotos «{name}»: no se puede leer la música «{path}»: {error}"
 
 #: bdstyler/bdmv/subtitle_bitmap.py
 #, python-brace-format
@@ -3612,6 +3725,48 @@ msgstr ""
 "solo se le añaden --drive, --no-eject y --saved-settings"
 
 #: bdstyler/cli.py
+msgid "importe un projet DVDStyler (expérimental)"
+msgstr "importa un proyecto de DVDStyler (experimental)"
+
+#: bdstyler/cli.py
+msgid ""
+"Crée un projet depuis un projet DVDStyler (.dvds), EXPÉRIMENTAL : ses vidéos "
+"et leurs chapitres, ses menus et leurs boutons. Ce qui n'a pas pu être "
+"repris tel quel est listé. Code de sortie : 0 si le projet est écrit, 1 si "
+"le projet DVDStyler ne contient ni vidéo ni menu, 2 sinon."
+msgstr ""
+"Crea un proyecto a partir de un proyecto de DVDStyler (.dvds), EXPERIMENTAL: "
+"sus vídeos con sus capítulos, sus menús y sus botones. Se enumera lo que no "
+"se ha podido importar tal cual. Código de salida: 0 si el proyecto se "
+"escribe, 1 si el proyecto de DVDStyler no contiene ni vídeos ni menús, 2 en "
+"los demás casos."
+
+#: bdstyler/cli.py
+msgid "FICHIER"
+msgstr "ARCHIVO"
+
+#: bdstyler/cli.py
+msgid "projet DVDStyler (.dvds)"
+msgstr "proyecto de DVDStyler (.dvds)"
+
+#: bdstyler/cli.py
+msgid "fichier de projet (.bdstyler) à écrire (obligatoire)"
+msgstr "archivo de proyecto (.bdstyler) que se escribirá (obligatorio)"
+
+#: bdstyler/cli.py
+msgid "remplace un projet déjà là"
+msgstr "sustituye un proyecto que ya existe"
+
+#: bdstyler/cli.py
+msgid "LANGUE"
+msgstr "IDIOMA"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "langue des textes ajoutés au projet et des messages : {codes}"
+msgstr "idioma de los textos añadidos al proyecto y de los mensajes: {codes}"
+
+#: bdstyler/cli.py
 msgid "nomme les modèles, et ce que « new » peut y changer"
 msgstr "nombra las plantillas y lo que «new» puede cambiar en ellas"
 
@@ -3789,10 +3944,6 @@ msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
 msgstr "añade un archivo de subtítulos (SRT, ASS, SSA o WebVTT) a un vídeo"
 
 #: bdstyler/cli.py
-msgid "FICHIER"
-msgstr "ARCHIVO"
-
-#: bdstyler/cli.py
 msgid "liste des noms des vidéos, un par ligne, dans l'ordre des emplacements"
 msgstr ""
 "lista de los nombres de los vídeos, uno por línea, en el orden de los huecos"
@@ -3805,14 +3956,6 @@ msgstr "coloca los vídeos en el orden de la línea de órdenes"
 msgid "prend la copie du modèle pour un fichier lié qui ne peut pas être lu"
 msgstr ""
 "toma la copia de la plantilla para un archivo enlazado que no se pueda leer"
-
-#: bdstyler/cli.py
-msgid "remplace un projet déjà là"
-msgstr "sustituye un proyecto que ya existe"
-
-#: bdstyler/cli.py
-msgid "LANGUE"
-msgstr "IDIOMA"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3932,7 +4075,7 @@ msgstr "Variantes: {list}"
 msgid "Fichiers liés : {count}"
 msgstr "Archivos enlazados: {count}"
 
-#: bdstyler/cli.py
+#: bdstyler/cli.py bdstyler/gui/project_files.py
 #, python-brace-format
 msgid "{count} vidéo"
 msgid_plural "{count} vidéos"
@@ -4188,6 +4331,36 @@ msgstr "el proyecto todavía no se puede compilar: {error}"
 #, python-brace-format
 msgid "Projet enregistré : {path}"
 msgstr "Proyecto guardado: {path}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » : {error}"
+msgstr "«{path}»: {error}"
+
+#: bdstyler/cli.py
+msgid "Rien à importer : ni vidéo ni menu."
+msgstr "No hay nada que importar: ni vídeos ni menús."
+
+#: bdstyler/cli.py bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/project_files.py bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "{count} menu"
+msgid_plural "{count} menus"
+msgstr[0] "{count} menú"
+msgstr[1] "{count} menús"
+
+#: bdstyler/cli.py bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Remarque : {note}"
+msgstr "Nota: {note}"
+
+#: bdstyler/cli.py bdstyler/gui/project_files.py
+msgid ""
+"L'importation de DVDStyler est expérimentale : vérifiez les menus, les "
+"boutons et la navigation avant de graver."
+msgstr ""
+"La importación desde DVDStyler es experimental: comprueba los menús, los "
+"botones y la navegación antes de grabar."
 
 #: bdstyler/cli.py
 msgid "aucune image à graver n'est donnée"
@@ -4714,7 +4887,8 @@ msgstr "Anterior"
 msgid "Suivant"
 msgstr "Siguiente"
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+#: bdstyler/core/chapter_menus.py bdstyler/core/dvdstyler_import.py
+#: bdstyler/core/templates.py
 msgid "Retour"
 msgstr "Volver"
 
@@ -4745,9 +4919,9 @@ msgid "L'intervalle de chapitrage automatique doit être d'au moins 1 seconde"
 msgstr ""
 "El intervalo de los capítulos automáticos debe ser de al menos 1 segundo"
 
-#: bdstyler/core/chapters.py bdstyler/core/media_import.py
-#: bdstyler/core/slots.py bdstyler/core/templates.py
-#: bdstyler/models/chapter_pages.py
+#: bdstyler/core/chapters.py bdstyler/core/dvdstyler_import.py
+#: bdstyler/core/media_import.py bdstyler/core/slots.py
+#: bdstyler/core/templates.py bdstyler/models/chapter_pages.py
 #, python-brace-format
 msgid "Chapitre {number}"
 msgstr "Capítulo {number}"
@@ -4770,6 +4944,102 @@ msgstr "Ya hay un capítulo que empieza en {timecode}."
 #, python-brace-format
 msgid "Chapitre {number} introuvable"
 msgstr "Capítulo {number} no encontrado"
+
+#: bdstyler/core/descriptions.py bdstyler/gui/properties_panel.py
+msgid "Aucune action"
+msgstr "Ninguna acción"
+
+#: bdstyler/core/descriptions.py bdstyler/gui/properties_panel.py
+msgid "Fermer le menu"
+msgstr "Cerrar el menú"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Lire le titre « {name} »"
+msgstr "Reproducir el título «{name}»"
+
+#: bdstyler/core/descriptions.py
+msgid "Lire un titre (introuvable)"
+msgstr "Reproducir un título (no encontrado)"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Aller au menu principal « {name} »"
+msgstr "Ir al menú principal «{name}»"
+
+#: bdstyler/core/descriptions.py
+msgid "Aller au menu principal"
+msgstr "Ir al menú principal"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Aller au menu « {name} »"
+msgstr "Ir al menú «{name}»"
+
+#: bdstyler/core/descriptions.py
+msgid "Aller à un menu (introuvable)"
+msgstr "Ir a un menú (no encontrado)"
+
+#: bdstyler/core/descriptions.py bdstyler/gui/properties_panel.py
+msgid "Reprendre la lecture"
+msgstr "Reanudar la reproducción"
+
+#: bdstyler/core/descriptions.py bdstyler/gui/properties_panel.py
+msgid "(titre introuvable)"
+msgstr "(título no encontrado)"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Lire {name} au chapitre {chapter_number}"
+msgstr "Reproducir {name} desde el capítulo {chapter_number}"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Choisir la piste audio : {language}"
+msgstr "Elegir la pista de audio: {language}"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Choisir les sous-titres : {language}"
+msgstr "Elegir los subtítulos: {language}"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Choisir la piste audio {stream_number}"
+msgstr "Elegir la pista de audio {stream_number}"
+
+#: bdstyler/core/descriptions.py
+msgid "Désactiver les sous-titres"
+msgstr "Desactivar los subtítulos"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Choisir les sous-titres {stream_number}"
+msgstr "Elegir los subtítulos {stream_number}"
+
+#: bdstyler/core/descriptions.py
+msgid "Lire des titres à la suite (aucun)"
+msgstr "Reproducir títulos seguidos (ninguno)"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "{titles} et {count} autre"
+msgid_plural "{titles} et {count} autres"
+msgstr[0] "{titles} y {count} más"
+msgstr[1] "{titles} y {count} más"
+
+#: bdstyler/core/descriptions.py
+#, python-brace-format
+msgid "Lire à la suite : {titles}"
+msgstr "Reproducir seguidos: {titles}"
+
+#: bdstyler/core/descriptions.py
+msgid " puis "
+msgstr " y luego "
+
+#: bdstyler/core/descriptions.py
+msgid "démarre le disque"
+msgstr "inicia el disco"
 
 #: bdstyler/core/diagnosis.py
 #, python-brace-format
@@ -4883,14 +5153,6 @@ msgid "{count} film"
 msgid_plural "{count} films"
 msgstr[0] "{count} título"
 msgstr[1] "{count} títulos"
-
-#: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
-#: bdstyler/gui/template_form.py
-#, python-brace-format
-msgid "{count} menu"
-msgid_plural "{count} menus"
-msgstr[0] "{count} menú"
-msgstr[1] "{count} menús"
 
 #: bdstyler/core/diagnosis.py
 #, python-brace-format
@@ -5467,6 +5729,547 @@ msgstr "Fuente de los subtítulos"
 msgid "{rate} i/s"
 msgstr "{rate} fps"
 
+#: bdstyler/core/dvdstyler_format.py
+#, python-brace-format
+msgid "Fichier illisible : {error}"
+msgstr "No se puede leer el archivo: {error}"
+
+#: bdstyler/core/dvdstyler_format.py
+#, python-brace-format
+msgid "Fichier trop gros pour un projet DVDStyler (plus de {size} Mio)."
+msgstr ""
+"Archivo demasiado grande para un proyecto de DVDStyler (más de {size} MiB)."
+
+#: bdstyler/core/dvdstyler_format.py
+msgid "Ce fichier n'est pas un projet DVDStyler (.dvds)."
+msgstr "Este archivo no es un proyecto de DVDStyler (.dvds)."
+
+#: bdstyler/core/dvdstyler_format.py
+msgid "Fichier trop complexe pour un projet DVDStyler : refusé."
+msgstr "Archivo demasiado complejo para un proyecto de DVDStyler: rechazado."
+
+#: bdstyler/core/dvdstyler_format.py
+msgid "Fichier refusé : il déclare un DOCTYPE ou des entités XML."
+msgstr "Archivo rechazado: declara un DOCTYPE o entidades XML."
+
+#: bdstyler/core/dvdstyler_format.py
+#, python-brace-format
+msgid "Fichier XML invalide (ligne {line})."
+msgstr "Archivo XML no válido (línea {line})."
+
+#: bdstyler/core/dvdstyler_format.py
+msgid "Fichier XML invalide : encodage non pris en charge."
+msgstr "Archivo XML no válido: codificación de caracteres no admitida."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"ffprobe est introuvable : les vidéos n'ont pas été analysées. Indiquez son "
+"dossier dans les Préférences, puis analysez chaque vidéo."
+msgstr ""
+"No se encuentra ffprobe: los vídeos no se han analizado. Indica su carpeta "
+"en las Preferencias y luego analiza cada vídeo."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {name} » : vidéo introuvable ({path})."
+msgstr "«{name}»: vídeo no encontrado ({path})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {name} » : analyse impossible ({error})."
+msgstr "«{name}»: no se ha podido analizar ({error})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : {count} chapitre après la fin de la vidéo n'est pas repris."
+msgid_plural ""
+"« {name} » : {count} chapitres après la fin de la vidéo ne sont pas repris."
+msgstr[0] ""
+"«{name}»: no se importa {count} capítulo situado después del final del vídeo."
+msgstr[1] ""
+"«{name}»: no se importan {count} capítulos situados después del final del "
+"vídeo."
+
+#: bdstyler/core/dvdstyler_import.py bdstyler/core/quick_disc.py
+#: bdstyler/core/user_templates.py bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr "Archivo no encontrado: {path}"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"Vérifiez les boutons qui choisissent le son ou les sous-titres : leurs "
+"numéros suivent l'ordre des pistes des vidéos."
+msgstr ""
+"Comprueba los botones que eligen el sonido o los subtítulos: sus números "
+"siguen el orden de las pistas de los vídeos."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {menu} » : musique illisible ({error})."
+msgstr "«{menu}»: música ilegible ({error})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "… et {count} autre remarque."
+msgid_plural "… et {count} autres remarques."
+msgstr[0] "… y {count} observación más."
+msgstr[1] "… y {count} observaciones más."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Seuls les {limit} premiers titlesets sont repris."
+msgstr "Solo se importan los primeros {limit} titlesets."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"Les réglages d'encodage du DVD (formats, débits, capacité) ne sont pas "
+"repris : le projet a ceux de BDStyler, pour un Blu-ray."
+msgstr ""
+"No se importan los ajustes de codificación del DVD (formatos, tasas de bits, "
+"capacidad): el proyecto tiene los de BDStyler, para un Blu-ray."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "Aucune vidéo n'a été reprise : ajoutez-en avant de compiler le disque."
+msgstr ""
+"No se ha importado ningún vídeo: añade alguno antes de compilar el disco."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Seuls les {limit} premiers titres sont repris."
+msgstr "Solo se importan los primeros {limit} títulos."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Titre {number} du titleset {set}"
+msgstr "Título {number} del titleset {set}"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : aucune vidéo, ce titre n'est pas repris."
+msgstr "{where}: no hay ningún vídeo, este título no se importa."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » réunissait plusieurs vidéos : chacune devient un titre, qui "
+"enchaîne sur le suivant."
+msgstr ""
+"«{name}» reunía varios vídeos: cada uno pasa a ser un título, que continúa "
+"con el siguiente."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : ses commandes avant la lecture ne sont pas reprises ({command})."
+msgstr ""
+"«{name}»: no se conservan sus comandos previos a la reproducción ({command})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Seules les {limit} premières vidéos sont reprises."
+msgstr "Solo se importan los primeros {limit} vídeos."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {name} » : le début coupé de la vidéo n'est pas repris."
+msgstr "«{name}»: no se conserva el recorte del principio del vídeo."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : le DVD commençait à {time} ; la vidéo entière est gravée, avec "
+"un chapitre à cet instant où mènent les boutons."
+msgstr ""
+"«{name}»: el DVD empezaba en {time}; se graba el vídeo entero, con un "
+"capítulo en ese instante, al que llevan los botones."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : les diaporamas ne sont pas repris."
+msgstr "{where}: no se importan los pases de fotos."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : pas de vidéo utilisable."
+msgstr "{where}: no hay ningún vídeo utilizable."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : l'image fixe « {name} » n'est pas reprise comme vidéo."
+msgstr "{where}: la imagen fija «{name}» no se importa como vídeo."
+
+#: bdstyler/core/dvdstyler_import.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/shell/inspector.py bdstyler/gui/title_panel.py
+msgid "Titre"
+msgstr "Título"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : chapitres illisibles ignorés."
+msgstr "{where}: se ignoran los capítulos ilegibles."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {name} » : chapitres au-delà du {limit}e ignorés."
+msgstr "«{name}»: se ignoran los capítulos posteriores al número {limit}."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "la coupe de la fin"
+msgstr "el recorte del final"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "les fondus"
+msgstr "los fundidos"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "le recadrage et les bandes"
+msgstr "el recorte y las bandas"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "les filtres vidéo"
+msgstr "los filtros de vídeo"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "la copie sans réencodage (BDStyler décide seul)"
+msgstr "la copia sin recodificar (BDStyler decide por sí solo)"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "les pauses"
+msgstr "las pausas"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "les commandes attachées aux chapitres"
+msgstr "los comandos asociados a los capítulos"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {name} » : réglages non repris : {settings}."
+msgstr "«{name}»: ajustes no importados: {settings}."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : les pistes son venant d'un autre fichier ne sont pas reprises."
+msgstr ""
+"«{name}»: no se importan las pistas de sonido procedentes de otro archivo."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » : sous-titres « {file} » non repris (seuls les fichiers SRT, ASS, "
+"SSA et WebVTT le sont)."
+msgstr ""
+"«{name}»: subtítulos «{file}» no importados (solo se importan los archivos "
+"SRT, ASS, SSA y WebVTT)."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"La police des sous-titres de DVDStyler n'est pas reprise : réglez leur "
+"apparence dans les paramètres du disque."
+msgstr ""
+"No se importa la fuente de los subtítulos de DVDStyler: ajusta su aspecto en "
+"los ajustes del disco."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"{where} : plusieurs fichiers mis bout à bout (concat) : seul le premier est "
+"repris."
+msgstr ""
+"{where}: varios archivos unidos uno tras otro (concat): solo se importa el "
+"primero."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : « {path} » est une adresse, pas un fichier : non repris."
+msgstr "{where}: «{path}» es una dirección, no un archivo: no se importa."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {name} » est pris dans le dossier de DVDStyler : copiez-le à côté de votre "
+"projet si vous désinstallez DVDStyler."
+msgstr ""
+"«{name}» se toma de la carpeta de DVDStyler: cópialo junto a tu proyecto si "
+"desinstalas DVDStyler."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Seuls les {limit} premiers menus sont repris."
+msgstr "Solo se importan los primeros {limit} menús."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "La vidéo « {path} » d'un menu n'est pas reprise."
+msgstr "No se importa el vídeo «{path}» de un menú."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "Un menu en plusieurs pages vidéo : seule la première est reprise."
+msgstr "Un menú con varias páginas de vídeo: solo se importa la primera."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"Un menu sans bouton (une introduction, par exemple) n'est pas repris : ce "
+"qui y menait va directement à sa suite."
+msgstr ""
+"No se importa un menú sin botones (una introducción, por ejemplo): lo que "
+"llevaba a él va directamente a lo que venía después."
+
+#: bdstyler/core/dvdstyler_import.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py bdstyler/gui/chapter_menu_dialog.py
+#: bdstyler/gui/main_window.py bdstyler/models/project.py
+msgid "Menu principal"
+msgstr "Menú principal"
+
+#: bdstyler/core/dvdstyler_import.py bdstyler/gui/operations.py
+#, python-brace-format
+msgid "Menu {number}"
+msgstr "Menú {number}"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {menu} » : commandes du menu non reprises ({commands})."
+msgstr "«{menu}»: comandos del menú no conservados ({commands})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {menu} » : l'enchaînement à la fin du menu n'est pas repris."
+msgstr "«{menu}»: no se conserva el paso automático al final del menú."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {menu} » : la durée d'affichage limitée du menu n'est pas reprise."
+msgstr ""
+"«{menu}»: no se conserva la duración limitada de visualización del menú."
+
+#: bdstyler/core/dvdstyler_import.py bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} », bouton « {name} »"
+msgstr "«{menu}», botón «{name}»"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"« {menu} » : une flèche mène à un bouton absent ; celle que BDStyler calcule "
+"la remplace."
+msgstr ""
+"«{menu}»: una flecha lleva a un botón que no existe; se sustituye por la que "
+"calcula BDStyler."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid "Lire"
+msgstr "Reproducir"
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "« {menu} » n'avait pas de bouton : BDStyler en ajoute un (« {label} »)."
+msgstr "«{menu}» no tenía ningún botón: BDStyler añade uno («{label}»)."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : commandes non reprises ({commands})."
+msgstr "{where}: comandos no conservados ({commands})."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid ""
+"{where} : le chapitre {number} de « {title} » n'existe pas ; la lecture part "
+"du début."
+msgstr ""
+"{where}: el capítulo {number} de «{title}» no existe; la reproducción "
+"empieza desde el principio."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "{where} : la cible n'existe pas, l'action n'est pas reprise."
+msgstr "{where}: el destino no existe, la acción no se importa."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Fin de « {title} »"
+msgstr "Fin de «{title}»"
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"Le DVD revient au dernier menu affiché : à la fin d'une vidéo proposée par "
+"plusieurs menus, le Blu-ray revient au menu principal."
+msgstr ""
+"El DVD vuelve al último menú mostrado: al final de un vídeo que se ofrece en "
+"varios menús, el Blu-ray vuelve al menú principal."
+
+#: bdstyler/core/dvdstyler_import.py
+msgid ""
+"« Tout lire » : seule la première vidéo est lancée, car des vidéos ont aussi "
+"leur propre bouton et enchaîneraient sur la suivante."
+msgstr ""
+"«Reproducir todo»: solo se inicia el primer vídeo, porque algunos vídeos "
+"tienen además su propio botón y continuarían con el siguiente."
+
+#: bdstyler/core/dvdstyler_import.py
+#, python-brace-format
+msgid "Lancement du disque : commandes non reprises ({commands})."
+msgstr "Inicio del disco: comandos no conservados ({commands})."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid ""
+"Menus 4:3 : leur contenu est placé au centre de l'image 16:9, entre deux "
+"bandes noires."
+msgstr ""
+"Menús 4:3: su contenido se coloca en el centro de la imagen 16:9, entre dos "
+"bandas negras."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid ""
+"Ancien format de DVDStyler : la disposition des menus est approximative."
+msgstr ""
+"Formato antiguo de DVDStyler: la disposición de los menús es aproximada."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid ""
+"Le retour sur le dernier bouton choisi n'est pas repris : un menu s'ouvre "
+"sur son bouton par défaut."
+msgstr ""
+"No se conserva la vuelta al último botón elegido: un menú se abre en su "
+"botón predeterminado."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : les actions propres au menu ne sont pas reprises."
+msgstr "«{menu}»: no se conservan las acciones propias del menú."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid "Les animations des menus ne sont pas reprises."
+msgstr "No se conservan las animaciones de los menús."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : la coupe de la vidéo du menu n'est pas reprise."
+msgstr "«{menu}»: no se conserva el recorte del vídeo del menú."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : l'objet « {name} » sans position n'est pas repris."
+msgstr "«{menu}»: no se importa el objeto «{name}», que no tiene posición."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : trop d'objets, les derniers sont ignorés."
+msgstr "«{menu}»: demasiados objetos, se ignoran los últimos."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : le bouton « {name} » sans position n'est pas repris."
+msgstr "«{menu}»: no se importa el botón «{name}», que no tiene posición."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} » : seuls les {limit} premiers boutons sont repris."
+msgstr "«{menu}»: solo se importan los primeros {limit} botones."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid "Fond (4:3)"
+msgstr "Fondo (4:3)"
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid ""
+"« {menu} » : le fond montrait une image d'une vidéo ; BDStyler joue la vidéo "
+"en boucle."
+msgstr ""
+"«{menu}»: el fondo mostraba una imagen de un vídeo; BDStyler reproduce el "
+"vídeo en bucle."
+
+#: bdstyler/core/dvdstyler_menus.py bdstyler/gui/main_window.py
+msgid "Image de fond"
+msgstr "Imagen de fondo"
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "« {menu} », objet « {name} »"
+msgstr "«{menu}», objeto «{name}»"
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : la rotation n'est pas reprise."
+msgstr "{where}: no se conserva la rotación."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : les dessins SVG ne sont pas repris."
+msgstr "{where}: no se importan los dibujos SVG."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : rien à reprendre."
+msgstr "{where}: no hay nada que importar."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : sa mise à l'échelle ou son inclinaison n'est pas reprise."
+msgstr "{where}: no se conserva su cambio de escala ni su inclinación."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : dessin introuvable, non repris."
+msgstr "{where}: dibujo no encontrado, no se importa."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid ""
+"Les dessins du projet sont trop complexes : les suivants ne sont pas repris."
+msgstr ""
+"Los dibujos del proyecto son demasiado complejos: no se importan los "
+"siguientes."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : dessin trop complexe, repris en partie seulement."
+msgstr "{where}: dibujo demasiado complejo, solo se importa en parte."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : une image de vidéo hors d'un bouton n'est pas reprise."
+msgstr "{where}: no se importa una imagen de vídeo que está fuera de un botón."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : hors de l'image, non repris."
+msgstr "{where}: fuera de la imagen, no se importa."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : remplissage non repris."
+msgstr "{where}: no se conserva el relleno."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : le dégradé est remplacé par sa première couleur."
+msgstr "{where}: el degradado se sustituye por su primer color."
+
+#: bdstyler/core/dvdstyler_menus.py
+msgid ""
+"Les boutons gardent leur texte, leur image et leurs couleurs ; leur "
+"surlignage (soulignement, cadre) devient une bordure ou un changement de "
+"couleur."
+msgstr ""
+"Los botones conservan su texto, su imagen y sus colores; su resaltado "
+"(subrayado, recuadro) pasa a ser un borde o un cambio de color."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid "{where} : l'activation automatique n'est pas reprise."
+msgstr "{where}: no se conserva la activación automática."
+
+#: bdstyler/core/dvdstyler_menus.py
+#, python-brace-format
+msgid ""
+"{where} : l'image d'une vidéo qui n'est pas un titre du projet n'est pas "
+"reprise."
+msgstr ""
+"{where}: no se importa la imagen de un vídeo que no es un título del "
+"proyecto."
+
 #: bdstyler/core/folder_image.py bdstyler/encoders/iso.py
 #, python-brace-format
 msgid "« {folder} » ne contient pas de dossier BDMV."
@@ -5562,6 +6365,10 @@ msgstr "Este archivo no contiene vídeo."
 msgid "Le fichier vidéo est introuvable."
 msgstr "No se encuentra el archivo de vídeo."
 
+#: bdstyler/core/frames.py
+msgid "Le diaporama n'a pas encore de photo."
+msgstr "El pase de fotos todavía no tiene ninguna foto."
+
 #: bdstyler/core/languages.py
 msgid "Arabe"
 msgstr "Árabe"
@@ -5653,6 +6460,17 @@ msgid "Analyse de « {name} » ({number} sur {count})…"
 msgstr "Analizando «{name}» ({number} de {count})…"
 
 #: bdstyler/core/media_import.py
+msgid "diaporama sans photo"
+msgstr "pase de fotos sin fotos"
+
+#: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "diaporama de {count} photo"
+msgid_plural "diaporama de {count} photos"
+msgstr[0] "pase de {count} foto"
+msgstr[1] "pase de {count} fotos"
+
+#: bdstyler/core/media_import.py
 msgid "vidéo à choisir"
 msgstr "vídeo por elegir"
 
@@ -5675,6 +6493,42 @@ msgstr "conforme"
 #: bdstyler/core/media_import.py bdstyler/gui/shell/sidebar.py
 msgid "à convertir"
 msgstr "por convertir"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "{count} photo"
+msgid_plural "{count} photos"
+msgstr[0] "{count} foto"
+msgstr[1] "{count} fotos"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Diaporama : {photos}, {duration}"
+msgstr "Pase de fotos: {photos}, {duration}"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Transition : fondu de {seconds} s"
+msgstr "Transición: fundido de {seconds} s"
+
+#: bdstyler/core/media_import.py
+msgid "Transition : sans fondu"
+msgstr "Transición: sin fundido"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "Musique : {path} (répétée jusqu'à la fin, avec un fondu de sortie)"
+msgstr "Música: {path} (se repite hasta el final, con un fundido de salida)"
+
+#: bdstyler/core/media_import.py
+msgid "Sans musique : le diaporama est silencieux."
+msgstr "Sin música: el pase de fotos es silencioso."
+
+#: bdstyler/core/media_import.py
+msgid ""
+"La vidéo du diaporama est encodée à la compilation (fonction expérimentale)."
+msgstr ""
+"El vídeo del pase de fotos se codifica al compilar (función experimental)."
 
 #: bdstyler/core/media_import.py
 msgid "ré-encodée quand même (la copie est une option expérimentale)"
@@ -5862,11 +6716,6 @@ msgstr "Subtítulos #{index}: {description} — {fate}"
 #, python-brace-format
 msgid "Chapitres dans le fichier : {count}"
 msgstr "Capítulos en el archivo: {count}"
-
-#: bdstyler/core/media_import.py
-#, python-brace-format
-msgid "Remarque : {note}"
-msgstr "Nota: {note}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -6070,6 +6919,30 @@ msgstr "Ya existen archivos de la imagen «{name}» a su lado."
 #: bdstyler/core/pipeline.py
 msgid "L'image ISO ne peut pas être écrite dans le dossier du disque."
 msgstr "La imagen ISO no se puede escribir dentro de la carpeta del disco."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"« {name} » : une photo du diaporama est introuvable ({path}) : rouvrez le "
+"projet pour la chercher dans un dossier."
+msgid_plural ""
+"« {name} » : {count} photos du diaporama sont introuvables, dont {path} : "
+"rouvrez le projet pour les chercher dans un dossier."
+msgstr[0] ""
+"«{name}»: no se encuentra una foto del pase ({path}): vuelve a abrir el "
+"proyecto para buscarla en una carpeta."
+msgstr[1] ""
+"«{name}»: no se encuentran {count} fotos del pase, entre ellas {path}: "
+"vuelve a abrir el proyecto para buscarlas en una carpeta."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"« {name} » : la musique du diaporama est introuvable ({path}) : rouvrez le "
+"projet pour la chercher dans un dossier."
+msgstr ""
+"«{name}»: no se encuentra la música del pase de fotos ({path}): vuelve a "
+"abrir el proyecto para buscarla en una carpeta."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -6295,6 +7168,11 @@ msgstr "«{label}»: {tracks}"
 
 #: bdstyler/core/playback.py
 #, python-brace-format
+msgid "« {label} » : aucune lecture à reprendre"
+msgstr "«{label}»: no hay ninguna reproducción que reanudar"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
 msgid "« {label} » → {where}"
 msgstr "«{label}» → {where}"
 
@@ -6353,6 +7231,11 @@ msgstr "fin de la reproducción"
 
 #: bdstyler/core/playback.py
 #, python-brace-format
+msgid "Audio : {language}"
+msgstr "Audio: {language}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
 msgid "Audio : piste {number}"
 msgstr "Audio: pista {number}"
 
@@ -6365,6 +7248,11 @@ msgstr "Audio: pista {number}, ausente de este título"
 #, python-brace-format
 msgid "Audio : piste {number} ({language})"
 msgstr "Audio: pista {number} ({language})"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Sous-titres : {language}"
+msgstr "Subtítulos: {language}"
 
 #: bdstyler/core/playback.py
 msgid "Sous-titres : aucun"
@@ -6389,6 +7277,11 @@ msgstr "Subtítulos: pista {number} ({language})"
 #, python-brace-format
 msgid "Chapitre {chapter} sur {count} · {time}"
 msgstr "Capítulo {chapter} de {count} · {time}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "{chapter} · à la suite : titre {place} sur {total}"
+msgstr "{chapter} · seguidos: título {place} de {total}"
 
 #: bdstyler/core/playback.py
 msgid "Lecture arrêtée"
@@ -6434,12 +7327,6 @@ msgstr "Archivo JSON no válido: {error}"
 #, python-brace-format
 msgid "modèle « {name} » introuvable : la commande templates les nomme"
 msgstr "no se encuentra la plantilla «{name}»: la orden templates las nombra"
-
-#: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
-#: bdstyler/encoders/ffprobe.py
-#, python-brace-format
-msgid "Fichier introuvable : {path}"
-msgstr "Archivo no encontrado: {path}"
 
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
@@ -6532,6 +7419,23 @@ msgstr "Imagen ilegible: {path}"
 msgid "Préférences non enregistrées ({path}) : {error}"
 msgstr "Preferencias no guardadas ({path}): {error}"
 
+#: bdstyler/core/slideshow.py
+#, python-brace-format
+msgid "Photo {number}"
+msgstr "Foto {number}"
+
+#: bdstyler/core/slideshow.py
+msgid ""
+"Les chapitres d'un diaporama suivent ses photos : ajoutez, retirez ou "
+"déplacez des photos, ou changez leur durée."
+msgstr ""
+"Los capítulos de un pase de fotos siguen a las fotos: añade, quita o mueve "
+"fotos, o cambia su duración."
+
+#: bdstyler/core/slideshow.py
+msgid "Diaporama"
+msgstr "Pase de fotos"
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -6565,12 +7469,6 @@ msgstr "Vídeos"
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
 msgstr "Cerrar"
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/main_window.py
-#: bdstyler/models/project.py
-msgid "Menu principal"
-msgstr "Menú principal"
 
 #: bdstyler/core/standard_popup.py bdstyler/core/templates.py
 #, python-brace-format
@@ -7140,9 +8038,9 @@ msgid "Série"
 msgstr "Serie"
 
 #: bdstyler/core/templates.py
-msgid "6 épisodes et « Tout lire » : chaque épisode enchaîne sur le suivant."
+msgid "6 épisodes : chacun revient au menu, et « Tout lire » les enchaîne."
 msgstr ""
-"6 episodios y «Reproducir todo»: cada episodio continúa con el siguiente."
+"6 episodios: cada uno vuelve al menú, y «Reproducir todo» los encadena."
 
 #: bdstyler/core/templates.py
 msgid "Souvenirs"
@@ -7174,11 +8072,11 @@ msgstr "Boda"
 
 #: bdstyler/core/templates.py
 msgid ""
-"La cérémonie, le vin d'honneur, le repas et la soirée : chaque moment "
-"enchaîne sur le suivant."
+"La cérémonie, le vin d'honneur, le repas et la soirée : chacun revient au "
+"menu, et « Tout lire » les enchaîne."
 msgstr ""
-"La ceremonia, el cóctel, el banquete y la fiesta: cada momento continúa con "
-"el siguiente."
+"La ceremonia, el cóctel, el banquete y la fiesta: cada uno vuelve al menú, y "
+"«Reproducir todo» los encadena."
 
 #: bdstyler/core/templates.py
 msgid "Anniversaire"
@@ -7195,10 +8093,11 @@ msgstr "Viaje"
 
 #: bdstyler/core/templates.py
 msgid ""
-"Un voyage en 4 étapes sur un itinéraire : chaque étape enchaîne sur la "
-"suivante."
+"Un voyage en 4 étapes sur un itinéraire : chacune revient au menu, et « Tout "
+"le voyage » les enchaîne."
 msgstr ""
-"Un viaje en 4 etapas por un itinerario: cada etapa continúa con la siguiente."
+"Un viaje en 4 etapas por un itinerario: cada una vuelve al menú, y «Todo el "
+"viaje» las encadena."
 
 #: bdstyler/core/templates.py
 msgid "Sport"
@@ -7240,8 +8139,12 @@ msgid "Bébé"
 msgstr "Bebé"
 
 #: bdstyler/core/templates.py
-msgid "La première année d'un enfant en 4 moments, qui s'enchaînent."
-msgstr "El primer año de un niño en 4 momentos que se encadenan."
+msgid ""
+"La première année d'un enfant en 4 moments : chacun revient au menu, et « "
+"Tout lire » les enchaîne."
+msgstr ""
+"El primer año de un niño en 4 momentos: cada uno vuelve al menú, y "
+"«Reproducir todo» los encadena."
 
 #: bdstyler/core/thumbnails.py
 #, python-brace-format
@@ -7573,6 +8476,11 @@ msgstr "ffmpeg devolvió una imagen de tamaño inesperado ({count} bytes)."
 
 #: bdstyler/encoders/ffmpeg.py
 #, python-brace-format
+msgid "ffmpeg n'a lu aucune image dans « {path} »."
+msgstr "ffmpeg no ha leído ninguna imagen en «{path}»."
+
+#: bdstyler/encoders/ffmpeg.py
+#, python-brace-format
 msgid "ffmpeg s'est arrêté en erreur (code {returncode}) : {detail}"
 msgstr "ffmpeg se detuvo con un error (código {returncode}): {detail}"
 
@@ -7714,6 +8622,25 @@ msgstr ""
 "el sonido cambia de formato durante la lectura: ffmpeg lo midió en {count} "
 "partes, sin una medida del conjunto"
 
+#: bdstyler/encoders/pictures.py
+#, python-brace-format
+msgid "La photo « {path} » est introuvable."
+msgstr "No se encuentra la foto «{path}»."
+
+#: bdstyler/encoders/pictures.py
+#, python-brace-format
+msgid ""
+"« {path} » n'est pas une image que BDStyler sait lire (JPEG, PNG, WebP, BMP, "
+"TIFF ou GIF)."
+msgstr ""
+"«{path}» no es una imagen que BDStyler sepa leer (JPEG, PNG, WebP, BMP, TIFF "
+"o GIF)."
+
+#: bdstyler/encoders/pictures.py
+#, python-brace-format
+msgid "La photo « {path} » ne peut pas être lue : {error}"
+msgstr "La foto «{path}» no se puede leer: {error}"
+
 #: bdstyler/encoders/runner.py
 #, python-brace-format
 msgid "« {name} » s'est arrêté en erreur (code {returncode}) : {detail}"
@@ -7807,6 +8734,18 @@ msgstr ""
 #: bdstyler/gui/actions.py
 msgid "&Ouvrir…"
 msgstr "&Abrir…"
+
+#: bdstyler/gui/actions.py
+msgid "&Importer un projet DVDStyler…"
+msgstr "Im&portar un proyecto de DVDStyler…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Reprendre les vidéos, les menus et les boutons d'un projet .dvds "
+"(expérimental)"
+msgstr ""
+"Importar los vídeos, los menús y los botones de un proyecto .dvds "
+"(experimental)"
 
 #: bdstyler/gui/actions.py
 msgid "&Enregistrer"
@@ -8034,6 +8973,18 @@ msgid ""
 msgstr ""
 "Los vídeos llenan primero los huecos libres, por orden de nombre; los demás "
 "se convierten en títulos nuevos"
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter un &diaporama…"
+msgstr "Añadir un &pase de fotos…"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre qui montre des photos, une par chapitre, avec la musique de votre "
+"choix (expérimental)"
+msgstr ""
+"Un título que muestra fotos, una por capítulo, con la música que elijas "
+"(experimental)"
 
 #: bdstyler/gui/actions.py
 msgid "&Retirer les emplacements vides"
@@ -8787,14 +9738,17 @@ msgstr ""
 "preparaba la imagen: no se ha escrito nada. Vuelve a iniciar la grabación."
 
 #: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Contenir"
 msgstr "Ajustar dentro"
 
 #: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Remplir (rogner)"
 msgstr "Rellenar (recortar)"
 
 #: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Étirer"
 msgstr "Estirar"
 
@@ -8815,6 +9769,7 @@ msgstr ""
 "su borde y su texto."
 
 #: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Ajustement"
 msgstr "Ajuste"
 
@@ -8955,6 +9910,11 @@ msgid ""
 msgstr ""
 "Busca en el vídeo los fotogramas negros, los silencios o los cambios de "
 "escena y sustituye los capítulos."
+
+#: bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "durée du diaporama : {timecode}"
+msgstr "duración del pase de fotos: {timecode}"
 
 #: bdstyler/gui/chapter_editor.py
 #, python-brace-format
@@ -9581,72 +10541,6 @@ msgstr "&Informar del problema…"
 msgid "Détails &copiés"
 msgstr "Detalles &copiados"
 
-#: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
-msgid "Aucune action"
-msgstr "Ninguna acción"
-
-#: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
-msgid "Fermer le menu"
-msgstr "Cerrar el menú"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Lire le titre « {name} »"
-msgstr "Reproducir el título «{name}»"
-
-#: bdstyler/gui/descriptions.py
-msgid "Lire un titre (introuvable)"
-msgstr "Reproducir un título (no encontrado)"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Aller au menu principal « {name} »"
-msgstr "Ir al menú principal «{name}»"
-
-#: bdstyler/gui/descriptions.py
-msgid "Aller au menu principal"
-msgstr "Ir al menú principal"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Aller au menu « {name} »"
-msgstr "Ir al menú «{name}»"
-
-#: bdstyler/gui/descriptions.py
-msgid "Aller à un menu (introuvable)"
-msgstr "Ir a un menú (no encontrado)"
-
-#: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
-msgid "(titre introuvable)"
-msgstr "(título no encontrado)"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Lire {name} au chapitre {chapter_number}"
-msgstr "Reproducir {name} desde el capítulo {chapter_number}"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Choisir la piste audio {stream_number}"
-msgstr "Elegir la pista de audio {stream_number}"
-
-#: bdstyler/gui/descriptions.py
-msgid "Désactiver les sous-titres"
-msgstr "Desactivar los subtítulos"
-
-#: bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "Choisir les sous-titres {stream_number}"
-msgstr "Elegir los subtítulos {stream_number}"
-
-#: bdstyler/gui/descriptions.py
-msgid " puis "
-msgstr " y luego "
-
-#: bdstyler/gui/descriptions.py
-msgid "démarre le disque"
-msgstr "inicia el disco"
-
 #: bdstyler/gui/design/accent.py
 msgid "Vert"
 msgstr "Verde"
@@ -9826,6 +10720,14 @@ msgstr "El orden solicitado no corresponde a los menús del proyecto"
 #: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr "El orden solicitado no corresponde a los elementos del menú"
+
+#: bdstyler/gui/dvdstyler_dialog.py
+msgid "Importation d'un projet DVDStyler"
+msgstr "Importación de un proyecto de DVDStyler"
+
+#: bdstyler/gui/dvdstyler_dialog.py
+msgid "Ce qui n'a pas été repris tel quel"
+msgstr "Lo que no se ha importado tal cual"
 
 #: bdstyler/gui/font_choice.py
 msgid "Police par défaut"
@@ -10218,10 +11120,6 @@ msgid "Couleur de fond"
 msgstr "Color de fondo"
 
 #: bdstyler/gui/main_window.py
-msgid "Image de fond"
-msgstr "Imagen de fondo"
-
-#: bdstyler/gui/main_window.py
 msgid "Fond du menu"
 msgstr "Fondo del menú"
 
@@ -10287,6 +11185,41 @@ msgstr "Menú emergente de «{name}» creado"
 msgid "Ajouter des vidéos"
 msgstr "Añadir vídeos"
 
+#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
+msgid "Ajouter un diaporama"
+msgstr "Añadir un pase de fotos"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Photos de « {name} »"
+msgstr "Fotos de «{name}»"
+
+#: bdstyler/gui/main_window.py
+msgid "Choisir des photos"
+msgstr "Elegir fotos"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "« {name} » : diaporama de {count} photo"
+msgid_plural "« {name} » : diaporama de {count} photos"
+msgstr[0] "«{name}»: pase de {count} foto"
+msgstr[1] "«{name}»: pase de {count} fotos"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{count} photo de trop n'a pas été ajoutée"
+msgid_plural "{count} photos de trop n'ont pas été ajoutées"
+msgstr[0] "{count} foto sobrante no se ha añadido"
+msgstr[1] "{count} fotos sobrantes no se han añadido"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"des boutons mènent au chapitre {needed}, le diaporama n'en a que {count}"
+msgstr ""
+"hay botones que llevan al capítulo {needed}, el pase de fotos solo tiene "
+"{count}"
+
 #: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid "« {name} » : {file} — {symbol} {status}"
@@ -10295,6 +11228,35 @@ msgstr "«{name}»: {file} — {symbol} {status}"
 #: bdstyler/gui/main_window.py
 msgid "Choisir la liste des noms"
 msgstr "Elegir la lista de nombres"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"« {name} » est un diaporama de {count} photo. Le remplacer par une vidéo "
+"retire la photo, sa durée, la transition et la musique ; « Annuler » les "
+"fait revenir.\n"
+"\n"
+"Choisir une vidéo ?"
+msgid_plural ""
+"« {name} » est un diaporama de {count} photos. Le remplacer par une vidéo "
+"retire les photos, leurs durées, la transition et la musique ; « Annuler » "
+"les fait revenir.\n"
+"\n"
+"Choisir une vidéo ?"
+msgstr[0] ""
+"«{name}» es un pase de {count} foto. Sustituirlo por un vídeo quita la foto, "
+"su duración, la transición y la música; «Deshacer» las recupera.\n"
+"\n"
+"¿Elegir un vídeo?"
+msgstr[1] ""
+"«{name}» es un pase de {count} fotos. Sustituirlo por un vídeo quita las "
+"fotos, sus duraciones, la transición y la música; «Deshacer» las recupera.\n"
+"\n"
+"¿Elegir un vídeo?"
+
+#: bdstyler/gui/main_window.py
+msgid "Remplacer le diaporama"
+msgstr "Sustituir el pase de fotos"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
@@ -10704,11 +11666,6 @@ msgid "Convertir au format du disque"
 msgstr "Convertir al formato del disco"
 
 #: bdstyler/gui/operations.py
-#, python-brace-format
-msgid "Menu {number}"
-msgstr "Menú {number}"
-
-#: bdstyler/gui/operations.py
 msgid "Dupliquer le menu"
 msgstr "Duplicar el menú"
 
@@ -10719,6 +11676,10 @@ msgstr "Mover el menú"
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
 msgstr "Volver a crear el menú emergente"
+
+#: bdstyler/gui/operations.py
+msgid "Modifier le diaporama"
+msgstr "Editar el pase de fotos"
 
 #: bdstyler/gui/operations.py
 msgid "Analyser le titre"
@@ -11049,6 +12010,10 @@ msgid "Projets BDStyler (*{extension});;Tous les fichiers (*)"
 msgstr "Proyectos de BDStyler (*{extension});;Todos los archivos (*)"
 
 #: bdstyler/gui/project_files.py
+msgid "Projets DVDStyler (*.dvds);;Tous les fichiers (*)"
+msgstr "Proyectos de DVDStyler (*.dvds);;Todos los archivos (*)"
+
+#: bdstyler/gui/project_files.py
 msgid "Récupération impossible"
 msgstr "No se puede recuperar"
 
@@ -11160,6 +12125,27 @@ msgid "Dossier où chercher les fichiers"
 msgstr "Carpeta donde buscar los archivos"
 
 #: bdstyler/gui/project_files.py
+msgid "Importation impossible"
+msgstr "No se puede importar"
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Rien à importer de « {name} » : le projet ouvert est gardé."
+msgstr "No hay nada que importar de «{name}»: se mantiene el proyecto abierto."
+
+#: bdstyler/gui/project_files.py
+#, python-brace-format
+msgid ""
+"« {name} » importé : {menus} et {videos}. Enregistrez le projet pour le "
+"garder."
+msgstr ""
+"«{name}» importado: {menus} y {videos}. Guarda el proyecto para conservarlo."
+
+#: bdstyler/gui/project_files.py
+msgid "Importer un projet DVDStyler"
+msgstr "Importar un proyecto de DVDStyler"
+
+#: bdstyler/gui/project_files.py
 msgid "Projet introuvable"
 msgstr "Proyecto no encontrado"
 
@@ -11226,6 +12212,10 @@ msgid "Lire un titre"
 msgstr "Reproducir un título"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Lire des titres à la suite"
+msgstr "Reproducir títulos seguidos"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Aller à un menu"
 msgstr "Ir a un menú"
 
@@ -11254,12 +12244,38 @@ msgid "Supprimer l'action"
 msgstr "Eliminar la acción"
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Monter"
 msgstr "Subir"
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/slideshow_editor.py
 msgid "Descendre"
 msgstr "Bajar"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Choisir par"
+msgstr "Elegir por"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Numéro de piste"
+msgstr "Número de pista"
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/track_table.py
+msgid "Langue"
+msgstr "Idioma"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Titres lus à la suite"
+msgstr "Títulos que se reproducen seguidos"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Monter le titre"
+msgstr "Subir el título"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Descendre le titre"
+msgstr "Bajar el título"
 
 #: bdstyler/gui/properties_panel.py
 msgid ""
@@ -11269,25 +12285,35 @@ msgstr ""
 "Cada botón cierra el menú emergente; sin acción, un botón solo hace eso."
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Reprend la vidéo quittée avec la touche Top Menu ou le menu pop-up, là où "
+"elle en était, avec son son et ses sous-titres. Sans vidéo à reprendre, le "
+"bouton ne fait rien. Expérimental : jamais essayé sur une platine."
+msgstr ""
+"Vuelve al vídeo que dejaste con la tecla Top Menu o con el menú emergente, "
+"en el punto donde estaba, con su sonido y sus subtítulos. Si no hay ningún "
+"vídeo que reanudar, el botón no hace nada. Experimental: nunca probado en un "
+"reproductor."
+
+#: bdstyler/gui/properties_panel.py
 msgid "Action"
 msgstr "Acción"
 
 #: bdstyler/gui/properties_panel.py
+msgid "(introuvable)"
+msgstr "(no encontrado)"
+
+#: bdstyler/gui/properties_panel.py
 msgid "(menu principal)"
 msgstr "(menú principal)"
-
-#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/inspector.py
-#: bdstyler/gui/title_panel.py
-msgid "Titre"
-msgstr "Título"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(aucun)"
 msgstr "(ninguno)"
 
 #: bdstyler/gui/properties_panel.py
-msgid "(introuvable)"
-msgstr "(no encontrado)"
+msgid "Aucune piste des titres n'a de langue connue."
+msgstr "Ninguna pista de los títulos tiene un idioma conocido."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Chapitre"
@@ -11476,7 +12502,7 @@ msgstr "Resolución"
 msgid "(premier bouton)"
 msgstr "(primer botón)"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
 msgid " s"
 msgstr " s"
 
@@ -11558,15 +12584,16 @@ msgstr "Vídeo de fondo"
 msgid "Opacité"
 msgstr "Opacidad"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
 msgid "Musique"
 msgstr "Música"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
 msgid "Choisir…"
 msgstr "Elegir…"
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
+#: bdstyler/gui/title_panel.py
 msgid "Retirer"
 msgstr "Quitar"
 
@@ -11938,7 +12965,7 @@ msgid ""
 "perdues."
 msgstr "¿Eliminar la copia de «{name}»? Los cambios que contiene se perderán."
 
-#: bdstyler/gui/several_style.py
+#: bdstyler/gui/several_style.py bdstyler/gui/slideshow_editor.py
 msgid "(plusieurs)"
 msgstr "(varios)"
 
@@ -12089,6 +13116,10 @@ msgid "Rouvrez un projet récent ou cherchez-en un sur l'ordinateur."
 msgstr "Vuelve a abrir un proyecto reciente o busca uno en el ordenador."
 
 #: bdstyler/gui/shell/file_view.py
+msgid "Importer un projet DVDStyler…"
+msgstr "Importar un proyecto de DVDStyler…"
+
+#: bdstyler/gui/shell/file_view.py
 msgid "Le projet ouvert et le disque qu'il donnera."
 msgstr "El proyecto abierto y el disco que generará."
 
@@ -12166,8 +13197,16 @@ msgid "Choisir la vidéo…"
 msgstr "Elegir el vídeo…"
 
 #: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
+msgid "Remplacer par une vidéo…"
+msgstr "Sustituir por un vídeo…"
+
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
 msgid "Remplacer la vidéo…"
 msgstr "Sustituir el vídeo…"
+
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
+msgid "Choisir des photos…"
+msgstr "Elegir fotos…"
 
 #: bdstyler/gui/shell/project_menu.py
 msgid "Rapport d'analyse…"
@@ -12177,6 +13216,10 @@ msgstr "Informe de análisis…"
 msgid "Analyser à nouveau"
 msgstr "Volver a analizar"
 
+#: bdstyler/gui/shell/project_menu.py
+msgid "Ajouter un diaporama…"
+msgstr "Añadir un pase de fotos…"
+
 #: bdstyler/gui/shell/project_menu.py bdstyler/gui/shell/sidebar.py
 msgid "Nommer les vidéos d'après une liste…"
 msgstr "Nombrar los vídeos según una lista…"
@@ -12184,6 +13227,10 @@ msgstr "Nombrar los vídeos según una lista…"
 #: bdstyler/gui/shell/sidebar.py
 msgid "(à choisir)"
 msgstr "(por elegir)"
+
+#: bdstyler/gui/shell/sidebar.py
+msgid "diaporama"
+msgstr "pase de fotos"
 
 #: bdstyler/gui/shell/sidebar.py
 msgid "Le fond reste derrière tous les éléments : cliquez pour le régler."
@@ -12339,6 +13386,156 @@ msgstr "Tamaño del disco"
 #: bdstyler/gui/size_gauge.py
 msgid "Cliquez pour choisir le disque et la qualité de la vidéo."
 msgstr "Haz clic para elegir el disco y la calidad del vídeo."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Fondu enchaîné"
+msgstr "Fundido encadenado"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Coupe franche"
+msgstr "Corte directo"
+
+#: bdstyler/gui/slideshow_editor.py
+#, python-brace-format
+msgid "{count} photo allongée à {seconds} s, le minimum avec cette transition."
+msgid_plural ""
+"{count} photos allongées à {seconds} s, le minimum avec cette transition."
+msgstr[0] "{count} foto alargada a {seconds} s, el mínimo con esta transición."
+msgstr[1] ""
+"{count} fotos alargadas a {seconds} s, el mínimo con esta transición."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Photos du diaporama"
+msgstr "Fotos del pase"
+
+#: bdstyler/gui/slideshow_editor.py bdstyler/gui/title_panel.py
+msgid "Ajouter…"
+msgstr "Añadir…"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Ajouter des photos à la fin du diaporama"
+msgstr "Añadir fotos al final del pase"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Retirer les photos sélectionnées du diaporama"
+msgstr "Quitar del pase las fotos seleccionadas"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid ""
+"Temps à l'écran de chaque photo sélectionnée, fondus compris ; les chapitres "
+"suivent."
+msgstr ""
+"Tiempo en pantalla de cada foto seleccionada, fundidos incluidos; los "
+"capítulos se adaptan."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Appliquer à toutes les photos"
+msgstr "Aplicar a todas las fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Donne cette durée à toutes les photos."
+msgstr "Da esta duración a todas las fotos."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Comment une photo d'une autre forme que l'écran le remplit."
+msgstr "Cómo llena la pantalla una foto cuya proporción es distinta."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid ""
+"La musique est répétée jusqu'à la fin du diaporama, puis s'éteint en fondu."
+msgstr ""
+"La música se repite hasta el final del pase de fotos y luego se apaga con un "
+"fundido."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Retirer la musique du diaporama"
+msgstr "Quitar la música del pase de fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Durée"
+msgstr "Duración"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Transition"
+msgstr "Transición"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Durée du fondu"
+msgstr "Duración del fundido"
+
+#: bdstyler/gui/slideshow_editor.py
+#, python-brace-format
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
+#: bdstyler/gui/slideshow_editor.py
+#, python-brace-format
+msgid "{duration} · introuvable"
+msgstr "{duration} · no encontrada"
+
+#: bdstyler/gui/slideshow_editor.py
+#, python-brace-format
+msgid "{duration} · illisible"
+msgstr "{duration} · ilegible"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Aucune : le diaporama est silencieux."
+msgstr "Ninguna: el pase de fotos es silencioso."
+
+#: bdstyler/gui/slideshow_editor.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "{name} (introuvable)"
+msgstr "{name} (no encontrado)"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Ajouter des photos"
+msgstr "Añadir fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+#, python-brace-format
+msgid ""
+"Un diaporama a {limit} photos au plus : {count} photo n'a pas été ajoutée."
+msgid_plural ""
+"Un diaporama a {limit} photos au plus : {count} photos n'ont pas été "
+"ajoutées."
+msgstr[0] ""
+"Un pase de fotos tiene {limit} fotos como máximo: no se ha añadido {count} "
+"foto."
+msgstr[1] ""
+"Un pase de fotos tiene {limit} fotos como máximo: no se han añadido {count} "
+"fotos."
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Retirer des photos"
+msgstr "Quitar fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Déplacer des photos"
+msgstr "Mover fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Durée des photos"
+msgstr "Duración de las fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Durée de toutes les photos"
+msgstr "Duración de todas las fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Transition du diaporama"
+msgstr "Transición del pase de fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Durée du fondu du diaporama"
+msgstr "Duración del fundido del pase de fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Ajustement des photos"
+msgstr "Ajuste de las fotos"
+
+#: bdstyler/gui/slideshow_editor.py
+msgid "Choisir la musique du diaporama"
+msgstr "Elegir la música del pase de fotos"
 
 #: bdstyler/gui/subtitle_look_box.py
 msgid ""
@@ -12839,12 +14036,36 @@ msgid "Sélectionnez un titre dans le volet de gauche."
 msgstr "Selecciona un título en el panel de la izquierda."
 
 #: bdstyler/gui/title_panel.py
+msgid ""
+"Le titre devient un diaporama de ces photos (expérimental) ; il garde son "
+"nom, sa fin de lecture et les boutons qui y mènent."
+msgstr ""
+"El título pasa a ser un pase de estas fotos (experimental); conserva su "
+"nombre, su fin de reproducción y los botones que llevan a él."
+
+#: bdstyler/gui/title_panel.py
 msgid "Rapport…"
 msgstr "Informe…"
 
 #: bdstyler/gui/title_panel.py
 msgid "Analyse"
 msgstr "Análisis"
+
+#: bdstyler/gui/title_panel.py
+msgid "Photos"
+msgstr "Fotos"
+
+#: bdstyler/gui/title_panel.py
+msgid "Expérimental : jamais essayé sur une platine."
+msgstr "Experimental: nunca probado en un reproductor."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Chaque photo a son chapitre : la télécommande passe de l'une à l'autre avec "
+"les touches Suivant et Précédent."
+msgstr ""
+"Cada foto tiene su capítulo: el mando a distancia pasa de una a otra con las "
+"teclas Siguiente y Anterior."
 
 #: bdstyler/gui/title_panel.py
 msgid "Lecture"
@@ -12921,10 +14142,6 @@ msgstr ""
 "que se refieren las acciones «Elegir la pista de audio n» de los botones."
 
 #: bdstyler/gui/title_panel.py
-msgid "Ajouter…"
-msgstr "Añadir…"
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Ajouter des fichiers de sous-titres (SRT, ASS, SSA ou WebVTT) à ce titre"
 msgstr "Añadir archivos de subtítulos (SRT, ASS, SSA o WebVTT) a este título"
@@ -12979,6 +14196,11 @@ msgid ""
 msgstr ""
 "El título conserva su nombre, su fin de reproducción y los botones que "
 "llevan a él; las pistas y los capítulos siguen al vídeo."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Photos ({count})"
+msgstr "Fotos ({count})"
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -13059,6 +14281,10 @@ msgid "Graver le flux #{stream_index}"
 msgstr "Grabar el flujo #{stream_index}"
 
 #: bdstyler/gui/title_panel.py
+msgid "Le son d'un diaporama est sa musique ; sans musique, il est silencieux."
+msgstr "El sonido de un pase de fotos es su música; sin música, es silencioso."
+
+#: bdstyler/gui/title_panel.py
 msgid "Aucune piste audio : analysez la vidéo pour lister ses pistes."
 msgstr "Ninguna pista de audio: analiza el vídeo para ver sus pistas."
 
@@ -13119,11 +14345,6 @@ msgstr "Pista {number} ({language})"
 #, python-brace-format
 msgid "Fichier · {name}"
 msgstr "Archivo · {name}"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "{name} (introuvable)"
-msgstr "{name} (no encontrado)"
 
 #: bdstyler/gui/title_panel.py
 msgid "non analysée"
@@ -13195,10 +14416,6 @@ msgstr "Subtítulos ({patterns});;Todos los archivos (*)"
 #: bdstyler/gui/track_table.py
 msgid "Piste"
 msgstr "Pista"
-
-#: bdstyler/gui/track_table.py
-msgid "Langue"
-msgstr "Idioma"
 
 #: bdstyler/gui/track_table.py
 msgid "Gravée sur le disque"
@@ -13608,6 +14825,32 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"« {name} » a à la fois une vidéo et un diaporama : retirez l'un des deux."
+msgstr ""
+"«{name}» tiene a la vez un vídeo y un pase de fotos: quita uno de los dos."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "« {name} » : le diaporama a {found} photos, {limit} au plus."
+msgstr "«{name}»: el pase de fotos tiene {found} fotos, {limit} como máximo."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "« {name} » : un fondu du diaporama dure de {low} à {high} s."
+msgstr "«{name}»: un fundido del pase de fotos debe durar de {low} a {high} s."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"« {name} » : la photo {number} reste {seconds} s à l'écran, moins que le "
+"minimum de {least} s."
+msgstr ""
+"«{name}»: la foto {number} está {seconds} s en pantalla, menos que el mínimo "
+"de {least} s."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "Les chapitres de « {name} » ne sont pas triés."
 msgstr "Los capítulos de «{name}» no están ordenados."
 
@@ -13668,8 +14911,40 @@ msgid "il n'y a aucun menu vers lequel aller."
 msgstr "no hay ningún menú al que ir."
 
 #: bdstyler/models/validation.py
+msgid "un numéro de piste et une langue à la fois : gardez l'un des deux."
+msgstr "un número de pista y un idioma a la vez: deja solo uno de los dos."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "« {code} » ne désigne aucune langue (ISO 639-2 : « fre », « eng »…)."
+msgstr "«{code}» no designa ningún idioma (ISO 639-2: «fre», «eng»…)."
+
+#: bdstyler/models/validation.py
 msgid "numéro de piste audio manquant."
 msgstr "falta el número de pista de audio."
+
+#: bdstyler/models/validation.py
+msgid "plusieurs titres à la suite ne se lancent que depuis un bouton."
+msgstr "varios títulos seguidos solo se pueden iniciar desde un botón."
+
+#: bdstyler/models/validation.py
+msgid "aucun titre à lire : choisissez-en au moins un."
+msgstr "no hay ningún título que reproducir: elige al menos uno."
+
+#: bdstyler/models/validation.py
+msgid "un des titres à lire n'existe pas."
+msgstr "uno de los títulos que se deben reproducir no existe."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "« {name} » est deux fois dans la liste des titres à lire."
+msgstr ""
+"«{name}» aparece dos veces en la lista de títulos que se van a reproducir."
+
+#: bdstyler/models/validation.py
+msgid "la lecture ne se reprend que depuis un bouton d'un menu du disque."
+msgstr ""
+"la reproducción solo se puede reanudar desde un botón de un menú del disco."
 
 #: bdstyler/raster/fonts.py
 #, python-brace-format
@@ -13712,6 +14987,26 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#~ msgid "6 épisodes et « Tout lire » : chaque épisode enchaîne sur le suivant."
+#~ msgstr ""
+#~ "6 episodios y «Reproducir todo»: cada episodio continúa con el siguiente."
+
+#~ msgid ""
+#~ "La cérémonie, le vin d'honneur, le repas et la soirée : chaque moment "
+#~ "enchaîne sur le suivant."
+#~ msgstr ""
+#~ "La ceremonia, el cóctel, el banquete y la fiesta: cada momento continúa con "
+#~ "el siguiente."
+
+#~ msgid ""
+#~ "Un voyage en 4 étapes sur un itinéraire : chaque étape enchaîne sur la "
+#~ "suivante."
+#~ msgstr ""
+#~ "Un viaje en 4 etapas por un itinerario: cada etapa continúa con la siguiente."
+
+#~ msgid "La première année d'un enfant en 4 moments, qui s'enchaînent."
+#~ msgstr "El primer año de un niño en 4 momentos que se encadenan."
 
 #~ msgid "Le &texte à côté de l'image"
 #~ msgstr "El &texto junto a la imagen"
