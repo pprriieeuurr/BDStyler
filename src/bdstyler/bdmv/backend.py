@@ -8,7 +8,8 @@ application changing (docs/BLURAY_MENUS.md §6, option D).
 
 Contract:
 
-* ``missing_requirements`` says what is missing (library, program) *without running anything*;
+* ``missing_requirements`` says what is missing (library, program, an encoder of a program):
+  nothing runs but a short question to a program, asked once for a given executable;
 * ``unsupported`` lists what this backend cannot write in this plan (frame rate, size…);
 * ``size_bound`` says how much room the disc may take at most, before anything is encoded;
 * ``video_rates`` says, when the plan fits the video to the disc, the average rate each movie

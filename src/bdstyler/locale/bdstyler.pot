@@ -390,6 +390,14 @@ msgid "« {tool} » ({hint})"
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"un ffmpeg avec l'encodeur libx264 (« {path} » est construit sans lui : "
+"installez une version qui le contient, puis indiquez son dossier dans les "
+"Préférences)"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 msgid "au moins un titre est nécessaire"
 msgstr ""
 

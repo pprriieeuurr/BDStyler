@@ -110,6 +110,23 @@ class TestContract:
     def test_nothing_is_missing_when_everything_is_there(self, fake_kit: SimpleNamespace) -> None:
         assert BdmvkitWriter().missing_requirements() == []
 
+    def test_an_ffmpeg_without_libx264_is_refused_before_anything_is_encoded(
+        self, monkeypatch: pytest.MonkeyPatch, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        asked: list[str] = []
+
+        def lacks(ffmpeg: str) -> bool:
+            asked.append(ffmpeg)
+            return True
+
+        monkeypatch.setattr(bdmvkit_writer, "lacks_libx264", lacks)
+        missing = BdmvkitWriter().missing_requirements()
+        assert len(missing) == 1 and "libx264" in missing[0] and "/fake/ffmpeg" in missing[0]
+        assert asked == ["/fake/ffmpeg"]
+        with pytest.raises(BackendUnavailableError, match="libx264"):
+            BdmvkitWriter().write(prepared.plan, prepared.assets, prepared.out)
+        assert not prepared.out.exists() and fake_kit.encodes == []
+
     def test_write_refuses_to_start_without_the_library(
         self, monkeypatch: pytest.MonkeyPatch, prepared: Prepared
     ) -> None:
