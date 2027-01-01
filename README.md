@@ -18,10 +18,16 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.6.** It fixes subtitle lines missing at the end of a video whose sound starts before
-> its picture (from a subtitle file, or a text, DVD or DVB track), and warns of the lines that a negative
-> time offset takes before the first picture of a copied video; compile such a disc again if a line was
-> missing at the end of its film. It also adds **Analyze again** to the Android application.
+> **Version 2.10.7, of the 2.10 line**, which only receives the fixes of the later versions, until
+> 2027-01-08 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.10.7 fixes **Delete** erasing the selected element of the menu from the panel of a title, after an
+> **Undo** or a **Redo** or with the keyboard on one of its controls, and makes editing a title whose
+> chapter menu has hundreds of thumbnails faster ([CHANGELOG](CHANGELOG.md)).
+> 2.10.6 fixed subtitle lines missing at the end of a video whose sound starts before its picture
+> (from a subtitle file, or a text, DVD or DVB track), and warned of the lines that a negative time
+> offset takes before the first picture of a copied video; compile such a disc again if a line was
+> missing at the end of its film. It also added **Analyze again** to the Android application.
 > 2.10.5 fixed the names that BDStyler writes, such as “Depuis le début” or
 > “Chapitre 10”, cut inside the buttons of chapter menus, or below or above their pictures, mostly in
 > five columns: delete the pages of such a menu, generate it again, point at its new first page the
