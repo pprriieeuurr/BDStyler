@@ -160,6 +160,12 @@ or before has none of them, so the migration changes nothing. Every version that
 further than schema 14, release 2.10.6 included, refuses a schema 15 file, as it would drop these
 when it saved it again.
 
+A slideshow (experimental) is ``null`` for a title that plays a video, else its photos
+(``slides``: ``path``, ``duration_ms``, ``name``), its ``transition`` (``"cut"`` or ``"fade"``)
+and ``transition_ms``, its ``fit`` and its ``music`` (a path or ``null``). The chapters of such a
+title follow its photos: they are written again on opening if they do not
+(:func:`bdstyler.core.slideshow.sync_chapters`).
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """
@@ -181,6 +187,7 @@ from ..models.geometry import Rect
 from ..models.project import Project
 from ..models.serialization import SerializationError, from_jsonable, to_jsonable
 from .locations import from_stored, map_paths, to_stored
+from .slideshow import sync_chapters
 
 FORMAT_ID = "bdstyler-project"
 FILE_EXTENSION = ".bdstyler"
@@ -393,6 +400,8 @@ def project_from_dict(data: Any, location: Path | None = None) -> Project:
         saved_in = data.get("saved_in")
         origin = saved_in if isinstance(saved_in, str) and saved_in else None
         project = map_paths(project, lambda path: from_stored(path, folder, origin))
+    for title in project.titles:
+        sync_chapters(title)
     return project
 
 

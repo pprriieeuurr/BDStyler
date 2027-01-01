@@ -107,6 +107,7 @@ from bdstyler.models import (
     Rect,
     ScanType,
     Severity,
+    Slideshow,
     SubtitleColor,
     SubtitleSize,
     SubtitleTrack,
@@ -138,6 +139,8 @@ __all__ = [
     "MenuPlan",
     "NeighborsPlan",
     "PlanError",
+    "SlidePlan",
+    "SlideshowPlan",
     "SubtitlePlan",
     "SubtitleSource",
     "TitlePlan",
@@ -389,6 +392,30 @@ class SubtitlePlan:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SlidePlan:
+    """A photo of a slideshow title, and from when it is alone on screen (ms): its chapter."""
+
+    path: Path
+    start_ms: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SlideshowPlan:
+    """The slideshow of a title, whose video the writer makes before the clip of the title
+    (EXPERIMENTAL, :mod:`bdstyler.bdmv.slideshow_clip`): its photos, the fades between them
+    (``fade_ms``, 0: cuts), how long it lasts, how a photo fills the picture, and its music
+    (``None``: silence). Each photo fades into the next over ``fade_ms`` ms, ending where the
+    next one starts.
+    """
+
+    slides: tuple[SlidePlan, ...]
+    fade_ms: int
+    duration_ms: int
+    fit: FitMode
+    music: Path | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TitlePlan:
     """A movie of the disc: source, chapters, audio and subtitle tracks, what follows its end."""
 
@@ -452,6 +479,10 @@ class TitlePlan:
     #: jump to this very movie goes to a chapter of it without starting it again. Every button
     #: closes the menu: one that does nothing else is there for that.
     popup: MenuPlan | None = None
+    #: EXPERIMENTAL: the slideshow that the title plays; the writer makes its video, which takes
+    #: the place of ``source`` (named after the title until then, and never read). ``None``: the
+    #: title plays the video ``source``.
+    slideshow: SlideshowPlan | None = None
 
     def audio_track(self, language: str) -> int | None:
         """The number of the first sound track in ``language`` (:func:`disc_language`), the one
@@ -675,7 +706,9 @@ def plan_from_json(text: str) -> DiscPlan:
 # Compilation
 # --------------------------------------------------------------------------- #
 #: Issues of ``validate_project`` that the compilation treats as *errors* (same code).
-_PROMOTED_CODES = frozenset({"project.no_title", "title.no_source", "menu.no_buttons"})
+_PROMOTED_CODES = frozenset(
+    {"project.no_title", "title.no_source", "title.slideshow_empty", "menu.no_buttons"}
+)
 _LABEL_FALLBACK = "BDSTYLER"
 
 
@@ -724,15 +757,30 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     voiced: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     subtitled: dict[int, tuple[str, tuple[_Burned, ...]]] = {}
     for title in project.titles:
+        show = title.slideshow
         source = title.source_path
-        if source is None:  # a slot, planned for the simulation (``slots``): never read
-            source = Path(f"{title.id}.mkv")
-        audio, audio_notes = _audio_plans(
-            title,
-            project.disc.ac3_bit_rate.bits_per_second,
-            project.disc.normalize_loudness,
-            avchd,
-        )
+        if source is None:
+            # a slot, planned for the simulation (``slots``) and never read, or a slideshow,
+            # whose video the writer makes and puts here
+            source = Path(f"{title.id}.mkv" if show is None else f"{title.id}.mov")
+        if show is None:
+            audio, audio_notes = _audio_plans(
+                title,
+                project.disc.ac3_bit_rate.bits_per_second,
+                project.disc.normalize_loudness,
+                avchd,
+            )
+        else:  # the music of the show, or its silence: a sound of which nothing is analyzed
+            decision = audio_decision(
+                None,
+                "und",
+                None,
+                AudioMode.AUTO,
+                project.disc.ac3_bit_rate.bits_per_second,
+                project.disc.normalize_loudness,
+                avchd,
+            )
+            audio, audio_notes = (decision.plan,), [_slideshow_note(title)]
         voiced[films[title.id]] = (title.name, _sound_tracks(title, audio))
         subtitles, default_subtitle, subtitle_notes, kept = _subtitle_plans(
             title, films[title.id], video_format.size
@@ -745,6 +793,23 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
             title.id,
         )
         warnings += audio_notes + subtitle_notes + end_notes
+        if show is not None:  # a video made for the disc: nothing of a source to adapt
+            title_plans.append(
+                TitlePlan(
+                    number=films[title.id],
+                    source_id=title.id,
+                    name=title.name,
+                    source=source,
+                    chapters=_chapter_times(title),
+                    audio=audio,
+                    end=end,
+                    subtitles=subtitles,
+                    default_subtitle=default_subtitle,
+                    duration_s=show.duration_ms / 1000 if show.duration_ms > 0 else None,
+                    slideshow=_slideshow_plan(show),
+                )
+            )
+            continue
         copy, copy_notes = _video_copy(title, project.disc.frame_rate, video_format, avchd)
         # what encodes the title if its copy is refused when the clip is examined: the encoding
         # that it would have had without the copy (the writer ignores these while it copies)
@@ -869,7 +934,19 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
             )
         )
     for title in project.titles:
-        if title.source_path is None and not slots:
+        if title.slideshow is not None and not title.slideshow.slides and not slots:
+            found.append(
+                Issue(
+                    Severity.ERROR,
+                    "title.slideshow_empty",
+                    tr(
+                        "« {name} » : le diaporama n'a aucune photo. Ajoutez-en ou retirez ce "
+                        "titre."
+                    ).format(name=title.name),
+                    title_id=title.id,
+                )
+            )
+        if title.source_path is None and title.slideshow is None and not slots:
             found.append(
                 Issue(
                     Severity.ERROR,
@@ -1018,14 +1095,44 @@ class _Numbering:
 
 
 def _chapter_times(title: Title) -> tuple[float, ...]:
-    """Chapter starts in seconds; a chapter at 0 s is always present."""
-    return tuple(sorted({0.0, *(chapter.time_ms / 1000 for chapter in title.chapters)}))
+    """Chapter starts in seconds; a chapter at 0 s is always present. Those of a slideshow are
+    where its photos start, whatever the list of chapters holds.
+    """
+    if title.slideshow is not None:
+        starts = title.slideshow.starts_ms()
+    else:
+        starts = [chapter.time_ms for chapter in title.chapters]
+    return tuple(sorted({0.0, *(start / 1000 for start in starts)}))
 
 
 def _chapter_offset(title: Title) -> int:
     """1 if the chapter at 0 s had to be added before the user's ones, else 0."""
+    if title.slideshow is not None:
+        return 0  # its first photo starts the video
     times = sorted(chapter.time_ms for chapter in title.chapters)
     return 1 if times and times[0] > 0 else 0
+
+
+def _slideshow_note(title: Title) -> Issue:
+    message = tr(
+        "« {name} » : le diaporama de photos est une fonction expérimentale, jamais essayée sur "
+        "une platine."
+    ).format(name=title.name)
+    return Issue(Severity.WARNING, "title.slideshow_experimental", message, title_id=title.id)
+
+
+def _slideshow_plan(show: Slideshow) -> SlideshowPlan:
+    """The slideshow with the instants of its photos, as the writer makes it."""
+    return SlideshowPlan(
+        slides=tuple(
+            SlidePlan(path=slide.path, start_ms=start)
+            for slide, start in zip(show.slides, show.starts_ms(), strict=True)
+        ),
+        fade_ms=show.fade_ms,
+        duration_ms=show.duration_ms,
+        fit=show.fit,
+        music=show.music,
+    )
 
 
 def _follow_up(

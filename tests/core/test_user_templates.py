@@ -329,6 +329,8 @@ def test_every_file_of_the_model_is_handled() -> None:
         ("StateStyle", "image_path"),  # kept
         ("Background", "video_path"),  # left out
         ("MediaInfo", "path"),  # left out with the video of a title
+        ("Slide", "path"),  # left out with the slideshow of a title
+        ("Slideshow", "music"),  # left out with it
         ("SubtitleTrack", "path"),  # left out
         ("Title", "source_path"),  # left out
     }

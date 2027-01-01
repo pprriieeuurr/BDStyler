@@ -94,6 +94,7 @@ from bdstyler.core.project_io import (
     project_to_dict,
     save_project,
 )
+from bdstyler.core.slideshow import chapters_locked_text, slideshow_chapters
 from bdstyler.core.slots import (
     empty_slots,
     lists_without,
@@ -607,7 +608,7 @@ class Editor:
             "errors": [*assessment.errors, *assessment.iso_errors],
             "warnings": list(assessment.warnings),
             "size_bound": assessment.size_bound,
-            "room": films_disc.room(work_dir, assessment.size_bound),
+            "room": films_disc.room(work_dir, assessment.size_bound, assessment.plan),
         }
 
     def usage(self) -> dict[str, Any]:
@@ -666,8 +667,8 @@ class Editor:
     def _uses(self) -> Iterator[tuple[Path, str, str]]:
         """Each file that the disc needs: its path, its kind and the name of what needs it."""
         for title in self.project.titles:
-            if title.source_path is not None:
-                yield title.source_path, "video", title.name
+            for path, kind in _title_files(title):
+                yield path, kind, title.name
             for track in title.subtitle_tracks:
                 if track.path is not None and track.enabled:
                     yield track.path, "subtitle", title.name
@@ -1295,6 +1296,32 @@ class Editor:
     def op_remove_empty_slots(self) -> None:
         films_disc.remove_empty_slots(self.project)
 
+    def _video_title(self, title_id: str) -> Title:
+        """The title of id ``title_id``, whose chapters are its own: those of a slideshow follow
+        its photos.
+        """
+        title = self._title(title_id)
+        if title.slideshow is not None:
+            raise EditError(chapters_locked_text())
+        return title
+
+    def _name_photo(self, title: Title, index: int, when: int | None, name: str | None) -> None:
+        """:meth:`op_edit_chapter` of a slideshow: chapter ``index`` is photo ``index``, and only
+        its name can change, which is the photo's.
+        """
+        show = title.slideshow
+        assert show is not None
+        chapters = title.sorted_chapters()
+        if not 0 <= index < min(len(show.slides), len(chapters)):
+            raise EditError(chapters_locked_text())
+        if when is not None and when != chapters[index].time_ms:
+            raise EditError(chapters_locked_text())
+        if name is not None and name != chapters[index].name:
+            slides = list(show.slides)
+            slides[index] = replace(slides[index], name=name.strip())
+            title.slideshow = replace(show, slides=slides)
+            title.chapters = slideshow_chapters(title.slideshow)
+
     def _set_chapters(self, title: Title, chapters: list[Chapter]) -> None:
         """Gives the title these chapters, the pictures of the cards moved along
         (:func:`bdstyler.core.slots.moments_following`).
@@ -1303,7 +1330,7 @@ class Editor:
         title.chapters = chapters
 
     def op_add_chapter(self, title_id: str, time: str = "") -> None:
-        title = self._title(title_id)
+        title = self._video_title(title_id)
         duration = _duration(title)
         when = parse_timecode(time) if time else next_chapter_time(title.chapters, duration)
         chapters, _ = insert_chapter(title.chapters, when, "", duration_ms=duration)
@@ -1314,17 +1341,20 @@ class Editor:
     ) -> None:
         title = self._title(title_id)
         when = parse_timecode(time) if time else None
+        if title.slideshow is not None:
+            self._name_photo(title, int(index), when, name)
+            return
         chapters, _ = edit_chapter(
             title.chapters, int(index), time_ms=when, name=name, duration_ms=_duration(title)
         )
         self._set_chapters(title, chapters)
 
     def op_delete_chapter(self, title_id: str, index: int) -> None:
-        title = self._title(title_id)
+        title = self._video_title(title_id)
         self._set_chapters(title, remove_chapters(title.chapters, [int(index)]))
 
     def op_auto_chapters(self, title_id: str, minutes: float) -> None:
-        title = self._title(title_id)
+        title = self._video_title(title_id)
         duration = _duration(title)
         if duration is None:
             raise EditError(
@@ -1333,7 +1363,7 @@ class Editor:
         self._set_chapters(title, auto_chapters(duration, float(minutes)))
 
     def op_import_chapters(self, title_id: str) -> None:
-        title = self._title(title_id)
+        title = self._video_title(title_id)
         if title.media is None or not title.media.chapters:
             raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
         self._set_chapters(title, media_import.chapters_for(title.media))
@@ -1885,8 +1915,21 @@ def _write_atomically(file: Path, text: str) -> None:
 # --------------------------------------------------------------------------- #
 # States
 # --------------------------------------------------------------------------- #
+def _title_files(title: Title) -> Iterator[tuple[Path, str]]:
+    """The files that the title plays, with their kinds: its video, or the photos and the music
+    of its slideshow.
+    """
+    if title.source_path is not None:
+        yield title.source_path, "video"
+    if title.slideshow is not None:
+        for slide in title.slideshow.slides:
+            yield slide.path, "image"
+        if title.slideshow.music is not None:
+            yield title.slideshow.music, "audio"
+
+
 def _duration(title: Title) -> int | None:
-    return title.media.duration_ms if title.media is not None and title.media.duration_ms else None
+    return title.duration_ms or None
 
 
 def _action_state(action: Action) -> dict[str, Any]:
@@ -2126,7 +2169,8 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "name": title.name,
         "path": _text(title.source_path),
         "file": title.source_path.name if title.source_path is not None else "",
-        "missing": title.source_path is not None and title.source_path in lost,
+        "slideshow": title.slideshow is not None,
+        "missing": any(path in lost for path, _ in _title_files(title)),
         "symbol": symbol,
         "status": status,
         "details": media_import.describe_title(

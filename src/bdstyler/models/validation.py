@@ -12,14 +12,16 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import pairwise
 
-from bdstyler.i18n import join_list, tr, trn
+from bdstyler.i18n import format_decimal, join_list, tr, trn
 
 from .action import Action, ActionKind
 from .button import Button
 from .chapter_pages import pages_of, staleness
 from .elements import ImageElement, TextElement
+from .enums import SlideTransition
 from .menu import CLIP_MS_MAX, CLIP_MS_MIN, FADE_MS_MAX, Menu, MenuElement
 from .project import Project
+from .slideshow import MAX_SLIDES, MAX_TRANSITION_MS, MIN_SLIDE_MS, MIN_TRANSITION_MS
 from .title import Title
 
 #: The least width and height of a picture of a menu, in pixels: what the authoring tools of the
@@ -376,7 +378,7 @@ def _check_chapter_pages(project: Project) -> list[Issue]:
     issues: list[Issue] = []
     for title in project.titles:
         pages = pages_of(project, title.id)
-        if not pages or title.source_path is None:
+        if not pages or _is_slot(title):
             continue
         stale = staleness(project, title)
         if not stale:
@@ -493,12 +495,7 @@ def _check_thumbnail(project: Project, menu: Menu, button: Button, title_id: str
             )
         ]
     duration = title.duration_ms
-    if (
-        not button.visible
-        or title.source_path is None
-        or not duration
-        or button.thumbnail_time_ms < duration
-    ):
+    if not button.visible or _is_slot(title) or not duration or button.thumbnail_time_ms < duration:
         return []
     return [
         Issue(
@@ -536,9 +533,72 @@ def _thumbnail_not_shown(menu: Menu, button: Button) -> Issue:
     )
 
 
+def _is_slot(title: Title) -> bool:
+    """A title that waits for its video (``core.slots.is_slot``): no video, no slideshow."""
+    return title.source_path is None and title.slideshow is None
+
+
+def _check_slideshow(title: Title) -> list[Issue]:
+    """The checks of the slideshow of a title (none for a title that plays a video)."""
+    show = title.slideshow
+    if show is None:
+        return []
+    name = title.name
+
+    def issue(severity: Severity, code: str, message: str) -> Issue:
+        return Issue(severity, code, message, title_id=title.id)
+
+    issues: list[Issue] = []
+    if title.source_path is not None:
+        message = tr(
+            "« {name} » a à la fois une vidéo et un diaporama : retirez l'un des deux."
+        ).format(name=name)
+        issues.append(issue(Severity.ERROR, "title.source_and_slideshow", message))
+    if not show.slides:
+        message = tr(
+            "« {name} » : le diaporama n'a aucune photo. Ajoutez-en ou retirez ce titre."
+        ).format(name=name)
+        issues.append(issue(Severity.WARNING, "title.slideshow_empty", message))
+    if len(show.slides) > MAX_SLIDES:
+        message = tr("« {name} » : le diaporama a {found} photos, {limit} au plus.").format(
+            name=name, found=len(show.slides), limit=MAX_SLIDES
+        )
+        issues.append(issue(Severity.ERROR, "title.slideshow_too_long", message))
+    if show.transition is SlideTransition.FADE and not (
+        MIN_TRANSITION_MS <= show.transition_ms <= MAX_TRANSITION_MS
+    ):
+        message = tr("« {name} » : un fondu du diaporama dure de {low} à {high} s.").format(
+            name=name, low=_seconds(MIN_TRANSITION_MS), high=_seconds(MAX_TRANSITION_MS)
+        )
+        issues.append(issue(Severity.ERROR, "title.slideshow_transition", message))
+    # a photo is on screen for its fades and for itself: at least as long as the two fades
+    least = max(MIN_SLIDE_MS, 2 * show.fade_ms)
+    for number, slide in enumerate(show.slides, start=1):
+        if slide.duration_ms < least:
+            message = tr(
+                "« {name} » : la photo {number} reste {seconds} s à l'écran, moins que le "
+                "minimum de {least} s."
+            ).format(
+                name=name,
+                number=number,
+                seconds=_seconds(slide.duration_ms),
+                least=_seconds(least),
+            )
+            issues.append(issue(Severity.ERROR, "title.slide_too_short", message))
+            break  # one is enough to say what to look for
+    return issues
+
+
+def _seconds(milliseconds: int) -> str:
+    """A duration in seconds, as the messages of the slideshows write it: "5", "0,2"."""
+    decimals = 0 if milliseconds % 1000 == 0 else 1
+    return format_decimal(milliseconds / 1000, decimals)
+
+
 def _check_title(project: Project, title: Title) -> list[Issue]:
     issues: list[Issue] = []
-    if title.source_path is None:
+    issues.extend(_check_slideshow(title))
+    if _is_slot(title):
         issues.append(
             Issue(
                 Severity.WARNING,
@@ -676,8 +736,9 @@ def _check_action(
             return error("action.target_missing", tr("le titre cible n'existe pas."))
         # A title without its video yet (a slot of a template) gets its chapters with the video:
         # only "title.no_source" applies to it until then.
-        if kind is ActionKind.PLAY_CHAPTER and title.source_path is not None:
-            chapter_count = max(1, len(title.chapters))
+        if kind is ActionKind.PLAY_CHAPTER and not _is_slot(title):
+            show = title.slideshow  # a chapter a photo, as the plan counts them
+            chapter_count = max(1, len(title.chapters if show is None else show.slides))
             if action.chapter_number > chapter_count:
                 return error(
                     "action.chapter_range",

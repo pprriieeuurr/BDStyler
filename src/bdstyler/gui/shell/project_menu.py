@@ -53,11 +53,19 @@ def fill_context_menu(
         )
         _says_keys(delete, Qt.Key.Key_Delete)
     elif kind == "title":
-        slot = _slot(doc, identifier)
+        slot, slideshow = _slot(doc, identifier), _slideshow(doc, identifier)
         menu.addAction(
-            tr("Choisir la vidéo…") if slot else tr("Remplacer la vidéo…"),
+            tr("Choisir la vidéo…")
+            if slot
+            else tr("Remplacer par une vidéo…")
+            if slideshow
+            else tr("Remplacer la vidéo…"),
             lambda: view.chooseVideoRequested.emit(identifier),
         )
+        if slot:
+            menu.addAction(
+                tr("Choisir des photos…"), lambda: view.choosePhotosRequested.emit(identifier)
+            )
         menu.addSeparator()
         report = menu.addAction(
             tr("Rapport d'analyse…"), lambda: view.reportRequested.emit(identifier)
@@ -65,8 +73,8 @@ def fill_context_menu(
         analyze = menu.addAction(
             tr("Analyser à nouveau"), lambda: view.analyzeRequested.emit(identifier)
         )
-        for action in (report, analyze):
-            action.setEnabled(not slot)
+        report.setEnabled(not slot)
+        analyze.setEnabled(not slot and not slideshow)
         menu.addSeparator()
         _add_chapter_menu(menu, view, doc, identifier)
         menu.addSeparator()
@@ -97,6 +105,7 @@ def fill_context_menu(
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
     elif kind == "titles":
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        menu.addAction(tr("Ajouter un diaporama…"), view.addSlideshowRequested.emit)
         remove = menu.addAction(
             tr("Retirer les emplacements vides"), view.removeSlotsRequested.emit
         )
@@ -108,6 +117,7 @@ def fill_context_menu(
     else:
         menu.addAction(tr("Ajouter un menu"), view.addMenuRequested.emit)
         menu.addAction(tr("Ajouter des vidéos…"), view.addTitleRequested.emit)
+        menu.addAction(tr("Ajouter un diaporama…"), view.addSlideshowRequested.emit)
 
 
 def _says_keys(action: QAction, keys: Qt.Key | str) -> None:
@@ -122,6 +132,12 @@ def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
     """Whether the title ``title_id`` is a free slot, still without its video."""
     title = doc.project.get_title(title_id) if doc is not None else None
     return title is not None and is_slot(title)
+
+
+def _slideshow(doc: ProjectDocument | None, title_id: str) -> bool:
+    """Whether the title ``title_id`` plays a slideshow."""
+    title = doc.project.get_title(title_id) if doc is not None else None
+    return title is not None and title.slideshow is not None
 
 
 def _has_popup(doc: ProjectDocument | None, title_id: str) -> bool:

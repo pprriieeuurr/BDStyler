@@ -7,6 +7,7 @@ scene and the panels. They depend on no widget, hence are testable as they are.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from collections.abc import Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -43,6 +44,11 @@ from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
+from bdstyler.core.slideshow import (
+    chapters_locked_text,
+    new_slideshow_title,
+    slideshow_fields,
+)
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
@@ -88,6 +94,7 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     ShapeKind,
+    Slideshow,
     SubtitleColor,
     SubtitleSize,
     TextElement,
@@ -660,6 +667,36 @@ def add_title(doc: ProjectDocument, path: Path, analysis: Analysis | None = None
     return title.id
 
 
+def add_slideshow(doc: ProjectDocument, photos: Sequence[Path], name: str = "") -> str:
+    """Adds a title that shows ``photos``, in this order (see :mod:`bdstyler.core.slideshow`);
+    returns its identifier.
+    """
+    command = AddTitleCommand(doc, new_slideshow_title(photos, name))
+    command.setText(tr("Ajouter un diaporama"))
+    doc.undo_stack.push(command)
+    return command.title_id
+
+
+def set_slideshow(doc: ProjectDocument, title_id: str, show: Slideshow, text: str = "") -> None:
+    """Gives the title the slideshow ``show`` (its photos, durations, transition, fit, music): its
+    chapters follow the photos, and the pictures of the buttons their chapters, in one undo step. A
+    title that played a video plays the photos instead
+    (:func:`~bdstyler.core.slideshow.slideshow_fields`). Nothing if the title has this slideshow
+    already. ``show`` is a new object, not the one of the title changed in place: undo gives that
+    one back.
+    """
+    title = doc.require_title(title_id)
+    if title.slideshow == show:
+        return
+    text = text or tr("Modifier le diaporama")
+    fields = slideshow_fields(title, show)
+    moments = moments_following(doc.project, title, fields)
+    with doc.macro(text), following_popups(doc):
+        _push_moments(doc, moments, text)
+        for field, value in fields.items():
+            doc.undo_stack.push(SetFieldCommand.for_title(doc, title_id, field, value, text))
+
+
 def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list[str]:
     """Updates a title after a new analysis, in a single undo step; returns the changed fields
     (the user's choices that are still valid are kept).
@@ -889,14 +926,24 @@ def _push_moments(doc: ProjectDocument, moments: Sequence[tuple[str, str, int]],
 
 def _duration(title: Title) -> int | None:
     """Known duration of the video (after analysis), otherwise ``None``."""
-    return title.media.duration_ms if title.media is not None and title.media.duration_ms else None
+    return title.duration_ms or None
+
+
+def _editable_chapters(doc: ProjectDocument, title_id: str) -> Title:
+    """The title, for a change of its chapters: :class:`ChapterError` for a slideshow, whose
+    chapters follow its photos.
+    """
+    title = doc.require_title(title_id)
+    if title.slideshow is not None:
+        raise ChapterError(chapters_locked_text())
+    return title
 
 
 def add_chapter(
     doc: ProjectDocument, title_id: str, time_ms: int | None = None, name: str = ""
 ) -> int:
     """Adds a chapter (at ``time_ms``, or after the last one); returns its position."""
-    title = doc.require_title(title_id)
+    title = _editable_chapters(doc, title_id)
     duration = _duration(title)
     when = next_chapter_time(title.chapters, duration) if time_ms is None else time_ms
     chapters, index = insert_chapter(title.chapters, when, name, duration_ms=duration)
@@ -912,8 +959,12 @@ def update_chapter(
     time_ms: int | None = None,
     name: str | None = None,
 ) -> int:
-    """Changes chapter ``index`` (chronological order); returns its new position."""
+    """Changes chapter ``index`` (chronological order); returns its new position. Of a
+    slideshow, only the name can change: it is that of the photo.
+    """
     title = doc.require_title(title_id)
+    if title.slideshow is not None:
+        return _name_slide(doc, title, index, time_ms, name)
     chapters, position = edit_chapter(
         title.chapters, index, time_ms=time_ms, name=name, duration_ms=_duration(title)
     )
@@ -922,15 +973,35 @@ def update_chapter(
     return position
 
 
+def _name_slide(
+    doc: ProjectDocument, title: Title, index: int, time_ms: int | None, name: str | None
+) -> int:
+    """:func:`update_chapter` of a slideshow: chapter ``index`` is photo ``index``."""
+    show = title.slideshow
+    assert show is not None
+    chapters = title.sorted_chapters()
+    if not 0 <= index < min(len(show.slides), len(chapters)):
+        raise ChapterError(chapters_locked_text())
+    if time_ms is not None and time_ms != chapters[index].time_ms:
+        raise ChapterError(chapters_locked_text())
+    if name is not None and name != chapters[index].name:
+        slides = list(show.slides)
+        slides[index] = dataclasses.replace(slides[index], name=name.strip())
+        set_slideshow(
+            doc, title.id, dataclasses.replace(show, slides=slides), tr("Modifier un chapitre")
+        )
+    return index
+
+
 def delete_chapters(doc: ProjectDocument, title_id: str, indices: Sequence[int]) -> None:
     if indices:
-        chapters = remove_chapters(doc.require_title(title_id).chapters, indices)
+        chapters = remove_chapters(_editable_chapters(doc, title_id).chapters, indices)
         _push_title(doc, title_id, "chapters", chapters, tr("Supprimer des chapitres"))
 
 
 def auto_chapter_title(doc: ProjectDocument, title_id: str, every_minutes: float) -> int:
     """Replaces the chapters with one every ``every_minutes`` minutes; returns their number."""
-    duration = _duration(doc.require_title(title_id))
+    duration = _duration(_editable_chapters(doc, title_id))
     if duration is None:
         raise ChapterError(
             tr("Durée inconnue : analysez la vidéo avant le chapitrage automatique.")
@@ -942,7 +1013,7 @@ def auto_chapter_title(doc: ProjectDocument, title_id: str, every_minutes: float
 
 def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     """Replaces the chapters with those of the video file; returns their number."""
-    title = doc.require_title(title_id)
+    title = _editable_chapters(doc, title_id)
     if title.media is None or not title.media.chapters:
         raise ChapterError(tr("Le fichier vidéo ne contient aucun chapitre."))
     chapters = chapters_for(title.media)
@@ -959,7 +1030,7 @@ def detect_chapter_title(doc: ProjectDocument, title_id: str, chapters: Sequence
     or if nothing but the first chapter was found. A result equal to the current list pushes
     nothing.
     """
-    title = doc.require_title(title_id)
+    title = _editable_chapters(doc, title_id)
     duration = _duration(title)
     if duration is None:
         raise ChapterError(

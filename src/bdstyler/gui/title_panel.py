@@ -1,5 +1,5 @@
-"""Panel of a title: name, file and analysis, whether it starts the disc, end of playback, video,
-pop-up menu, chapters, tracks.
+"""Panel of a title: name, file and analysis (or the photos of a slideshow), whether it starts the
+disc, end of playback, video, pop-up menu, chapters, tracks.
 
 Like the properties panel, it is never the source of truth: each change goes through an
 undoable command, and it reads itself again from the model when the model changes elsewhere
@@ -8,6 +8,10 @@ without a modal dialog.
 
 The pop-up menu (EXPERIMENTAL) is drawn in the editor, like any menu: the panel says whether the
 title has one, and asks the window to make it, open it, make it again or take it away.
+
+A slideshow (EXPERIMENTAL) has its photos in a section of its own
+(:mod:`bdstyler.gui.slideshow_editor`); what only a video has — its encoding, its
+deinterlacing, its audio tracks, a new analysis — is not shown for it.
 
 Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
 of the disc is the one a player usually starts with, and it is this number that the
@@ -60,6 +64,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.media_import import title_status
+from bdstyler.core.slots import is_slot
 from bdstyler.core.subtitle_choices import look_summary
 from bdstyler.core.tracks import TrackError, disc_numbers
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
@@ -89,6 +94,7 @@ from .pending_entry import enter_typed_field, hold_keys, is_plain_key, view_of_e
 from .properties_panel import FormSection, ValueCombo, align_names
 from .qt_utils import BreakableLabel, WrappedLabel, literal_tooltip
 from .screen_fit import WheelGuard
+from .slideshow_editor import SlideshowEditor
 from .start_folders import VIDEOS, dialog_start, last_folder, remember_folder
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
@@ -184,6 +190,7 @@ class TitlePanel(QScrollArea):
     analyzeRequested = Signal(str)  # identifier of the title to analyze again
     reportRequested = Signal(str)  # identifier of the title whose analysis report to show
     chooseVideoRequested = Signal(str)  # identifier of the title whose video to choose
+    choosePhotosRequested = Signal(str)  # … of a title without a video, to fill with photos
     popupRequested = Signal(str)  # … whose pop-up menu to open, made first if there is none
     popupAgainRequested = Signal(str)  # … whose pop-up menu to make again
     popupRemovalRequested = Signal(str)  # … whose pop-up menu to take away
@@ -224,6 +231,7 @@ class TitlePanel(QScrollArea):
         self.setWidget(host)
 
         layout.addWidget(self._build_identity())
+        layout.addWidget(self._build_slideshow())
         layout.addWidget(self._build_playback())
         layout.addWidget(self._build_popup())
         chapters = FormSection(tr("Chapitres"))
@@ -271,6 +279,14 @@ class TitlePanel(QScrollArea):
         self.status_label.setWordWrap(True)
         self.video_button = QPushButton(tr("Choisir la vidéo…"))
         self.video_button.clicked.connect(self._request_video)
+        self.photos_button = QPushButton(tr("Choisir des photos…"))
+        self.photos_button.setToolTip(
+            tr(
+                "Le titre devient un diaporama de ces photos (expérimental) ; il garde son nom, "
+                "sa fin de lecture et les boutons qui y mènent."
+            )
+        )
+        self.photos_button.clicked.connect(self._request_photos)
         self.analyze_button = QPushButton(tr("Analyser à nouveau"))
         self.analyze_button.clicked.connect(self._request_analysis)
         self.report_button = QPushButton(tr("Rapport…"))
@@ -283,14 +299,32 @@ class TitlePanel(QScrollArea):
         form.addRow(tr("Nom"), self.name_edit)
         form.addRow(tr("Fichier"), self.source_label)
         form.addRow(self.video_button)
+        form.addRow(self.photos_button)
         form.addRow(tr("Analyse"), self.status_label)
         form.addRow(buttons)
         self._identity_form, self._analysis_buttons = form, buttons
         return section
 
+    def _build_slideshow(self) -> FormSection:
+        section = FormSection(tr("Photos"))
+        self.slideshow = SlideshowEditor()
+        section.form.addRow(self.slideshow)
+        section.form.addRow(
+            _hint(
+                tr("Expérimental : jamais essayé sur une platine."),
+                tr(
+                    "Chaque photo a son chapitre : la télécommande passe de l'une à l'autre avec "
+                    "les touches Suivant et Précédent."
+                ),
+            )
+        )
+        self.slideshow_section = section
+        return section
+
     def _build_playback(self) -> FormSection:
         section = FormSection(tr("Lecture"))
         form = section.form
+        self._playback_form = form
         self.start_check = QCheckBox(tr("Lire au démarrage du disque"))
         self.start_check.setToolTip(
             tr(
@@ -368,7 +402,7 @@ class TitlePanel(QScrollArea):
         return section
 
     def _build_audio(self) -> FormSection:
-        section = FormSection(tr("Pistes audio"))
+        section = self.audio_section = FormSection(tr("Pistes audio"))
         form = section.form
         self.audio_tracks = TrackTable()
         self.audio_tracks.table.setAccessibleName(tr("Pistes audio"))
@@ -465,6 +499,7 @@ class TitlePanel(QScrollArea):
         self.audio_tracks.show_message("")
         self.subtitle_tracks.show_message("")
         self.chapters.set_context(doc, title_id)
+        self.slideshow.set_context(doc, title_id)
         self.refresh()
 
     @property
@@ -529,14 +564,23 @@ class TitlePanel(QScrollArea):
             if self.name_edit.text() != title.name:
                 self.name_edit.setText(title.name)
             # The name alone: a path would take many lines; it is in the tooltip.
-            source = title.source_path
-            self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
+            source, show, slot = title.source_path, title.slideshow, is_slot(title)
+            if show is not None:
+                count = len(show.slides)
+                said = trn("diaporama de {count} photo", "diaporama de {count} photos", count)
+                self.source_label.setText(said.format(count=count))
+            else:
+                self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
             self.source_label.setToolTip(literal_tooltip(str(source or "")))
             self.video_button.setText(
-                tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
+                tr("Choisir la vidéo…")
+                if slot
+                else tr("Remplacer par une vidéo…")
+                if show is not None
+                else tr("Remplacer la vidéo…")
             )
             # the one thing to do with a title that has none: it stands out
-            self.video_button.setProperty("variant", "primary" if source is None else "")
+            self.video_button.setProperty("variant", "primary" if slot else "")
             repolish(self.video_button)
             self.video_button.setToolTip(
                 tr(
@@ -545,16 +589,29 @@ class TitlePanel(QScrollArea):
                 )
             )
             self._show_status(title)
+            self._identity_form.setRowVisible(self.photos_button, slot)
             self.analyze_button.setEnabled(source is not None)
-            self.report_button.setEnabled(source is not None)
+            self.report_button.setEnabled(not slot)
             # without a file there is nothing to analyze: the two buttons give their room up
-            self._identity_form.setRowVisible(self._analysis_buttons, source is not None)
+            self._identity_form.setRowVisible(self._analysis_buttons, not slot)
+            # a slideshow has no video to analyze (after setRowVisible, which shows both)
+            self.analyze_button.setVisible(show is None and not slot)
             self.start_check.setChecked(starts_disc(self._doc.project, title.id))
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
+            self.encoding_combo.setEnabled(show is None)  # a slideshow is always encoded
             self._show_forced_copy(title)
             self.deinterlace_combo.select_value(title.deinterlace)
+            self.deinterlace_combo.setEnabled(show is None)
             self._show_deinterlace_hint()
+            # what only a video has; its audio tracks give way to the music of the photos
+            for widget in (self.encoding_combo, self.unchecked_check, self.deinterlace_combo):
+                self._playback_form.setRowVisible(widget, show is None)
+            self.audio_section.setVisible(show is None)
+            self.slideshow_section.setVisible(show is not None)
+            if show is not None:
+                said = tr("Photos ({count})").format(count=len(show.slides))
+                self.slideshow_section.box.setTitle(said)
             self._show_popup(title)
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
             self._show_chapter_menu_button(title)
@@ -563,6 +620,7 @@ class TitlePanel(QScrollArea):
         finally:
             self._loading = False
         self.chapters.refresh()
+        self.slideshow.refresh()
 
     def _show_status(self, title: Title) -> None:
         """The state of the video, as the list of titles says it: it depends on the encoding and
@@ -732,7 +790,9 @@ class TitlePanel(QScrollArea):
         self._show_audio_mode()
         if not title.audio_tracks:
             self.audio_tracks.show_message(
-                tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
+                tr("Le son d'un diaporama est sa musique ; sans musique, il est silencieux.")
+                if title.slideshow is not None
+                else tr("Aucune piste audio : analysez la vidéo pour lister ses pistes.")
                 if title.media is None
                 else tr("Le fichier n'a pas de piste audio : un silence sera ajouté.")
             )
@@ -894,6 +954,10 @@ class TitlePanel(QScrollArea):
     def _request_video(self) -> None:
         if self._title_id is not None:
             self.chooseVideoRequested.emit(self._title_id)
+
+    def _request_photos(self) -> None:
+        if self._title_id is not None:
+            self.choosePhotosRequested.emit(self._title_id)
 
     def _request_analysis(self) -> None:
         if self._title_id is not None:

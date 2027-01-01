@@ -62,7 +62,7 @@ from bdstyler.core.frames import Frame, FrameCache, FrameKey, background_key
 from bdstyler.core.thumbnail_area import frame_fits, layout_of
 from bdstyler.core.thumbnails import wanted_thumbnails
 from bdstyler.encoders.runner import ProcessTimeout
-from bdstyler.models import Button, Menu
+from bdstyler.models import Button, Menu, Title
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled, ToolError
 
 from .document import ProjectDocument
@@ -83,6 +83,15 @@ THUMBNAIL_BUDGET: Final = 96 * 1024 * 1024
 SETTLE_MS: Final = 250
 #: The pictures of the menus that the window does not show that are asked for, for a project.
 BACKGROUND_KEYS: Final = 24
+
+
+def _picture_files(title: Title | None) -> frozenset[Path | None]:
+    """The files that the pictures of ``title`` are taken from: its video, or its photos."""
+    if title is None:
+        return frozenset()
+    if title.slideshow is not None:
+        return frozenset(slide.path for slide in title.slideshow.slides)
+    return frozenset({title.source_path})
 
 
 @dataclass(frozen=True, slots=True)
@@ -355,15 +364,16 @@ class ThumbnailLoader(QObject):
 
     def _drop(self, title_id: str) -> None:
         """Forgets what the buttons that show ``title_id`` were asked when its file is another one
-        now, or it has none (a slot) or is gone: what they have is not what they show.
+        now (none of its photos, for a slideshow), or it has none (a slot) or is gone: what they
+        have is not what they show.
         """
         doc = self._doc
         title = doc.project.get_title(title_id) if doc is not None else None
-        path = title.source_path if title is not None else None
+        paths = _picture_files(title)
         stale = [
             slot
             for slot, shown in self._shown.items()
-            if shown.title_id == title_id and shown.key.path != path
+            if shown.title_id == title_id and shown.key.path not in paths
         ]
         for slot in stale:
             del self._shown[slot]

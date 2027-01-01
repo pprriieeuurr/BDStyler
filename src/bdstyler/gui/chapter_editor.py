@@ -69,6 +69,7 @@ from bdstyler.core.chapter_detection import (
 )
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability, unavailable_text
+from bdstyler.core.slideshow import chapters_locked_text
 from bdstyler.core.slots import chapters_needed
 from bdstyler.i18n import format_decimal, tr, trn
 from bdstyler.models import Chapter, EncodingMode, Title
@@ -126,6 +127,11 @@ def _still_holds(entry: CellEntry, given: tuple[int, str], chapter: Chapter) -> 
         return chapter.time_ms == parse_timecode(entry.line.text)
     except ValueError:
         return False
+
+
+def _locked(title: Title | None) -> bool:
+    """Whether the chapters of ``title`` follow something else than the user: its photos."""
+    return title is not None and title.slideshow is not None
 
 
 class _Message(QLabel):
@@ -392,11 +398,14 @@ class ChapterEditor(QWidget):
             same = _same_chapters(before, now) if of == self._rows_of else {}
             self._rows_of = of
             self.table.setRowCount(len(chapters))
+            timed = not _locked(title)  # of a slideshow, the instants are those of its photos
             for row, chapter in enumerate(chapters):
                 time_item = QTableWidgetItem(format_timecode(chapter.time_ms))
                 time_item.setTextAlignment(
                     Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
                 )
+                if not timed:
+                    time_item.setFlags(time_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(row, _TIME_COLUMN, time_item)
                 self.table.setItem(row, _NAME_COLUMN, QTableWidgetItem(chapter.name))
             if entry is not None and entry.row in same:
@@ -418,8 +427,19 @@ class ChapterEditor(QWidget):
         finally:
             self._loading = False
         enabled = title is not None
+        locked = _locked(title)  # a slideshow: its chapters follow its photos (names aside)
+        self.table.setEnabled(enabled)
+        # what adds or moves chapters is not even shown for a slideshow: its photos make them
+        for tool in (
+            self.time_input,
+            self.add_button,
+            self.remove_button,
+            self.here_button,
+            self.move_button,
+            self.automatic,
+        ):
+            tool.setVisible(not locked)
         for widget in (
-            self.table,
             self.time_input,
             self.add_button,
             self.interval_input,
@@ -427,11 +447,13 @@ class ChapterEditor(QWidget):
             self.gap_input,
             self.sensitivity_combo,
         ):
-            widget.setEnabled(enabled)
+            widget.setEnabled(enabled and not locked)
         duration = title.duration_ms if title is not None else None
-        self.auto_button.setEnabled(bool(duration))
+        self.auto_button.setEnabled(bool(duration) and not locked)
         self.auto_button.setToolTip(
-            tr("Remplace les chapitres par un toutes les N minutes.")
+            chapters_locked_text()
+            if locked
+            else tr("Remplace les chapitres par un toutes les N minutes.")
             if duration
             else tr("Durée inconnue : analysez d'abord la vidéo.")
         )
@@ -440,9 +462,11 @@ class ChapterEditor(QWidget):
         # The video is looked at when the button is pressed: a file that has gone since the
         # analysis is told then (one ``stat``), not at every refresh.
         why_not = availability(title) if title is not None else None
-        self.detect_button.setEnabled(title is not None and why_not is None)
+        self.detect_button.setEnabled(title is not None and why_not is None and not locked)
         self.detect_button.setToolTip(
-            unavailable_text(why_not)
+            chapters_locked_text()
+            if locked
+            else unavailable_text(why_not)
             if why_not is not None
             else tr(
                 "Cherche dans la vidéo les images noires, les silences ou les changements de "
@@ -459,12 +483,15 @@ class ChapterEditor(QWidget):
             return ""
         parts = [trn("{count} chapitre", "{count} chapitres", count).format(count=count)]
         if title.duration_ms:
-            parts.append(
-                tr("durée de la vidéo : {timecode}").format(
-                    timecode=format_timecode(title.duration_ms)
-                )
+            said = (
+                tr("durée du diaporama : {timecode}")
+                if title.slideshow is not None
+                else tr("durée de la vidéo : {timecode}")
             )
+            parts.append(said.format(timecode=format_timecode(title.duration_ms)))
         text = " — ".join(parts) + "."
+        if _locked(title):
+            text += " " + chapters_locked_text()
         times = [chapter.time_ms for chapter in title.chapters]
         if times and min(times) > 0:
             text += " " + tr(
@@ -506,7 +533,7 @@ class ChapterEditor(QWidget):
 
     def _update_buttons(self) -> None:
         rows = self._selected_rows()
-        has_title = self._title() is not None
+        has_title = self._title() is not None and not _locked(self._title())
         self.remove_button.setEnabled(bool(rows) and has_title)
         placing = has_title and self.preview.can_seek
         self.here_button.setEnabled(placing)
@@ -653,7 +680,11 @@ class ChapterEditor(QWidget):
         if self._doc is None or self._title_id is None or not rows:
             return
         self._select_after, self._edited = rows[0], None  # the chapter that takes their place
-        ops.delete_chapters(self._doc, self._title_id, rows)
+        try:
+            ops.delete_chapters(self._doc, self._title_id, rows)
+        except ValueError as exc:  # the Del key, on a slideshow
+            self._show(str(exc), error=True)
+            return
         self._show("")
         self.refresh()
 

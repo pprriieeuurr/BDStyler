@@ -823,7 +823,7 @@ class CompileDialog(ShellDialog):
             self._add_check("⚠", tr(_DRAFT_NOTE), tone("error"))
         for warning in assessment.all_warnings(draft=draft):
             self._add_check("⚠", warning, None)
-        for warning in check_space(self.settings(), bound):
+        for warning in check_space(self.settings(), bound, plan):
             self._add_check("⚠", warning, None)
         if plan is not None and not draft:  # a draft is encoded as such: its note says so
             self._add_check("•", video_outlook(plan, assessment.video_rates), None)

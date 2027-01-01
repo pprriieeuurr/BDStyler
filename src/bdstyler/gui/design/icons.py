@@ -90,6 +90,7 @@ ICONS: dict[str, str] = {
     # -- videos -----------------------------------------------------------
     "video": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/><path d="M10.5 9.5l4 2.5-4 2.5z" {_FILL}/>',
     "video_add": f'<path d="M11.5 20H3V4h18v7.5"/><path d="M7 4v16M3 9h4M3 15h4M17 4v7"/><path d="M17.5 14v7M14 17.5h7" {_BOLD}/>',
+    "slideshow_add": f'<path d="M7 7V4h14v9h-2"/><path d="M11.5 20H3V7h14v4.5"/><path d="M3.5 17.5L8 13l3.5 3.5" {_ACCENT}/><circle cx="7.5" cy="10.7" r="1.3" {_ACCENT}/><path d="M17.5 14v7M14 17.5h7" {_BOLD}/>',
     "video_choose": f'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v16M3 9h5M3 15h5"/><path d="M11.5 12H18M15 9l3 3-3 3" {_BOLD}/>',
     "slots_remove": f'<path d="M11.5 20H3V4h18v7.5"/><path d="M7 4v16M3 9h4M3 15h4M17 4v7"/><path d="M14 17.5h7" {_BOLD}/>',
     "name_list": f'<path d="M4 6h2M4 12h2M4 18h2"/><path d="M9.5 6H20M9.5 12H20M9.5 18H16" {_ACCENT}/>',

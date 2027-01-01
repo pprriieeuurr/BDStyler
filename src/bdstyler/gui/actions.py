@@ -87,6 +87,7 @@ _ICONS = {
     "act_palette": "swatches",
     "act_auto_nav": "auto_nav",
     "act_add_title": "video_add",
+    "act_add_slideshow": "slideshow_add",
     "act_remove_slots": "slots_remove",
     "act_name_videos": "name_list",
     "act_title_video": "video_choose",
@@ -317,6 +318,14 @@ class WindowActions(QMainWindow):
             tip=tr(
                 "Les vidéos remplissent d'abord les emplacements libres, dans l'ordre de leurs "
                 "noms ; les autres deviennent de nouveaux titres"
+            ),
+        )
+        self.act_add_slideshow = a(
+            tr("Ajouter un &diaporama…"),
+            window.add_slideshow,
+            tip=tr(
+                "Un titre qui montre des photos, une par chapitre, avec la musique de votre "
+                "choix (expérimental)"
             ),
         )
         self.act_remove_slots = a(
@@ -686,7 +695,14 @@ class WindowActions(QMainWindow):
         menu_menu.addAction(self.act_auto_nav)
 
         titles_menu = bar.addMenu(tr("&Titres"))
-        titles_menu.addActions([self.act_add_title, self.act_remove_slots, self.act_name_videos])
+        titles_menu.addActions(
+            [
+                self.act_add_title,
+                self.act_add_slideshow,
+                self.act_remove_slots,
+                self.act_name_videos,
+            ]
+        )
         titles_menu.addSeparator()
         titles_menu.addActions(
             [

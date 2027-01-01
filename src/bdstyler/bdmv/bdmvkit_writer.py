@@ -247,6 +247,7 @@ from bdstyler.bdmv.popup_stream import PopupPage
 from bdstyler.bdmv.program_map import whole_program_maps
 from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.resume import over_a_movie, resumable
+from bdstyler.bdmv.slideshow_clip import render_slideshow
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.title_sequences import played_in_turn, starting
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
@@ -356,6 +357,10 @@ _AS_PLAYED = ("asetpts=N/SR/TB", "aresample=48000")
 #: The part of the progress bar that the measure of the musics takes: they are decoded, about 10 s
 #: for an hour of sound on the development machine.
 _MUSIC_SHARE = 0.01
+#: What making the video of a slideshow costs the progress bar, in seconds of movie encoded for
+#: each second of the show (its photos are composed and encoded at a fast preset, then again with
+#: the movies).
+_SLIDESHOW_COST = 0.25
 _TITLE_FILES_BYTES = 2_000_000
 _DISC_FILES_BYTES = 16_000_000
 #: "Fit to disc", as ``bdmvkit.plan`` 0.8.0 computes it (checked by a test): the bytes of each disc
@@ -437,6 +442,14 @@ _SILENCE = ("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=480
 _DRAFT_WARNING = tr_noop(
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — ne pas graver."
 )
+
+
+def _work_dir_left(folder: Path | None) -> str:
+    """The warning about a work folder that could not be removed."""
+    return tr(
+        "Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
+        "vous-même (il n'entre pas dans l'image ISO)."
+    ).format(folder=folder)
 
 
 def _action(destination: Destination, slugs: dict[int, str]) -> str:
@@ -1703,6 +1716,37 @@ class BdmvkitWriter:
             video_menu.check_disc(kit.Disc)
         context.report(tr("Analyse des sources"), 0.0)
         pages = self._popup_pages(kit, encode, plan, assets_dir)  # before writing anything
+        plan, context, shows = self._slideshow_videos(plan, out_dir, options, context)
+        left = False
+        try:
+            result = self._write_disc(
+                kit, encode, formats, plan, assets_dir, out_dir, options, context, pages
+            )
+        finally:
+            if shows is not None and not options.keep_work_dir:
+                try:
+                    remove_tree(shows)
+                except OSError:
+                    left = True
+        if left:
+            result = replace(result, warnings=(*result.warnings, _work_dir_left(shows)))
+        return result
+
+    def _write_disc(
+        self,
+        kit: Any,
+        encode: Any,
+        formats: Any,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        options: WriteOptions,
+        context: TaskContext,
+        pages: dict[int, PopupPage],
+    ) -> WriteResult:
+        """The writing of :meth:`write`, once the plan is checked: the clips of the movies (whose
+        sources are there, slideshows included), the menus and the navigation files.
+        """
         jobs = self._clip_jobs(plan, assets_dir, context)
         if any(menu.music is not None for menu in plan.menus):
             plan = self._measured_music(plan, context.scaled(0.0, _MUSIC_SHARE))
@@ -1812,20 +1856,27 @@ class BdmvkitWriter:
         warnings = [tr(_DRAFT_WARNING)] if options.draft else []
         warnings += [*notes, *levels]
         if work_left:
-            warnings.append(
-                tr(
-                    "Le dossier de travail « {folder} » n'a pas pu être effacé : supprimez-le "
-                    "vous-même (il n'entre pas dans l'image ISO)."
-                ).format(folder=work_dir)
-            )
+            warnings.append(_work_dir_left(work_dir))
         return WriteResult(disc_dir=out_dir, clips=tuple(clips), warnings=tuple(warnings))
 
     # ------------------------------------------------------------------ steps
     def _preflight(self, plan: DiscPlan, assets_dir: Path, out_dir: Path) -> None:
+        shows = [title.slideshow for title in plan.titles if title.slideshow is not None]
         problems = [
             tr("source introuvable : {source}").format(source=title.source)
             for title in plan.titles
-            if not title.source.is_file()
+            if title.slideshow is None and not title.source.is_file()
+        ]
+        problems += [
+            tr("photo introuvable : {photo}").format(photo=slide.path)
+            for show in shows
+            for slide in show.slides
+            if not slide.path.is_file()
+        ]
+        problems += [
+            tr("musique introuvable : {music}").format(music=show.music)
+            for show in shows
+            if show.music is not None and not show.music.is_file()
         ]
         problems += [
             tr("sous-titres manquants : {asset}").format(asset=subtitle.asset)
@@ -1864,6 +1915,59 @@ class BdmvkitWriter:
                     out_dir=out_dir
                 )
             )
+
+    def _slideshow_videos(
+        self, plan: DiscPlan, out_dir: Path, options: WriteOptions, context: TaskContext
+    ) -> tuple[DiscPlan, TaskContext, Path | None]:
+        """The plan whose slideshows play the videos made of them
+        (:mod:`bdstyler.bdmv.slideshow_clip`), in a work folder of ``out_dir`` (or of
+        ``options.work_dir``) that the caller removes once the disc is written; and the context of
+        what comes after. A plan without a slideshow is given as it is, and nothing is made
+        (``None``).
+        """
+        shows = [title for title in plan.titles if title.slideshow is not None]
+        if not shows:
+            return plan, context, None
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg is None:  # already checked by missing_requirements; safeguard
+            raise BackendUnavailableError(
+                tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
+            )
+        parent = options.work_dir or out_dir
+        parent.mkdir(parents=True, exist_ok=True)
+        folder = Path(tempfile.mkdtemp(prefix=".bdstyler-work-slides-", dir=parent))
+        try:
+            seconds = sum(show.duration_s or 0.0 for show in shows)
+            movies = sum(title.duration_s or 0.0 for title in plan.titles)
+            cost = seconds * _SLIDESHOW_COST
+            share = cost / (cost + movies) if movies > 0 else 0.0
+            making = context.scaled(0.0, share)
+            videos: dict[str, Path] = {}
+            for index, title in enumerate(shows):
+                video = folder / f"{title.number:03d}.mov"
+                parts = folder / f"{title.number:03d}"
+                parts.mkdir()
+                assert title.slideshow is not None
+                render_slideshow(
+                    title.slideshow,
+                    video,
+                    parts,
+                    name=title.name,
+                    rate=plan.frame_rate,
+                    size=plan.frame_size,
+                    ffmpeg=ffmpeg,
+                    context=making.scaled(index / len(shows), (index + 1) / len(shows)),
+                )
+                videos[title.source_id] = video
+        except BaseException:
+            if not options.keep_work_dir:
+                shutil.rmtree(folder, ignore_errors=True)
+            raise
+        titles = tuple(
+            replace(title, source=videos[title.source_id]) if title.source_id in videos else title
+            for title in plan.titles
+        )
+        return replace(plan, titles=titles), context.scaled(share, 1.0), folder
 
     def _clip_jobs(self, plan: DiscPlan, assets_dir: Path, context: TaskContext) -> list[_ClipJob]:
         """Analyzes each source (once per file): video stream, tracks, duration."""

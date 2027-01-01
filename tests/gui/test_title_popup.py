@@ -279,7 +279,9 @@ def buttons_shown(panel: TitlePanel) -> list[str]:
 
 class TestTheSection:
     def test_it_follows_the_playback(self, panel: TitlePanel) -> None:
-        sections = [box.title() for box in panel.findChildren(QGroupBox)]
+        # the section of the photos is there for a slideshow only
+        boxes = panel.findChildren(QGroupBox)
+        sections = [box.title() for box in boxes if box.isVisibleTo(panel)]
         assert section_of(panel).title() == "Menu pop-up"
         assert sections[:4] == ["Titre", "Lecture", "Menu pop-up", "Chapitres (2)"]
 

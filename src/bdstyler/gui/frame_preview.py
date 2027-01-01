@@ -69,7 +69,7 @@ from bdstyler.core.frames import (
     unavailable_text,
 )
 from bdstyler.i18n import tr
-from bdstyler.models import Deinterlace, MediaInfo, Title
+from bdstyler.models import Deinterlace, MediaInfo, Slideshow, Title
 
 from .chapter_slider import MAX_MS, PAGE_SECONDS, ChapterSlider
 from .frame_loader import FrameLoader
@@ -292,6 +292,7 @@ class FramePreview(QWidget):
         self._path: Path | None = None
         self._media: MediaInfo | None = None
         self._deinterlace: Deinterlace | None = None
+        self._slideshow: Slideshow | None = None  # compared with ``is``, as the analysis
         self._source: FrameSource | None = None
         self._reason: Unavailable | None = None
         self._time_ms = 0
@@ -430,25 +431,28 @@ class FramePreview(QWidget):
     def set_source(self, title: Title | None) -> None:
         """Shows the pictures of ``title`` (``None``: nothing).
 
-        Asking again for the same title, path, analysis and deinterlacing changes nothing (the
-        editor does at each refresh). Another title starts at 0; the same one, analysed again
-        or deinterlaced otherwise, keeps its instant within its new video.
+        Asking again for the same title, path, analysis, deinterlacing and slideshow changes
+        nothing (the editor does at each refresh). Another title starts at 0; the same one,
+        analysed again, deinterlaced otherwise or with other photos, keeps its instant within its
+        new video.
         """
         title_id = None if title is None else title.id
         path = None if title is None else title.source_path
         media = None if title is None else title.media
         deinterlace = None if title is None else title.deinterlace
+        slideshow = None if title is None else title.slideshow
         if (
             title_id == self._title_id
             and path == self._path
             and media is self._media
             and deinterlace is self._deinterlace
+            and slideshow is self._slideshow
         ):
             self._title = title  # the model may hand another object for the same title (undo)
             return
         new_title = title_id != self._title_id
         self._title, self._title_id, self._path, self._media = title, title_id, path, media
-        self._deinterlace = deinterlace
+        self._deinterlace, self._slideshow = deinterlace, slideshow
         self._load_source(new_title=new_title)
 
     def set_chapters(self, times_ms: Iterable[int], selected: int | None = None) -> None:

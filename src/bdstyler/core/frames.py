@@ -21,12 +21,18 @@ itself.
 The same keys serve the thumbnails of the buttons (since 2.2.0): a thumbnail is asked at the size
 of its area, covering it (:attr:`~bdstyler.encoders.ffmpeg.FrameFit.COVER`), so its key also holds
 the height and the fit, and never meets the key of a preview of the same width and instant.
+
+A title that is a slideshow (since 2.11.0) shows at an instant the photo of the chapter that the
+instant is in, composed in the 16:9 picture of the disc as the slideshow fits it
+(:func:`~bdstyler.encoders.ffmpeg.extract_picture`): its key is that of the photo, the same for
+every instant of the chapter.
 """
 
 from __future__ import annotations
 
 import math
 import stat
+from bisect import bisect_right
 from collections import OrderedDict
 from dataclasses import dataclass
 from enum import StrEnum
@@ -36,10 +42,16 @@ from typing import Final
 
 from bdstyler.bdmv.plan import deinterlace_for
 from bdstyler.bdmv.rate_conversion import Timing, timing_of
-from bdstyler.encoders.ffmpeg import Frame, FrameFit, NoFrameError, extract_frame
+from bdstyler.encoders.ffmpeg import (
+    Frame,
+    FrameFit,
+    NoFrameError,
+    extract_frame,
+    extract_picture,
+)
 from bdstyler.encoders.tools import VIDEO_INPUT
 from bdstyler.i18n import tr
-from bdstyler.models import MediaInfo, Title, VideoStreamInfo
+from bdstyler.models import FitMode, MediaInfo, Title, VideoStreamInfo
 from bdstyler.tasks import CancelCheck
 
 __all__ = [
@@ -95,6 +107,8 @@ class Unavailable(StrEnum):
     NO_VIDEO = "no_video"
     #: The file is not there any more (moved, deleted, a drive that is not plugged in).
     MISSING = "missing"
+    #: A slideshow without a photo.
+    NO_PHOTO = "no_photo"
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +133,12 @@ class FrameSource:
     #: No grid at :attr:`fps` says where the pictures are (a video of a variable rate, or one whose
     #: rate cannot be told): a step of one picture forward goes just after the one that shows.
     irregular: bool = False
+    #: A slideshow: where each photo's chapter starts (ms) and its file, in order; empty for a
+    #: video. ``path`` is then the first photo, ``stream`` 0, ``stamp`` (0, 0), and the key of an
+    #: instant takes the photo of its chapter (:func:`frame_key`).
+    slides: tuple[tuple[int, Path], ...] = ()
+    #: How the photos of a slideshow fill the picture of the disc; ``None`` for a video.
+    photo_fit: FitMode | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +164,9 @@ class FrameKey:
     #: The first picture of the video behind a menu (since 2.8.0, :func:`background_key`), read
     #: as the disc reads it: ``stream`` is then the first video that is not a cover picture.
     background: bool = False
+    #: A photo of a slideshow (since 2.11.0), composed in the picture of the disc as this says;
+    #: ``time_ms`` is then 0. ``None``: a picture of a video.
+    photo_fit: FitMode | None = None
 
 
 def _analysed(title: Title) -> tuple[Path, MediaInfo, VideoStreamInfo] | Unavailable:
@@ -180,6 +203,8 @@ def availability(title: Title) -> Unavailable | None:
     Reads the model only: no file is touched, so it is cheap enough to ask after every edit.
     :func:`frame_source` also looks at the file.
     """
+    if title.slideshow is not None:
+        return None if title.slideshow.slides else Unavailable.NO_PHOTO
     found = _analysed(title)
     return found if isinstance(found, Unavailable) else None
 
@@ -197,6 +222,8 @@ def unavailable_text(reason: Unavailable) -> str:
             return tr("Ce fichier ne contient pas de vidéo.")
         case Unavailable.MISSING:
             return tr("Le fichier vidéo est introuvable.")
+        case Unavailable.NO_PHOTO:
+            return tr("Le diaporama n'a pas encore de photo.")
 
 
 def frame_source(title: Title) -> FrameSource | Unavailable:
@@ -205,8 +232,10 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
     Takes one ``stat`` of the file (the only access to it): :attr:`Unavailable.MISSING` if it is
     not there or not a regular file. The duration is where the picture ends when it comes after
     the start of the file, else that of the video stream when the analysis gives it, the file's
-    otherwise.
+    otherwise. A slideshow takes none: the photo of an instant is looked at by :func:`frame_key`.
     """
+    if title.slideshow is not None:
+        return _slideshow_source(title)
     found = _analysed(title)
     if isinstance(found, Unavailable):
         return found
@@ -230,6 +259,34 @@ def frame_source(title: Title) -> FrameSource | Unavailable:
         late=video.end_ms is not None,
         irregular=_usable_rate(video) is None or timing_of(video) is Timing.IRREGULAR,
     )
+
+
+def _slideshow_source(title: Title) -> FrameSource | Unavailable:
+    """:func:`frame_source` of a slideshow title."""
+    show = title.slideshow
+    assert show is not None
+    if not show.slides:
+        return Unavailable.NO_PHOTO
+    paths = [slide.path for slide in show.slides]
+    return FrameSource(
+        path=paths[0],
+        stream=0,
+        duration_ms=max(1, show.duration_ms),
+        fps=_UNKNOWN_RATE,  # only the size of a step
+        interlaced=False,
+        stamp=(0, 0),
+        slides=tuple(zip(show.starts_ms(), paths, strict=True)),
+        photo_fit=show.fit,
+    )
+
+
+def _photo_stamp(path: Path) -> Stamp:
+    """The stamp of a photo, (0, 0) when it is not there (its extraction then says so)."""
+    try:
+        status = path.stat()
+    except (OSError, ValueError):
+        return (0, 0)
+    return (status.st_mtime_ns, status.st_size)
 
 
 # --------------------------------------------------------------------------- #
@@ -367,8 +424,23 @@ def frame_key(
 ) -> FrameKey:
     """The key of the picture of ``source`` at ``time_ms``, ``width`` pixels wide (a preview), or
     ``width`` x ``height`` with ``fit`` :attr:`~bdstyler.encoders.ffmpeg.FrameFit.COVER` (a
-    thumbnail): the picture is then exactly that size, what overflows being cropped.
+    thumbnail): the picture is then exactly that size, what overflows being cropped. For a
+    slideshow, the picture of the photo of the chapter of ``time_ms`` (one ``stat`` of it).
     """
+    if source.slides:
+        number = max(0, bisect_right(source.slides, time_ms, key=lambda slide: slide[0]) - 1)
+        path = source.slides[number][1]
+        return FrameKey(
+            path=path,
+            stamp=_photo_stamp(path),
+            stream=0,
+            time_ms=0,
+            width=width,
+            deinterlace=False,
+            height=height,
+            fit=fit,
+            photo_fit=source.photo_fit,
+        )
     return FrameKey(
         path=source.path,
         stamp=source.stamp,
@@ -410,6 +482,8 @@ def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
     :func:`~bdstyler.encoders.ffmpeg.extract_frame`: ``ToolError`` for ffmpeg missing or failing
     or the time limit (``NoFrameError`` when it writes no picture).
     """
+    if key.photo_fit is not None:
+        return _extract_photo(key, cancel)
     if key.background:  # as the disc reads it: its formats, its first video, its fields
         return extract_frame(
             key.path,
@@ -429,6 +503,24 @@ def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
         height=key.height,
         fit=key.fit,
         deinterlace=key.deinterlace,
+        cancel=cancel,
+    )
+
+
+def _extract_photo(key: FrameKey, cancel: CancelCheck) -> Frame:
+    """The picture of a key of a slideshow photo: the photo in the 16:9 picture of the disc, then,
+    for a thumbnail, covering its box as a picture of a video does.
+    """
+    assert key.photo_fit is not None
+    if key.height is None:  # a preview: the picture of the disc, at this width
+        canvas = (key.width, max(1, round(key.width * 9 / 16)))
+        return extract_picture(key.path, canvas=canvas, fit=key.photo_fit, cancel=cancel)
+    wide = max(key.width, -(-key.height * 16 // 9))  # large enough to cover the box
+    return extract_picture(
+        key.path,
+        canvas=(wide, max(1, round(wide * 9 / 16))),
+        fit=key.photo_fit,
+        box=(key.width, key.height),
         cancel=cancel,
     )
 

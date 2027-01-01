@@ -932,7 +932,8 @@ def _compile(args: argparse.Namespace) -> int:
                 return PROBLEMS
             bound = job.size_bound
             found = () if batch is None else batch.warnings
-            for warning in (*job.warnings, *found, *check_space(settings, bound)):
+            space = check_space(settings, bound, job.plan)
+            for warning in (*job.warnings, *found, *space):
                 print(tr("Avertissement : {warning}").format(warning=warning))
             if batch is not None:
                 print(batch.log_line())

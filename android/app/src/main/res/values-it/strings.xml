@@ -208,6 +208,11 @@
     <string name="titles_none">Ancora nessun titolo: aggiungi dei video.</string>
     <string name="title_choose_video">Scegli il video…</string>
     <string name="title_analyze_again">Analizza di nuovo</string>
+    <string name="title_slideshow_hint">Una presentazione di foto (sperimentale), creata sul computer: le foto, le loro durate e la musica si cambiano lì.</string>
+    <string name="title_replace_slideshow">Sostituisci con un video…</string>
+    <string name="slideshow_replace_title">Sostituire la presentazione?</string>
+    <string name="slideshow_replace_text">“%1$s” mostra delle foto. Un video al suo posto toglie le foto, le loro durate, la transizione e la musica; “Annulla” le riporta.</string>
+    <string name="slideshow_chapters_hint">I capitoli seguono le foto, uno per foto: si possono cambiare solo i loro nomi.</string>
     <string name="title_encoding">Codifica</string>
     <string name="title_deinterlace">Deinterlacciamento</string>
     <string name="title_end">Alla fine</string>

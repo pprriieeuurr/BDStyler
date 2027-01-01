@@ -206,6 +206,11 @@
     <string name="titles_none">Noch kein Titel: Fügen Sie Videos hinzu.</string>
     <string name="title_choose_video">Video auswählen…</string>
     <string name="title_analyze_again">Erneut analysieren</string>
+    <string name="title_slideshow_hint">Eine Diashow aus Fotos (experimentell), am Computer erstellt: Fotos, Anzeigedauern und Musik werden dort geändert.</string>
+    <string name="title_replace_slideshow">Durch ein Video ersetzen…</string>
+    <string name="slideshow_replace_title">Diashow ersetzen?</string>
+    <string name="slideshow_replace_text">„%1$s“ zeigt Fotos. Ein Video an ihrer Stelle entfernt die Fotos, ihre Anzeigedauern, den Übergang und die Musik; „Rückgängig“ holt sie zurück.</string>
+    <string name="slideshow_chapters_hint">Die Kapitel folgen den Fotos, eines je Foto: Nur ihre Namen lassen sich ändern.</string>
     <string name="title_encoding">Kodierung</string>
     <string name="title_deinterlace">Deinterlacing</string>
     <string name="title_end">Am Ende</string>

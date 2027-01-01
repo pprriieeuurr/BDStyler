@@ -142,13 +142,13 @@ def _clock(milliseconds: int) -> str:
 
 def _title_detail(title: Title, symbol: str, status: str, *, starts: bool = False) -> str:
     """What follows the name of a title: whether the disc starts with it, whether it has a pop-up
-    menu, its duration, its chapters, or what it needs. A video that is to convert, that is copied
-    whatever the checks of a copy say (a forced copy) or that is unusable (no video, or a forced
-    copy that the disc cannot take) says so before its duration: the mark before the name is a
-    shape, and the words are what a person who does not see it is told. A narrow row cuts the end:
-    what nothing else on the row shows comes first.
+    menu, whether it is a slideshow, its duration, its chapters, or what it needs. A video that is
+    to convert, that is copied whatever the checks of a copy say (a forced copy) or that is
+    unusable (no video, or a forced copy that the disc cannot take) says so before its duration:
+    the mark before the name is a shape, and the words are what a person who does not see it is
+    told. A narrow row cuts the end: what nothing else on the row shows comes first.
     """
-    marks = [*([start_mark()] if starts else []), *_popup_mark(title)]
+    marks = [*([start_mark()] if starts else []), *_popup_mark(title), *_slideshow_mark(title)]
     if is_slot(title):
         return " · ".join([*marks, tr("(à choisir)")])
     facts: list[str] = []
@@ -167,6 +167,11 @@ def _title_detail(title: Title, symbol: str, status: str, *, starts: bool = Fals
 def _popup_mark(title: Title) -> list[str]:
     """What the row of a title says of its pop-up menu: nothing if it has none."""
     return [tr("menu pop-up")] if title.popup is not None else []
+
+
+def _slideshow_mark(title: Title) -> list[str]:
+    """What the row of a title says of its slideshow: nothing if it plays a video."""
+    return [tr("diaporama")] if title.slideshow is not None else []
 
 
 class _ProjectList(QListWidget):
@@ -857,6 +862,7 @@ class Sidebar(QWidget):
     menuActivated = Signal(str)
     addMenuRequested = Signal()
     addTitleRequested = Signal()
+    addSlideshowRequested = Signal()
     renameRequested = Signal(str, str)  # "menu" | "title", identifier
     duplicateRequested = Signal(str)  # menu identifier
     moveRequested = Signal(str, int)  # menu identifier, places later in the list of menus
@@ -866,6 +872,7 @@ class Sidebar(QWidget):
     analyzeRequested = Signal(str)
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
+    choosePhotosRequested = Signal(str)  # title without a video, to be filled with photos
     startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     popupRequested = Signal(str)  # title whose pop-up menu to open, made first if it has none
     popupRemovalRequested = Signal(str)  # title whose pop-up menu to take away

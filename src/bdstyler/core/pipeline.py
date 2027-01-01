@@ -66,6 +66,7 @@ from bdstyler.bdmv.capacity import (
 )
 from bdstyler.bdmv.pgs import Display, PgsError
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
+from bdstyler.bdmv.slideshow_clip import work_bytes
 from bdstyler.core.bitmap_subtitles import produce as produce_bitmap_subtitles
 from bdstyler.core.button_pictures import missing_button_pictures
 from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
@@ -496,8 +497,8 @@ def disc_usage(project: Project, *, writer: BdmvWriter) -> DiscUsage:
 
 
 def _missing_videos(plan: DiscPlan) -> list[str]:
-    """Missing videos, of the movies and behind the menus: the compilation would fail, maybe after
-    hours of encoding.
+    """Missing videos, of the movies and behind the menus, and missing files of the slideshows:
+    the compilation would fail, maybe after hours of encoding.
     """
     missing = [
         tr(
@@ -505,8 +506,10 @@ def _missing_videos(plan: DiscPlan) -> list[str]:
             "projet pour la chercher dans un dossier."
         ).format(name=title.name, source=title.source)
         for title in plan.titles
-        if not title.source.is_file()
+        if title.slideshow is None and not title.source.is_file()
     ]
+    for title in plan.titles:
+        missing += _missing_slideshow_files(title)
     missing += [
         tr(
             "La vidéo de fond du menu « {name} » est introuvable ({source}) : rouvrez le "
@@ -654,14 +657,44 @@ def check_outputs(settings: CompileSettings) -> list[str]:
     return list(dict.fromkeys(problems))  # the disc and its image may miss the same folder
 
 
-def check_space(settings: CompileSettings, size_bound: int | None) -> list[str]:
+def _missing_slideshow_files(title: TitlePlan) -> list[str]:
+    """The files of the slideshow of ``title`` that are no longer there, in words."""
+    show = title.slideshow
+    if show is None:
+        return []
+    missing: list[str] = []
+    lost = [slide.path for slide in show.slides if not slide.path.is_file()]
+    if lost:
+        message = trn(
+            "« {name} » : une photo du diaporama est introuvable ({path}) : rouvrez le projet "
+            "pour la chercher dans un dossier.",
+            "« {name} » : {count} photos du diaporama sont introuvables, dont {path} : rouvrez "
+            "le projet pour les chercher dans un dossier.",
+            len(lost),
+        )
+        missing.append(message.format(name=title.name, count=len(lost), path=lost[0]))
+    if show.music is not None and not show.music.is_file():
+        missing.append(
+            tr(
+                "« {name} » : la musique du diaporama est introuvable ({path}) : rouvrez le "
+                "projet pour la chercher dans un dossier."
+            ).format(name=title.name, path=show.music)
+        )
+    return missing
+
+
+def check_space(
+    settings: CompileSettings, size_bound: int | None, plan: DiscPlan | None = None
+) -> list[str]:
     """Volumes of the outputs that may run out of room: warnings, the bound being pessimistic.
 
-    The disc folder and the ISO image add up when they share a volume.
+    The disc folder and the ISO image add up when they share a volume. ``plan``: the plan of
+    the disc, whose slideshows are made into videos in the disc folder while it is written.
     """
     if size_bound is None:
         return []
-    wanted = [(settings.disc_dir, size_bound)]
+    made = 0 if plan is None else work_bytes(plan)
+    wanted = [(settings.disc_dir, size_bound + made)]
     if settings.iso_path is not None:
         wanted.append((settings.iso_path, size_bound + _ISO_SIDECAR_BYTES))
     volumes: dict[int, tuple[Path, int, int]] = {}  # volume → first output on it, free, needed
@@ -1218,6 +1251,8 @@ def _video_end_s(title: TitlePlan, rate: float) -> float | None:
     """
     if title.duration_s is None:
         return None
+    if title.slideshow is not None:  # a video made by the writer: its picture starts it
+        return title.duration_s
     sounds = [sound.stream_index for sound in title.audio if sound.stream_index is not None]
     try:
         delay = probe_delay(title.source, sounds)

@@ -217,6 +217,11 @@
     <string name="titles_none">No title yet: add videos.</string>
     <string name="title_choose_video">Choose the video…</string>
     <string name="title_analyze_again">Analyze again</string>
+    <string name="title_slideshow_hint">A photo slideshow (experimental), made on the computer: its photos, their times and its music are changed there.</string>
+    <string name="title_replace_slideshow">Replace with a video…</string>
+    <string name="slideshow_replace_title">Replace the slideshow?</string>
+    <string name="slideshow_replace_text">“%1$s” shows photos. A video in its place removes the photos, their times, the transition and the music; “Undo” brings them back.</string>
+    <string name="slideshow_chapters_hint">The chapters follow the photos, one for each: only their names can change.</string>
     <string name="title_encoding">Encoding</string>
     <string name="title_deinterlace">Deinterlacing</string>
     <string name="title_end">At the end</string>

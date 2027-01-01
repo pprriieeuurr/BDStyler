@@ -1,4 +1,6 @@
-"""Titles of the disc: a source video, its chapters and the choice of its tracks."""
+"""Titles of the disc: a source video (or a slideshow of photos, :mod:`~bdstyler.models.slideshow`),
+its chapters and the choice of its tracks.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ from .base import new_id
 from .enums import AudioMode, Deinterlace, EncodingMode, SubtitleColor, SubtitleSize
 from .media import MediaInfo
 from .menu import Menu
+from .slideshow import Slideshow
 
 #: The longest shift (ms), either way, that a subtitle track may be given: an hour is far beyond
 #: any real out-of-sync, and keeps the 90 kHz times of the stream far from the end of their range.
@@ -138,10 +141,18 @@ class Title:
     #: it is the video. ``None``: the title has none (since 2.4.0, schema 11, optional,
     #: EXPERIMENTAL; the release candidate 2.2.0rc1 wrote it as schema 8).
     popup: Menu | None = None
+    #: A slideshow of photos that the title plays instead of a video (since 2.11.0, schema 15,
+    #: optional, EXPERIMENTAL): ``source_path`` and ``media`` are then ``None``, its chapters
+    #: follow the photos (:mod:`bdstyler.core.slideshow`). ``None``: the title plays a video.
+    slideshow: Slideshow | None = None
 
     @property
     def duration_ms(self) -> int | None:
-        """Duration known after analysis, otherwise ``None``."""
+        """Duration of the slideshow, else of the video as its analysis gives it; ``None`` if it
+        is not known (an empty slideshow, a video not analyzed).
+        """
+        if self.slideshow is not None:
+            return self.slideshow.duration_ms or None
         return self.media.duration_ms if self.media is not None else None
 
     def sorted_chapters(self) -> list[Chapter]:

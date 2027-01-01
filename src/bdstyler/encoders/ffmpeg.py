@@ -31,6 +31,12 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Final
 
+from bdstyler.encoders.pictures import (
+    composition_filters,
+    fit_filters,
+    input_arguments,
+    probe_picture,
+)
 from bdstyler.encoders.runner import (
     CaptureResult,
     ProcessTimeout,
@@ -55,6 +61,7 @@ __all__ = [
     "PictureTimes",
     "ProgressReader",
     "extract_frame",
+    "extract_picture",
     "extract_text_subtitles",
     "extraction_command",
     "find_ffmpeg",
@@ -601,6 +608,64 @@ def extract_frame(
         )
     shown = _first_exact_time(_lines_of(result.stderr_tail, "shown"))
     return Frame(width, rows, result.stdout, shown)
+
+
+def extract_picture(
+    path: Path,
+    *,
+    canvas: tuple[int, int],
+    fit: str,
+    box: tuple[int, int] | None = None,
+    ffmpeg: str | None = None,
+    timeout: float = FRAME_TIMEOUT_S,
+    cancel: CancelCheck | None = None,
+) -> Frame:
+    """The photo ``path`` composed in a picture of ``canvas`` pixels as ``fit`` says
+    (:mod:`bdstyler.encoders.pictures`), then, with ``box``, covering a rectangle of that size,
+    what overflows being cropped: the picture of a slideshow as the disc shows it.
+
+    Raises :class:`~bdstyler.encoders.pictures.PictureError` for a photo that cannot be read,
+    and, as :func:`extract_frame` does, ``BackendUnavailableError``, :class:`FfmpegError`,
+    ``ProcessTimeout`` and ``OperationCancelled``.
+    """
+    picture = probe_picture(path)
+    executable = find_ffmpeg(ffmpeg)
+    filters = composition_filters(picture, *canvas, fit)
+    if box is not None:
+        filters += fit_filters(*box, "cover")
+    command = [
+        executable,
+        "-hide_banner",
+        "-nostdin",
+        "-v",
+        "error",
+        *input_arguments(picture),
+        "-vf",
+        ",".join([*filters, "format=rgb24"]),  # flat over black: no transparency left
+        "-frames:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-",
+    ]
+    try:
+        result = run_capture(command, timeout=timeout, cancel=cancel)
+    except ProcessTimeout:
+        raise timed_out(executable, timeout) from None
+    if result.returncode != 0:
+        raise _failure(result.returncode, result.stderr_tail)
+    width, height = box or canvas
+    if not result.stdout:
+        raise NoFrameError(tr("ffmpeg n'a lu aucune image dans « {path} ».").format(path=path))
+    if len(result.stdout) != width * height * 4:
+        raise FfmpegError(
+            tr("ffmpeg a rendu une image de taille inattendue ({count} octets).").format(
+                count=len(result.stdout)
+            )
+        )
+    return Frame(width, height, result.stdout)
 
 
 def picture_times(

@@ -430,6 +430,14 @@ jobs:
           for filter in color bwdif scale crop setsar setpts fps format tpad overlay null apad; do
             ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +"
           done
+          # A slideshow of photos (bdmv/slideshow_clip.py): the filters that compose each photo
+          # and fade it into the next, and the decoders of the pictures it takes.
+          for filter in sidedata premultiply transpose hflip vflip loop xfade; do
+            ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +"
+          done
+          for decoder in mjpeg png webp bmp tiff gif; do
+            ffmpeg -hide_banner -decoders | grep -E "^ V\S* $decoder "
+          done
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
             python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"

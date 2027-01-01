@@ -136,6 +136,8 @@ PANELS = {
     # the button of the free slots, over the titles, and that of the list of names, there too
     "act_remove_slots",
     "act_name_videos",
+    # the right click of the titles of the panel on the left (and the search)
+    "act_add_slideshow",
     # the "Style", "Navigation" and "Properties" tabs of the panel on the right
     "act_palette",
     "act_auto_nav",

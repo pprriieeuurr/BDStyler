@@ -1,10 +1,10 @@
 """Video slots: titles that wait for their video, with the menus already wired to them.
 
 A template (:mod:`bdstyler.core.templates`) gives a project whose buttons already lead to titles
-that have no video yet (``Title.source_path`` is ``None``): these titles are the *slots*. The
-user only brings the videos: they fill the free slots in order, or one slot at a time, and the
-buttons, menus and navigation stay as they are. What a template leaves unused can be removed in
-one go, buttons included.
+that have no video yet (``Title.source_path`` is ``None``, and there is no slideshow): these titles
+are the *slots*. The user only brings the videos: they fill the free slots in order, or one slot at
+a time, and the buttons, menus and navigation stay as they are. What a template leaves unused can
+be removed in one go, buttons included.
 
 Everything here works on the model alone (no Qt): ``gui/operations.py`` turns it into undoable
 commands.
@@ -68,12 +68,14 @@ _LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
 
 
 def is_slot(title: Title) -> bool:
-    """True if the title still waits for its video."""
-    return title.source_path is None
+    """True if the title still waits for its video: no video, and no slideshow in its place."""
+    return title.source_path is None and title.slideshow is None
 
 
 def empty_slots(project: Project) -> list[Title]:
-    """Titles without a video, in the order of the project (the order in which they fill up)."""
+    """Titles without a video nor a slideshow, in the order of the project (the order in which
+    they fill up).
+    """
     return [title for title in project.titles if is_slot(title)]
 
 
@@ -137,17 +139,24 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     The title keeps its name, its end of playback and the buttons that lead to it. Its tracks
     are those of the new video (the subtitle files added by hand stay, after them). Its
     chapters are those of the video, otherwise the ones it already had (within the new
-    duration). If it then has none while the menus lead to several of its chapters (a chapter
+    duration). A slideshow gives way to the video, its chapters, which followed its photos,
+    with it. If it then has none while the menus lead to several of its chapters (a chapter
     menu of a template), that many chapters are spread evenly over the video, so that every
     chapter button works. The real chapters of a video are never replaced: if there are fewer
     than buttons, the validation points at the buttons left over.
     """
     files = [track for track in title.subtitle_tracks if track.is_file]
     fields: dict[str, Any] = {"source_path": analysis.path, "media": analysis.info}
+    own_chapters = title.sorted_chapters()
+    if title.slideshow is not None:
+        fields["slideshow"] = None
+        own_chapters = []
     info = analysis.info
     if info is None:  # failed analysis: the streams of the file are unknown
         fields["audio_tracks"] = []
         fields["subtitle_tracks"] = files
+        if title.slideshow is not None:
+            fields["chapters"] = []
         return fields
     fields["audio_tracks"] = audio_tracks_for(info)
     fresh = subtitle_tracks_for(info)
@@ -157,7 +166,7 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     fields["subtitle_tracks"] = fresh + files
     duration = info.duration_ms
     chapters = chapters_for(info) or [
-        chapter for chapter in title.sorted_chapters() if not duration or chapter.time_ms < duration
+        chapter for chapter in own_chapters if not duration or chapter.time_ms < duration
     ]
     needed = chapters_needed(project, title.id)
     if not chapters and needed > 1 and duration >= needed * _MIN_CHAPTER_MS:
@@ -189,7 +198,7 @@ def thumbnail_moments(
             if button.thumbnail_time_ms
             and button.thumbnail_time_ms == before.get((menu.id, button.id))
         ]
-    unknown = title.media is None or not title.media.duration_ms
+    unknown = not title.duration_ms
     after = _moments(project, title.id, fields.get("chapters", []), info.duration_ms)
     found: list[tuple[str, str, int]] = []
     for menu in project.menus:
@@ -209,18 +218,19 @@ def moments_following(
     project: Project, title: Title, fields: Mapping[str, Any]
 ) -> list[tuple[str, str, int]]:
     """Where the buttons that show the video of ``title`` take their picture once it has the
-    ``fields`` given (its chapters changed, or its video analyzed again): (menu, button, time).
+    ``fields`` given (its chapters changed, its video analyzed again, its slideshow changed):
+    (menu, button, time).
 
     Those still at the moment made for what it has now follow to the one made for what it will
     have, as do those past the end of a video that became shorter, and those at 0 of a video
     whose duration was not known; the moments that were chosen stay.
     """
-    media = fields.get("media", title.media)
-    if media is None or not media.duration_ms:
+    duration = _duration_with(title, fields)
+    if not duration:
         return []
-    known = title.media is not None and bool(title.media.duration_ms)
+    known = bool(title.duration_ms)
     before = automatic_moments(project, title)
-    after = _moments(project, title.id, fields.get("chapters", title.chapters), media.duration_ms)
+    after = _moments(project, title.id, fields.get("chapters", title.chapters), duration)
     found: list[tuple[str, str, int]] = []
     for menu in project.menus:
         for button in menu.buttons():
@@ -229,9 +239,18 @@ def moments_following(
                 continue
             now = button.thumbnail_time_ms
             automatic = now == before.get(key) or (now == 0 and not known)
-            if (automatic or now >= media.duration_ms) and now != after[key]:
+            if (automatic or now >= duration) and now != after[key]:
                 found.append((*key, after[key]))
     return found
+
+
+def _duration_with(title: Title, fields: Mapping[str, Any]) -> int | None:
+    """:attr:`~bdstyler.models.Title.duration_ms` of ``title`` once it has ``fields``."""
+    show = fields.get("slideshow", title.slideshow)
+    if show is not None:
+        return show.duration_ms or None
+    media = fields.get("media", title.media)
+    return media.duration_ms if media is not None else None
 
 
 def automatic_moments(project: Project, title: Title) -> dict[tuple[str, str], int]:
@@ -239,10 +258,10 @@ def automatic_moments(project: Project, title: Title) -> dict[tuple[str, str], i
     a little after the start of the chapter that it plays, otherwise a tenth of the way through
     the video, by (menu, button). Nothing for a title without a video of known duration.
     """
-    media = title.media
-    if media is None or not media.duration_ms:
+    duration = title.duration_ms
+    if not duration:
         return {}
-    return _moments(project, title.id, title.chapters, media.duration_ms)
+    return _moments(project, title.id, title.chapters, duration)
 
 
 def picture_following_actions(
@@ -285,10 +304,10 @@ def _moment_of(actions: Sequence[Action], title: Title) -> int:
     """The moment of a button of these ``actions`` showing ``title``, when nobody gives it one:
     0 while the duration of its video is not known.
     """
-    media = title.media
-    if media is None or not media.duration_ms:
+    duration = title.duration_ms
+    if not duration:
         return 0
-    return _moment(actions, title.id, title.chapters, media.duration_ms)
+    return _moment(actions, title.id, title.chapters, duration)
 
 
 def _moment(

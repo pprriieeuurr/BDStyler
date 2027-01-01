@@ -30,6 +30,7 @@ from typing import Final
 
 from bdstyler.core.chapters import ChapterError, chapters_from_marks
 from bdstyler.core.frames import Unavailable, frame_source, unavailable_text
+from bdstyler.core.slideshow import chapters_locked_text
 from bdstyler.encoders.detection import Detection, Detector, Interval, run_detection
 from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import Chapter, Title
@@ -190,6 +191,8 @@ def request_for(
     within :data:`MIN_GAP_MINUTES` and :data:`MAX_GAP_MINUTES`); a plain ``ValueError`` below
     1 ms.
     """
+    if title.slideshow is not None:  # its chapters are its photos
+        raise ChapterError(chapters_locked_text())
     source = frame_source(title)
     if isinstance(source, Unavailable):
         raise ChapterError(unavailable_text(source))
