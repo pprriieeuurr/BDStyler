@@ -551,7 +551,7 @@ where the same commands use `.venv/bin/python`.
    the slots left over and the buttons that lead to them. **Add an empty slot**, above that list too, adds
    a title that waits for its video.
 
-   ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
+   ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the buttons that import a template and apply the selected one to the open project](docs/images/start-page.png)
 
 2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
    and subtitles, and makes its pop-up menu. A right click in that list also adds a slideshow of photos
