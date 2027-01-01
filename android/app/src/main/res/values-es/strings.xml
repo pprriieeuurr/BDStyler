@@ -174,11 +174,16 @@
     <string name="action_remove">Quitar la acción</string>
     <string name="action_kind">Acción</string>
     <string name="action_title">Título</string>
+    <string name="action_titles">Títulos que se reproducen seguidos</string>
+    <string name="action_title_up">Subir «%1$s»</string>
+    <string name="action_title_down">Bajar «%1$s»</string>
     <string name="action_main_menu">(menú principal)</string>
     <string name="action_not_found">(no encontrado)</string>
     <string name="action_chapter">Capítulo</string>
     <string name="action_audio">Pista de audio</string>
     <string name="action_subtitle">Subtítulos (0: desactivados)</string>
+    <string name="action_choose_by">Elegir por</string>
+    <string name="action_by_number">Número de pista</string>
     <string name="button_look">Apariencia</string>
     <string name="button_state">Estado</string>
     <string name="button_picture">Imagen de los tres estados</string>
@@ -252,6 +257,7 @@
     <string name="menu_popup_of">Menú emergente de «%1$s»</string>
     <string name="popup_close">Cerrar el menú</string>
     <string name="popup_buttons_hint">Cada botón de un menú emergente lo cierra; uno sin acción solo hace eso.</string>
+    <string name="action_resume_hint">Vuelve al vídeo que dejaste con la tecla Top Menu o con el menú emergente, en el punto donde estaba, con su sonido y sus subtítulos. Si no hay ningún vídeo que reanudar, el botón no hace nada. Experimental, aún no probado en un reproductor.</string>
     <string name="title_delete">Eliminar el título</string>
     <string name="disc_edit">Modificar en el editor</string>
     <string name="disc_project_name">Nombre del proyecto</string>

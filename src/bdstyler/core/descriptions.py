@@ -17,7 +17,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.core.languages import language_label
 from bdstyler.core.pipeline import format_duration
 from bdstyler.core.tracks import disc_numbers
-from bdstyler.i18n import tr
+from bdstyler.i18n import tr, trn
 from bdstyler.models import Action, ActionKind, Project, Title
 
 __all__ = [
@@ -28,6 +28,9 @@ __all__ = [
     "start_mark",
     "subtitle_choices",
 ]
+
+#: Titles that the words of a list to play in turn name; the others are counted.
+_NAMED = 3
 
 
 def describe_action(project: Project, action: Action, owner: Title | None = None) -> str:
@@ -46,6 +49,8 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
             if title
             else tr("Lire un titre (introuvable)")
         )
+    if kind is ActionKind.PLAY_TITLES:
+        return _in_turn(project, action.title_ids)
     if kind is ActionKind.JUMP_MENU:
         if action.menu_id is None:
             main = project.main_menu()
@@ -60,6 +65,8 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
             if menu
             else tr("Aller à un menu (introuvable)")
         )
+    if kind is ActionKind.RESUME:
+        return tr("Reprendre la lecture")
     if kind is ActionKind.PLAY_CHAPTER:
         title = project.get_title(action.title_id)
         name = tr("« {name} »").format(name=title.name) if title else tr("(titre introuvable)")
@@ -67,6 +74,13 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
             name=name, chapter_number=action.chapter_number
         )
     number = action.stream_number
+    if action.language is not None:
+        text = (
+            tr("Choisir la piste audio : {language}")
+            if kind is ActionKind.SET_AUDIO
+            else tr("Choisir les sous-titres : {language}")
+        )
+        return text.format(language=_language(action.language))
     if kind is ActionKind.SET_AUDIO:
         names = dict(sound_choices(project, owner)) if owner is not None else {}
         return tr("Choisir la piste audio {stream_number}").format(
@@ -78,6 +92,22 @@ def describe_action(project: Project, action: Action, owner: Title | None = None
     return tr("Choisir les sous-titres {stream_number}").format(
         stream_number=names.get(number, number)
     )
+
+
+def _in_turn(project: Project, title_ids: list[str]) -> str:
+    """The titles played one after the other, in words: the first ones by name."""
+    if not title_ids:
+        return tr("Lire des titres à la suite (aucun)")
+    names = []
+    for title_id in title_ids[:_NAMED]:
+        title = project.get_title(title_id)
+        name = tr("« {name} »").format(name=title.name) if title else tr("(titre introuvable)")
+        names.append(name)
+    listed = ", ".join(names)
+    if (more := len(title_ids) - _NAMED) > 0:
+        text = trn("{titles} et {count} autre", "{titles} et {count} autres", more)
+        listed = text.format(titles=listed, count=more)
+    return tr("Lire à la suite : {titles}").format(titles=listed)
 
 
 def describe_actions(project: Project, actions: list[Action], owner: Title | None = None) -> str:

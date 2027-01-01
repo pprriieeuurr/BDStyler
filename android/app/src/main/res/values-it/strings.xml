@@ -174,11 +174,16 @@
     <string name="action_remove">Rimuovi l’azione</string>
     <string name="action_kind">Azione</string>
     <string name="action_title">Titolo</string>
+    <string name="action_titles">Titoli riprodotti di seguito</string>
+    <string name="action_title_up">Sposta su “%1$s”</string>
+    <string name="action_title_down">Sposta giù “%1$s”</string>
     <string name="action_main_menu">(menu principale)</string>
     <string name="action_not_found">(non trovato)</string>
     <string name="action_chapter">Capitolo</string>
     <string name="action_audio">Traccia audio</string>
     <string name="action_subtitle">Sottotitoli (0: disattivati)</string>
+    <string name="action_choose_by">Scegli per</string>
+    <string name="action_by_number">Numero di traccia</string>
     <string name="button_look">Aspetto</string>
     <string name="button_state">Stato</string>
     <string name="button_picture">Immagine dei tre stati</string>
@@ -252,6 +257,7 @@
     <string name="menu_popup_of">Menu a comparsa di “%1$s”</string>
     <string name="popup_close">Chiudi il menu</string>
     <string name="popup_buttons_hint">Ogni pulsante di un menu a comparsa lo chiude; uno senza azione fa solo questo.</string>
+    <string name="action_resume_hint">Torna al video che hai lasciato con il tasto Top Menu o con il menu a comparsa, nel punto in cui era, con il suo audio e i suoi sottotitoli. Se non c’è nessun video da riprendere, il pulsante non fa nulla. Sperimentale, non ancora provato su un lettore.</string>
     <string name="title_delete">Elimina il titolo</string>
     <string name="disc_edit">Modifica nell’editor</string>
     <string name="disc_project_name">Nome del progetto</string>

@@ -717,7 +717,7 @@ def apply_series_removal(project: Project, removal: SeriesRemoval) -> None:
 
 
 def _leads_to(button: Button, removed: set[str]) -> bool:
-    return any(a.kind in _TITLE_KINDS and a.title_id in removed for a in button.actions)
+    return any(a.leads_only_to(removed) for a in button.actions)
 
 
 def _route_around(

@@ -19,6 +19,9 @@ data class ProjectState(
     val topMenuId: String?,
     val menus: List<MenuState>,
     val titles: List<TitleState>,
+    /** The languages by which a button can choose a sound or subtitles (ISO 639-2). */
+    val soundLanguages: List<String>,
+    val textLanguages: List<String>,
     val emptySlots: Int,
     val missing: List<MissingFile>,
     val issues: List<IssueState>,
@@ -58,6 +61,10 @@ data class ActionState(
     val menuId: String? = null,
     val chapterNumber: Int = 1,
     val streamNumber: Int? = null,
+    /** The titles that "play_titles" plays, in their order. */
+    val titleIds: List<String> = emptyList(),
+    /** The language of "set_audio" or "set_subtitle" chosen by language; null: by number. */
+    val language: String? = null,
 ) {
     /** As `Editor.op_set_actions` takes it. */
     fun toMap(): Map<String, Any?> = mapOf(
@@ -66,6 +73,8 @@ data class ActionState(
         "menu_id" to menuId,
         "chapter_number" to chapterNumber,
         "stream_number" to streamNumber,
+        "title_ids" to titleIds,
+        "language" to language,
     )
 }
 
@@ -390,6 +399,8 @@ fun parseProject(state: JSONObject): ProjectState {
         topMenuId = state.stringOrNull("top_menu_id"),
         menus = state.list("menus", ::parseMenu),
         titles = state.list("titles", ::parseTitle),
+        soundLanguages = state.getJSONArray("sound_languages").strings(),
+        textLanguages = state.getJSONArray("text_languages").strings(),
         emptySlots = state.getInt("empty_slots"),
         missing = state.list("missing") {
             MissingFile(
@@ -422,6 +433,8 @@ private fun parseAction(action: JSONObject) = ActionState(
     menuId = action.stringOrNull("menu_id"),
     chapterNumber = action.getInt("chapter_number"),
     streamNumber = action.intOrNull("stream_number"),
+    titleIds = action.getJSONArray("title_ids").strings(),
+    language = action.stringOrNull("language"),
 )
 
 private fun parseMenu(menu: JSONObject): MenuState {

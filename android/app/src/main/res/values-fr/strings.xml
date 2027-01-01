@@ -174,11 +174,16 @@
     <string name="action_remove">Supprimer l’action</string>
     <string name="action_kind">Action</string>
     <string name="action_title">Titre</string>
+    <string name="action_titles">Titres lus à la suite</string>
+    <string name="action_title_up">Monter « %1$s »</string>
+    <string name="action_title_down">Descendre « %1$s »</string>
     <string name="action_main_menu">(menu principal)</string>
     <string name="action_not_found">(introuvable)</string>
     <string name="action_chapter">Chapitre</string>
     <string name="action_audio">Piste audio</string>
     <string name="action_subtitle">Sous-titres (0 : désactivés)</string>
+    <string name="action_choose_by">Choisir par</string>
+    <string name="action_by_number">Numéro de piste</string>
     <string name="button_look">Apparence</string>
     <string name="button_state">État</string>
     <string name="button_picture">Image des trois états</string>
@@ -252,6 +257,7 @@
     <string name="menu_popup_of">Menu pop-up de « %1$s »</string>
     <string name="popup_close">Fermer le menu</string>
     <string name="popup_buttons_hint">Chaque bouton d’un menu pop-up le ferme ; un bouton sans action ne fait que cela.</string>
+    <string name="action_resume_hint">Reprend la vidéo quittée avec la touche Top Menu ou le menu pop-up, là où elle en était, avec son son et ses sous-titres. Sans vidéo à reprendre, le bouton ne fait rien. Expérimental, pas encore essayé sur une platine.</string>
     <string name="title_delete">Supprimer le titre</string>
     <string name="disc_edit">Modifier dans l’éditeur</string>
     <string name="disc_project_name">Nom du projet</string>

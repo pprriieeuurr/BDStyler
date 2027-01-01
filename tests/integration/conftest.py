@@ -37,6 +37,14 @@ def popup_disc_720(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication)
 
 
 @pytest.fixture(scope="session")
+def resume_disc(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> PopupDisc:
+    """The disc of ``resume_disc_support.disc_that_resumes``."""
+    from .resume_disc_support import disc_that_resumes
+
+    return disc_that_resumes(tmp_path_factory.mktemp("resume"))
+
+
+@pytest.fixture(scope="session")
 def copied_popup_disc(tmp_path_factory: pytest.TempPathFactory, qapp: QApplication) -> PopupDisc:
     """The disc of ``popup_disc_support.write_disc_of_a_copied_movie``."""
     from .popup_disc_support import write_disc_of_a_copied_movie

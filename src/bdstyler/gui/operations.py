@@ -46,6 +46,7 @@ from bdstyler.core.palette import Change
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
+    lists_without,
     moments_following,
     plan_slot_removal,
     thumbnail_moments,
@@ -679,15 +680,24 @@ def delete_title(doc: ProjectDocument, title_id: str) -> None:
     """Removes the title, in one undo step. Its chapter pages go with it when they are part of a
     series (the disc's menu, :mod:`bdstyler.core.chapter_series`): the pages of the titles before
     and after are joined, and the main menu and the start of the disc move to menus that stay.
-    Other chapter pages stay, with buttons that lead nowhere.
+    Other chapter pages stay, with buttons that lead nowhere. The buttons that play several titles
+    in turn no longer play this one.
     """
     removal = plan_series_removal(doc.project, {title_id})
-    if not removal.pages:
+    lists = {
+        key: actions
+        for key, actions in lists_without(doc.project, {title_id}).items()
+        if key[0] not in removal.pages
+    }
+    if not removal.pages and not lists:
         doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
         return
     text = tr("Supprimer le titre")
     with doc.macro(text), following_popups(doc):
         push_series_removal(doc, removal, text)
+        for (menu_id, button_id), actions in lists.items():
+            command = SetFieldCommand.for_element(doc, menu_id, button_id, "actions", actions, text)
+            doc.undo_stack.push(command)
         doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
         for menu_id in removal.pages:
             doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))

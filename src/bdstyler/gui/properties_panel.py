@@ -24,6 +24,8 @@ from typing import Any
 
 from PySide6.QtCore import (
     QEvent,
+    QModelIndex,
+    QPersistentModelIndex,
     QRectF,
     QSignalBlocker,
     QSize,
@@ -47,6 +49,7 @@ from PySide6.QtGui import (
     QUndoCommand,
 )
 from PySide6.QtWidgets import (
+    QAbstractScrollArea,
     QAbstractSpinBox,
     QApplication,
     QCheckBox,
@@ -72,7 +75,9 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QStyle,
+    QStyledItemDelegate,
     QStyleOptionComboBox,
+    QStyleOptionViewItem,
     QStylePainter,
     QTabWidget,
     QToolButton,
@@ -82,6 +87,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler.bdmv.bdmvkit_writer import video_menu_estimate
+from bdstyler.bdmv.plan import disc_language, track_languages
 from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
@@ -93,6 +99,7 @@ from bdstyler.core.group_resize import (
     selection_box,
 )
 from bdstyler.core.label_placement import Placement
+from bdstyler.core.languages import language_label
 from bdstyler.core.palette import palette_of
 from bdstyler.core.pipeline import format_duration
 from bdstyler.core.slots import picture_following_actions
@@ -752,8 +759,10 @@ class _OpacityStep(SetFieldCommand):
 _ACTION_KINDS: list[tuple[ActionKind, str]] = [
     (ActionKind.NONE, tr_noop("Aucune action")),
     (ActionKind.JUMP_TITLE, tr_noop("Lire un titre")),
+    (ActionKind.PLAY_TITLES, tr_noop("Lire des titres à la suite")),
     (ActionKind.JUMP_MENU, tr_noop("Aller à un menu")),
     (ActionKind.PLAY_CHAPTER, tr_noop("Lire à partir d'un chapitre")),
+    (ActionKind.RESUME, tr_noop("Reprendre la lecture")),
     (ActionKind.SET_AUDIO, tr_noop("Choisir la piste audio")),
     (ActionKind.SET_SUBTITLE, tr_noop("Choisir les sous-titres")),
 ]
@@ -779,6 +788,17 @@ class _ActionList(QListWidget):
         painter.end()
 
 
+class _ItemsAsWideAsTheList(QStyledItemDelegate):
+    """The items of a list as wide as it is, whatever their texts: a long one is cut short,
+    instead of being scrolled to.
+    """
+
+    def sizeHint(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        return QSize(0, super().sizeHint(option, index).height())
+
+
 class ActionsEditor(QWidget):
     """Ordered list of actions + form of the current action.
 
@@ -787,6 +807,15 @@ class ActionsEditor(QWidget):
     A button of a pop-up menu acts on one title, the ``owner`` of the menu: its chapters and its
     tracks are chosen in a list, by name, where the other buttons ask for a number. To do nothing
     is to close the menu, and a line says that every button closes it.
+
+    The titles that an action plays one after the other are checked in a list, which numbers them
+    in the order of play: the arrows under it change that order.
+
+    A button of a menu of the disc chooses a sound or subtitles by their number or by their
+    language; one of a pop-up menu by their number, unless it has a language already.
+
+    Resuming the video left for the menus (EXPERIMENTAL) is offered to the buttons of the menus of
+    the disc only, and a line says what it does while it is shown.
     """
 
     changed = Signal(list)
@@ -817,24 +846,72 @@ class ActionsEditor(QWidget):
             buttons.addWidget(button)
         buttons.addStretch(1)
 
+        self._offers_resume = True
         self._kind = ValueCombo()
         self._show_kinds()
         self._kind.activated.connect(self._on_kind_activated)
         self._target_label = QLabel()
         self._target = ValueCombo()
         self._target.activated.connect(self._on_target_activated)
+        self._by_label = QLabel(tr("Choisir par"))
+        self._by = ValueCombo()  # a sound or subtitles: their number, or their language
+        self._by.set_options([(False, tr("Numéro de piste")), (True, tr("Langue"))])
+        _hold_its_texts(self._by)
+        self._by.activated.connect(self._on_by_activated)
+        self._language_label = QLabel(tr("Langue"))
+        self._language = ValueCombo()
+        self._language.activated.connect(self._on_language_activated)
         self._number_label = QLabel()
         self._number = QSpinBox()
         self._number.valueChanged.connect(self._on_number_changed)
         self._choice_label = QLabel()
         self._choice = ValueCombo()  # in place of the number: what it designates in the title
         self._choice.activated.connect(self._on_choice_activated)
+        self._titles_label = QLabel(tr("Titres lus à la suite"))
+        self._titles = QListWidget()
+        self._titles.setObjectName("titleList")
+        self._titles.setAccessibleName(tr("Titres lus à la suite"))
+        self._titles.setItemDelegate(_ItemsAsWideAsTheList(self._titles))
+        self._titles.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self._titles.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._titles.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
+        self._titles.setMaximumHeight(144)
+        self._titles.itemChanged.connect(self._on_title_checked)
+        self._titles.currentRowChanged.connect(lambda _row: self._show_title_moves())
+        self._title_up = self._tool_button(
+            "chevron_up", tr("Monter le titre"), lambda: self._move_title(-1)
+        )
+        self._title_down = self._tool_button(
+            "chevron_down", tr("Descendre le titre"), lambda: self._move_title(1)
+        )
+        moves = QHBoxLayout()
+        moves.setContentsMargins(0, 0, 0, 0)
+        moves.setSpacing(4)
+        moves.addWidget(self._title_up)
+        moves.addWidget(self._title_down)
+        moves.addStretch(1)
+        self._titles_box = QWidget()
+        box = QVBoxLayout(self._titles_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(4)
+        box.addWidget(self._titles)
+        box.addLayout(moves)
         self._closes = QLabel(
             tr("Chaque bouton referme le menu pop-up ; sans action, un bouton ne fait que cela.")
         )
         self._closes.setWordWrap(True)
         self._closes.setProperty("role", "subtle")
         self._closes.setVisible(False)
+        self._resumes = QLabel(
+            tr(
+                "Reprend la vidéo quittée avec la touche Top Menu ou le menu pop-up, là où elle en "
+                "était, avec son son et ses sous-titres. Sans vidéo à reprendre, le bouton ne fait "
+                "rien. Expérimental : jamais essayé sur une platine."
+            )
+        )
+        self._resumes.setWordWrap(True)
+        self._resumes.setProperty("role", "subtle")
+        self._resumes.setVisible(False)
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
@@ -844,10 +921,17 @@ class ActionsEditor(QWidget):
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         form.addRow(tr("Action"), self._kind)
         form.addRow(self._target_label, self._target)
+        form.addRow(self._by_label, self._by)
+        form.addRow(self._language_label, self._language)
         form.addRow(self._number_label, self._number)
         form.addRow(self._choice_label, self._choice)
+        form.addRow(self._titles_label)  # the list takes the whole width, under its name
+        form.addRow(self._titles_box)
+        self._titles_label.setBuddy(self._titles)
         # a row added with a label of its own gives its field no name: the label is its buddy
         self._target_label.setBuddy(self._target)
+        self._by_label.setBuddy(self._by)
+        self._language_label.setBuddy(self._language)
         self._number_label.setBuddy(self._number)
         self._choice_label.setBuddy(self._choice)
 
@@ -858,6 +942,7 @@ class ActionsEditor(QWidget):
         layout.addLayout(buttons)
         layout.addLayout(form)
         layout.addWidget(self._closes)
+        layout.addWidget(self._resumes)
         self._load_current()
 
     @staticmethod
@@ -875,8 +960,10 @@ class ActionsEditor(QWidget):
         self, actions: Sequence[Action], project: Project, owner: Title | None = None
     ) -> None:
         self._project = project
-        if owner is not self._owner:
-            self._owner = owner
+        # over a movie there is nothing to resume, but an action read from a file still shows
+        offers = owner is None or any(action.kind is ActionKind.RESUME for action in actions)
+        if owner is not self._owner or offers != self._offers_resume:
+            self._owner, self._offers_resume = owner, offers
             self._show_kinds()
             self._closes.setVisible(owner is not None)
         self._actions = copy.deepcopy(list(actions))
@@ -891,7 +978,11 @@ class ActionsEditor(QWidget):
         self.changed.emit(copy.deepcopy(self._actions))
 
     def _show_kinds(self) -> None:
-        options = [(kind, tr(text)) for kind, text in _ACTION_KINDS]
+        options = [
+            (kind, tr(text))
+            for kind, text in _ACTION_KINDS
+            if self._offers_resume or kind is not ActionKind.RESUME
+        ]
         if self._owner is not None:
             options[0] = (ActionKind.NONE, tr("Fermer le menu"))
         self._kind.set_options(options)
@@ -940,20 +1031,33 @@ class ActionsEditor(QWidget):
             row = self._list.currentRow()
             self._up_button.setEnabled(has_action and row > 0)
             self._down_button.setEnabled(has_action and row < len(self._actions) - 1)
+            self._resumes.setVisible(action is not None and action.kind is ActionKind.RESUME)
             if action is None:
                 self._set_target_visible(False)
+                self._set_language_visible(False, False)
                 self._set_number_visible(False)
                 self._set_choice_visible(False)
+                self._set_titles_visible(False)
                 return
             self._kind.select_value(action.kind)
             self._populate_target(action)
             self._configure_number(action)
+            self._populate_titles(action)
         finally:
             self._loading = False
 
     def _set_target_visible(self, visible: bool) -> None:
         self._target_label.setVisible(visible)
         self._target.setVisible(visible)
+
+    def _set_language_visible(self, offered: bool, chosen: bool) -> None:
+        """The row that chooses between a number and a language (``offered``), and that of the
+        language (``chosen``).
+        """
+        self._by_label.setVisible(offered)
+        self._by.setVisible(offered)
+        self._language_label.setVisible(chosen)
+        self._language.setVisible(chosen)
 
     def _set_number_visible(self, visible: bool) -> None:
         self._number_label.setVisible(visible)
@@ -962,6 +1066,114 @@ class ActionsEditor(QWidget):
     def _set_choice_visible(self, visible: bool) -> None:
         self._choice_label.setVisible(visible)
         self._choice.setVisible(visible)
+
+    def _set_titles_visible(self, visible: bool) -> None:
+        self._titles_label.setVisible(visible)
+        self._titles_box.setVisible(visible)
+
+    def _shown_titles(self) -> list[str]:
+        """The titles of the rows of the list, from the top."""
+        role = Qt.ItemDataRole.UserRole
+        return [self._titles.item(row).data(role) for row in range(self._titles.count())]
+
+    def _checked_rows(self) -> list[int]:
+        checked = Qt.CheckState.Checked
+        rows = range(self._titles.count())
+        return [row for row in rows if self._titles.item(row).checkState() == checked]
+
+    def _populate_titles(self, action: Action) -> None:
+        """The titles of an action that plays several, checked in its order; the others unchecked.
+        The rows stay as they are while they show that order (the list is not rebuilt under the
+        hands of who checks a title).
+        """
+        project = self._project
+        shows = project is not None and action.kind is ActionKind.PLAY_TITLES
+        self._set_titles_visible(shows)
+        if not shows or project is None:
+            return
+        chosen = list(dict.fromkeys(action.title_ids))
+        shown = self._shown_titles()
+        rows = _title_rows(shown, [title.id for title in project.titles], chosen)
+        if rows != shown:
+            current = shown[self._titles.currentRow()] if self._titles.currentRow() >= 0 else None
+            self._titles.clear()
+            for title_id in rows:
+                item = QListWidgetItem()
+                item.setData(Qt.ItemDataRole.UserRole, title_id)
+                flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+                item.setFlags(flags | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Unchecked)
+                self._titles.addItem(item)
+            self._titles.setCurrentRow(rows.index(current) if current in rows else 0)
+        for row, title_id in enumerate(rows):
+            state = Qt.CheckState.Checked if title_id in chosen else Qt.CheckState.Unchecked
+            self._titles.item(row).setCheckState(state)
+        self._number_titles()
+        self._titles.updateGeometry()  # its height follows its rows
+
+    def _number_titles(self) -> None:
+        """Each title checked shows its place in the order of play, before its name."""
+        project = self._project
+        if project is None:
+            return
+        place = 0
+        for row in range(self._titles.count()):
+            item = self._titles.item(row)
+            title = project.get_title(item.data(Qt.ItemDataRole.UserRole))
+            name = title.name if title is not None else tr("(introuvable)")
+            text = name
+            if item.checkState() == Qt.CheckState.Checked:
+                place += 1
+                text = f"{place} · {name}"
+            item.setText(text)
+            item.setToolTip(name)
+        self._show_title_moves()
+
+    def _show_title_moves(self) -> None:
+        """The arrows move a checked title past the checked one before or after it."""
+        checked, row = self._checked_rows(), self._titles.currentRow()
+        self._title_up.setEnabled(row in checked[1:])
+        self._title_down.setEnabled(row in checked[:-1])
+
+    def _take_titles(self, action: Action) -> None:
+        """The titles checked, from the top, are those of ``action``."""
+        ids = self._shown_titles()
+        action.title_ids = [ids[row] for row in self._checked_rows()]
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_title_checked(self, _item: QListWidgetItem) -> None:
+        action = self._current()
+        if self._loading or action is None or action.kind is not ActionKind.PLAY_TITLES:
+            return
+        self._loading = True  # the texts are numbered again: not a change of the user's
+        try:
+            self._number_titles()
+        finally:
+            self._loading = False
+        self._take_titles(action)
+
+    def _move_title(self, delta: int) -> None:
+        action = self._current()
+        checked, row = self._checked_rows(), self._titles.currentRow()
+        if action is None or action.kind is not ActionKind.PLAY_TITLES or row not in checked:
+            return
+        place = checked.index(row) + delta
+        if not 0 <= place < len(checked):
+            return
+        other = checked[place]
+        first, second = self._titles.item(row), self._titles.item(other)
+        role = Qt.ItemDataRole.UserRole
+        moved, swapped = first.data(role), second.data(role)
+        self._loading = True
+        try:
+            first.setData(role, swapped)
+            second.setData(role, moved)
+            self._titles.setCurrentRow(other)
+            self._number_titles()
+        finally:
+            self._loading = False
+        self._take_titles(action)
 
     def _populate_target(self, action: Action) -> None:
         project = self._project
@@ -990,9 +1202,36 @@ class ActionsEditor(QWidget):
         if not self._target.select_value(current):
             self._target.setCurrentIndex(0 if options else -1)
 
+    def _configure_language(self, action: Action) -> bool:
+        """The rows that choose a sound or subtitles by their language; whether they do, and
+        the number is then not asked for.
+        """
+        track = action.kind in (ActionKind.SET_AUDIO, ActionKind.SET_SUBTITLE)
+        by_language = track and action.language is not None
+        offered = track and (self._owner is None or by_language)
+        self._set_language_visible(offered, by_language)
+        if not offered or self._project is None:
+            return by_language
+        languages = track_languages(self._project, action.kind)
+        self._by.select_value(by_language)
+        self._by.setEnabled(by_language or bool(languages))
+        self._by.setToolTip(
+            "" if languages else tr("Aucune piste des titres n'a de langue connue.")
+        )
+        if action.language is not None:
+            current = disc_language(action.language) or action.language
+            options = [(code, language_label(code) or code) for code in languages]
+            if current not in languages:  # no track of the titles has it any more: show it
+                name = language_label(current) or current
+                options.append((current, f"{name} · {tr('(introuvable)')}"))
+            self._language.set_options(options)
+            self._language.select_value(current)
+        return by_language
+
     def _configure_number(self, action: Action) -> None:
         kind = action.kind
-        shows_number = kind in (
+        by_language = self._configure_language(action)
+        shows_number = not by_language and kind in (
             ActionKind.PLAY_CHAPTER,
             ActionKind.SET_AUDIO,
             ActionKind.SET_SUBTITLE,
@@ -1050,6 +1289,8 @@ class ActionsEditor(QWidget):
         title = self._owner or (titles[0] if titles else None)
         if kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER):
             return Action(kind=kind, title_id=title.id if title is not None else None)
+        if kind is ActionKind.PLAY_TITLES:  # all of them, to take some out of
+            return Action(kind=kind, title_ids=[each.id for each in titles])
         if kind is ActionKind.SET_AUDIO:
             return Action(kind=kind, stream_number=1)
         return Action(kind=kind)  # NONE, JUMP_MENU (main menu), SET_SUBTITLE (disabled)
@@ -1112,6 +1353,38 @@ class ActionsEditor(QWidget):
         self._refresh_item(self._list.currentRow())
         self._emit()
 
+    def _on_by_activated(self, index: int) -> None:
+        action = self._current()
+        if self._loading or action is None or self._project is None:
+            return
+        by_language = self._by.value_at(index)
+        if by_language == (action.language is not None):
+            return
+        if by_language:
+            languages = track_languages(self._project, action.kind)
+            if not languages:
+                return
+            action.language, action.stream_number = languages[0], None
+        else:  # as a new action of this kind: the first sound, no subtitles
+            action.language = None
+            action.stream_number = self._default_action(action.kind).stream_number
+        self._loading = True
+        try:
+            self._configure_number(action)
+        finally:
+            self._loading = False
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
+    def _on_language_activated(self, index: int) -> None:
+        action = self._current()
+        code = self._language.value_at(index)
+        if self._loading or action is None or code is None or code == action.language:
+            return
+        action.language = code
+        self._refresh_item(self._list.currentRow())
+        self._emit()
+
     def _on_choice_activated(self, index: int) -> None:
         self._on_number_changed(self._choice.value_at(index))
 
@@ -1152,6 +1425,20 @@ def _hold_its_texts(combo: QComboBox) -> None:
     ink = max((metrics.boundingRect(text).width() for text in texts), default=0)
     taken = max((metrics.horizontalAdvance(text) for text in texts), default=0)
     combo.setMinimumWidth(combo.sizeHint().width() + max(taken - ink, 0) + 2)
+
+
+def _title_rows(shown: list[str], titles: list[str], chosen: list[str]) -> list[str]:
+    """The rows of the list of the titles that an action plays in turn: ``shown``, those on the
+    screen, while they show the titles of the project (``titles``) with those of the action
+    (``chosen``) in its order; else the titles of the project, those of the action taking their
+    places in its order, then those of the action that the project no longer has.
+    """
+    if set(shown) == {*titles, *chosen} and [each for each in shown if each in chosen] == chosen:
+        return shown
+    known = [each for each in chosen if each in titles]
+    places = iter(known)
+    rows = [next(places) if each in known else each for each in titles]
+    return rows + [each for each in chosen if each not in titles]
 
 
 def _several_selected(count: int) -> str:

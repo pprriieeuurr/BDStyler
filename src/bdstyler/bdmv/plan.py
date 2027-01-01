@@ -24,13 +24,13 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
-from typing import TypeGuard
+from typing import NamedTuple, TypeGuard
 
 from bdstyler.bdmv.audio_chain import (
     CODECS,
@@ -82,6 +82,7 @@ from bdstyler.bdmv.subtitle_notes import (
     styles_experimental_note,
     styles_simplified_note,
 )
+from bdstyler.core.languages import language_code, language_label
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     RGBA,
@@ -126,6 +127,7 @@ __all__ = [
     "MAX_AUDIO_TRACKS",
     "MAX_SUBTITLE_TRACKS",
     "MENU_VIDEO_BPS",
+    "RESUME",
     "STOP",
     "AudioPlan",
     "ButtonImages",
@@ -144,6 +146,7 @@ __all__ = [
     "compile_project",
     "copy_refusals",
     "deinterlace_for",
+    "disc_language",
     "forced_copy_hint",
     "forced_copy_impossible",
     "normalize_volume_label",
@@ -151,6 +154,7 @@ __all__ = [
     "plan_to_json",
     "subtitle_source_for",
     "subtitle_styled",
+    "track_languages",
     "without_forced_copy_box",
 ]
 
@@ -171,6 +175,55 @@ _FRAME_1080 = VideoFormat.HD_1080.size
 _STYLED_TEXT = frozenset({"ass", "ssa"})
 
 
+def disc_language(code: str | None) -> str | None:
+    """The language of ``code`` as the choices of a disc by language compare it: the
+    "bibliographic" ISO 639-2 code, in lower case ("fr", "FRE" and "fra" are "fre"). ``None``
+    for what names no language: "und", and what is not a code.
+    """
+    token = (code or "").strip().lower()
+    if len(token) not in (2, 3) or not (token.isascii() and token.isalpha()) or token == "und":
+        return None
+    if len(token) == 2:
+        return language_code(token) or token
+    return TERMINOLOGIC_LANGUAGES.get(token, token)
+
+
+def track_languages(project: Project, kind: ActionKind) -> list[str]:
+    """The languages by which a button can choose a sound (``SET_AUDIO``) or subtitles
+    (``SET_SUBTITLE``): those of the tracks that the titles put on the disc, as the disc names them
+    (:func:`disc_language`), in the order of the titles and of their tracks.
+    """
+    frame = project.disc.video_format.size
+    codes: dict[str, None] = {}
+    for title in project.titles:
+        if kind is ActionKind.SET_AUDIO:
+            tracks = [track.language for track in title.audio_tracks if track.enabled]
+            del tracks[MAX_AUDIO_TRACKS:]
+            if not tracks and title.media is not None and title.media.audio:
+                tracks = [title.media.audio[0].language]  # none checked: the file's first one
+        else:
+            tracks = [
+                track.language
+                for track in title.subtitle_tracks
+                if track.enabled and subtitle_source_for(track, title.media, frame) is not None
+            ]
+            del tracks[MAX_SUBTITLE_TRACKS:]
+        codes.update(dict.fromkeys(code for each in tracks if (code := disc_language(each))))
+    return list(codes)
+
+
+def _first_track(language: str, tracks: Iterable[str]) -> int | None:
+    """The number (from 1) of the first of the ``tracks`` (their languages) that is in
+    ``language``, ``None`` if none is.
+    """
+    wanted = disc_language(language)
+    if wanted is None:
+        return None
+    return next(
+        (number for number, each in enumerate(tracks, 1) if disc_language(each) == wanted), None
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Plan data
 # --------------------------------------------------------------------------- #
@@ -179,11 +232,13 @@ class DestinationKind(StrEnum):
     TITLE = "title"  # a movie, from the start
     CHAPTER = "chapter"  # a movie, from a chapter
     MENU = "menu"  # a menu
+    RESUME = "resume"  # the movie that was left for the menus, where it was left
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Destination:
-    """Where playback goes: a movie (``number``), a chapter of a movie, a menu or nowhere.
+    """Where playback goes: a movie (``number``), a chapter of a movie, a menu, the movie left
+    for the menus, or nowhere.
 
     ``number`` is the *movie* or *menu* number depending on ``kind``; ``chapter`` is only used by
     ``CHAPTER`` and counts from 1 (chapter at 0 s included, see the module).
@@ -194,7 +249,8 @@ class Destination:
     chapter: int = 1
 
     def __post_init__(self) -> None:
-        if self.kind is not DestinationKind.STOP and self.number < 1:
+        numbered = self.kind not in (DestinationKind.STOP, DestinationKind.RESUME)
+        if numbered and self.number < 1:
             raise ValueError(tr("Destination : les numéros commencent à 1"))
         if self.chapter < 1:
             raise ValueError(tr("Destination : les chapitres commencent à 1"))
@@ -213,6 +269,7 @@ class Destination:
 
 
 STOP = Destination()
+RESUME = Destination(kind=DestinationKind.RESUME)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -396,6 +453,33 @@ class TitlePlan:
     #: closes the menu: one that does nothing else is there for that.
     popup: MenuPlan | None = None
 
+    def audio_track(self, language: str) -> int | None:
+        """The number of the first sound track in ``language`` (:func:`disc_language`), the one
+        that a choice of that language plays; ``None`` if the movie has none.
+        """
+        return _first_track(language, (track.language for track in self.audio))
+
+    def subtitle_track(self, language: str) -> int | None:
+        """The number of the first subtitle track in ``language``; ``None`` if the movie has
+        none, and then shows what its own setting "at start" says.
+        """
+        return _first_track(language, (track.language for track in self.subtitles))
+
+    def audio_played(self, language: str) -> int | None:
+        """The sound track that the movie plays for a choice of ``language``: its first one of
+        that language, else its first one; ``None`` for a movie without sound.
+        """
+        return (self.audio_track(language) or 1) if self.audio else None
+
+    def subtitle_shown(self, language: str) -> int | None:
+        """What the movie shows for a choice of subtitles in ``language``: the number of its
+        first track of that language, else its own setting "at start" (0: none); ``None`` for a
+        movie without subtitles.
+        """
+        if not self.subtitles:
+            return None
+        return self.subtitle_track(language) or self.default_subtitle or 0
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ButtonImages:
@@ -429,7 +513,16 @@ class ButtonPlan:
 
     ``jump``: destination (``None`` = the button stays in the menu). ``audio`` and ``subtitle``
     are settings executed *before* the jump: ``audio`` = track number (from 1); ``subtitle`` =
-    track number, ``0`` to disable, ``None`` to change nothing.
+    track number, ``0`` to disable, ``None`` to change nothing. ``sequence``: the movies that the
+    button plays one after the other (``DiscPlan.sequences``, from 1), ``jump`` leading to the
+    first; ``None`` for a button that plays at most one.
+
+    ``audio_language`` and ``subtitle_language``: the button chooses the track by its language
+    (:func:`disc_language`), which the disc keeps for every movie played afterwards. A button of
+    a menu then has no number (``audio`` or ``subtitle`` is ``None``); one of a pop-up menu has
+    that of the track that its own movie plays or shows for it (its first track of the
+    language, else its first sound track, or its own subtitles "at start"; ``None`` for a movie
+    without tracks of that kind).
     """
 
     id: str  # original ``Button.id``
@@ -440,6 +533,9 @@ class ButtonPlan:
     jump: Destination | None = None
     audio: int | None = None
     subtitle: int | None = None
+    sequence: int | None = None
+    audio_language: str | None = None
+    subtitle_language: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -515,11 +611,24 @@ class DiscPlan:
     #: Every sound that the writer encodes is brought to the same loudness (since 1.3.0, to the
     #: level of :mod:`bdstyler.bdmv.loudness`); a plan that predates it loads as a disc that is not.
     normalize_loudness: bool = False
+    #: The movies (by number) that buttons play one after the other ("Play all"), each list once:
+    #: ``ButtonPlan.sequence`` names them from 1. Each goes on to the next one of the list, and
+    #: the last one then does what its own ``end`` says.
+    sequences: tuple[tuple[int, ...], ...] = ()
 
     @property
     def frame_size(self) -> tuple[int, int]:
         """Width and height of the pictures of the disc."""
         return self.video_format.size
+
+    @property
+    def resumes(self) -> bool:
+        """Whether a button of a menu goes back to the movie left for the menus."""
+        return any(
+            button.jump is not None and button.jump.kind is DestinationKind.RESUME
+            for menu in self.menus
+            for button in menu.buttons
+        )
 
     def rate_of(self, title: TitlePlan) -> FrameRate:
         """The rate of the pictures of ``title`` on the disc: the disc's, or its own
@@ -697,13 +806,15 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings += notes
     warnings += _music_notes(menu_plans)
     warnings += _video_notes(menu_plans)
+    warnings += _resume_notes(menu_plans)
     for index, title in enumerate(project.titles):
-        popup, notes = _popup_plan(title, films[title.id], numbering, voiced, subtitled)
+        popup, notes = _popup_plan(title, title_plans[index], numbering, voiced, subtitled)
         title_plans[index] = replace(title_plans[index], popup=popup)
         if popup is not None and title_plans[index].copy_video:
             notes += _popup_size_notes(title, popup)
         warnings += notes
     warnings += _popup_notes(title_plans)
+    warnings += _language_notes(project.titles, title_plans, menu_plans)
 
     first_play, first_notes = _follow_up(numbering, project.first_play, tr("Lancement du disque"))
     warnings += first_notes
@@ -740,6 +851,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         video_quality=project.disc.video_quality,
         video_format=video_format,
         normalize_loudness=project.disc.normalize_loudness,
+        sequences=tuple(numbering.sequences),
     )
 
 
@@ -868,6 +980,24 @@ class _Numbering:
     menus: dict[str, int]
     offsets: dict[str, int]  # chapter number offset, per title
     main_id: str | None
+    #: The sequences of movies of the buttons planned so far (``DiscPlan.sequences``).
+    sequences: list[tuple[int, ...]] = field(default_factory=list)
+
+    def in_turn(self, action: Action) -> tuple[int, ...]:
+        """The movies that ``action`` plays one after the other; none for another action."""
+        if action.kind is not ActionKind.PLAY_TITLES:
+            return ()
+        return tuple(self.films[title_id] for title_id in action.title_ids)
+
+    def sequence(self, movies: tuple[int, ...]) -> int | None:
+        """The number (from 1) of the sequence of ``movies``, added if it is new; ``None`` for
+        fewer than two, which a jump plays alone, as it is.
+        """
+        if len(movies) < 2:
+            return None
+        if movies not in self.sequences:
+            self.sequences.append(movies)
+        return self.sequences.index(movies) + 1
 
     def destination(self, action: Action) -> Destination | None:
         """Destination of a jump action; ``None`` for the others (settings, "nothing")."""
@@ -882,6 +1012,8 @@ class _Numbering:
             target = action.menu_id or self.main_id
             if target is not None and target in self.menus:
                 return Destination.to_menu(self.menus[target])
+        if action.kind is ActionKind.RESUME:  # a button of a menu: see validate_project
+            return RESUME
         return None
 
 
@@ -1839,11 +1971,20 @@ def _menu_plan(
     notes += hidden
     buttons: list[ButtonPlan] = []
     for ordinal, button in enumerate(shown, 1):
-        jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
+        asked, extra = _resolve_button(button, numbering, menu)
         notes += extra
-        notes += _stream_notes(button, menu, jump, audio, subtitle, voiced, subtitled)
+        notes += _stream_notes(
+            button,
+            menu,
+            asked.jump,
+            asked.audio,
+            asked.subtitle,
+            voiced,
+            subtitled,
+            subtitle_language=asked.subtitle_language,
+        )
         stem = f"menus/{slug}/button{ordinal:02d}"
-        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
+        buttons.append(_button_plan(button, shown, stem, asked))
     width, height = menu.size
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
@@ -1902,14 +2043,7 @@ def _shown_buttons(menu: Menu) -> tuple[list[Button], list[Issue]]:
     return [button for button in menu.buttons() if button.visible], notes
 
 
-def _button_plan(
-    button: Button,
-    shown: Sequence[Button],
-    stem: str,
-    jump: Destination | None,
-    audio: int | None,
-    subtitle: int | None,
-) -> ButtonPlan:
+def _button_plan(button: Button, shown: Sequence[Button], stem: str, asked: _Asked) -> ButtonPlan:
     """A button of a menu whose buttons are ``shown``: a neighbor that is not one of them becomes
     "does not move". ``stem``: what the names of its pictures start with.
     """
@@ -1933,9 +2067,12 @@ def _button_plan(
             left=neighbor(button.navigation.left),
             right=neighbor(button.navigation.right),
         ),
-        jump=jump,
-        audio=audio,
-        subtitle=subtitle,
+        jump=asked.jump,
+        audio=asked.audio,
+        subtitle=asked.subtitle,
+        sequence=asked.sequence,
+        audio_language=asked.audio_language,
+        subtitle_language=asked.subtitle_language,
     )
 
 
@@ -1948,11 +2085,17 @@ def _default_of(menu: Menu, shown: Sequence[Button]) -> str:
 
 
 def _popup_plan(
-    title: Title, number: int, numbering: _Numbering, voiced: _PerMovie, subtitled: _PerMovie
+    title: Title,
+    movie: TitlePlan,
+    numbering: _Numbering,
+    voiced: _PerMovie,
+    subtitled: _PerMovie,
 ) -> tuple[MenuPlan | None, list[Issue]]:
-    """The pop-up menu of the movie ``number`` (see :attr:`TitlePlan.popup`), and what will not be
-    as asked. A menu without a button that shows cannot be on a disc: the movie then has none.
+    """The pop-up menu of the ``movie`` of ``title`` (see :attr:`TitlePlan.popup`), and what will
+    not be as asked. A menu without a button that shows cannot be on a disc: the movie then has
+    none.
     """
+    number = movie.number
     menu = title.popup
     if menu is None:
         return None, []
@@ -1975,7 +2118,8 @@ def _popup_plan(
     buttons: list[ButtonPlan] = []
     others: dict[str, Issue] = {}  # of what the other movies do of a choice, the first of a kind
     for ordinal, button in enumerate(shown, 1):
-        jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
+        asked, extra = _resolve_button(button, numbering, menu)
+        jump, audio, subtitle = asked.jump, asked.audio, asked.subtitle
         notes += [in_popup(issue, title) for issue in extra]
         if audio is not None and audio > sounds:
             text = tr(
@@ -1996,13 +2140,28 @@ def _popup_plan(
         # Its own movie goes on, whose tracks were just counted; another one starts, with its own.
         # A sound alone hides no subtitles here, whatever plays then (:mod:`bdstyler.bdmv.popup`).
         starts = jump if _plays_a_movie(jump) and jump.number != number else None
-        for issue in _stream_notes(button, menu, starts, audio, subtitle, voiced, subtitled):
+        for issue in _stream_notes(
+            button,
+            menu,
+            starts,
+            audio,
+            subtitle,
+            voiced,
+            subtitled,
+            subtitle_language=asked.subtitle_language,
+        ):
             if issue.code in _KEPT_BY_NUMBER:
                 others.setdefault(issue.code, in_popup(issue, title))
             elif issue.code in _NOT_IN_THE_TITLE:
                 notes.append(in_popup(issue, title))
+        # a choice by language is made on the movie that plays at once, by the number of its track
+        if asked.audio_language is not None:
+            audio = movie.audio_played(asked.audio_language)
+        if asked.subtitle_language is not None:
+            subtitle = movie.subtitle_shown(asked.subtitle_language)
         stem = f"popups/{slug}/button{ordinal:02d}"
-        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
+        chosen = asked._replace(audio=audio, subtitle=subtitle)
+        buttons.append(_button_plan(button, shown, stem, chosen))
     width, height = menu.size
     if beside := _beside_empty_places(menu, shown):
         text = tr(
@@ -2132,6 +2291,39 @@ def _video_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
     return [Issue(Severity.WARNING, "menu.video_experimental", message, with_video[0].source_id)]
 
 
+def _resume_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the buttons that resume the movie put at risk; nothing on a disc without one. The
+    movie that they go back to keeps its own tracks, whatever such a button chooses.
+    """
+    resuming = [
+        (menu, button)
+        for menu in menus
+        for button in menu.buttons
+        if button.jump is not None and button.jump.kind is DestinationKind.RESUME
+    ]
+    if not resuming:
+        return []
+    menu, button = resuming[0]
+    text = tr("« Reprendre la lecture » : fonction expérimentale, jamais essayée sur une platine.")
+    notes = [Issue(Severity.WARNING, "button.resume_experimental", text, menu.source_id, button.id)]
+    for menu, button in resuming:
+        chosen = (
+            button.audio,
+            button.subtitle,
+            button.audio_language,
+            button.subtitle_language,
+        )
+        if any(choice is not None for choice in chosen):
+            text = tr(
+                "Bouton « {label} » : la lecture reprise garde son son et ses sous-titres ; le "
+                "choix de ce bouton vaut pour les vidéos lancées ensuite."
+            ).format(label=button.label)
+            notes.append(
+                Issue(Severity.WARNING, "button.resume_tracks", text, menu.source_id, button.id)
+            )
+    return notes
+
+
 def _plays_a_movie(jump: Destination | None) -> TypeGuard[Destination]:
     """Whether a button plays a movie, from its start or a chapter."""
     return jump is not None and jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER)
@@ -2145,6 +2337,8 @@ def _stream_notes(
     subtitle: int | None,
     voiced: _PerMovie,
     subtitled: _PerMovie,
+    *,
+    subtitle_language: str | None = None,
 ) -> list[Issue]:
     """Pitfalls of a button's audio/subtitle settings, as the disc will execute them.
 
@@ -2244,7 +2438,7 @@ def _stream_notes(
             )
             if different is not None:
                 note("action.subtitle_track_differs", different)
-    if audio is not None and subtitle is None and most:
+    if audio is not None and subtitle is None and subtitle_language is None and most:
         note(
             "action.audio_clears_subtitles",
             tr(
@@ -2287,6 +2481,69 @@ def _missing_track(number: int, lacking: Sequence[str]) -> str:
     return text.format(number=number, names=_some_names(lacking))
 
 
+def _language_name(code: str) -> str:
+    """The language as the messages name it: its own name, or its code."""
+    return language_label(code) or code
+
+
+def _missing_sound_language(language: str, lacking: Sequence[str]) -> str:
+    """The movies that have sound, but none in the language chosen."""
+    text = trn(
+        "aucune piste audio « {language} » dans {names}, qui joue alors sa première piste.",
+        "aucune piste audio « {language} » dans {names}, qui jouent alors leur première piste.",
+        len(lacking),
+    )
+    return text.format(language=_language_name(language), names=_some_names(lacking))
+
+
+def _missing_text_language(language: str, lacking: Sequence[str]) -> str:
+    """The movies without subtitles in the language chosen."""
+    text = trn(
+        "aucun sous-titre « {language} » dans {names}, qui garde alors ses sous-titres « au "
+        "lancement ».",
+        "aucun sous-titre « {language} » dans {names}, qui gardent alors leurs sous-titres « au "
+        "lancement ».",
+        len(lacking),
+    )
+    return text.format(language=_language_name(language), names=_some_names(lacking))
+
+
+def _language_notes(
+    project_titles: Sequence[Title], titles: Sequence[TitlePlan], menus: Sequence[MenuPlan]
+) -> list[Issue]:
+    """One warning for each language that a button of the disc chooses and that movies lack, on
+    the first such button: they play their first sound track, or show their own subtitles "at
+    start".
+    """
+    by_id = {title.id: title for title in project_titles}
+    places: list[tuple[MenuPlan, Title | None]] = [(menu, None) for menu in menus]
+    places += [(t.popup, by_id[t.source_id]) for t in titles if t.popup is not None]
+    notes: list[Issue] = []
+    told: set[tuple[str, str]] = set()
+    for menu, owner in places:
+        for button in menu.buttons:
+            found: list[tuple[str, str, str]] = []  # the code, the language and the message
+            if language := button.audio_language:
+                lacking = [t.name for t in titles if t.audio and t.audio_track(language) is None]
+                if lacking:
+                    message = _missing_sound_language(language, lacking)
+                    found.append(("action.audio_language_missing", language, message))
+            if language := button.subtitle_language:
+                lacking = [t.name for t in titles if t.subtitle_track(language) is None]
+                if lacking:
+                    message = _missing_text_language(language, lacking)
+                    found.append(("action.subtitle_language_missing", language, message))
+            for code, language, message in found:
+                if (code, language) in told:
+                    continue
+                told.add((code, language))
+                text = tr("Bouton « {label} » : {message}")
+                text = text.format(label=button.label, message=message)
+                issue = Issue(Severity.WARNING, code, text, menu.source_id, button.id)
+                notes.append(issue if owner is None else in_popup(issue, owner))
+    return notes
+
+
 def _different_tracks(movies: _PerMovie, number: int, text: str) -> str | None:
     """Two movies whose track ``number`` is not the same, by its name or its language, in the
     words of ``text``; ``None`` when none differ. What a track does not say (no name, language
@@ -2315,29 +2572,51 @@ def _different_tracks(movies: _PerMovie, number: int, text: str) -> str | None:
     return None
 
 
+class _Asked(NamedTuple):
+    """What a button asks of the disc, as :class:`ButtonPlan` names it."""
+
+    jump: Destination | None = None
+    audio: int | None = None
+    subtitle: int | None = None
+    sequence: int | None = None
+    audio_language: str | None = None
+    subtitle_language: str | None = None
+
+
 def _resolve_button(
     button: Button, numbering: _Numbering, menu: Menu
-) -> tuple[Destination | None, int | None, int | None, list[Issue]]:
-    """Actions of a button → (jump, audio, subtitles, warnings).
+) -> tuple[_Asked, list[Issue]]:
+    """Actions of a button → what it asks of the disc, and warnings.
 
     A disc button executes *one* jump, preceded by audio/subtitle settings: the first
-    destination is kept and the following ones are reported.
+    destination is kept and the following ones are reported. A list of titles to play in turn
+    jumps to its first one; the disc goes on with the others (``sequence``). The last setting of
+    a kind wins, by number or by language.
     """
     jump: Destination | None = None
     audio: int | None = None
     subtitle: int | None = None
+    sequence: int | None = None
+    audio_language: str | None = None
+    subtitle_language: str | None = None
     notes: list[Issue] = []
     for action in button.actions:
         if action.kind is ActionKind.SET_AUDIO:
-            audio = action.stream_number
+            audio_language = disc_language(action.language)
+            audio = None if audio_language else action.stream_number
         elif action.kind is ActionKind.SET_SUBTITLE:
-            subtitle = action.stream_number or 0
+            subtitle_language = disc_language(action.language)
+            subtitle = None if subtitle_language else action.stream_number or 0
         else:
-            destination = numbering.destination(action)
+            movies = numbering.in_turn(action)
+            destination = (
+                Destination.to_title(movies[0]) if movies else numbering.destination(action)
+            )
             if destination is None:
                 continue
             if jump is None:
                 jump = destination
+                sequence = numbering.sequence(movies)
             else:
                 notes.append(
                     Issue(
@@ -2351,4 +2630,5 @@ def _resolve_button(
                         button.id,
                     )
                 )
-    return jump, audio, subtitle, notes
+    asked = _Asked(jump, audio, subtitle, sequence, audio_language, subtitle_language)
+    return asked, notes

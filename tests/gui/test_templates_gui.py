@@ -516,16 +516,21 @@ class TestRemovingSlots:
     def test_the_default_button_moves_to_a_button_kept(self, qapp: QApplication) -> None:
         window = window_on(qapp, "series")
         doc = window.document
+        menu = doc.project.menus[0]
+        menu.default_button_id = next(b.id for b in menu.buttons() if b.label == "Épisode 1")
         for episode in doc.project.titles[1:]:  # episode 1 stays empty
             path = Path(f"{episode.name}.mkv")
             ops.assign_video(doc, episode.id, media_import.Analysis(path, conformant(path)))
         window.remove_empty_slots()
         menu = doc.project.menus[0]
-        # "Play all" started the removed episode 1: it goes with it
-        assert [button.label for button in menu.buttons()] == [
-            f"Épisode {number}" for number in range(2, 7)
+        # "Play all" keeps the episodes that have a video; the button of episode 1 goes
+        play_all, *cards = menu.buttons()
+        assert [button.label for button in [play_all, *cards]] == [
+            "Tout lire",
+            *(f"Épisode {number}" for number in range(2, 7)),
         ]
-        assert menu.default_button() is menu.buttons()[0]
+        assert play_all.actions[0].title_ids == [title.id for title in doc.project.titles]
+        assert menu.default_button() is play_all
 
     def test_a_page_left_without_a_video_goes_too(self, qapp: QApplication) -> None:
         window = window_on(qapp, "double-feature")

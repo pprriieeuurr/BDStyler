@@ -463,6 +463,8 @@ def _check_button(
                 where=tr("Bouton « {label} »").format(label=button.label),
                 menu_id=menu.id,
                 element_id=button.id,
+                on_button=True,
+                on_popup=owner is not None,
             )
         )
     return issues
@@ -655,7 +657,14 @@ def _check_action(
     menu_id: str | None = None,
     element_id: str | None = None,
     title_id: str | None = None,
+    on_button: bool = False,
+    on_popup: bool = False,
 ) -> list[Issue]:
+    """The problems of ``action``; ``where`` says what has it, ``on_button`` that it is a
+    button, which alone can play several titles one after the other, and ``on_popup`` that the
+    button is of a pop-up menu: only a button of a menu of the disc can resume a video.
+    """
+
     def error(code: str, message: str) -> list[Issue]:
         text = tr("{where} : {message}").format(where=where, message=message)
         return [Issue(Severity.ERROR, code, text, menu_id, element_id, title_id)]
@@ -681,6 +690,35 @@ def _check_action(
             return error("action.target_missing", tr("le menu cible n'existe pas."))
         if action.menu_id is None and project.main_menu() is None:
             return error("action.target_missing", tr("il n'y a aucun menu vers lequel aller."))
+    elif kind in (ActionKind.SET_AUDIO, ActionKind.SET_SUBTITLE) and action.language is not None:
+        if action.stream_number is not None:
+            text = tr("un numéro de piste et une langue à la fois : gardez l'un des deux.")
+            return error("action.stream_invalid", text)
+        code = action.language.strip().lower()
+        if len(code) not in (2, 3) or not (code.isascii() and code.isalpha()) or code == "und":
+            text = tr("« {code} » ne désigne aucune langue (ISO 639-2 : « fre », « eng »…).")
+            return error("action.language_invalid", text.format(code=action.language))
     elif kind is ActionKind.SET_AUDIO and action.stream_number is None:
         return error("action.stream_invalid", tr("numéro de piste audio manquant."))
+    elif kind is ActionKind.PLAY_TITLES:
+        if not on_button:
+            return error(
+                "action.titles_not_allowed",
+                tr("plusieurs titres à la suite ne se lancent que depuis un bouton."),
+            )
+        if not action.title_ids:
+            text = tr("aucun titre à lire : choisissez-en au moins un.")
+            return error("action.titles_empty", text)
+        seen: set[str] = set()
+        for each in action.title_ids:
+            listed = project.get_title(each)
+            if listed is None:
+                return error("action.target_missing", tr("un des titres à lire n'existe pas."))
+            if each in seen:
+                text = tr("« {name} » est deux fois dans la liste des titres à lire.")
+                return error("action.titles_repeated", text.format(name=listed.name))
+            seen.add(each)
+    elif kind is ActionKind.RESUME and (not on_button or on_popup):
+        text = tr("la lecture ne se reprend que depuis un bouton d'un menu du disque.")
+        return error("action.resume_not_allowed", text)
     return []

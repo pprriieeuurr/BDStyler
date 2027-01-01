@@ -3109,6 +3109,35 @@ def test_a_button_of_a_pop_up_menu_says_that_it_closes_the_menu(editor: ModuleTy
     assert "none" in {each["key"] for each in editor.choices()["action_kinds"]}
 
 
+def test_a_button_plays_titles_in_turn_from_a_list_in_order(editor: ModuleType) -> None:
+    text = dict(sources())
+    properties = text["Properties.kt"]
+    chosen = function(properties, "defaultAction")
+    assert '"play_titles" -> ActionState(kind, titleIds = project.titles.map { it.id })' in chosen
+    fields = function(properties, "ActionFields")
+    assert 'if (action.kind == "play_titles")' in fields
+    assert "change(action.copy(titleIds = it)" in fields
+    assert '"title_ids" to titleIds' in text["EditorState.kt"]
+    assert 'titleIds = action.getJSONArray("title_ids").strings()' in text["EditorState.kt"]
+    assert "play_titles" in {each["key"] for each in editor.choices()["action_kinds"]}
+
+
+def test_a_sound_or_subtitles_are_chosen_by_language_as_on_the_desktop() -> None:
+    text = dict(sources())
+    fields = function(text["Properties.kt"], "TrackFields")
+    assert 'if (action.kind == "set_audio") project.soundLanguages else project.textLanguages' in (
+        fields
+    )
+    assert "if (owner == null || language != null) {" in fields
+    assert "change(action.copy(language = it, streamNumber = null)" in fields
+    assert 'change(defaultAction(project, action.kind, owner), "")' in fields
+    state = text["EditorState.kt"]
+    assert '"language" to language' in state
+    assert 'language = action.stringOrNull("language")' in state
+    assert 'soundLanguages = state.getJSONArray("sound_languages").strings()' in state
+    assert 'textLanguages = state.getJSONArray("text_languages").strings()' in state
+
+
 # --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #

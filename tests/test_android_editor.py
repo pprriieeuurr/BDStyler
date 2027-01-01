@@ -82,6 +82,7 @@ from bdstyler.models import (
     SubtitleTrack,
     TextAlign,
     TextElement,
+    TrackSelection,
     VideoFormat,
     VideoStreamInfo,
     normalize_color,
@@ -1225,6 +1226,53 @@ def test_the_actions_and_the_navigation_of_a_button(
         "btn-play",
         "btn-extras",
     )
+
+
+def test_a_button_plays_titles_in_turn(editor: ModuleType, sample_project: Project) -> None:
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    film, bonus = (title.id for title in sample_project.titles)
+    session.apply("set_actions", {**where, "actions": [{"kind": "play_titles"}]})
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == []
+    session.apply(
+        "set_actions",
+        {**where, "actions": [{"kind": "play_titles", "title_ids": [bonus, film]}]},
+    )
+    action = element_of(session, menu_id, "btn-play")["actions"][0]
+    assert (action["kind"], action["title_ids"]) == ("play_titles", [bonus, film])
+    assert "play_titles" in {each["key"] for each in editor.choices()["action_kinds"]}
+    session.apply("delete_title", {"title_id": bonus})  # it leaves the list, as on the desktop
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == [film]
+    session.undo()
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["title_ids"] == [bonus, film]
+
+
+def test_a_button_chooses_sound_and_subtitles_by_language(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    film, bonus = sample_project.titles
+    film.audio_tracks = [
+        TrackSelection(stream_index=1, language="fra"),
+        TrackSelection(stream_index=2, language="eng"),
+    ]
+    bonus.subtitle_tracks = [SubtitleTrack(path=Path("eng.srt"), language="eng")]
+    session = editor.Editor(sample_project)
+    state = session.state()
+    assert (state["sound_languages"], state["text_languages"]) == (["fre", "eng"], ["eng"])
+    menu_id = sample_project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    session.apply("set_actions", {**where, "actions": [{"kind": "set_audio", "language": "fra"}]})
+    action = element_of(session, menu_id, "btn-play")["actions"][0]
+    assert (action["language"], action["stream_number"]) == ("fre", None)  # as the lists say it
+    button = session.project.menus[0].get_button("btn-play")
+    assert button.actions == [Action(kind=ActionKind.SET_AUDIO, language="fra")]
+    number = {"kind": "set_subtitle", "stream_number": 1, "language": None}
+    session.apply("set_actions", {**where, "actions": [number]})
+    action = element_of(session, menu_id, "btn-play")["actions"][0]
+    assert (action["language"], action["stream_number"]) == (None, 1)
+    session.undo()
+    assert element_of(session, menu_id, "btn-play")["actions"][0]["language"] == "fre"
 
 
 def test_the_look_of_a_button_given_to_the_others(

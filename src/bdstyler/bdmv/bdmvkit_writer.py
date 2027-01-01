@@ -210,6 +210,7 @@ from bdstyler.bdmv.idr_start import (
 )
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.kit_consoles import hide_consoles
+from bdstyler.bdmv.language_choices import DiscLanguages
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.off_standard import (
     PROGRESSIVE_CODES,
@@ -245,7 +246,9 @@ from bdstyler.bdmv.popup import (
 from bdstyler.bdmv.popup_stream import PopupPage
 from bdstyler.bdmv.program_map import whole_program_maps
 from bdstyler.bdmv.psi import PsiError, declare_menu_streams
+from bdstyler.bdmv.resume import over_a_movie, resumable
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
+from bdstyler.bdmv.title_sequences import played_in_turn, starting
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
     ChapterAlignment,
@@ -437,34 +440,39 @@ _DRAFT_WARNING = tr_noop(
 
 
 def _action(destination: Destination, slugs: dict[int, str]) -> str:
-    """Plan destination → bdmvkit action string (``title:1``, ``menu:m1``…)."""
+    """Plan destination → bdmvkit action string (``title:1``, ``menu:m1``, ``resume``…)."""
     if destination.kind is DestinationKind.TITLE:
         return f"title:{destination.number}"
     if destination.kind is DestinationKind.CHAPTER:
         return f"chapter:{destination.number}:{destination.chapter}"
     if destination.kind is DestinationKind.MENU:
         return f"menu:{slugs[destination.number]}"
+    if destination.kind is DestinationKind.RESUME:
+        return "resume"
     return "stop"
 
 
 def _button_arguments(
-    button: ButtonPlan, slugs: dict[int, str]
+    button: ButtonPlan, slugs: dict[int, str], languages: DiscLanguages | None = None
 ) -> tuple[str | None, int | None, int | None]:
     """(action, audio, subtitles) of a ``MenuButton``: bdmvkit executes *one* jump, preceded by
     the settings; without a jump, a setting itself becomes the action (the button stays in the
-    menu).
+    menu). The jump of a button that plays several titles in turn carries their list
+    (:func:`~bdstyler.bdmv.title_sequences.starting`); the action of one that chooses a language
+    carries it (``languages``: those of the disc).
     """
+    action: str | None = None
+    audio, subtitle = button.audio, button.subtitle
     if button.jump is not None:
-        return _action(button.jump, slugs), button.audio, button.subtitle
-    if button.audio is not None:
-        return f"audio:{button.audio}", None, button.subtitle
-    if button.subtitle is not None:
-        return (
-            ("subtitle:off" if button.subtitle == 0 else f"subtitle:{button.subtitle}"),
-            None,
-            None,
-        )
-    return None, None, None
+        action = starting(_action(button.jump, slugs), button.sequence)
+    elif audio is not None:
+        action, audio = f"audio:{audio}", None
+    elif subtitle is not None:
+        action = "subtitle:off" if subtitle == 0 else f"subtitle:{subtitle}"
+        subtitle = None
+    languages = languages or DiscLanguages()
+    action = languages.choosing(action, button.audio_language, button.subtitle_language)
+    return action, audio, subtitle
 
 
 def _turned_reason(degrees: int) -> str:
@@ -497,7 +505,10 @@ def _popup_files(
     """
     if not pages:
         return []
-    navigation = importlib.import_module("bdmvkit.nav").Navigation(disc.program(play_all=False))
+    kit_nav = importlib.import_module("bdmvkit.nav")
+    navigation = kit_nav.Navigation(disc.program(play_all=False))
+    if plan.resumes:
+        navigation = over_a_movie(navigation)
     rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
     video = disc_720.VIDEO if plan.video_format is VideoFormat.HD_720 else "1080"
     return popup_files(navigation, plan, pages, relisted, formats.video_codes(rate, video)[1])
@@ -1752,7 +1763,10 @@ class BdmvkitWriter:
                         kept_selection(),
                         whole_program_maps(),
                         bounded_graphics(),
-                        remembered_streams(out_dir) as relisted,
+                        played_in_turn(plan.sequences),  # before remembered_streams
+                        remembered_streams(out_dir, DiscLanguages.of(plan)) as relisted,
+                        # after both: it completes what they write
+                        resumable() if plan.resumes else nullcontext(),
                     ):
                         disc_720.write_disc(
                             disc,
@@ -2162,11 +2176,12 @@ class BdmvkitWriter:
             )  # fmt: skip
             made[job.title.number] = (clip, chapters)
             add_ready()
+        languages = DiscLanguages.of(plan)
         for menu in plan.menus:
             context.check()
             buttons = []
             for button in menu.buttons:
-                action, audio, subtitle = _button_arguments(button, slugs)
+                action, audio, subtitle = _button_arguments(button, slugs, languages)
                 buttons.append(
                     kit.MenuButton(
                         button.id,
@@ -2210,7 +2225,7 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-        declare_buttons(disc, plan.titles, partial(_action, slugs=slugs))
+        declare_buttons(disc, plan.titles, partial(_action, slugs=slugs), languages)
         return disc, notes, bar.end
 
     def _own_subtitles(

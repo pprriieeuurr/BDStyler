@@ -3,8 +3,8 @@
 Each template gives menus already laid out and wired to *slots*: titles that wait for their
 video (:mod:`bdstyler.core.slots`). The user brings the videos; the buttons, the menus, the
 navigation and the end of playback are already there. The templates differ by their structure
-(a movie and its chapters, a movie and its bonuses, episodes that follow one another, a
-collection, a disc that starts the movie, a concert cut into songs, a wedding, a birthday, a
+(a movie and its chapters, a movie and its bonuses, episodes to watch one by one or all in a
+row, a collection, a disc that starts the movie, a concert cut into songs, a wedding, a birthday, a
 trip, a match, a show) and by their layout. Each one comes in *variants*, its colors: the first
 one is the usual look.
 
@@ -310,10 +310,9 @@ def _show(menu: Menu | None = None) -> Action:
     return Action(kind=ActionKind.JUMP_MENU, menu_id=menu.id if menu is not None else None)
 
 
-def _follow_one_another(titles: list[Title]) -> None:
-    """Each title goes on to the next one; the last one goes back to the menu."""
-    for title, following in itertools.pairwise(titles):
-        title.end_action = _play(following)
+def _play_all(titles: list[Title]) -> Action:
+    """The titles one after the other; started alone, each one does what its end says."""
+    return Action(kind=ActionKind.PLAY_TITLES, title_ids=[title.id for title in titles])
 
 
 # --------------------------------------------------------------------------- #
@@ -527,12 +526,11 @@ def _slate(
 
 
 def _series(theme: _Theme) -> Project:
-    """Six episodes that follow one another, and "Play all"; flat."""
+    """Six episodes and "Play all"; flat."""
     episodes = [Title(name=tr("Épisode {number}").format(number=n)) for n in range(1, 7)]
-    _follow_one_another(episodes)
     main = _menu(tr("Menu principal"), theme)
     play_all = _button(
-        theme, tr("Tout lire"), Rect(200, 290, 400, 90), _play(episodes[0]), style=theme.primary
+        theme, tr("Tout lire"), Rect(200, 290, 400, 90), _play_all(episodes), style=theme.primary
     )
     play_all.style.corner_radius = 45  # a pill: the round ends leave the label its width
     cells = _grid(3, 2, x=200, y=405, width=480, height=290, gap_x=40, gap_y=25)
@@ -787,12 +785,11 @@ def _romance(background: str, text: str, muted: str, accent: str) -> _Theme:
 
 
 def _wedding(theme: _Theme) -> Project:
-    """The four moments of a wedding, which follow one another, under their names."""
+    """The four moments of a wedding under their names, and "Play all"."""
     moments = [
         Title(name=name)
         for name in (tr("La cérémonie"), tr("Le vin d'honneur"), tr("Le repas"), tr("La soirée"))
     ]
-    _follow_one_another(moments)
     main = _menu(tr("Menu principal"), theme)
     cells = _grid(4, 1, x=115, y=640, width=400, height=330, gap_x=30, gap_y=0)
     main.elements = [
@@ -815,7 +812,7 @@ def _wedding(theme: _Theme) -> Project:
             theme,
             tr("Tout lire"),
             Rect(760, 490, 400, 90),
-            _play(moments[0]),
+            _play_all(moments),
             style=theme.primary,
         ),
         *(
@@ -974,9 +971,8 @@ def _route(theme: _Theme) -> list[ShapeElement]:
 
 
 def _travel(theme: _Theme) -> Project:
-    """Four stops of a trip that follow one another, on a route, and "The whole trip"."""
+    """Four stops of a trip on a route, and "The whole trip"."""
     stops = [Title(name=tr("Étape {number}").format(number=n)) for n in range(1, 5)]
-    _follow_one_another(stops)
     main = _menu(tr("Menu principal"), theme)
     main.elements = [
         *_route(theme),
@@ -998,7 +994,7 @@ def _travel(theme: _Theme) -> Project:
                 theme,
                 tr("Tout le voyage"),
                 Rect(690, 930, 540, 96),
-                _play(stops[0]),
+                _play_all(stops),
                 style=theme.primary,
             ),
             ShapeKind.BANNER,
@@ -1381,7 +1377,7 @@ def _cloud(x: int, y: int, color: str) -> list[ShapeElement]:
 
 
 def _first_year(theme: _Theme) -> Project:
-    """A baby's first year in four moments, among clouds and hearts, one after the other."""
+    """A baby's first year in four moments, among clouds and hearts, and "Play all"."""
     moments = [
         Title(name=name)
         for name in (
@@ -1391,7 +1387,6 @@ def _first_year(theme: _Theme) -> Project:
             tr("Le premier anniversaire"),
         )
     ]
-    _follow_one_another(moments)
     main = _menu(tr("Menu principal"), theme)
     cells = _grid(4, 1, x=100, y=620, width=405, height=330, gap_x=33, gap_y=0)
     main.elements = [
@@ -1415,7 +1410,7 @@ def _first_year(theme: _Theme) -> Project:
             theme,
             tr("Tout lire"),
             Rect(760, 480, 400, 96),
-            _play(moments[0]),
+            _play_all(moments),
             style=theme.primary,
         ),
         *(
@@ -1722,7 +1717,7 @@ def templates() -> list[Template]:
         Template(
             "series",
             tr("Série"),
-            tr("6 épisodes et « Tout lire » : chaque épisode enchaîne sur le suivant."),
+            tr("6 épisodes : chacun revient au menu, et « Tout lire » les enchaîne."),
             _series,
             _SLATE,
         ),
@@ -1754,8 +1749,8 @@ def templates() -> list[Template]:
             "wedding",
             tr("Mariage"),
             tr(
-                "La cérémonie, le vin d'honneur, le repas et la soirée : chaque moment enchaîne "
-                "sur le suivant."
+                "La cérémonie, le vin d'honneur, le repas et la soirée : chacun revient au menu, "
+                "et « Tout lire » les enchaîne."
             ),
             _wedding,
             _ROMANCE,
@@ -1770,7 +1765,10 @@ def templates() -> list[Template]:
         Template(
             "travel",
             tr("Voyage"),
-            tr("Un voyage en 4 étapes sur un itinéraire : chaque étape enchaîne sur la suivante."),
+            tr(
+                "Un voyage en 4 étapes sur un itinéraire : chacune revient au menu, et "
+                "« Tout le voyage » les enchaîne."
+            ),
             _travel,
             _VOYAGE,
         ),
@@ -1812,7 +1810,10 @@ def templates() -> list[Template]:
         Template(
             "baby",
             tr("Bébé"),
-            tr("La première année d'un enfant en 4 moments, qui s'enchaînent."),
+            tr(
+                "La première année d'un enfant en 4 moments : chacun revient au menu, et "
+                "« Tout lire » les enchaîne."
+            ),
             _first_year,
             _CRADLE,
         ),

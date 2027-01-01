@@ -172,11 +172,16 @@
     <string name="action_remove">Aktion entfernen</string>
     <string name="action_kind">Aktion</string>
     <string name="action_title">Titel</string>
+    <string name="action_titles">Nacheinander abgespielte Titel</string>
+    <string name="action_title_up">„%1$s“ nach oben</string>
+    <string name="action_title_down">„%1$s“ nach unten</string>
     <string name="action_main_menu">(Hauptmenü)</string>
     <string name="action_not_found">(nicht gefunden)</string>
     <string name="action_chapter">Kapitel</string>
     <string name="action_audio">Tonspur</string>
     <string name="action_subtitle">Untertitelspur (0: aus)</string>
+    <string name="action_choose_by">Auswählen nach</string>
+    <string name="action_by_number">Spurnummer</string>
     <string name="button_look">Aussehen</string>
     <string name="button_state">Zustand</string>
     <string name="button_picture">Bild der drei Zustände</string>
@@ -250,6 +255,7 @@
     <string name="menu_popup_of">Pop-up-Menü von „%1$s“</string>
     <string name="popup_close">Menü schließen</string>
     <string name="popup_buttons_hint">Jede Schaltfläche eines Pop-up-Menüs schließt es; eine ohne Aktion tut nur das.</string>
+    <string name="action_resume_hint">Kehrt zu dem Video zurück, das mit der Taste „Top Menu“ oder über das Pop-up-Menü verlassen wurde, an dieselbe Stelle, mit seinem Ton und seinen Untertiteln. Gibt es keines, tut die Schaltfläche nichts. Experimentell, noch nicht auf einem Player ausprobiert.</string>
     <string name="title_delete">Titel löschen</string>
     <string name="disc_edit">Im Editor bearbeiten</string>
     <string name="disc_project_name">Name des Projekts</string>

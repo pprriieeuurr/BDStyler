@@ -7,7 +7,14 @@ by the judge.
 
 from __future__ import annotations
 
-from bdstyler.bdmv.plan import ButtonPlan, Destination, DestinationKind, DiscPlan, MenuPlan
+from bdstyler.bdmv.plan import (
+    ButtonPlan,
+    Destination,
+    DestinationKind,
+    DiscPlan,
+    MenuPlan,
+    disc_language,
+)
 from bdstyler.diagnostics.audio_types import expected_sounds
 from bdstyler.diagnostics.semantics import (
     ExpectedButton,
@@ -35,6 +42,8 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 return f"chapter:{target.number}:{target.chapter}"
             case DestinationKind.MENU:
                 return f"menu:{slugs[target.number]}"
+            case DestinationKind.RESUME:
+                return "resume"
             case _:
                 return "stop"
 
@@ -52,6 +61,9 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
             audio=plan_button.audio,
             subtitle=plan_button.subtitle,
             neighbors={key: target for key, target in neighbors.items() if target is not None},
+            sequence=plan.sequences[plan_button.sequence - 1] if plan_button.sequence else (),
+            audio_language=plan_button.audio_language,
+            subtitle_language=plan_button.subtitle_language,
         )
 
     def menu(plan_menu: MenuPlan) -> ExpectedMenu:
@@ -77,6 +89,8 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 end=destination(title.end),
                 sounds=expected_sounds(title.audio),
                 popup=None if title.popup is None else menu(title.popup),
+                sound_languages=tuple(disc_language(track.language) for track in title.audio),
+                text_languages=tuple(disc_language(track.language) for track in title.subtitles),
             )
             for title in sorted(plan.titles, key=lambda title: title.number)
         ),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import unicodedata
 from pathlib import Path
 
@@ -93,6 +94,13 @@ def popup_of(title: Title, **actions: Action) -> Menu:
         ]
     )
     return title.popup
+
+
+def chained(project: Project) -> Project:
+    """``project`` whose titles play one after the other by their end actions."""
+    for title, following in itertools.pairwise(project.titles):
+        title.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=following.id)
+    return project
 
 
 def test_a_slot_is_a_title_without_a_video() -> None:
@@ -225,7 +233,7 @@ class TestRemoval:
         assert removal.titles == [] and removal.buttons == {} and removal.button_count == 0
 
     def test_the_last_episode_kept_goes_back_to_the_menu(self) -> None:
-        project = build_template("series")
+        project = chained(build_template("series"))
         for number, title in enumerate(project.titles[:4], 1):
             assign(project, title, analysis(f"e{number}.mkv"))
         removal = plan_slot_removal(project)
@@ -240,7 +248,7 @@ class TestRemoval:
         assert removal.first_play is None
 
     def test_a_chain_goes_on_with_the_next_title_kept(self) -> None:
-        project = build_template("series")
+        project = chained(build_template("series"))
         episodes = project.titles
         for title in (episodes[0], episodes[3]):
             assign(project, title, analysis("e.mkv"))

@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.bdmvkit_writer import _action, _button_arguments
+from bdstyler.bdmv.language_choices import DiscLanguages
 from bdstyler.bdmv.plan import (
     STOP,
     AudioPlan,
@@ -169,6 +170,7 @@ def program_of(plan: DiscPlan) -> Any:
     """The program that ``bdmvkit`` makes of the disc: it knows of no pop-up menu yet."""
     action = action_of(plan)
     slugs = {menu.number: menu.slug for menu in plan.menus}
+    languages = DiscLanguages.of(plan)
     titles = [
         kit_program.Title(
             str(title.number),
@@ -187,7 +189,10 @@ def program_of(plan: DiscPlan) -> Any:
         kit_program.Menu(
             menu.slug,
             "menu.m2ts",
-            [kit_program.Button(each.id, *_button_arguments(each, slugs)) for each in menu.buttons],
+            [
+                kit_program.Button(each.id, *_button_arguments(each, slugs, languages))
+                for each in menu.buttons
+            ],
         )
         for menu in plan.menus
     ]
@@ -271,8 +276,9 @@ def made(plan: DiscPlan, root: Path, *, pages: dict[int, PopupPage] | None = Non
     folder = folder_of(plan, root)
     pages = read_popups(plan, Path("assets"), paint) if pages is None else pages
     disc = SimpleNamespace(program=lambda *_arguments, **_options: program_of(plan))
-    declare_buttons(disc, plan.titles, action_of(plan))
-    with remembered_streams(folder) as relisted:
+    languages = DiscLanguages.of(plan)
+    declare_buttons(disc, plan.titles, action_of(plan), languages)
+    with remembered_streams(folder, languages) as relisted:
         navigation = kit_nav.Navigation(disc.program())
         links = {
             each.id: navigation.button(each)

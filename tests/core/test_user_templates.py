@@ -912,7 +912,15 @@ def test_names_that_cannot_be_told_apart(store: TemplateStore) -> None:
 
 def test_the_end_of_a_title_stays(store: TemplateStore) -> None:
     project = get_template("series").build()
+    first, second = project.titles[0], project.titles[1]
+    first.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=second.id)
     assert any(title.end_action.kind is ActionKind.JUMP_TITLE for title in project.titles)
     made = store.add(project, "Série").build()
     assert [t.end_action for t in made.titles] == [t.end_action for t in project.titles]
     assert Action(kind=ActionKind.JUMP_MENU) in [t.end_action for t in made.titles]
+    [play_all] = [
+        button
+        for button in made.menus[0].buttons()
+        if button.actions[0].kind is ActionKind.PLAY_TITLES
+    ]
+    assert play_all.actions[0].title_ids == [title.id for title in made.titles]

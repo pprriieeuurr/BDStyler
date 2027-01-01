@@ -21,7 +21,9 @@ What a button runs, in this order:
 * its **settings**: a SET_STREAM, then the registers that keep the choice for the movies to come.
   A command that only asks for a sound track also says whether the subtitles are shown, and hides
   them when it says nothing (so libbluray understands it): on a movie that has subtitles, the
-  button looks at what the player shows (its register 2) and asks for the same;
+  button looks at what the player shows (its register 2) and asks for the same. A button that
+  chooses a language asks for the track of its own movie that the language designates, and the
+  registers keep the language (:mod:`bdstyler.bdmv.language_choices`);
 * its **jump**. Within the movie, it is a "link to the mark" of the chapter: the movie goes on from
   there, its tracks as they are. Anywhere else, it is the jump of a menu; the movie ends there, and
   its menu with it. Another movie that it starts shows its own subtitles, or those kept, even when
@@ -47,6 +49,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.language_choices import DiscLanguages
 from bdstyler.bdmv.off_standard import VIDEO_CODES
 from bdstyler.bdmv.plan import ButtonPlan, Destination, DestinationKind, DiscPlan, TitlePlan
 from bdstyler.bdmv.popup_clip import clip_information, clip_of, movie_start, with_popup
@@ -62,6 +65,7 @@ from bdstyler.bdmv.popup_stream import (
     segments,
 )
 from bdstyler.bdmv.stream_memory import Relisted
+from bdstyler.bdmv.title_sequences import starting
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendError
 
@@ -162,11 +166,16 @@ def _own_chapter(title: TitlePlan, jump: Destination | None) -> int | None:
 
 
 def declare_buttons(
-    disc: Any, titles: Sequence[TitlePlan], action: Callable[[Destination], str]
+    disc: Any,
+    titles: Sequence[TitlePlan],
+    action: Callable[[Destination], str],
+    languages: DiscLanguages | None = None,
 ) -> None:
     """Gives the program of ``disc`` (a ``bdmvkit.Disc``) the buttons of the pop-up menus, each time
-    it is asked for; ``action``: the action string of a destination. A jump within the movie of the
-    menu is not declared: it needs neither an object nor another start of the movie.
+    it is asked for; ``action``: the action string of a destination; ``languages``: those of the
+    disc, when a button chooses one. A jump within the movie of the menu is not declared: it needs
+    neither an object nor another start of the movie. One that starts a list of titles with that
+    movie is declared: it starts the movie again.
 
     Only the program knows of them: the clips and the PlayLists that ``bdmvkit`` writes are those of
     movies without a menu. A disc without a pop-up menu is left as it is.
@@ -174,11 +183,15 @@ def declare_buttons(
     if all(title.popup is None for title in titles):
         return
     button_of: Any = importlib.import_module("bdmvkit.program").Button
+    languages = languages if languages is not None else DiscLanguages()
+
+    def declare(title: TitlePlan, button: ButtonPlan) -> Any:
+        leaves = _elsewhere(title, button, action)
+        chosen = languages.choosing(leaves, button.audio_language, button.subtitle_language)
+        return button_of(button.id, chosen, button.audio, button.subtitle)
+
     declared = {
-        str(title.number): [
-            button_of(button.id, _elsewhere(title, button, action), button.audio, button.subtitle)
-            for button in title.popup.buttons
-        ]
+        str(title.number): [declare(title, button) for button in title.popup.buttons]
         for title in titles
         if title.popup is not None
     }
@@ -196,11 +209,15 @@ def declare_buttons(
 def _elsewhere(
     title: TitlePlan, button: ButtonPlan, action: Callable[[Destination], str]
 ) -> str | None:
-    """The action of a button that leaves the movie; ``None`` when it does not."""
+    """The action of a button that leaves the movie; ``None`` when it does not. A button that
+    plays several titles in turn leaves it, even to start with it, from its beginning.
+    """
     jump = button.jump
-    if jump is None or jump.kind is DestinationKind.STOP or _own_chapter(title, jump) is not None:
+    if jump is None or jump.kind is DestinationKind.STOP:
         return None
-    return action(jump)
+    if button.sequence is None and _own_chapter(title, jump) is not None:
+        return None
+    return starting(action(jump), button.sequence)
 
 
 def _program_of(
@@ -223,7 +240,9 @@ def _program_of(
         shown = button.subtitle and _place(button.subtitle, subtitle)
         voice = None if button.audio is None else _place(button.audio, sound)
         commands[:1] = _streams(hdmv, voice, shown, has_subtitles=bool(title.subtitles))
-    if declared.action is not None:  # what it leads to takes its tracks from the registers
+    # what it leads to takes its tracks from the registers ("stop": it chooses a language and
+    # stays in the movie)
+    if declared.action not in (None, "stop"):
         if button.subtitle is None:
             # not "the button chose the tracks": a movie would then leave its own subtitles hidden
             chose = hdmv.move(importlib.import_module("bdmvkit.nav").STREAMS_REG, 1)
@@ -347,15 +366,19 @@ def clip_bytes(plan: DiscPlan) -> int:
     """
     menus = [*plan.menus, *(title.popup for title in plan.titles if title.popup is not None)]
     buttons = [button for menu in menus for button in menu.buttons]
-    voices = {button.audio for button in buttons if button.audio}
-    texts = {button.subtitle for button in buttons if button.subtitle}
+    voices = {button.audio for button in buttons if button.audio and not button.audio_language}
+    texts = {b.subtitle for b in buttons if b.subtitle and not b.subtitle_language}
+    spoken = {button.audio_language for button in buttons if button.audio_language}
+    written = {button.subtitle_language for button in buttons if button.subtitle_language}
     total = 0
     for title in plan.titles:
         popup = title.popup
         if popup is None:
             continue
-        sounds = sum(1 < number <= len(title.audio) for number in voices)
-        shown = sum(number <= len(title.subtitles) for number in texts)
+        heard = voices | {track for each in spoken if (track := title.audio_track(each))}
+        read = texts | {track for each in written if (track := title.subtitle_track(each))}
+        sounds = sum(1 < number <= len(title.audio) for number in heard)
+        shown = sum(number <= len(title.subtitles) for number in read)
         pixels = popup.width * popup.height
         pixels += sum(3 * b.rect.width * b.rect.height for b in popup.buttons)
         clip = math.ceil(pixels * _MUX_OVERHEAD) + _CLIP_BYTES

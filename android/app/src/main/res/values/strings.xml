@@ -183,11 +183,16 @@
     <string name="action_remove">Remove action</string>
     <string name="action_kind">Action</string>
     <string name="action_title">Title</string>
+    <string name="action_titles">Titles played in a row</string>
+    <string name="action_title_up">Move “%1$s” up</string>
+    <string name="action_title_down">Move “%1$s” down</string>
     <string name="action_main_menu">(main menu)</string>
     <string name="action_not_found">(not found)</string>
     <string name="action_chapter">Chapter</string>
     <string name="action_audio">Audio track</string>
     <string name="action_subtitle">Subtitle track (0: off)</string>
+    <string name="action_choose_by">Choose by</string>
+    <string name="action_by_number">Track number</string>
     <string name="button_look">Look</string>
     <string name="button_state">State</string>
     <string name="button_picture">Picture of the three states</string>
@@ -261,6 +266,7 @@
     <string name="menu_popup_of">Pop-up menu of “%1$s”</string>
     <string name="popup_close">Close the menu</string>
     <string name="popup_buttons_hint">Every button of a pop-up menu closes it; one without an action does only that.</string>
+    <string name="action_resume_hint">Goes back to the video left with the Top Menu key or the pop-up menu, where it was, with its sound and subtitles. With no video to resume, the button does nothing. Experimental, not tried on a player yet.</string>
     <string name="title_delete">Delete the title</string>
     <string name="disc_edit">Edit in the editor</string>
     <string name="disc_project_name">Name of the project</string>
