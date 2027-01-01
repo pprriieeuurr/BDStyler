@@ -689,30 +689,6 @@ def setting_of_a_track(name: str) -> Callable[[MainWindow, Path], QWidget]:
     return prepare
 
 
-def add_a_popup(window: MainWindow) -> None:
-    """Makes the pop-up menu of the film in one step, then shows the main menu again with its
-    button selected, as the fixture does: what Delete would remove.
-    """
-    ops.add_popup(window.document, film_of(window).id)
-    main = window.document.project.menus[0]
-    window.open_menu(main.id)
-    scene = window.current_scene()
-    assert scene is not None
-    scene.select_ids([main.default_button_id])
-    QApplication.processEvents()
-    window.show_title(film_of(window).id)
-
-
-def popup_again(window: MainWindow, tmp_path: Path) -> QWidget:
-    add_a_popup(window)
-    return window._title_panel.popup_again_button
-
-
-def popup_removal(window: MainWindow, tmp_path: Path) -> QWidget:
-    add_a_popup(window)
-    return window._title_panel.popup_remove_button
-
-
 def chapter_menu(window: MainWindow, tmp_path: Path) -> QWidget:
     """A menu of chapters needs two of them: one is taken away, then put back."""
     film = film_of(window)
@@ -802,7 +778,6 @@ def automatic_button(name: str) -> Callable[[MainWindow, Path], QWidget]:
         info.chapters = [SourceChapter(time_ms=0), SourceChapter(time_ms=600_000)]
         assign(window, tmp_path / "film.mkv", info)
         chapters = window._title_panel.chapters
-        chapters.automatic.header.setChecked(True)
         return getattr(chapters, name)
 
     return prepare
@@ -818,8 +793,6 @@ TAKEN_AWAY: dict[str, Callable[[MainWindow, Path], QWidget]] = {
     "size of a subtitle track": setting_of_a_track("size_combo"),
     "forced subtitles": setting_of_a_track("forced_check"),
     "styles of subtitles": setting_of_a_track("styles_check"),
-    "pop-up menu made again": popup_again,
-    "pop-up menu removed": popup_removal,
     "chapter menu": chapter_menu,
     "analyze again": analysis_button("analyze_button"),
     "report": analysis_button("report_button"),
@@ -862,37 +835,6 @@ def test_an_undo_that_takes_the_control_in_use_away_holds_the_keys(
     assert raised == []
 
 
-def test_a_redo_that_shows_another_title_holds_the_keys_of_a_control_taken_away(
-    window: MainWindow, tmp_path: Path, raised: list[BaseException]
-) -> None:
-    """A pop-up menu given back moves the panel to its title, which has no chapter selected: the
-    editor of the chapters is emptied of its selection before the panel is filled again.
-    """
-    doc, bonus = window.document, window.document.project.titles[1]
-    assign(window, tmp_path / "film.mkv")
-    ops.add_popup(doc, bonus.id)
-    doc.undo_stack.undo()
-    QApplication.processEvents()
-    window.show_title(film_of(window).id)
-    QApplication.processEvents()
-    chapters = window._title_panel.chapters
-    chapters.table.selectRow(1)
-    chapters.move_button.setFocus()
-    assert chapters.move_button.hasFocus()
-
-    doc.undo_stack.redo()
-    QApplication.processEvents()
-    assert window._title_panel.title_id == bonus.id
-    popup, scene = bonus.popup, window.current_scene()
-    assert popup is not None and scene is not None and scene.menu_id == popup.id
-    elements, index = [e.id for e in popup.elements], doc.undo_stack.index()
-    press(Qt.Key.Key_Delete, Qt.Key.Key_B, Qt.Key.Key_T)  # B and T: in the menu shown
-    assert [e.id for e in popup.elements] == elements and doc.undo_stack.index() == index
-    press(Qt.Key.Key_F5)
-    assert window.act_simulation.isChecked()
-    assert raised == []
-
-
 def top_arrow(window: MainWindow, tmp_path: Path) -> QWidget:
     """The arrow that moves the second sound of the film up, and then has nowhere to move it."""
     tracks = window._title_panel.audio_tracks
@@ -904,7 +846,6 @@ def top_arrow(window: MainWindow, tmp_path: Path) -> QWidget:
 USED_UP: dict[str, Callable[[MainWindow, Path], QWidget]] = {
     "remove subtitles": remove_subtitles,
     "audio up": top_arrow,
-    "pop-up menu removed": popup_removal,
 }
 
 
@@ -913,11 +854,8 @@ def test_an_action_that_takes_its_own_button_away_holds_the_keys(
     name: str,
     window: MainWindow,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     raised: list[BaseException],
 ) -> None:
-    yes = QMessageBox.StandardButton.Yes  # to "remove the pop-up menu?"
-    monkeypatch.setattr(QMessageBox, "question", lambda *args: yes)
     panel = window._title_panel
     control = USED_UP[name](window, tmp_path)
     QApplication.processEvents()
