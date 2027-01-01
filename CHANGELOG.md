@@ -20,6 +20,9 @@ warning of the [README](README.md)).
   example) leave this encoder out, and the compilation stopped in the middle, on an error of `-x264-params` that
   said nothing of it. **Compile** now says so at once, with the path of the ffmpeg in question and what to
   install.
+* **A TrueHD without an AC-3 core no longer comes with an empty second track**: in a Blu-ray stream (`.m2ts`)
+  whose TrueHD has no core, the analysis listed a stereo AC-3 that held nothing. Analyzing such a file again
+  removes it and keeps the choices made for the other tracks.
 
 ## 2.11.0 — 2027-01-01
 

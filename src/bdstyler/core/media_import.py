@@ -293,6 +293,28 @@ def new_title(path: Path, analysis: Analysis | None = None) -> Title:
     return title
 
 
+def _empty_cores(old: MediaInfo | None, info: MediaInfo) -> set[int]:
+    """The streams of the analysis ``old`` of a Blu-ray stream that hold nothing: up to 2.11.0, the
+    AC-3 core that ffmpeg announces on the PID of a TrueHD without one was listed as a stereo
+    sound, which the analysis leaves out now (:func:`~bdstyler.encoders.ffprobe.parse_probe`).
+    ``info``, the new analysis, no longer has it.
+    """
+    if old is None or "mpegts" not in (old.container or "").split(","):
+        return set()
+    listed = {stream.index: stream for stream in old.audio}
+    found = {stream.index for stream in info.audio}
+    return {
+        index
+        for index, stream in listed.items()
+        if index not in found
+        and stream.codec == "ac3"
+        and stream.bit_rate is None
+        and stream.channel_layout is None
+        and index - 1 in listed
+        and listed[index - 1].codec == "truehd"
+    }
+
+
 def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
     """Fields to replace after a new analysis of ``title``.
 
@@ -304,8 +326,14 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
     """
     fields: dict[str, Any] = {"media": info}
     audio_ids = {stream.index for stream in info.audio}
-    if not title.audio_tracks or any(t.stream_index not in audio_ids for t in title.audio_tracks):
+    empty = _empty_cores(title.media, info)  # the choice of one goes alone, the others stay
+    chosen = [track for track in title.audio_tracks if track.stream_index not in empty]
+    if not chosen or any(track.stream_index not in audio_ids for track in chosen):
         fields["audio_tracks"] = audio_tracks_for(info)
+    elif len(chosen) < len(title.audio_tracks):
+        if not any(t.default for t in chosen) and any(t.default for t in title.audio_tracks):
+            chosen[0] = replace(chosen[0], default=True)
+        fields["audio_tracks"] = chosen
     subtitle_ids = {stream.index for stream in info.subtitles}
     embedded = [t for t in title.subtitle_tracks if not t.is_file]
     if not embedded or any(t.stream_index not in subtitle_ids for t in embedded):

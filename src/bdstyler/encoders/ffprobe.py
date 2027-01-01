@@ -208,10 +208,11 @@ def sounds_of_unknown_rate(path: Path, *, ffprobe: str | None = None) -> frozens
         raise ProbeError(
             tr("Réponse de ffprobe illisible pour « {name} ».").format(name=path.name)
         ) from exc
+    streams = answer.get("streams", [])
     return frozenset(
         int(stream["index"])
-        for stream in answer.get("streams", [])
-        if stream.get("codec_type") == "audio" and not _int(stream.get("sample_rate"))
+        for stream in streams
+        if _has_no_rate(stream) and not _empty_core(stream, streams)
     )
 
 
@@ -243,7 +244,9 @@ def probe_answer(
     payload = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout), path)
     names = set((_text(_mapping(payload.get("format")).get("format_name")) or "").split(","))
     streams = payload.get("streams") or []
-    if not names & _LATE_SOUND_CONTAINERS or not any(_has_no_rate(stream) for stream in streams):
+    if not names & _LATE_SOUND_CONTAINERS or not any(
+        _has_no_rate(stream) and not _empty_core(stream, streams) for stream in streams
+    ):
         return payload
     try:
         deep = _answer(run_probe(path, ffprobe=ffprobe, timeout=timeout, deep=True), path)
@@ -926,9 +929,37 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
         duration_ms=_duration_ms(fmt, video),
         size_bytes=_int(fmt.get("size")),
         video=_video(video, fmt) if video is not None else None,
-        audio=[_audio(s) for s in streams if s.get("codec_type") == "audio"],
+        audio=[
+            _audio(s)
+            for s in streams
+            if s.get("codec_type") == "audio" and not _empty_core(s, streams)
+        ],
         subtitles=[_subtitle(s) for s in streams if s.get("codec_type") == "subtitle"],
         chapters=_chapters(payload.get("chapters")),
+    )
+
+
+def _truehd_pids(streams: Iterable[Any]) -> dict[Any, int]:
+    """By PID (``id``), the index of each TrueHD stream of a transport stream."""
+    return {
+        stream["id"]: _int(stream.get("index")) or 0
+        for stream in streams
+        if isinstance(stream, Mapping)
+        and stream.get("codec_name") == "truehd"
+        and stream.get("id") is not None
+    }
+
+
+def _empty_core(stream: Mapping[str, Any], streams: Iterable[Any]) -> bool:
+    """Whether ``stream`` is the AC-3 core that ffmpeg announces on the PID of every TrueHD of a
+    Blu-ray stream, and that holds nothing: a TrueHD without a core. Taken for a sound, it would be
+    one of 2 channels at 48 kHz that plays nothing.
+    """
+    return (
+        stream.get("codec_name") == "ac3"
+        and not _int(stream.get("sample_rate"))
+        and not _int(stream.get("channels"))
+        and stream.get("id") in _truehd_pids(streams)
     )
 
 
