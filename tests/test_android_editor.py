@@ -3602,3 +3602,29 @@ def test_every_text_of_the_android_python_is_translated() -> None:
                 used[first.value] = file.name
     assert used
     assert {text: file for text, file in used.items() if text not in known} == {}
+
+
+def test_the_end_of_a_menu_is_chosen(editor: ModuleType) -> None:
+    session = editor.Editor.new("movie")
+    main, chapters = session.project.menus
+
+    def change(menu_id: str, action: dict[str, object] | None) -> dict[str, object]:
+        session.apply("set_menu_end_action", {"menu_id": menu_id, "action": action})
+        return next(each for each in session.state()["menus"] if each["id"] == menu_id)
+
+    stopped = change(main.id, {"kind": "none"})
+    assert (stopped["end_action"]["kind"], stopped["ends"], stopped["moves"]) == (
+        "none",
+        True,
+        False,
+    )
+    assert session.project.menus[0].end_action is not None
+    back = change(chapters.id, {"kind": "jump_menu", "menu_id": None})
+    assert (back["end_action"]["kind"], back["ends"]) == ("jump_menu", True)
+    # the main menu that would show itself has no end
+    itself = change(main.id, {"kind": "jump_menu", "menu_id": None})
+    assert (itself["end_action"], itself["ends"]) == (None, False)
+    assert change(main.id, None)["end_action"] is None
+    assert session.project.menus[0].end_action is None
+    with pytest.raises(editor.EditError):
+        change(main.id, {"kind": "resume"})

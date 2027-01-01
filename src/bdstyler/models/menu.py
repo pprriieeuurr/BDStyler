@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bdstyler.i18n import tr
 
+from .action import Action, ActionKind
 from .base import new_id
 from .button import Button
 from .chapter_pages import ChapterPages
@@ -16,7 +17,8 @@ from .enums import BackgroundKind, FitMode, MenuResolution
 from .geometry import Rect
 from .guides import Guide
 
-#: The length of the clip of a menu that moves, in ms (:attr:`Menu.clip_duration_ms`).
+#: The length of the clip of a menu that moves, and how long a still menu with an end action is
+#: shown, in ms (:attr:`Menu.clip_duration_ms`).
 CLIP_MS_MIN = 1_000
 CLIP_MS_MAX = 3_600_000
 #: The shortest length that the properties of the desktop and of the phone offer (s; 0 being
@@ -24,6 +26,12 @@ CLIP_MS_MAX = 3_600_000
 CLIP_OFFERED_S = 5
 #: The longest fade of the music of a menu, in ms.
 FADE_MS_MAX = 60_000
+#: How long a still menu with an end action is shown when no length was chosen, in ms.
+DEFAULT_END_AFTER_MS = 60_000
+#: The kinds of action that the disc can make of the end of a menu (:attr:`Menu.end_action`).
+END_ACTION_KINDS = frozenset(
+    {ActionKind.NONE, ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER, ActionKind.JUMP_MENU}
+)
 
 #: Everything that can be placed on a menu. The JSON ``kind`` field discriminates the type.
 MenuElement = TextElement | ImageElement | ShapeElement | Button
@@ -78,10 +86,18 @@ class Menu:
     background: Background = field(default_factory=Background)
     #: Music of the menu; ``None``: a silent menu, its picture held.
     music: MenuMusic | None = None
-    #: Length of the clip of a menu that moves (music or video background), in ms: the player
-    #: shows the menu again from its start when the clip ends. ``None``: automatic, long enough
-    #: that this is rare (at least 5 minutes). Since 2.8.0.
+    #: Length of the clip of a menu that moves (music or video background), in ms: without an
+    #: :attr:`end_action`, the player shows the menu again from its start when the clip ends.
+    #: ``None``: automatic, long enough that this is rare (at least 5 minutes). Since 2.8.0.
+    #: For a still menu with an end action, how long it is shown, ``None`` being
+    #: :data:`DEFAULT_END_AFTER_MS` (since 2.12.0); ignored for a still menu without one.
     clip_duration_ms: int | None = None
+    #: What the disc does once the menu has been shown for that length, counted from the moment
+    #: it appears (a key of the remote does not start the count again): stop, play a title or a
+    #: chapter, or go to another menu. ``None``: nothing of that, a still menu stays and a menu
+    #: that moves starts over. Not used for a pop-up menu. EXPERIMENTAL, tried on no player.
+    #: Since 2.12.0, schema 16.
+    end_action: Action | None = None
     #: Stacking order: the last element is in the foreground.
     elements: list[MenuElement] = field(default_factory=list)
     #: Button selected when the menu is shown (``None`` → first button).
@@ -105,9 +121,9 @@ class Menu:
 
     @property
     def moves(self) -> bool:
-        """Whether the disc shows it as a clip that plays again and again, which its length
-        (:attr:`clip_duration_ms`) is about: a menu with a music or a video background. A still
-        menu holds one picture.
+        """Whether the disc shows it as a clip, which its length (:attr:`clip_duration_ms`) is
+        about: a menu with a music or a video background. The clip plays again and again, or once
+        when the menu has an :attr:`end_action`. A still menu holds one picture.
         """
         return self.music is not None or self.background.video is not None
 

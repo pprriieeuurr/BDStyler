@@ -87,9 +87,12 @@ keeps its videos and takes the menus of the chosen template, in one step that **
   is a page of chapters, headed by the name of its video. Written in the template's title, it takes smaller
   letters, down to half their size but never down to those of another text of that menu (it stays its
   title when a template is applied again), until the box of that text shows it whole; the box says when
-  even that cuts it. The music is offered when the template's main menu has none, or another one.
-* **What goes**: every menu of the disc, with its background, texts, pictures, buttons and music. The box
-  names the menus whose music does not come back and, apart, those whose background video does not.
+  even that cuts it. The music is offered when the template's main menu has none, or another one. What follows
+  the main menu [after its duration](04-menus-in-depth.md#the-end-of-a-menu) (experimental), and that duration,
+  stay too, unless it led to what the disc no longer has.
+* **What goes**: every menu of the disc, with its background, texts, pictures, buttons, music and end. The box
+  names the menus whose music does not come back and, apart, those whose background video does not, and those
+  whose end is removed.
 * **The slots.** The videos take the slots of the template in the order of the project, or in the order
   chosen in the box. A video beyond them stays on the disc without a button, but for a list of videos played
   one after the other (**Play all**) that holds every slot: it holds the others too. A slot that no video

@@ -2,9 +2,10 @@
 the menus of the disc become those of the template.
 
 What stays: the name of the project, the settings of the disc, the videos with their tracks,
-chapters and encoding choices, the pop-up menus that were edited by hand, and, if the person wants
-them, the title and the music of the main menu. What goes: every menu of the disc, with its
-background, texts, pictures, buttons and music. The standard pop-up menus are made again, in the
+chapters and encoding choices, the pop-up menus that were edited by hand, what follows the main
+menu once it has been shown for its length, and, if the person wants them, the title and the music
+of the main menu. What goes: every menu of the disc, with its background, texts, pictures, buttons,
+music and end. The standard pop-up menus are made again, in the
 colors of the template and in the language that they are in, keeping the outline and the shadow of
 their labels.
 
@@ -114,6 +115,9 @@ class Restyle:
     #: The names of the menus that go whose music no new menu has, and whose video background.
     lost_music: tuple[str, ...]
     lost_videos: tuple[str, ...]
+    #: The names of the menus that go whose end (``Menu.end_action``) the menu that takes their
+    #: place does not have.
+    lost_ends: tuple[str, ...]
     remade: tuple[str, ...]  # the videos whose chapter pages were made again
     #: The videos whose chapters the menus no longer give access to, for want of a chapter menu in
     #: the template; ``short``: for want of two chapters.
@@ -201,6 +205,8 @@ def restyle(
         old, new = project.main_menu(), result.main_menu()
         assert old is not None and new is not None
         new.music, new.clip_duration_ms = copy.deepcopy(old.music), old.clip_duration_ms
+    ended = renewed | _same_pages(project, result)  # an end follows its page, not the first one
+    _keep_end(project, result, ended)
     lost, short = _chapters_lost(project, result, videos, remade, lost)
     ids = {video.id for video in videos}
     places = tuple(
@@ -215,6 +221,7 @@ def restyle(
         menus_replaced=tuple(menu.name for menu in project.menus),
         lost_music=_lost_files(project.menus, result.menus, _music_of),
         lost_videos=_lost_files(project.menus, result.menus, _video_of),
+        lost_ends=_lost_ends(project, result, ended),
         remade=tuple(remade),
         lost=tuple(lost),
         short=tuple(short),
@@ -263,6 +270,8 @@ def _actions_of(project: Project) -> Iterator[Action]:
     for menu in project.menus:
         for button in menu.buttons():
             yield from button.actions
+        if menu.end_action is not None:
+            yield menu.end_action
 
 
 def _renew_ids(built: Project) -> None:
@@ -689,10 +698,75 @@ def _retarget(result: Project, renewed: dict[str, str]) -> None:
     ]
     for action in actions:
         if action.kind is ActionKind.JUMP_MENU and action.menu_id not in (None, *ids):
-            target = action.menu_id
-            while target is not None and target not in ids:
-                target = renewed.get(target)  # a menu of the template may have given way to pages
-            action.menu_id = target
+            action.menu_id = _successor(action.menu_id, ids, renewed)
+    for menu in result.menus:  # the main menu taking the place of one may be the menu itself
+        ending = menu.end_action
+        jumps = ending is not None and ending.kind is ActionKind.JUMP_MENU
+        if jumps and result.end_of_menu(menu) is None:
+            menu.end_action = None
+
+
+def _same_pages(project: Project, result: Project) -> dict[str, str]:
+    """The chapter page of the result that has the rank, among those of its video, of each page of
+    the project: what the ends of the menus are compared and carried with, where ``_chapter_pages``
+    has the first page take the place of them all. A page beyond those of the result has none.
+    """
+    found: dict[str, str] = {}
+    for title in project.titles:
+        old = reading_order(pages_of(project, title.id))
+        new = reading_order(pages_of(result, title.id))
+        found.update((before.id, after.id) for before, after in zip(old, new, strict=False))
+    return found
+
+
+def _successor(menu_id: str | None, ids: set[str], renewed: dict[str, str]) -> str | None:
+    """The menu among ``ids`` that took the place of ``menu_id``, itself if it is there; ``None``
+    (the main menu) if none did. A menu of the template may have given way to pages, or have gone
+    with the slots that it showed.
+    """
+    while menu_id is not None and menu_id not in ids:
+        menu_id = renewed.get(menu_id)
+    return menu_id
+
+
+def _followed(ending: Action, result: Project, renewed: dict[str, str]) -> Action:
+    """The end ``ending`` of a menu of the project as the menus of the result name them: the menu
+    that took the place of the one that it showed, else the main menu.
+    """
+    ending = copy.deepcopy(ending)
+    ending.menu_id = _successor(ending.menu_id, {menu.id for menu in result.menus}, renewed)
+    return ending
+
+
+def _keep_end(project: Project, result: Project, renewed: dict[str, str]) -> None:
+    """What follows the main menu, and after how long, goes to the new one, whatever the person
+    keeps of its music; not where it led to a video that is not on the disc any more.
+    """
+    old, new = project.main_menu(), result.main_menu()
+    if old is None or new is None or (ending := project.end_of_menu(old)) is None:
+        return
+    ending = _followed(ending, result, renewed)
+    if ending.title_id is not None and result.get_title(ending.title_id) is None:
+        return
+    new.end_action, new.clip_duration_ms = ending, old.clip_duration_ms
+    if ending.kind is ActionKind.JUMP_MENU and result.end_of_menu(new) is None:
+        new.end_action = None  # the menu that it showed gave way to the main menu
+
+
+def _lost_ends(project: Project, result: Project, renewed: dict[str, str]) -> tuple[str, ...]:
+    """The names of the menus of the project whose end the menu that takes their place (the main
+    menu for the main one, else the menu of ``renewed``) does not have.
+    """
+    main, new_main = project.main_menu(), result.main_menu()
+    ids = {menu.id for menu in result.menus}
+    lost = []
+    for menu in project.menus:
+        if (ending := project.end_of_menu(menu)) is None:
+            continue
+        place = new_main if menu is main else result.get_menu(_successor(menu.id, ids, renewed))
+        if place is None or result.end_of_menu(place) != _followed(ending, result, renewed):
+            lost.append(menu.name)
+    return tuple(lost)
 
 
 # --------------------------------------------------------------------------- #

@@ -58,7 +58,7 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     **Background**, then **Video** to choose a file of the phone, and **Scaling**. The phone measures the video
     and refuses a file that it cannot read ([A video behind a menu](06-menus.md#a-video-behind-a-menu)). A menu with
     music or a video has **Menu length (s, 0 = automatic)**, and its music has **Fade-in (s)** and **Fade-out (s)**,
-    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). A button that shows a video has
+    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). Since 2.12.0, **At the end of its duration** says what follows a menu (experimental: [What happens after a menu](06-menus.md#what-happens-after-a-menu)). A button that shows a video has
     a **Label** choice: **In the button**, **Under the picture**, **Right of the picture**, **Left of the picture**
     or **Above the picture** ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). Dragging
     the plate moves the whole button; the text alone cannot be moved on the phone, and **Placed by hand** says
@@ -175,7 +175,7 @@ meanwhile; **Back to editing**, or the Back gesture, returns to the editor, on t
 * It starts on the menu shown (from a pop-up menu, with its film playing and the menu open). It does not play
   what the disc plays first.
 * Touch a button of the menu to press it, or use the remote control drawn on the screen: **Top Menu**,
-  **Pop-up menu**, the arrows and **OK**, **Previous chapter**, **Next chapter** and **End of the title**. A
+  **Pop-up menu**, the arrows and **OK**, **Previous chapter**, **Next chapter** and **End of the title** (in a menu with an end, **End of the menu duration**). A
   keyboard works too (the arrows, **Enter**, **Home** for Top Menu, **Page up**, **Page down**, **End** and
   **P**), and so do the arrows and **OK** of a remote control.
 * The videos are not shown: a dark screen gives the title, the chapter and the tracks, over a bar of the

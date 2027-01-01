@@ -143,6 +143,7 @@ from bdstyler.core.video_format import apply_video_format, picture_name, rates_o
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
+    END_ACTION_KINDS,
     Ac3BitRate,
     Action,
     ActionKind,
@@ -854,6 +855,16 @@ class Editor:
         start = start_after_menu_removal(self.project, menu_id)
         if start is not None:  # the disc started on this menu: it starts on the main menu now
             self.project.first_play = start
+
+    def op_set_menu_end_action(self, menu_id: str, action: Mapping[str, Any] | None = None) -> None:
+        """What follows a menu of the disc once it has been shown for its length; ``None``: a
+        still menu stays, one that moves starts over.
+        """
+        menu = self._disc_menu(menu_id)
+        ending = None if action is None else self._action(action)
+        if ending is not None and ending.kind not in END_ACTION_KINDS:
+            raise EditError(f"not what can follow a menu: {ending.kind.value}")
+        menu.end_action = ending
 
     def op_set_menu(self, menu_id: str, field: str, value: Any) -> None:
         menu = self._menu(menu_id)
@@ -1970,6 +1981,19 @@ def _action_state(action: Action) -> dict[str, Any]:
     }
 
 
+def _menu_end_state(menu: Menu, project: Project) -> dict[str, Any] | None:
+    """The end of ``menu`` as it is chosen: none for a menu that would show itself, which the disc
+    reads as no end.
+    """
+    ending, main = menu.end_action, project.main_menu()
+    if ending is None:
+        return None
+    shown = ending.menu_id or (main.id if main is not None else None)
+    if ending.kind is ActionKind.JUMP_MENU and shown == menu.id:
+        return None
+    return _action_state(ending)
+
+
 def _font_state(font: FontStyle) -> dict[str, Any]:
     return {"size": font.size, "bold": font.bold, "italic": font.italic}
 
@@ -2126,6 +2150,8 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
         "music": _text(music.path) if music is not None else None,
         "moves": menu.moves,
         "clip_duration": 0 if length is None else (length + 500) // 1000,  # s; 0: automatic
+        "end_action": _menu_end_state(menu, project),
+        "ends": project.end_of_menu(menu) is not None,  # its length counts, moving or not
         # whole seconds, up: a fade is never shown as none
         "fade_in": math.ceil(fades[0] / 1000),
         "fade_out": math.ceil(fades[1] / 1000),

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
+from bdstyler.core.chapter_series import SeriesRemoval, apply_series_removal
 from bdstyler.core.media_import import (
     Analysis,
     disc_frame_rate,
@@ -22,7 +23,6 @@ from bdstyler.core.media_import import (
     menu_video,
 )
 from bdstyler.core.navigation import auto_navigation
-from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
@@ -314,19 +314,19 @@ def apply_changes(
 
 
 def _set_motion(project: Project, changes: Changes) -> None:
-    """The lengths of the menus that move and the fades of their music."""
+    """The lengths of the menus that move or have an end action, and the fades of their music."""
     lengths = _menu_settings(
         project,
         changes.lengths,
         "--menu-length",
-        applies=lambda menu: menu.moves,
+        applies=lambda menu: menu.moves or project.end_of_menu(menu) is not None,
         refused=tr(
-            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas de "
-            "durée à choisir"
+            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) et n'a pas d'action "
+            "de fin : il n'a pas de durée à choisir"
         ),
         nothing=tr(
-            "aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut rien "
-            "changer"
+            "aucun menu ne s'anime (ni musique ni vidéo de fond) ni n'a d'action de fin : "
+            "--menu-length ne peut rien changer"
         ),
     )
     fades: dict[str, dict[str, int]] = {}
@@ -580,10 +580,12 @@ def remove_empty_slots(project: Project, *, relink_series: bool = False) -> None
 
 
 def _remove(project: Project, removal: SlotRemoval) -> None:
-    for edit in removal.relinks:
-        apply_edit(_menu(project, edit.menu_id), edit)
-    if removal.top_menu_id is not None:
-        project.top_menu_id = removal.top_menu_id
+    joined = SeriesRemoval(
+        edits=tuple(removal.relinks),
+        top_menu_id=removal.top_menu_id,
+        top_menu_end=removal.top_menu_end,
+    )
+    apply_series_removal(project, joined)
     for menu_id, button_ids in removal.buttons.items():
         menu = _menu(project, menu_id)
         gone = set(button_ids)
@@ -602,6 +604,8 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
         title = project.get_title(title_id)
         if title is not None:
             title.end_action = action
+    for menu_id, ending in removal.menu_end_actions.items():
+        _menu(project, menu_id).end_action = ending
     if removal.first_play is not None:
         project.first_play = removal.first_play
     for title_id in removal.titles:

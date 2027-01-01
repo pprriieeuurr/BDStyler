@@ -120,6 +120,12 @@
     <string name="menu_fade_out">Fundido de salida (s)</string>
     <string name="menu_clip_duration">Duración del menú (s, 0 = automática)</string>
     <string name="menu_clip_hint">Al terminar, el reproductor vuelve a empezar el menú, tras un breve momento en negro: cuanto más corta sea la duración, más a menudo ocurre. Automática: al menos 5 minutos y al menos lo que dure el vídeo (hasta 10 minutos), con la música entera; sin música, el vídeo entero, 10 minutos como máximo.</string>
+    <string name="menu_end">Al final de su duración</string>
+    <string name="menu_end_again">El menú vuelve a empezar</string>
+    <string name="menu_end_stays">El menú sigue en pantalla</string>
+    <string name="menu_end_duration">Duración del menú (s)</string>
+    <string name="menu_end_still_hint">El menú sigue en pantalla este tiempo y después el reproductor hace lo elegido. Experimental, nunca probado en un reproductor.</string>
+    <string name="menu_end_moving_hint">Al final de esta duración, el reproductor hace lo elegido en lugar de volver a iniciar el menú. 0: automática, al menos 5 minutos. Experimental, nunca probado en un reproductor.</string>
     <string name="menu_default_button">Botón predeterminado</string>
     <string name="menu_first_button">(primer botón)</string>
     <string name="menu_elements">Elementos</string>
@@ -405,6 +411,7 @@
     <string name="remote_previous_chapter">Capítulo anterior</string>
     <string name="remote_next_chapter">Capítulo siguiente</string>
     <string name="remote_end">Final del título</string>
+    <string name="remote_end_menu">Fin de la duración del menú</string>
     <string name="template_mine">Mis plantillas</string>
     <string name="template_import">Importar una plantilla…</string>
     <string name="template_export">Exportar…</string>

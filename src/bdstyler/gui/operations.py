@@ -717,7 +717,8 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
 def delete_title(doc: ProjectDocument, title_id: str) -> None:
     """Removes the title, in one undo step. Its chapter pages go with it when they are part of a
     series (the disc's menu, :mod:`bdstyler.core.chapter_series`): the pages of the titles before
-    and after are joined, and the main menu and the start of the disc move to menus that stay.
+    and after are joined, and the main menu, with its end, and the start of the disc move to menus
+    that stay.
     Other chapter pages stay, with buttons that lead nowhere. The buttons that play several titles
     in turn no longer play this one.
     """
@@ -852,7 +853,11 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
     with doc.macro(text), following_popups(doc):
         push_series_removal(
             doc,
-            SeriesRemoval(edits=tuple(removal.relinks), top_menu_id=removal.top_menu_id),
+            SeriesRemoval(
+                edits=tuple(removal.relinks),
+                top_menu_id=removal.top_menu_id,
+                top_menu_end=removal.top_menu_end,
+            ),
             text,
         )
         for menu_id, button_ids in removal.buttons.items():
@@ -871,6 +876,8 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
             doc.undo_stack.push(
                 SetFieldCommand.for_title(doc, title_id, "end_action", action, text)
             )
+        for menu_id, ending in removal.menu_end_actions.items():
+            doc.undo_stack.push(SetFieldCommand.for_menu(doc, menu_id, "end_action", ending, text))
         if removal.first_play is not None:
             doc.undo_stack.push(
                 SetFieldCommand.for_project(doc, "first_play", removal.first_play, text)

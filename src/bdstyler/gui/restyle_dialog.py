@@ -291,6 +291,14 @@ class ApplyTemplateDialog(ShellDialog):
                     len(result.lost_videos),
                 ).format(menus=_listed(result.lost_videos))
             )
+        if result.lost_ends:
+            sentences.append(
+                trn(
+                    "Action de fin de durée retirée avec son menu : {menus}.",
+                    "Actions de fin de durée retirées avec leurs menus : {menus}.",
+                    len(result.lost_ends),
+                ).format(menus=_listed(result.lost_ends))
+            )
         if result.unplaced:
             count = len(result.unplaced)
             sentences.append(

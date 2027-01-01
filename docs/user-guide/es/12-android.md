@@ -62,7 +62,7 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Ajuste**. El teléfono mide el vídeo y rechaza un archivo que no puede leer
     ([Un vídeo de fondo](06-menus.md#un-vídeo-de-fondo)). Un menú con música o con un vídeo tiene
     **Duración del menú (s, 0 = automática)**, y su música tiene **Fundido de entrada (s)** y
-    **Fundido de salida (s)**, en segundos enteros ([La duración de un menú](06-menus.md#la-duración-de-un-menú)).
+    **Fundido de salida (s)**, en segundos enteros ([La duración de un menú](06-menus.md#la-duración-de-un-menú)). Desde la 2.12.0, **Al final de su duración** decide lo que sigue a un menú (experimental: [Lo que sigue a un menú](06-menus.md#lo-que-sigue-a-un-menú)).
     Un botón que muestra un vídeo tiene la opción **Etiqueta**: **Dentro del botón**, **Debajo de la imagen**,
     **A la derecha de la imagen**, **A la izquierda de la imagen** o **Encima de la imagen**
     ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Arrastrar la placa mueve el
@@ -187,7 +187,7 @@ menú visto.
   reproduce lo que el disco reproduce primero.
 * Toca un botón del menú para pulsarlo, o usa el mando a distancia dibujado en la pantalla: **Top Menu**,
   **Menú emergente**, las flechas y **OK**, **Capítulo anterior**, **Capítulo siguiente** y **Final del
-  título**. Un teclado también funciona (las flechas, **Intro**, **Inicio** para Top Menu, **RePág**, **AvPág**,
+  título** (en un menú que tiene un final, **Fin de la duración del menú**). Un teclado también funciona (las flechas, **Intro**, **Inicio** para Top Menu, **RePág**, **AvPág**,
   **Fin** y **P**), igual que las flechas y el **OK** de un mando a distancia.
 * Los vídeos no se muestran: una pantalla oscura da el título, el capítulo y las pistas, sobre una barra de los
   capítulos.

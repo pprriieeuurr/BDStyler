@@ -54,7 +54,7 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
 | 14 | 2.8.0 to 2.10.6 | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
 | 15 | 2.11.0 | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
-| 16 | the versions after 2.11.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style) |
+| 16 | the versions after 2.11.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style); and what follows a menu once it has been shown for its length (`end_action` of a [menu](#menu), experimental) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -278,7 +278,8 @@ slideshow and again when a file that disagrees is opened, and only their names c
 | `resolution` | `"1920x1080"`, `"1280x720"` | `"1920x1080"` | the size of the menu, in pixels: it must be that of the disc (`disc.video_format`: `"1920x1080"` for `"1080"`, `"1280x720"` for `"720"`), or the project is refused with the check `menu.resolution_mismatch` until the menu is converted (its elements are then moved and resized with it, and the lengths of their effects scaled: the width of an outline, the offsets and the blur of a shadow) |
 | `background` | [background](#background) | a dark color | |
 | `music` | `{"path", "duration_ms", "fade_in_ms", "fade_out_ms"}` or `null` | `null` | a sound file played again and again while the menu is shown (experimental); `duration_ms`: its length, from its analysis; `fade_in_ms`, `fade_out_ms`: the fades of the sound at the start and at the end of the clip of the menu, once for the clip and not at each repetition, from 0 (none, the default) to 60000 (since 2.8.0, schema 14) |
-| `clip_duration_ms` | integer or `null` | `null` | the length of the clip of a menu that moves (music or video background), from 1000 to 3600000: the player starts the menu again when the clip ends. `null`: automatic, at least 5 minutes, and at least as long as the video (up to 10), the music played whole (since 2.8.0, schema 14, [the length of a menu clip](../advanced-guide/04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music)) |
+| `clip_duration_ms` | integer or `null` | `null` | the length of the clip of a menu that moves (music or video background), from 1000 to 3600000: the player starts the menu again when the clip ends. `null`: automatic, at least 5 minutes, and at least as long as the video (up to 10), the music played whole (since 2.8.0, schema 14, [the length of a menu clip](../advanced-guide/04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music)). With an `end_action`, also how long the menu is shown before it, a still menu included (`null`: 60000 for a still menu) |
+| `end_action` | [action](#action) or `null` | `null` | what follows the menu once it has been shown for `clip_duration_ms` (experimental, schema 16): `"none"` stops the playback, `"jump_title"`, `"play_chapter"` or `"jump_menu"`; `null`, or a jump to the menu itself: a still menu stays, one that moves starts over ([the end of a menu](../advanced-guide/04-menus-in-depth.md#the-end-of-a-menu)) |
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
@@ -317,7 +318,7 @@ template is not judged until a video is put in the slot.
 The `popup` of a [title](#title) has the fields of a menu, and these differences
 ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus) says why):
 
-* `name`, `background`, `music` and `clip_duration_ms` are kept but not used: the interface names the menu
+* `name`, `background`, `music`, `clip_duration_ms` and `end_action` are kept but not used: the interface names the menu
   after its title, and the movie is what is behind it. The checks warn of a `background` that is not a color,
   and of a `music`;
 * `resolution` must be the one of the disc, as for the other menus;

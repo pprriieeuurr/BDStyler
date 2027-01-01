@@ -100,8 +100,11 @@ montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Inf
   Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
-* **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui :
-  combien de temps dure son clip sur le disque ([La durée d'un menu](#la-durée-dun-menu)).
+* **À la fin de sa durée** (depuis la 2.12.0, expérimental) : ce que fait la platine quand le menu a été
+  affiché pendant sa durée ([Ce qui suit un menu](#ce-qui-suit-un-menu)).
+* **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui, ou
+  quelque chose à faire à sa fin : combien de temps dure son clip sur le disque, ou combien de temps le menu
+  reste affiché ([La durée d'un menu](#la-durée-dun-menu)).
 * **Fond** et **Musique** : voir ci-dessous.
 * **Informations** : le nombre d'éléments et de boutons du menu, le modèle du projet, et la
   [vérification Blu-ray](04-the-window.md#le-volet-propriétés).
@@ -185,7 +188,37 @@ termine. Il peut alors y avoir un court moment de noir. Depuis la 2.8.0, **Duré
   remplir exactement.
 
 Une durée courte donne un disque plus petit et plus vite fait, mais le menu recommence plus souvent. Un menu fixe
-(sans musique ni vidéo) et un menu pop-up ne sont pas de tels films : ils n'ont pas ce champ.
+(sans musique ni vidéo) n'est pas un tel film : il n'a ce champ qu'une fois choisi quelque chose pour
+[sa fin](#ce-qui-suit-un-menu). Un menu pop-up ne l'a jamais.
+
+## Ce qui suit un menu
+
+Depuis la 2.12.0, **À la fin de sa durée**, dans la section **Menu** des propriétés d'un menu, dit ce que fait la
+platine quand le menu a été affiché pendant sa durée :
+
+* **Le menu recommence** (un menu avec une musique ou une vidéo) ou **Le menu reste affiché** (un menu fixe) : la
+  valeur de départ, ce que faisait un disque jusque-là ;
+* **Arrêter la lecture** : plus rien n'est lu ;
+* **Lire « … »** : un titre du disque, le film par exemple, qui démarre alors tout seul si personne ne choisit ;
+* **Retour au menu principal**, ou **Menu « … »** : un autre menu.
+
+**Durée du menu** dit alors au bout de combien de temps. Un menu fixe affiche ce champ une fois une fin choisie :
+60 secondes au départ, de 5 secondes à 1 heure. Un menu avec une musique ou une vidéo garde sa durée ; en
+**Automatique (≥ 5 min)**, la fin n'arrive qu'au bout d'au moins cinq minutes.
+
+> [!WARNING]
+> **Expérimental : jamais essayé sur une platine.** Essayez d'abord sur un disque réinscriptible.
+
+* Le temps est compté à partir de l'affichage du menu. Passer d'un bouton à l'autre ne le relance pas : quelqu'un
+  qui lit encore le menu en est sorti quand il est écoulé. Afficher de nouveau le menu le relance.
+* Pour que la fin ne soit pas atteinte à la main, le disque demande à la platine de refuser le chapitre suivant,
+  l'avance rapide et le saut à un instant tant qu'un tel menu est affiché. Une platine peut tout de même finir un
+  menu fixe avant l'heure, par sa touche **Lecture** par exemple.
+* Une fin qui lit un titre le lit seul, même après **Tout lire**. Un bouton
+  [**Reprendre la lecture**](07-buttons.md#le-bouton-reprendre-expérimental) ne sait alors plus où en était le
+  film. Une fin qui montre un autre menu le garde.
+* La [simulation](08-trying-the-disc.md) ne compte pas le temps : appuyez sur **Fin** dans un menu pour voir ce
+  qui le suit.
 
 ## Ajouter des éléments
 
@@ -666,6 +699,8 @@ vidéos restent, avec leurs noms, leurs pistes, leurs chapitres et leurs réglag
 * Le **titre** écrit sur le menu principal et sa **musique** sont gardés, même si le modèle a les siens, sauf
   si vous décochez leurs cases. Un titre trop long pour celui du modèle est écrit en plus petits caractères,
   et la boîte le signale s'il restait coupé.
+* Ce que fait le **menu principal** [à sa fin](#ce-qui-suit-un-menu), et au bout de combien de temps, est gardé
+  aussi. Les fins des autres menus partent avec eux, et la boîte dit lesquelles.
 * Un **emplacement sans vidéo** est retiré avec ses boutons, sauf si vous décochez **Retirer les
   emplacements sans vidéo**. Une **vidéo sans emplacement** reste sur le disque, sans bouton dans les menus
   (sauf pour un bouton **Tout lire**, qui la lit aussi).

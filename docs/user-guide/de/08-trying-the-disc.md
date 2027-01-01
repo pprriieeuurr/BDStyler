@@ -23,7 +23,7 @@ Bearbeiten zurückzukehren.
 | **Pos1** | Top Menu | zurück zum Hauptmenü, von überall |
 | **Bild ab** | Weiter | nächstes Kapitel des laufenden Titels |
 | **Bild auf** | Zurück | vorheriges Kapitel des laufenden Titels |
-| **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt (in einer [Titelreihe](07-buttons.md#titel-nacheinander-abspielen) der nächste) |
+| **Ende** | | führt in einem Menü aus, was [an seinem Ende](06-menus.md#was-nach-einem-menü-geschieht) geschehen soll; während eines Titels springt sie an dessen Ende, um zu sehen, was danach kommt (in einer [Titelreihe](07-buttons.md#titel-nacheinander-abspielen) der nächste) |
 | **P** | Pop-up | öffnet das Pop-up-Menü des laufenden Titels, über ihm, oder schließt es |
 
 ![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/de/simulation.webp)

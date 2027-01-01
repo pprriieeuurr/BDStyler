@@ -129,6 +129,12 @@
     <string name="menu_fade_out">Fade-out (s)</string>
     <string name="menu_clip_duration">Menu length (s, 0 = automatic)</string>
     <string name="menu_clip_hint">The player starts the menu again once it ends, with a short moment of black: a short length makes that more frequent. Automatic: at least 5 minutes, and at least as long as the video (up to 10 minutes), the music played whole; without music, the video played whole, 10 minutes at most.</string>
+    <string name="menu_end">At the end of its duration</string>
+    <string name="menu_end_again">The menu starts over</string>
+    <string name="menu_end_stays">The menu stays on screen</string>
+    <string name="menu_end_duration">Menu length (s)</string>
+    <string name="menu_end_still_hint">The menu stays on screen this long, then the player does what is chosen. Experimental, never tried on a player.</string>
+    <string name="menu_end_moving_hint">At the end of this duration, the player does what is chosen instead of starting the menu again. 0: automatic, at least 5 minutes. Experimental, never tried on a player.</string>
     <string name="menu_default_button">Default button</string>
     <string name="menu_first_button">(first button)</string>
     <string name="menu_elements">Elements</string>
@@ -409,6 +415,7 @@
     <string name="remote_previous_chapter">Previous chapter</string>
     <string name="remote_next_chapter">Next chapter</string>
     <string name="remote_end">End of the title</string>
+    <string name="remote_end_menu">End of the menu duration</string>
     <string name="template_mine">My templates</string>
     <string name="template_import">Import a template…</string>
     <string name="template_export">Export…</string>

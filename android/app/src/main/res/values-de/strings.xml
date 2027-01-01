@@ -118,6 +118,12 @@
     <string name="menu_fade_out">Ausblenden (s)</string>
     <string name="menu_clip_duration">Menüdauer (s, 0 = automatisch)</string>
     <string name="menu_clip_hint">Am Ende startet der Player das Menü neu, nach einem kurzen schwarzen Moment: Je kürzer die Dauer, desto öfter. Automatisch: mindestens 5 Minuten und mindestens so lang wie das Video (bis 10 Minuten), die Musik ganz gespielt; ohne Musik das Video ganz, höchstens 10 Minuten.</string>
+    <string name="menu_end">Am Ende seiner Dauer</string>
+    <string name="menu_end_again">Das Menü beginnt von vorn</string>
+    <string name="menu_end_stays">Das Menü bleibt stehen</string>
+    <string name="menu_end_duration">Menüdauer (s)</string>
+    <string name="menu_end_still_hint">Das Menü bleibt so lange stehen, dann führt der Player das Gewählte aus. Experimentell, nie an einem Player erprobt.</string>
+    <string name="menu_end_moving_hint">Am Ende dieser Dauer führt der Player das Gewählte aus, statt das Menü neu zu starten. 0: automatisch, mindestens 5 Minuten. Experimentell, nie an einem Player erprobt.</string>
     <string name="menu_default_button">Standardschaltfläche</string>
     <string name="menu_first_button">(erste Schaltfläche)</string>
     <string name="menu_elements">Elemente</string>
@@ -398,6 +404,7 @@
     <string name="remote_previous_chapter">Vorheriges Kapitel</string>
     <string name="remote_next_chapter">Nächstes Kapitel</string>
     <string name="remote_end">Ende des Titels</string>
+    <string name="remote_end_menu">Ende der Menüdauer</string>
     <string name="template_mine">Meine Vorlagen</string>
     <string name="template_import">Vorlage importieren…</string>
     <string name="template_export">Exportieren…</string>

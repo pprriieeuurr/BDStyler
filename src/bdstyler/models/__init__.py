@@ -79,7 +79,14 @@ from .media import (
     SubtitleStreamInfo,
     VideoStreamInfo,
 )
-from .menu import Background, Menu, MenuElement, MenuMusic
+from .menu import (
+    DEFAULT_END_AFTER_MS,
+    END_ACTION_KINDS,
+    Background,
+    Menu,
+    MenuElement,
+    MenuMusic,
+)
 from .project import DiscSettings, Project
 from .serialization import SerializationError, from_jsonable, to_jsonable
 from .slideshow import (
@@ -104,9 +111,11 @@ from .validation import Issue, Severity, validate_project
 
 __all__ = [
     "BLACK",
+    "DEFAULT_END_AFTER_MS",
     "DEFAULT_SLIDE_MS",
     "DEFAULT_TRANSITION_MS",
     "ELLIPSIS",
+    "END_ACTION_KINDS",
     "FPS_23_976",
     "FPS_24",
     "FPS_25",

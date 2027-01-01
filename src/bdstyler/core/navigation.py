@@ -82,9 +82,7 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
     _link_grid(linked, buttons)
     # on the disc, an arrow towards a hidden button does nothing
     shown = {button.id for button in buttons if button.visible}
-    keeps = all(
-        _reached(found, start, shown) <= _reached(linked, start, shown) for start in shown
-    )
+    keeps = all(_reached(found, start, shown) <= _reached(linked, start, shown) for start in shown)
     return linked if keeps else found
 
 

@@ -120,6 +120,12 @@
     <string name="menu_fade_out">Fondu de sortie (s)</string>
     <string name="menu_clip_duration">Durée du menu (s, 0 = automatique)</string>
     <string name="menu_clip_hint">La platine relance le menu à la fin, après un court moment de noir : plus la durée est courte, plus cela arrive souvent. En automatique : au moins 5 minutes, et au moins autant que la vidéo (jusqu’à 10 minutes), la musique jouée en entier ; sans musique, la vidéo est jouée en entier, 10 minutes au plus.</string>
+    <string name="menu_end">À la fin de sa durée</string>
+    <string name="menu_end_again">Le menu recommence</string>
+    <string name="menu_end_stays">Le menu reste affiché</string>
+    <string name="menu_end_duration">Durée du menu (s)</string>
+    <string name="menu_end_still_hint">Le menu reste affiché pendant cette durée, puis la platine fait ce qui est choisi. Fonction expérimentale, jamais essayée sur une platine.</string>
+    <string name="menu_end_moving_hint">À la fin de cette durée, la platine fait ce qui est choisi au lieu de relancer le menu. 0 : automatique, au moins 5 minutes. Fonction expérimentale, jamais essayée sur une platine.</string>
     <string name="menu_default_button">Bouton par défaut</string>
     <string name="menu_first_button">(premier bouton)</string>
     <string name="menu_elements">Éléments</string>
@@ -405,6 +411,7 @@
     <string name="remote_previous_chapter">Chapitre précédent</string>
     <string name="remote_next_chapter">Chapitre suivant</string>
     <string name="remote_end">Fin du titre</string>
+    <string name="remote_end_menu">Fin de la durée du menu</string>
     <string name="template_mine">Mes modèles</string>
     <string name="template_import">Importer un modèle…</string>
     <string name="template_export">Exporter…</string>

@@ -76,6 +76,8 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
             height=plan_menu.height,
             music=plan_menu.music is not None,
             video=plan_menu.video is not None,
+            end=destination(plan_menu.end),
+            hold=plan_menu.hold_s,
         )
 
     return ExpectedDisc(

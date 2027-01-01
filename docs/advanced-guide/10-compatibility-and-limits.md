@@ -351,7 +351,10 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
   second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu (the
-  pages of a generated chapter menu are menus of their own, see below); no time-out.
+  pages of a generated chapter menu are menus of their own, see below).
+* **What follows a menu after its duration** (since 2.12.0), **experimental and never tried on a player**
+  ([Menus in depth](04-menus-in-depth.md#the-end-of-a-menu)): stop the playback, play a title or show another menu.
+  Without it a menu has no time-out. A player may still end a still menu early, for instance on **Play**.
 * **A video behind a menu** (since 2.8.0), **experimental and never tried on a player**
   ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)): on 1080 and 720p discs, AVCHD ones
   included, with its own sound left out. Software checks read such clips back; each such menu takes a few

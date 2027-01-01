@@ -64,7 +64,7 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Telefons; **Skalierung** passt es an. Das Telefon misst das Video und lehnt eine Datei ab, die es nicht
     lesen kann ([Ein Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü)). Ein Menü mit Musik oder
     mit einem Video hat **Menüdauer (s, 0 = automatisch)**, und seine Musik hat **Einblenden (s)** und
-    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Eine
+    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Seit 2.12.0 legt **Am Ende seiner Dauer** fest, was nach einem Menü geschieht (experimentell: [Was nach einem Menü geschieht](06-menus.md#was-nach-einem-menü-geschieht)). Eine
     Schaltfläche, die ein Video zeigt, hat eine Auswahl **Beschriftung**: **In der Schaltfläche**,
     **Unter dem Bild**, **Rechts vom Bild**, **Links vom Bild** oder **Über dem Bild**
     ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Wenn Sie am Feld mit dem Text ziehen,
@@ -199,7 +199,7 @@ zurück, auf das zuletzt gesehene Menü.
   Menü). Sie spielt nicht ab, was die Disc zuerst abspielt.
 * Tippen Sie eine Schaltfläche des Menüs an, um sie zu betätigen, oder verwenden Sie die auf dem Bildschirm
   gezeichnete Fernbedienung: **Top Menu**, **Pop-up-Menü**, die Pfeiltasten und **OK**,
-  **Vorheriges Kapitel**, **Nächstes Kapitel** und **Ende des Titels**. Auch eine Tastatur funktioniert (die
+  **Vorheriges Kapitel**, **Nächstes Kapitel** und **Ende des Titels** (in einem Menü mit einem Ende **Ende der Menüdauer**). Auch eine Tastatur funktioniert (die
   Pfeiltasten, die **Eingabetaste**, **Pos1** für Top Menu, **Bild auf**, **Bild ab**, **Ende** und **P**),
   ebenso die Pfeiltasten und **OK** einer Fernbedienung.
 * Die Videos werden nicht gezeigt: Ein dunkler Bildschirm nennt den Titel, das Kapitel und die Spuren, über

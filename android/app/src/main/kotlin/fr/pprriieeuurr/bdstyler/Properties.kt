@@ -209,7 +209,8 @@ internal fun MenuBackgroundFields(editor: EditorContext, menu: MenuState) {
     }
 }
 
-/** The music of the menu and its fades; and how long the clip of a menu that moves lasts. */
+/** The music of the menu and its fades; what follows the menu, and how long it then is shown or how
+ * long the clip of one that moves lasts. */
 @Composable
 internal fun MenuMusicField(editor: EditorContext, menu: MenuState) {
     val set = menuSetter(editor.model, menu)
@@ -230,12 +231,57 @@ internal fun MenuMusicField(editor: EditorContext, menu: MenuState) {
             set("music.fade_out", it, "menu-fade-out-${menu.id}")
         })
     }
-    if (menu.moves) { // a still menu holds one picture: it has no length to choose
+    MenuEndField(editor, menu)
+    if (menu.moves) {
         NumberField(stringResource(R.string.menu_clip_duration), menu.clipDuration, 0..3600, sync, {
             set("clip_duration", it, "menu-clip-${menu.id}")
         }, step = 5)
-        Text(stringResource(R.string.menu_clip_hint), style = MaterialTheme.typography.bodySmall)
+        val hint = if (menu.ends) R.string.menu_end_moving_hint else R.string.menu_clip_hint
+        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall)
+    } else if (menu.ends) { // a still menu without an end holds one picture: no length
+        // none is automatic here: without a length chosen it is shown a minute
+        // (DEFAULT_END_AFTER_MS), and the buttons stop at the shortest length offered
+        val seconds = if (menu.clipDuration == 0) 60 else menu.clipDuration
+        NumberField(stringResource(R.string.menu_end_duration), seconds, 5..3600, sync, {
+            set("clip_duration", it, "menu-clip-${menu.id}")
+        }, step = 5)
+        Text(stringResource(R.string.menu_end_still_hint), style = MaterialTheme.typography.bodySmall)
     }
+}
+
+/** What follows the menu once it has been shown for its length, as the desktop offers it. */
+@Composable
+private fun MenuEndField(editor: EditorContext, menu: MenuState) {
+    val project = editor.project
+    val stays = stringResource(if (menu.moves) R.string.menu_end_again else R.string.menu_end_stays)
+    val options = mutableListOf(Choice("stay", stays), Choice("none", stringResource(R.string.end_stop)))
+    for (title in project.titles) options += Choice("title:${title.id}", stringResource(R.string.end_title, title.name))
+    if (menu.id != project.topMenuId) options += Choice("menu:", stringResource(R.string.end_main_menu))
+    for (other in project.menus) {
+        if (other.id != menu.id) options += Choice("menu:${other.id}", stringResource(R.string.end_menu, other.name))
+    }
+    val current = menu.endAction
+    val selected = when (current?.kind) {
+        null -> "stay"
+        "jump_menu" -> "menu:${current.menuId.orEmpty()}"
+        "jump_title" -> "title:${current.titleId.orEmpty()}"
+        else -> current.kind
+    }
+    // An action that this list does not make (from the computer) is shown by its kind.
+    if (options.none { it.key == selected }) {
+        val kind = current?.kind
+        val name = editor.choices.list("action_kinds").firstOrNull { it.key == kind }?.name
+        options += Choice(selected, name ?: selected)
+    }
+    ChoiceField(stringResource(R.string.menu_end), options, selected, { key ->
+        val action = when {
+            key == "stay" -> null
+            key.startsWith("menu:") -> ActionState("jump_menu", menuId = key.removePrefix("menu:").ifEmpty { null })
+            key.startsWith("title:") -> ActionState("jump_title", titleId = key.removePrefix("title:"))
+            else -> ActionState("none")
+        }
+        editor.model.edit("set_menu_end_action", "menu_id" to menu.id, "action" to action?.toMap())
+    })
 }
 
 @Composable

@@ -108,8 +108,11 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Re
   umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
-* **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik oder mit einem Video dahinter: wie lange sein
-  Clip auf der Disc dauert ([Die Dauer eines Menüs](#die-dauer-eines-menüs)).
+* **Am Ende seiner Dauer** (seit 2.12.0, experimentell): was der Player tut, wenn das Menü so lange angezeigt
+  wurde, wie es dauert ([Was nach einem Menü geschieht](#was-nach-einem-menü-geschieht)).
+* **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik, mit einem Video dahinter oder mit etwas, das an
+  seinem Ende geschehen soll: wie lange sein Clip auf der Disc dauert oder wie lange das Menü stehen bleibt
+  ([Die Dauer eines Menüs](#die-dauer-eines-menüs)).
 * **Hintergrund** und **Musik**: siehe unten.
 * **Informationen**: wie viele Elemente und Schaltflächen das Menü enthält, die Vorlage des Projekts und die
   [Blu-ray-Prüfung](04-the-window.md#der-bereich-eigenschaften).
@@ -198,8 +201,38 @@ fest, wie lang dieser Film ist:
   um diese Zeit genau zu füllen.
 
 Eine kurze Dauer macht die Disc kleiner und schneller fertig, aber das Menü beginnt öfter von vorn. Ein Menü
-ohne Musik und ohne Video sowie ein Pop-up-Menü sind keine solchen Filme: Bei ihnen gibt es dieses Feld
-nicht.
+ohne Musik und ohne Video ist kein solcher Film: Bei ihm gibt es dieses Feld erst, wenn für
+[sein Ende](#was-nach-einem-menü-geschieht) etwas gewählt ist. Ein Pop-up-Menü hat es nie.
+
+## Was nach einem Menü geschieht
+
+Seit 2.12.0 legt **Am Ende seiner Dauer** im Abschnitt **Menü** der Eigenschaften eines Menüs fest, was der
+Player tut, wenn das Menü so lange angezeigt wurde, wie es dauert:
+
+* **Das Menü beginnt von vorn** (ein Menü mit Musik oder Video) oder **Das Menü bleibt stehen** (ein
+  unbewegtes Menü): die Vorgabe, so wie eine Disc es bisher tat;
+* **Wiedergabe beenden**: Es wird nichts mehr abgespielt;
+* **„…“ abspielen**: ein Titel der Disc, etwa der Film, der dann von selbst startet, wenn niemand wählt;
+* **Zurück zum Hauptmenü** oder **Menü „…“**: ein anderes Menü.
+
+**Menüdauer** sagt dann, nach welcher Zeit. Ein unbewegtes Menü zeigt dieses Feld, sobald ein Ende gewählt ist:
+zunächst 60 Sekunden, von 5 Sekunden bis zu 1 Stunde. Ein Menü mit Musik oder Video behält seine Dauer; bei
+**Automatisch (≥ 5 min)** kommt das Ende erst nach mindestens fünf Minuten.
+
+> [!WARNING]
+> **Experimentell: nie an einem Player erprobt.** Probieren Sie es zuerst mit einer wiederbeschreibbaren Disc.
+
+* Die Zeit zählt ab dem Erscheinen des Menüs. Der Wechsel von Schaltfläche zu Schaltfläche beginnt sie nicht
+  neu: Wer das Menü noch liest, wird herausgeführt, wenn sie abgelaufen ist. Wird das Menü erneut angezeigt,
+  beginnt sie neu.
+* Damit das Ende nicht von Hand erreicht wird, bittet die Disc den Player, nächstes Kapitel, schnellen Vorlauf
+  und den Sprung zu einer Zeit abzulehnen, solange ein solches Menü angezeigt wird. Ein Player kann ein
+  unbewegtes Menü dennoch vorzeitig beenden, zum Beispiel mit seiner **Wiedergabe**-Taste.
+* Ein Ende, das einen Titel abspielt, spielt ihn allein, auch nach **Alle abspielen**. Eine Schaltfläche
+  [**Wiedergabe fortsetzen**](07-buttons.md#die-fortsetzen-schaltfläche-experimentell) weiß dann nicht mehr, wo
+  der Film stand. Ein Ende, das ein anderes Menü zeigt, behält das.
+* Die [Simulation](08-trying-the-disc.md) zählt die Zeit nicht: Drücken Sie in einem Menü **Ende**, um zu sehen,
+  was danach kommt.
 
 ## Elemente hinzufügen
 
@@ -702,6 +735,8 @@ Einstellungen.
 * Der **Titel** auf dem Hauptmenü und seine **Musik** bleiben, auch wenn die Vorlage eigene hat, sofern Sie
   ihre Kästchen nicht abwählen. Ein Titel, der für den der Vorlage zu lang ist, wird kleiner geschrieben,
   und das Fenster sagt es, wenn er trotzdem abgeschnitten würde.
+* Was das **Hauptmenü** [an seinem Ende](#was-nach-einem-menü-geschieht) tut, und nach welcher Zeit, bleibt
+  ebenfalls erhalten. Die Enden der anderen Menüs verschwinden mit ihnen, und das Fenster nennt sie.
 * Ein **Platzhalter ohne Video** wird mit seinen Schaltflächen entfernt, sofern Sie **Platzhalter ohne Video
   entfernen** nicht abwählen. Ein **Video ohne Platzhalter** bleibt auf der Disc, ohne Schaltfläche in den
   Menüs (außer für eine Schaltfläche **Alle abspielen**, die es auch abspielt).

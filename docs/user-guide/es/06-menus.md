@@ -100,8 +100,11 @@ muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Inf
   vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
-* **Duración del menú** (desde la 2.8.0), solo en un menú con música o con un vídeo de fondo: cuánto dura su
-  clip en el disco ([La duración de un menú](#la-duración-de-un-menú)).
+* **Al final de su duración** (desde la 2.12.0, experimental): lo que hace el reproductor cuando el menú ha
+  estado en pantalla durante su duración ([Lo que sigue a un menú](#lo-que-sigue-a-un-menú)).
+* **Duración del menú** (desde la 2.8.0), solo en un menú con música, con un vídeo de fondo o con algo que
+  hacer al final: cuánto dura su clip en el disco, o cuánto sigue el menú en pantalla
+  ([La duración de un menú](#la-duración-de-un-menú)).
 * **Fondo** y **Música**: ver más abajo.
 * **Información**: cuántos elementos y botones tiene el menú, la plantilla del proyecto y la
   [comprobación Blu-ray](04-the-window.md#el-panel-propiedades).
@@ -185,7 +188,36 @@ termina. Eso puede mostrar un breve momento en negro. Desde la 2.8.0, **Duració
   exactamente.
 
 Una duración corta hace que el disco ocupe menos y se cree antes, pero el menú vuelve a empezar más a menudo.
-Un menú fijo (sin música ni vídeo) y un menú emergente no son películas de este tipo: no tienen ese campo.
+Un menú fijo (sin música ni vídeo) no es una película de este tipo: solo tiene ese campo cuando se elige algo
+para [su final](#lo-que-sigue-a-un-menú). Un menú emergente no lo tiene nunca.
+
+## Lo que sigue a un menú
+
+Desde la 2.12.0, **Al final de su duración**, en la sección **Menú** de las propiedades de un menú, decide lo que
+hace el reproductor cuando el menú ha estado en pantalla durante su duración:
+
+* **El menú vuelve a empezar** (un menú con música o vídeo) o **El menú sigue en pantalla** (un menú fijo): el
+  valor inicial, lo que hacía un disco hasta ahora;
+* **Detener la reproducción**: ya no se reproduce nada;
+* **Reproducir «…»**: un título del disco, por ejemplo la película, que así empieza sola si nadie elige;
+* **Volver al menú principal**, o **Menú «…»**: otro menú.
+
+**Duración del menú** dice entonces al cabo de cuánto. Un menú fijo muestra ese campo una vez elegido un final:
+60 segundos al principio, de 5 segundos a 1 hora. Un menú con música o vídeo conserva su duración; en
+**Automática (≥ 5 min)**, el final no llega hasta pasados al menos cinco minutos.
+
+> [!WARNING]
+> **Experimental: nunca probado en un reproductor.** Pruébalo primero en un disco regrabable.
+
+* El tiempo se cuenta desde que aparece el menú. Pasar de un botón a otro no lo reinicia: a quien todavía esté
+  leyendo el menú se le saca de él cuando se cumple. Volver a mostrar el menú sí lo reinicia.
+* Para que no se llegue al final a mano, el disco pide al reproductor que rechace el capítulo siguiente, el
+  avance rápido y el salto a un instante mientras se muestra un menú así. Un reproductor puede aun así terminar
+  antes un menú fijo, por ejemplo con su tecla de **Reproducción**.
+* Un final que reproduce un título lo reproduce solo, incluso después de **Reproducir todo**. Un botón
+  [**Reanudar la reproducción**](07-buttons.md#el-botón-de-reanudar-experimental) ya no sabe entonces dónde
+  estaba la película. Un final que muestra otro menú lo conserva.
+* La [simulación](08-trying-the-disc.md) no cuenta el tiempo: pulsa **Fin** en un menú para ver lo que le sigue.
 
 ## Añadir elementos
 
@@ -658,6 +690,8 @@ vídeos se quedan, con sus nombres, pistas, capítulos y ajustes.
 * El **título** escrito en el menú principal y su **música** se conservan, aunque la plantilla tenga los
   suyos, salvo que desmarques sus casillas. Un título demasiado largo para el de la plantilla se escribe con
   letra más pequeña, y el cuadro lo dice si aun así se cortara.
+* Lo que hace el **menú principal** [al final](#lo-que-sigue-a-un-menú), y al cabo de cuánto, también se
+  conserva. Los finales de los demás menús desaparecen con ellos, y el cuadro dice cuáles.
 * Un **hueco sin vídeo** se quita con sus botones, salvo que desmarques **Quitar los huecos sin vídeo**. Un
   **vídeo sin hueco** se queda en el disco, sin botón en los menús (salvo para un botón **Reproducir todo**,
   que también lo reproduce).

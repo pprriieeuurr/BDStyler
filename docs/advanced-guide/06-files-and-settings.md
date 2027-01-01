@@ -150,8 +150,9 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     whatever the project uses, so that every earlier version, 2.10.6 included, refuses it.
   * **Schema 16** (the versions after 2.11.0) holds the outline and the shadow of the label of a button
     (`text_outline_width`, `text_shadow` and their fields in [the style of a button](../reference/project-file.md#button-style)),
-    optional fields whose defaults draw nothing. Every file saved by those versions says schema 16, whatever the
-    project uses, so that every earlier version, 2.11.0 included, refuses it rather than open it and drop them.
+    optional fields whose defaults draw nothing; and what follows a menu once it has been shown for its length
+    (`menus[].end_action`, experimental). Every file saved by those versions says schema 16, whatever the project
+    uses, so that every earlier version, 2.11.0 included, refuses it rather than open it and drop them.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

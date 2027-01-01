@@ -2721,6 +2721,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         titles = self._player.plan.titles if self._player is not None else ()
         if any(title.popup is not None for title in titles):
             keys = f"{keys} · {popup_key()}"
+        menus = self._player.plan.menus if self._player is not None else ()
+        if any(menu.end is not None for menu in menus):
+            keys = f"{keys} · " + tr("Fin, dans un menu : la fin de sa durée")
         return keys
 
     def _simulated_player(self) -> Player | None:

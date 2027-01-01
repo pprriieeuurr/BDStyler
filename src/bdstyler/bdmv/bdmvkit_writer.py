@@ -131,6 +131,11 @@ is given the video as the background of that menu, so that its PlayList plays ag
 with a music; the sound of the video is not used, only the music of the menu. The video is measured
 with its music, before anything is encoded (:meth:`BdmvkitWriter._measured_videos`).
 
+End of a menu (``MenuPlan.end``, since 2.12.0, **experimental**, tried on no player): a menu that
+ends once it has been shown for its length is given to ``bdmvkit`` with a loop count of 1 and an
+end action, its clip then playing once; what ``bdmvkit`` does not do of it is completed by
+:mod:`bdstyler.bdmv.menu_end`.
+
 Pop-up menu of a movie (``TitlePlan.popup``, **experimental**): ``bdmvkit`` can multiplex one at
 the start of the clip of the movie, which only a player that has read that start then shows.
 BDStyler makes it a small clip of its own that the player reads before the movie starts, and that
@@ -189,7 +194,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from bdstyler.bdmv import avchd, disc_720, video_menu
+from bdstyler.bdmv import avchd, disc_720, menu_end, video_menu
 from bdstyler.bdmv.ats import AtsError, rewrite_ats
 from bdstyler.bdmv.audio_chain import (
     AC3_STEREO_BPS,
@@ -1808,6 +1813,7 @@ class BdmvkitWriter:
                         whole_program_maps(),
                         bounded_graphics(),
                         played_in_turn(plan.sequences),  # before remembered_streams
+                        menu_end.stopping_menus(plan.menus),
                         remembered_streams(out_dir, DiscLanguages.of(plan)) as relisted,
                         # after both: it completes what they write
                         resumable() if plan.resumes else nullcontext(),
@@ -2326,10 +2332,12 @@ class BdmvkitWriter:
                     fps=fps,
                     default=menu.default_button,
                     **sound,
+                    **menu_end.end_arguments(menu, partial(_action, slugs=slugs)),
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
         declare_buttons(disc, plan.titles, partial(_action, slugs=slugs), languages)
+        menu_end.hold_still_menus(disc, plan.menus)
         return disc, notes, bar.end
 
     def _own_subtitles(

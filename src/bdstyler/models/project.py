@@ -21,7 +21,7 @@ from .enums import (
     VideoQuality,
 )
 from .media import FPS_23_976, FrameRate
-from .menu import Menu
+from .menu import END_ACTION_KINDS, Menu
 from .title import Title
 
 
@@ -97,7 +97,8 @@ class Project:
     #: menu that moves, the length of its video background and a button label apart from its
     #: video picture; 15: the button that plays several titles in a row, the button that resumes a
     #: film, the sound and subtitles chosen by their language and the photo slideshow of a title;
-    #: 16: the outline and the shadow of the label of a button.
+    #: 16: the outline and the shadow of the label of a button and what the disc does once a menu
+    #: has been shown for its length.
     SCHEMA_VERSION: ClassVar[int] = 16
 
     name: str = "Nouveau projet"
@@ -158,6 +159,25 @@ class Project:
     def main_menu(self) -> Menu | None:
         """Effective main menu: the designated one, otherwise the first one."""
         return self.get_menu(self.top_menu_id) or (self.menus[0] if self.menus else None)
+
+    def end_of_menu(self, menu: Menu) -> Action | None:
+        """What the disc does once ``menu`` has been shown for its length: its
+        :attr:`~bdstyler.models.menu.Menu.end_action`, when the disc can write it. ``None`` for a
+        menu that has none, for a pop-up menu, for a kind outside
+        :data:`~bdstyler.models.menu.END_ACTION_KINDS`, and for an action that shows this same
+        menu, which is what a menu without one does. A target that does not exist is not looked
+        for: the checks report it.
+        """
+        action = menu.end_action
+        if action is None or action.kind not in END_ACTION_KINDS:
+            return None
+        if self.get_menu(menu.id) is None:  # a pop-up menu
+            return None
+        if action.kind is ActionKind.JUMP_MENU:
+            main = self.main_menu()
+            if (action.menu_id or (main.id if main is not None else None)) == menu.id:
+                return None
+        return action
 
     # -- structure editing (no undo: see gui/commands.py) ----
     def add_title(self, title: Title, index: int | None = None) -> None:

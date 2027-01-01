@@ -1798,6 +1798,10 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
+msgid "Fin des menus : fonction expérimentale, jamais essayée sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Musique des menus : fonction expérimentale, relue par des logiciels et "
 "encore peu essayée sur platine."
@@ -3396,8 +3400,8 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"durée d'un menu avec musique ou vidéo de fond (nom ou numéro), ou de tous ; "
-"0 : automatique"
+"durée d'un menu avec musique, vidéo de fond ou action de fin (nom ou "
+"numéro), ou de tous ; 0 : automatique"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -6438,7 +6442,8 @@ msgid_plural "Impossible d'effacer {paths} : supprimez-les vous-même."
 msgstr[0] ""
 msgstr[1] ""
 
-#: bdstyler/core/playback.py bdstyler/gui/title_panel.py
+#: bdstyler/core/playback.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Menu « {name} »"
 msgstr ""
@@ -6479,6 +6484,11 @@ msgstr ""
 #: bdstyler/core/playback.py
 #, python-brace-format
 msgid "Fin de « {title} » → {where}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Fin du menu « {name} » → {where}"
 msgstr ""
 
 #: bdstyler/core/playback.py
@@ -6618,14 +6628,14 @@ msgstr ""
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
 msgid ""
-"le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas "
-"de durée à choisir"
+"le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) et n'a pas "
+"d'action de fin : il n'a pas de durée à choisir"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py
 msgid ""
-"aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut "
-"rien changer"
+"aucun menu ne s'anime (ni musique ni vidéo de fond) ni n'a d'action de fin : "
+"--menu-length ne peut rien changer"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py
@@ -10356,6 +10366,10 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/main_window.py
+msgid "Fin, dans un menu : la fin de sa durée"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
 #, python-brace-format
 msgid ""
 "Simulation des menus seulement, le disque ne peut pas encore être fait : "
@@ -11170,6 +11184,29 @@ msgid "Activé"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Le menu reste affiché pendant cette durée, puis la platine fait ce qui est "
+"choisi à la fin."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"À la fin de cette durée, la platine fait ce qui est choisi au lieu de "
+"relancer le menu. En automatique, le menu dure au moins 5 minutes. Si la fin "
+"lit une vidéo, un bouton « Reprendre la lecture » ne sait plus où en était "
+"le film."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"À la fin de cette durée, la platine relance le menu après un court moment de "
+"noir : plus elle est courte, plus cela arrive souvent. En automatique, le "
+"menu dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 "
+"minutes) ; sa musique est jouée en entier. Sans musique, sa vidéo est jouée "
+"en entier, 10 minutes au plus."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "Opacité du fond"
 msgstr ""
 
@@ -11449,25 +11486,52 @@ msgstr ""
 msgid "(premier bouton)"
 msgstr ""
 
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Ce que fait la platine quand le menu a été affiché pendant sa durée. Le "
+"décompte continue pendant qu'on se déplace dans le menu. Fonction "
+"expérimentale, jamais essayée sur une platine."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "À la fin de sa durée"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Le menu recommence"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Le menu reste affiché"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+msgid "Arrêter la lecture"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Lire « {name} »"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+msgid "Retour au menu principal"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Fin du menu"
+msgstr ""
+
 #: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
 msgid " s"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
-msgid "Automatique (≥ 5 min)"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid ""
-"À la fin de cette durée, la platine relance le menu après un court moment de "
-"noir : plus elle est courte, plus cela arrive souvent. En automatique, le "
-"menu dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 "
-"minutes) ; sa musique est jouée en entier. Sans musique, sa vidéo est jouée "
-"en entier, 10 minutes au plus."
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
 msgid "Durée du menu"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Automatique (≥ 5 min)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
@@ -11947,6 +12011,13 @@ msgstr[1] ""
 #, python-brace-format
 msgid "Vidéo de fond retirée avec son menu : {menus}."
 msgid_plural "Vidéos de fond retirées avec leurs menus : {menus}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Action de fin de durée retirée avec son menu : {menus}."
+msgid_plural "Actions de fin de durée retirées avec leurs menus : {menus}."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -13266,19 +13337,6 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "Retour au menu principal"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Lire « {name} »"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Arrêter la lecture"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Un titre du disque a au plus {count} pistes audio."
 msgstr ""
@@ -13668,6 +13726,18 @@ msgstr ""
 #: bdstyler/models/validation.py
 #, python-brace-format
 msgid "Le bouton « {label} » n'est pas atteignable à la télécommande."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "Fin du menu « {name} »"
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"{where} : un menu ne peut qu'arrêter la lecture, lire un titre ou aller à un "
+"menu : le disque est écrit sans cette action."
 msgstr ""
 
 #: bdstyler/models/validation.py

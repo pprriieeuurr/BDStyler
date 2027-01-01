@@ -137,7 +137,7 @@ Project saved: C:\Videos\season1.bdstyler
 | `--background [MENU=]IMAGE` | the background picture of a menu (its name or number), or of every menu |
 | `--video-background [MENU=]VIDEO` | a [video behind a menu](04-menus-in-depth.md#a-video-behind-a-menu), or behind every menu (experimental, since 2.8.0) |
 | `--music [MENU=]SOUND` | the music of a menu, or of every menu |
-| `--menu-length [MENU=]SECONDS` | how long the clip of a menu with music or a video lasts: 1 to 3600 seconds, or 0 for automatic (since 2.8.0) |
+| `--menu-length [MENU=]SECONDS` | how long the clip of a menu with music or a video lasts: 1 to 3600 seconds, or 0 for automatic (since 2.8.0); also how long a menu with an end action is shown before it |
 | `--fade-in [MENU=]SECONDS`, `--fade-out [MENU=]SECONDS` | the [fades](04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music) of the music of a menu: 0 to 60 seconds (since 2.8.0) |
 | `--picture PICTURE=FILE` | replaces a picture laid on a menu: its number, else the name of its file, else that of the element |
 | `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
@@ -157,7 +157,10 @@ stops the command, and nothing is written.
 
 Without `MENU=`, an option applies to every menu that it can apply to; a menu named takes precedence over it.
 `--background` and `--video-background` cannot both be given to one menu, nor both without `MENU=`.
-`--menu-length` applies to the menus that have a music or a video behind them, `--fade-in` and `--fade-out` to
+`--menu-length` applies to the menus that have a music or a video behind them, or
+[something to do at their end](04-menus-in-depth.md#the-end-of-a-menu) (a template can carry it; 0 gives a still
+one 60 seconds, and a still one is shown 2 seconds at least; no option chooses the end itself), `--fade-in` and
+`--fade-out` to
 those that have a music, after what `--music` and `--video-background` of the same command put there; it is
 an error if none can take them, if a menu named cannot, or if one of them is given twice for one menu or twice
 for all. The seconds may be written with a point or a comma.

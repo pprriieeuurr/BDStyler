@@ -91,6 +91,10 @@ data class MenuState(
     val moves: Boolean,
     /** The length chosen for that clip, in seconds; 0: automatic. */
     val clipDuration: Int,
+    /** What the player does once the menu has been shown for its length; null: nothing. */
+    val endAction: ActionState?,
+    /** Whether something follows the menu: its length then counts, for a still one too. */
+    val ends: Boolean,
     /** The fades of its music at the start and at the end of the clip, in seconds. */
     val fadeIn: Int,
     val fadeOut: Int,
@@ -361,6 +365,8 @@ data class SimulationState(
     /** The chapter playing, from 1, and where each one is on a timeline of the film, from 0 to 1. */
     val chapter: Int,
     val chapters: List<Pair<Float, Float>>,
+    /** Whether the menu shown ends after its length, which the "end" key then stands for. */
+    val menuEnds: Boolean,
     /** What the last key did. */
     val message: String,
     /** Why only the menus are simulated; empty: the whole disc is. */
@@ -461,6 +467,8 @@ private fun parseMenu(menu: JSONObject): MenuState {
         music = menu.stringOrNull("music"),
         moves = menu.getBoolean("moves"),
         clipDuration = menu.getInt("clip_duration"),
+        endAction = menu.optJSONObject("end_action")?.let(::parseAction),
+        ends = menu.getBoolean("ends"),
         fadeIn = menu.getInt("fade_in"),
         fadeOut = menu.getInt("fade_out"),
         defaultButtonId = menu.stringOrNull("default_button_id"),
@@ -654,6 +662,7 @@ fun parseSimulation(played: JSONObject) = SimulationState(
             span.getDouble(0).toFloat() to span.getDouble(1).toFloat()
         }
     },
+    menuEnds = played.getBoolean("ends"),
     message = played.getString("message"),
     problem = played.getString("problem"),
 )

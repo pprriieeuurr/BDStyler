@@ -488,6 +488,15 @@
   blacked the screen and lost the selection each time the music started again; the fix of 1.0.0 has not
   been played yet. The audio track chosen by a button, which a player may check against the one sound
   track of such a menu, is kept by the disc since 0.17.1 and set again when the movie starts.
+* **The end of a menu** (`Menu.end_action`, after 2.11.0, **EXPERIMENTAL**, never tried on a player): what follows a
+  menu of the disc once it has been shown for its length. `Project.end_of_menu` says whether there is one (none for
+  a pop-up menu, a kind that cannot follow a menu, or the menu itself), and the plan carries it (`MenuPlan.end`,
+  `hold_s`). The writer gives `bdmvkit` a menu that plays once, with that end and the keys that would reach it
+  prohibited (`bdmv/menu_end.py: end_arguments`); a still menu holds its picture for `still_time` seconds
+  (`hold_still_menus`), and the object of a menu whose end stops the playback gets a `Break`
+  (`stopping_menus`). Such a menu is not one that plays again (`bdmv/kept_selection.py`), and an end that plays a
+  video clears the list of the titles played in a row (`bdmv/title_sequences.py`). The judges follow it
+  (`diagnostics/semantics.py`), and a disc without any is written as before.
 * **Video behind a menu** (the "Looping video" background, `Background.video_path`, since 2.8.0, issue 2,
   **EXPERIMENTAL**, never tried on a player): `bdmvkit` 0.8.0 fits a video into the frame as it fits a picture
   and lays nothing over it, so BDStyler makes the clip of such a menu itself (`bdmv/video_menu.py`, no Qt):
@@ -1083,6 +1092,8 @@ BDStyler/
 │  │  ├─ field_coding.py             ✅ when a title can have its fields (real 1080i, experimental: kept from an interlaced source, built from a progressive one at twice the rate of the disc): the conditions and their reasons, no Qt
 │  │  ├─ stream_memory.py            ✅ the audio and subtitle choices of the menus kept by the disc: bdmvkit completed
 │  │  ├─ title_sequences.py          ✅ titles played in a row (since 2.11.0): the list kept in a register, bdmvkit completed
+│  │  ├─ menu_end.py                 ✅ what follows a menu after its length (experimental): the menu played once, its still
+│  │  │                                 time, the stop: bdmvkit completed
 │  │  ├─ language_choices.py         ✅ sound and subtitles chosen by their language: a value for each language in the registers
 │  │  │                                 of the track numbers, mapped by each movie
 │  │  ├─ resume.py                   ✅ the button that resumes (experimental, since 2.11.0): the movie objects that may be

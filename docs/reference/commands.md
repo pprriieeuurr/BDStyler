@@ -147,6 +147,9 @@ reordered or renamed, and cannot be the main menu.
 | **Make the pop-up menu again**: the ready-made menu, from the tracks and the chapters that the title has now | the **Pop-up menu** section of the **Title** tab, when the title has one | |
 | **Remove the pop-up menu** | the **Pop-up menu** section of the **Title** tab; right-click on the title | |
 
+What follows a menu once it has been shown for its length (**At the end of its duration**, experimental) is set
+in the properties of the menu, and in the project file (`end_action`); the command line has no option for it.
+
 The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** tab;
 the time offset, the forced flag and the styles kept of a subtitle track (since 1.5.0) are under the table of
 its subtitle tracks, and the command line has no option for them: they are `offset_ms`, `forced` and

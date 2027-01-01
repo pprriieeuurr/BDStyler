@@ -13,12 +13,22 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
-**The outline and the shadow of button labels, and a template applied to the open project**, two suggestions
-from the forum. Neither has been tried on a set-top player, a phone or a tablet. **The project file moves to
+**The outline and the shadow of button labels, a template applied to the open project, and what follows a menu
+after a set time**, suggestions from the forum. None has been tried on a set-top player, a phone or a tablet. **The project file moves to
 schema 16**: 2.11.0 and every earlier release refuse a project or a template saved by this version.
 
 ### Added
 
+* **What follows a menu once it has been shown for a set time** (experimental, never tried on a player). In the
+  properties of a menu, **At the end of its duration** stops the playback, plays a title (a film that starts by
+  itself if nobody chooses) or shows another menu, after the **Menu length**, which a still menu gets too (60
+  seconds to start with, from 5 seconds to 1 hour). The time runs while the viewer moves from button to button and
+  starts again each time the menu is shown. A menu with music or video on **Automatic** only reaches its end after
+  at least five minutes. The disc asks the player to refuse next chapter, fast forward and the searches on such a
+  menu, but a player may still end a still menu early, for instance on **Play**. An end that plays a video forgets
+  where **Resume playback** would have gone back. The simulation does not count the time: **End**, in a menu, goes
+  there. Offered in the Android editor too; the command line has no option to choose it (`--menu-length` sets
+  the length of a menu that has one, from a template). A disc whose menus have no end is written as before.
 * **An outline and a shadow for the label of a button**, so that it stays readable over a photo or a video. The
   **Style** tab of a button has the **Text outline** and **Text shadow** sections, under the font, with the
   settings of those of a text; they are the same in the three states, and with several elements selected that tab

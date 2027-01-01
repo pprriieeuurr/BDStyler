@@ -120,6 +120,12 @@
     <string name="menu_fade_out">Dissolvenza in uscita (s)</string>
     <string name="menu_clip_duration">Durata del menu (s, 0 = automatica)</string>
     <string name="menu_clip_hint">Alla fine il lettore fa ripartire il menu, dopo un breve momento di nero: più la durata è breve, più spesso succede. Automatica: almeno 5 minuti e almeno quanto il video (fino a 10 minuti), con la musica per intero; senza musica, il video per intero, al massimo 10 minuti.</string>
+    <string name="menu_end">Al termine della sua durata</string>
+    <string name="menu_end_again">Il menu ricomincia</string>
+    <string name="menu_end_stays">Il menu resta sullo schermo</string>
+    <string name="menu_end_duration">Durata del menu (s)</string>
+    <string name="menu_end_still_hint">Il menu resta sullo schermo per questo tempo, poi il lettore fa ciò che è scelto. Funzione sperimentale, mai provata su un lettore.</string>
+    <string name="menu_end_moving_hint">Al termine di questa durata, il lettore fa ciò che è scelto invece di riavviare il menu. 0: automatica, almeno 5 minuti. Funzione sperimentale, mai provata su un lettore.</string>
     <string name="menu_default_button">Pulsante predefinito</string>
     <string name="menu_first_button">(primo pulsante)</string>
     <string name="menu_elements">Elementi</string>
@@ -405,6 +411,7 @@
     <string name="remote_previous_chapter">Capitolo precedente</string>
     <string name="remote_next_chapter">Capitolo successivo</string>
     <string name="remote_end">Fine del titolo</string>
+    <string name="remote_end_menu">Fine della durata del menu</string>
     <string name="template_mine">I miei modelli</string>
     <string name="template_import">Importa un modello…</string>
     <string name="template_export">Esporta…</string>

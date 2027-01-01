@@ -126,7 +126,12 @@ from bdstyler.models import (
     label_after_resize,
 )
 from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
-from bdstyler.models.menu import CLIP_MS_MAX, CLIP_OFFERED_S, FADE_MS_MAX
+from bdstyler.models.menu import (
+    CLIP_MS_MAX,
+    CLIP_OFFERED_S,
+    DEFAULT_END_AFTER_MS,
+    FADE_MS_MAX,
+)
 from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
@@ -332,9 +337,9 @@ class _ValueEdit(QLineEdit):
 
 
 class _ClipLengthSpin(QSpinBox):
-    """The length of the clip of a menu that moves, in seconds: 0 is automatic, and the arrows go
-    from there to the shortest length offered (:data:`~bdstyler.models.menu.CLIP_OFFERED_S`) and
-    back.
+    """The length of a menu that moves or ends, in seconds: 0 is automatic (a menu that moves),
+    and the arrows go from there to the shortest length offered
+    (:data:`~bdstyler.models.menu.CLIP_OFFERED_S`) and back.
     """
 
     def stepBy(self, steps: int) -> None:
@@ -364,6 +369,27 @@ def _clip_length(seconds: int) -> int | None:
     no length shorter than the shortest offered is given.
     """
     return max(seconds, CLIP_OFFERED_S) * 1000 if seconds else None
+
+
+def _length_tip(moves: bool, ends: bool) -> str:
+    """What the length of a menu means: for one that moves or stands still, ending or not."""
+    if not moves:
+        return tr(
+            "Le menu reste affiché pendant cette durée, puis la platine fait ce qui est choisi "
+            "à la fin."
+        )
+    if ends:
+        return tr(
+            "À la fin de cette durée, la platine fait ce qui est choisi au lieu de relancer le "
+            "menu. En automatique, le menu dure au moins 5 minutes. Si la fin lit une vidéo, un "
+            "bouton « Reprendre la lecture » ne sait plus où en était le film."
+        )
+    return tr(
+        "À la fin de cette durée, la platine relance le menu après un court moment de noir : "
+        "plus elle est courte, plus cela arrive souvent. En automatique, le menu dure au moins "
+        "5 minutes, et au moins autant que sa vidéo (jusqu'à 10 minutes) ; sa musique est jouée "
+        "en entier. Sans musique, sa vidéo est jouée en entier, 10 minutes au plus."
+    )
 
 
 def _restyle(widget: QWidget) -> None:
@@ -1536,6 +1562,9 @@ class PropertiesPanel(QScrollArea):
         self._selection_tools: Sequence[Sequence[Sequence[tuple[QAction, str]]]] = ()
         self._disc_problem = ""
         self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
+        self._show_end: Callable[[], None] | None = (
+            None  # the end of the menu, if its form is shown
+        )
         self._background: FormSection | None = None  # of the form of a menu
         self._wheel = WheelGuard(self, always=True)  # the wheel changes what has the focus
         self._host = QWidget()
@@ -1707,7 +1736,11 @@ class PropertiesPanel(QScrollArea):
             self._refresh_menu_lists()
 
     def on_menu_changed(self, menu_id: str) -> None:
-        if self._pushing or menu_id != self._menu_id:
+        if self._pushing:
+            return
+        if menu_id != self._menu_id:
+            if self._show_end is not None:  # the end of the menu shown may name this one
+                self._show_end()
             return
         if self._ids:
             self.refresh()
@@ -1846,6 +1879,7 @@ class PropertiesPanel(QScrollArea):
                 widget.setParent(None)
                 widget.deleteLater()
         self._refreshers.clear()
+        self._show_end = None
         self._label_readers.clear()
         self._primary_field = None
         self._name_field = None
@@ -2764,41 +2798,115 @@ class PropertiesPanel(QScrollArea):
         default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
         self._add_named_above(form, tr("Bouton par défaut"), default)
         if self._owner() is None:  # a pop-up menu has no clip of its own to last
+            self._add_end_action(form)
             self._add_clip_length(form)
 
+    def _add_end_action(self, form: QFormLayout) -> None:
+        """What the disc does once a menu of the disc has been shown for its length
+        (:attr:`Menu.end_action`); none: a still menu stays, one that moves starts over.
+        """
+        combo = ValueCombo()
+        combo.setObjectName("menu-end-action")
+        combo.setToolTip(
+            tr(
+                "Ce que fait la platine quand le menu a été affiché pendant sa durée. Le "
+                "décompte continue pendant qu'on se déplace dans le menu. Fonction "
+                "expérimentale, jamais essayée sur une platine."
+            )
+        )
+        self._add_named_above(form, tr("À la fin de sa durée"), combo)
+
+        def show_end() -> None:
+            menu, doc = self._menu(), self._doc
+            if menu is None or doc is None:
+                return
+            project = doc.project
+            stays = tr("Le menu recommence") if menu.moves else tr("Le menu reste affiché")
+            options: list[tuple[Action | None, str]] = [
+                (None, stays),
+                (Action(kind=ActionKind.NONE), tr("Arrêter la lecture")),
+            ]
+            options += [
+                (
+                    Action(kind=ActionKind.JUMP_TITLE, title_id=title.id),
+                    tr("Lire « {name} »").format(name=title.name),
+                )
+                for title in project.titles
+            ]
+            main = project.main_menu()
+            if main is not None and main.id != menu.id:
+                options.append((Action(kind=ActionKind.JUMP_MENU), tr("Retour au menu principal")))
+            options += [
+                (
+                    Action(kind=ActionKind.JUMP_MENU, menu_id=other.id),
+                    tr("Menu « {name} »").format(name=other.name),
+                )
+                for other in project.menus
+                if other.id != menu.id
+            ]
+            value = menu.end_action
+            if value is not None and value.kind is ActionKind.JUMP_MENU:
+                shown_by_itself = value.menu_id == menu.id or (
+                    value.menu_id is None and main is not None and main.id == menu.id
+                )
+                if shown_by_itself:  # the disc reads it as no end at all
+                    value = None
+            if all(value != each for each, _ in options):
+                assert value is not None
+                options.append((value, describe_action(project, value)))
+            combo.set_options(options)
+            combo.select_value(value)
+
+        def choose_end(index: int) -> None:
+            self._push_menu("end_action", combo.value_at(index), tr("Fin du menu"))
+            self.refresh()  # the length of a still menu comes and goes with its end
+
+        show_end()
+        self._refreshers.append(show_end)
+        self._show_end = show_end
+        combo.activated.connect(choose_end)
+
+    def _has_length(self, project: Project, menu: Menu) -> bool:
+        """Whether the length of ``menu`` counts: it moves, or something follows it."""
+        return menu.moves or project.end_of_menu(menu) is not None
+
     def _add_clip_length(self, form: QFormLayout) -> None:
-        """The length of the clip of a menu that moves (:attr:`Menu.moves`); hidden for a still
-        menu, so what makes it move or stand still has to refresh the form.
+        """The length of a menu that moves (:attr:`Menu.moves`, that of its clip) or that ends
+        (:attr:`Menu.end_action`); hidden for a still menu without an end, so what changes that
+        has to refresh the form.
         """
         spin = _ClipLengthSpin()
         spin.setRange(0, CLIP_MS_MAX // 1000)
         spin.setSingleStep(5)
         spin.setSuffix(tr(" s"))
-        # short: the field must hold it in the inspector at its narrowest
-        spin.setSpecialValueText(tr("Automatique (≥ 5 min)"))
         spin.setKeyboardTracking(False)  # "45" is one value, not 4 then 45
-        spin.setToolTip(
-            tr(
-                "À la fin de cette durée, la platine relance le menu après un court moment de "
-                "noir : plus elle est courte, plus cela arrive souvent. En automatique, le menu "
-                "dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 minutes) ; "
-                "sa musique est jouée en entier. Sans musique, sa vidéo est jouée en entier, "
-                "10 minutes au plus."
-            )
-        )
         form.addRow(tr("Durée du menu"), spin)
 
         def show_length() -> None:
-            menu = self._menu()
-            if menu is None:
+            menu, doc = self._menu(), self._doc
+            if menu is None or doc is None:
                 return
+            ends = doc.project.end_of_menu(menu) is not None
             length = menu.clip_duration_ms
-            _show_number(spin, 0 if length is None else max(1, round(length / 1000)))
-            form.setRowVisible(spin, menu.moves)
+            if length is not None:
+                seconds = max(1, round(length / 1000))
+            else:  # a still menu with an end and no length is shown this long
+                seconds = 0 if menu.moves else DEFAULT_END_AFTER_MS // 1000
+            lowest = 0 if menu.moves else min(CLIP_OFFERED_S, seconds)
+            # short: the field must hold it in the inspector at its narrowest
+            special = tr("Automatique (≥ 5 min)") if menu.moves else ""
+            # only what changes: either call writes over a number being typed
+            if spin.minimum() != lowest:
+                _quiet(spin, spin.setMinimum, lowest)
+            if spin.specialValueText() != special:
+                spin.setSpecialValueText(special)
+            spin.setToolTip(_length_tip(menu.moves, ends))
+            _show_number(spin, seconds)
+            form.setRowVisible(spin, menu.moves or ends)
 
         def choose_length(seconds: int) -> None:
-            menu = self._menu()
-            if menu is None or not menu.moves:
+            menu, doc = self._menu(), self._doc
+            if menu is None or doc is None or not self._has_length(doc.project, menu):
                 return  # typed, and left in a menu that an undo has made still
             length = _clip_length(seconds)
             if length is not None and length > seconds * 1000:  # typed too short
@@ -2828,11 +2936,11 @@ class PropertiesPanel(QScrollArea):
     def _write_left_length(
         self, doc: ProjectDocument | None, menu_id: str | None, length: int | None
     ) -> None:
-        """Writes the length of a clip typed in a form taken down before the entry ended."""
+        """Writes the length of a menu typed in a form taken down before the entry ended."""
         if doc is None or menu_id is None or doc is not self._doc:
             return  # another project is open
         menu = doc.project.get_menu(menu_id)
-        if menu is None or not menu.moves:
+        if menu is None or not self._has_length(doc.project, menu):
             return
         command = SetFieldCommand.for_menu(
             doc, menu_id, "clip_duration_ms", length, tr("Durée du menu"), mergeable=True

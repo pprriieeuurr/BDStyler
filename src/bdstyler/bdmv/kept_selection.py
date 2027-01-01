@@ -14,7 +14,9 @@ writes that register. ``bdmvkit`` writes such pages for the menus that a link op
 particular button, the object of the menu selecting that button, or else the default one, before
 it plays (``Navigation._entry``). BDStyler does the same for every menu whose object plays its
 PlayList more than once (a menu with music): the object selects the default button as the menu
-opens, once, then plays the PlayList again and again, and the button chosen stays chosen.
+opens, once, then plays the PlayList again and again, and the button chosen stays chosen. A menu
+played once, then left for its end action (:mod:`bdstyler.bdmv.menu_end`), keeps the page of its
+default button.
 
 ``bdmvkit`` has no option for this, and its pinned version is left as it is: while a disc is
 written, two methods of ``bdmvkit.nav.Navigation`` are completed (:func:`kept_selection`).
@@ -36,9 +38,12 @@ _LOCK = threading.Lock()
 
 def _plays_again(menu: Any) -> bool:
     """Whether the object of ``menu`` (a ``bdmvkit.program.Menu``) plays its PlayList more than
-    once (``Navigation.objects``): a menu with music or a video, or one played a number of times.
+    once (``Navigation.objects``): a menu with music or a video without a loop count, or one
+    played more than once.
     """
-    return not menu.still or menu.loop is not None
+    if menu.loop is None:
+        return not menu.still
+    return bool(menu.loop > 1)
 
 
 @contextmanager

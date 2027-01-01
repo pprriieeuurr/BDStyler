@@ -4,7 +4,8 @@
 
 A menu is a title of the disc ([How a disc is built](01-how-a-disc-is-built.md#titles)): a clip that holds
 a picture on screen, and an **Interactive Graphics** (IG) stream with its buttons, on one page. The menu
-stays on screen until a button is pressed: it has no time-out.
+stays on screen until a button is pressed, unless something is chosen for the end of its duration
+([The end of a menu](#the-end-of-a-menu)).
 
 When the disc is written, each menu is drawn at 1920 × 1080 (1280 × 720 on a 720p disc, the size of the
 video format of the disc) by the painters of the editor itself:
@@ -667,8 +668,9 @@ then needs none: the pages take the look of a new menu). With that choice:
   update keeps the links as they are;
 * **the first page of the series becomes the main menu**. A main menu with nothing on it (no element, no music, the
   default background: that of a new project) is removed, and the buttons, the ends of playback and the start of the
-  disc that named it show the main menu instead. A main menu with something on it is kept, but nothing leads to it
-  any more, and the dialog says so;
+  disc that named it show the main menu instead. [What followed it](#the-end-of-a-menu), and after how long, goes
+  to the new main menu, unless that page has an end of its own. A main menu with something on it is kept, but nothing
+  leads to it any more, and the dialog says so;
 * all of it is one step of **Ctrl+Z**.
 
 Nothing more is written in the project: the series is read from the buttons. A title is part of it when none of its
@@ -682,7 +684,9 @@ series (above).
 
 **Removing titles.** Deleting a title of the series deletes its pages with it, joins the pages around them, and keeps
 the main menu and the start of the disc on a menu that is left; **Remove the empty slots**, and `bdstyler-cli new`, do
-the same. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
+the same. [The end](#the-end-of-a-menu) of a main menu that is deleted passes to the page that takes its place, with
+its length, unless that page has one of its own, or the end played a removed title or showed a deleted page or that
+page itself: it is then gone with the menu. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
 pages of a title that have a **Back** button stay, as before. A button of yours that showed a page that is deleted with
 a title has no destination then (the check `action.target_missing` says it); **Remove the empty slots** takes such a
 button away with the page, as one that plays a slot, and a menu left with no button goes too (the main menu, or a page
@@ -722,7 +726,8 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 
 Since 2.8.0, a menu that moves, with a music or a video behind it, has a **Menu length** in the **Menu**
 section of its properties, and a music has a **Fade-in** and a **Fade-out** (experimental, never tried on
-a player). A still menu and a pop-up menu have neither.
+a player). A still menu has no fade, and a length only when [something follows it](#the-end-of-a-menu); a pop-up
+menu has neither.
 
 * **Menu length**: **Automatic (≥ 5 min)**, the lengths that this page describes, or from 5 to
   3600 seconds (`--menu-length` of [the command line](07-command-line.md) also takes 1 to 4). The clip
@@ -733,6 +738,35 @@ a player). A still menu and a pop-up menu have neither.
   where the last play of the music ends.
 * In the [project file](../reference/project-file.md#menu), `clip_duration_ms` of the menu, and
   `fade_in_ms` and `fade_out_ms` of its music. Replacing the music keeps its fades, removing it drops them.
+
+### The end of a menu
+
+> [!WARNING]
+> **Experimental, never tried on a player** (the versions after 2.11.0).
+
+**At the end of its duration**, in the **Menu** section of the properties of a menu of the disc, says what the
+player does once the menu has been shown for its length: stop the playback, play a title, or show another menu.
+Without it, a still menu stays and a menu that moves starts over, and the disc is written exactly as before.
+
+* **The length** is **Menu length** (`clip_duration_ms`). A still menu has one only with an end: 60 seconds when
+  none is chosen. A menu that moves with an **Automatic** length ends after its clip, at least five minutes.
+* **A menu that moves** is played once and its movie object then goes to the destination. Music is repeated and
+  cut to the length as usual.
+* **A still menu** is a clip of a few pictures held for a finite time: the PlayItem says `still_mode` 1 and a
+  `still_time` of the length less the second of the clip, in whole seconds (at least 1, so that a length of one
+  second, which `--menu-length` takes, holds two). Its object waits there, then goes on.
+* **The countdown** runs while the viewer moves from button to button, and starts again each time the menu is
+  shown.
+* **Keys**: the PlayList and the PlayItem of such a menu prohibit the next chapter, fast forward and the title,
+  chapter and time searches, which would reach the end at once. `bdmvkit` has no name for the "still off"
+  operation of the remote: a player may end a still menu early, for instance on **Play**.
+* **Stop playback** is the end of the menu's object: BDStyler adds a `Break` after it (`bdmv/menu_end.py`), so
+  that it does not run into anything else.
+* **Titles played in a row and resume**: an end that plays a title or a chapter clears the list of **Play all**
+  first; an end to another menu keeps it. A movie that starts forgets where **Resume playback** would go.
+* A menu set to show itself has no end: it stays, or starts over.
+* `--menu-length` of [the command line](07-command-line.md) sets the length of a menu that has an end, but no
+  option sets the end itself: it is chosen in the application, or in the project file.
 
 ## A video behind a menu
 

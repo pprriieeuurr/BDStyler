@@ -61,7 +61,7 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     telefono, e **Adattamento**. Il telefono misura il video e rifiuta un file che non riesce a leggere
     ([Un video dietro un menu](06-menus.md#un-video-dietro-un-menu)). Un menu con musica o con un video ha
     **Durata del menu (s, 0 = automatica)**, e la sua musica ha **Dissolvenza in entrata (s)** e
-    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)).
+    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)). Dalla 2.12.0, **Al termine della sua durata** dice cosa segue un menu (sperimentale: [Cosa segue un menu](06-menus.md#cosa-segue-un-menu)).
     Un pulsante che mostra un video ha una scelta **Etichetta**: **Nel pulsante**, **Sotto l'immagine**,
     **A destra dell'immagine**, **A sinistra dell'immagine** o **Sopra l'immagine**
     ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). Trascinando la
@@ -189,7 +189,7 @@ visto.
   riproduce ciò che il disco riproduce per primo.
 * Tocca un pulsante del menu per premerlo, o usa il telecomando disegnato sullo schermo: **Top Menu**,
   **Menu a comparsa**, le frecce e **OK**, **Capitolo precedente**, **Capitolo successivo** e **Fine del
-  titolo**. Funziona anche una tastiera (le frecce, **Invio**, **Home** per Top Menu, **Pag su**,
+  titolo** (in un menu che ha una fine, **Fine della durata del menu**). Funziona anche una tastiera (le frecce, **Invio**, **Home** per Top Menu, **Pag su**,
   **Pag giù**, **Fine** e **P**), e così le frecce e **OK** di un telecomando.
 * I video non vengono mostrati: uno schermo scuro indica il titolo, il capitolo e le tracce, sopra una barra
   dei capitoli.

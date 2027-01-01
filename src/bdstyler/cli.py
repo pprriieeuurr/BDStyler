@@ -100,7 +100,8 @@
   ``--video-background`` cannot both be given to the same menu, nor both without ``MENU=``; one
   that names a menu takes precedence over one without. A menu with music or a video background
   moves: ``--menu-length`` chooses how long its clip lasts (1 to 3600 seconds, 0 for automatic, at
-  least 5 minutes), ``--fade-in`` and ``--fade-out`` the fades of its music (0 to 60 seconds).
+  least 5 minutes), which for a menu with an end action (that of a template) is also how long it is
+  shown before it, ``--fade-in`` and ``--fade-out`` the fades of its music (0 to 60 seconds).
   Without ``MENU=``, they apply to every menu that they can apply to (an error if there is none),
   and a menu named that they cannot apply to is an error. A project already there is only replaced
   with ``--overwrite``. Nothing is written if a video cannot be analyzed.
@@ -724,8 +725,8 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
         default=[],
         metavar=tr("[MENU=]SECONDES"),
         help=tr(
-            "durée d'un menu avec musique ou vidéo de fond (nom ou numéro), ou de tous ; "
-            "0 : automatique"
+            "durée d'un menu avec musique, vidéo de fond ou action de fin (nom ou numéro), ou de "
+            "tous ; 0 : automatique"
         ),
     )
     options.add_argument(

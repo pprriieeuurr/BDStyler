@@ -70,10 +70,12 @@ class Simulation:
         """What the player shows: ``screen`` (``menu``, ``movie`` or ``stopped``), ``menu`` and
         ``focus`` as above, the ``lines`` that stand for the film or the stop, the ``chapter``
         playing and the places of all of them on a timeline of the film (``chapters``, from 0 to
-        1), what the last key did (``message``) and why only the menus are simulated
+        1), whether the menu shown ends after its length, which the ``end`` key then stands for
+        (``ends``), what the last key did (``message``) and why only the menus are simulated
         (``problem``).
         """
         lines: tuple[str, ...] = ()
+        ends = False
         if self._player is None:
             state, message = Screen.MENU, self._message
             film, chapter = None, 0
@@ -82,6 +84,8 @@ class Simulation:
             state, lines = playback.screen, screen_lines(playback)
             message = " — ⚠ ".join((playback.message, *playback.notes))
             film = playback.title if playback.screen is Screen.MOVIE else None
+            shown = playback.menu if state is Screen.MENU else None
+            ends = shown is not None and shown.end is not None
             chapter = playback.chapter if film is not None else 0
         return {
             "screen": state.value,
@@ -90,6 +94,7 @@ class Simulation:
             "lines": list(lines),
             "chapter": chapter,
             "chapters": [list(span) for span in chapter_spans(film)] if film is not None else [],
+            "ends": ends,
             "message": message,
             "problem": self.problem,
         }

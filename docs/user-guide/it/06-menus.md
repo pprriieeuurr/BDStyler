@@ -101,8 +101,11 @@ mostra il menu stesso, in sezioni: **Menu**, **Sfondo**, **Musica** e **Informaz
   video del disco converte tutti i suoi menu in una volta.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare il menu; **(primo pulsante)**
   significa il primo pulsante del menu.
-* **Durata del menu** (dalla 2.8.0), solo per un menu con musica o con un video dietro: quanto dura il suo
-  clip sul disco ([La durata di un menu](#la-durata-di-un-menu)).
+* **Al termine della sua durata** (dalla 2.12.0, sperimentale): ciò che fa il lettore quando il menu è rimasto
+  sullo schermo per la sua durata ([Cosa segue un menu](#cosa-segue-un-menu)).
+* **Durata del menu** (dalla 2.8.0), solo per un menu con musica, con un video dietro o con qualcosa da fare
+  alla fine: quanto dura il suo clip sul disco, o quanto il menu resta sullo schermo
+  ([La durata di un menu](#la-durata-di-un-menu)).
 * **Sfondo** e **Musica**: vedi sotto.
 * **Informazioni**: quanti elementi e quanti pulsanti contiene il menu, il modello del progetto e la
   [verifica Blu-ray](04-the-window.md#il-riquadro-proprietà).
@@ -186,7 +189,37 @@ in quel momento lo schermo può diventare nero per un attimo. Dalla 2.8.0, **Dur
   riempirlo esattamente.
 
 Una durata breve dà un disco più piccolo e più veloce da creare, ma il menu ricomincia più spesso. Un menu
-fisso (senza musica né video) e un menu a comparsa non sono filmati di questo genere: non hanno questo campo.
+fisso (senza musica né video) non è un filmato di questo genere: ha questo campo solo quando si sceglie qualcosa
+per [la sua fine](#cosa-segue-un-menu). Un menu a comparsa non ce l'ha mai.
+
+## Cosa segue un menu
+
+Dalla 2.12.0, **Al termine della sua durata**, nella sezione **Menu** delle proprietà di un menu, dice che cosa fa
+il lettore quando il menu è rimasto sullo schermo per la sua durata:
+
+* **Il menu ricomincia** (un menu con musica o video) o **Il menu resta sullo schermo** (un menu fisso): il
+  valore iniziale, ciò che un disco faceva finora;
+* **Interrompi la riproduzione**: non viene più riprodotto nulla;
+* **Riproduci «…»**: un titolo del disco, per esempio il film, che così parte da solo se nessuno sceglie;
+* **Torna al menu principale**, o **Menu «…»**: un altro menu.
+
+**Durata del menu** dice allora dopo quanto tempo. Un menu fisso mostra questo campo una volta scelta una fine:
+60 secondi all'inizio, da 5 secondi a 1 ora. Un menu con musica o video conserva la sua durata; con
+**Automatica (≥ 5 min)**, la fine arriva solo dopo almeno cinque minuti.
+
+> [!WARNING]
+> **Sperimentale: mai provato su un lettore.** Provalo prima su un disco riscrivibile.
+
+* Il tempo si conta da quando il menu compare. Passare da un pulsante all'altro non lo fa ripartire: chi sta
+  ancora leggendo il menu ne viene portato via quando è trascorso. Mostrare di nuovo il menu lo fa ripartire.
+* Perché la fine non si raggiunga a mano, il disco chiede al lettore di rifiutare il capitolo successivo,
+  l'avanzamento veloce e il salto a un istante finché è mostrato un menu così. Un lettore può comunque chiudere
+  prima un menu fisso, per esempio con il suo tasto di **Riproduzione**.
+* Una fine che riproduce un titolo lo riproduce da solo, anche dopo **Riproduci tutto**. Un pulsante
+  [**Riprendi la riproduzione**](07-buttons.md#il-pulsante-riprendi-sperimentale) non sa allora più dove era il
+  film. Una fine che mostra un altro menu lo conserva.
+* La [simulazione](08-trying-the-disc.md) non conta il tempo: premi **Fine** in un menu per vedere che cosa lo
+  segue.
 
 ## Aggiungere elementi
 
@@ -661,6 +694,8 @@ suoi video restano, con nomi, tracce, capitoli e impostazioni.
 * Il **titolo** scritto nel menu principale e la sua **musica** vengono mantenuti, anche se il modello ha i
   suoi, se non togli la spunta alle loro caselle. Un titolo troppo lungo per quello del modello viene scritto
   con caratteri più piccoli, e la finestra lo segnala se risultasse comunque tagliato.
+* Anche ciò che il **menu principale** fa [alla fine](#cosa-segue-un-menu), e dopo quanto, viene mantenuto. Le
+  fini degli altri menu se ne vanno con loro, e la finestra dice quali.
 * Uno **slot senza video** viene rimosso con i suoi pulsanti, se non togli la spunta a **Rimuovi gli slot
   senza video**. Un **video senza slot** resta sul disco, senza pulsante nei menu (tranne per un pulsante
   **Riproduci tutto**, che riproduce anche quello).

@@ -92,8 +92,11 @@ itself, in sections: **Menu**, **Background**, **Music** and **Info**.
   the exact way back. Changing the video format of the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
-* **Menu length** (since 2.8.0), only for a menu with music or a video behind it: how long its clip lasts on
-  the disc ([The length of a menu](#the-length-of-a-menu)).
+* **At the end of its duration** (since 2.12.0, experimental): what the player does once the menu has been
+  shown for its length ([What happens after a menu](#what-happens-after-a-menu)).
+* **Menu length** (since 2.8.0), only for a menu with music or a video behind it, or with something to do at
+  its end: how long its clip lasts on the disc, or the menu stays on screen
+  ([The length of a menu](#the-length-of-a-menu)).
 * **Background** and **Music**: see below.
 * **Info**: how many items and buttons the menu holds, the template of the project, and the
   [Blu-ray check](04-the-window.md#the-properties-pane).
@@ -173,7 +176,36 @@ is:
 * A time of your own, from 5 seconds to 1 hour: the music and the video are repeated, or cut, to fill it exactly.
 
 A short length makes the disc smaller and quicker to make, but the menu starts over more often. A still menu
-(with neither music nor video) and a pop-up menu are not films of this kind: they have no such field.
+(with neither music nor video) is not a film of this kind: it has this field only once something is chosen for
+[its end](#what-happens-after-a-menu). A pop-up menu has none.
+
+## What happens after a menu
+
+Since 2.12.0, **At the end of its duration**, in the **Menu** section of a menu's properties, says what the player
+does once the menu has been shown for its length:
+
+* **The menu starts over** (a menu with music or a video) or **The menu stays on screen** (a still menu): the
+  starting value, what a disc did before;
+* **Stop playback**: nothing is played any more;
+* **Play “…”**: a title of the disc, such as the film, which then starts by itself if nobody chooses;
+* **Back to main menu**, or **Menu “…”**: another menu.
+
+**Menu length** then says after how long. A still menu shows that field once an end is chosen: 60 seconds to start
+with, from 5 seconds to 1 hour. A menu with music or a video keeps its own length; on **Automatic (≥ 5 min)**, the
+end only comes after at least five minutes.
+
+> [!WARNING]
+> **Experimental: never tried on a player.** Try it on a rewritable disc first.
+
+* The time is counted from the moment the menu appears. Moving from button to button does not start it again:
+  someone still reading the menu is taken away when it is over. Showing the menu again does start it again.
+* So that the end is not reached by hand, the disc asks the player to refuse next chapter, fast forward and the
+  jump to a time while such a menu is shown. A player may still end a still menu early, for instance with its
+  **Play** key.
+* An end that plays a title plays it alone, even after **Play all**. A
+  [**Resume playback**](07-buttons.md#the-resume-button-experimental) button then no longer knows where the movie
+  was. An end that shows another menu keeps that.
+* The [simulation](08-trying-the-disc.md) does not count the time: press **End** in a menu to see what follows it.
 
 ## Adding items
 
@@ -613,6 +645,8 @@ starting over: its videos stay, with their names, tracks, chapters and settings.
 * The **title** written on the main menu and its **music** are kept, even when the template has its own,
   unless you untick their boxes. A title too long for the template's is written in smaller letters, and the
   box says when it would still be cut.
+* What the **main menu** does [at its end](#what-happens-after-a-menu), and after how long, is kept too. The ends
+  of the other menus go with them, and the box says which.
 * A **slot without a video** is removed with its buttons, unless you untick **Remove the slots without a
   video**. A **video without a slot** stays on the disc, without a button in the menus (but for a
   **Play all** button, which plays it too).

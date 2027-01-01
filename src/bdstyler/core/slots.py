@@ -100,11 +100,14 @@ def natural_order(paths: Sequence[Path]) -> list[Path]:
 
 def _actions(project: Project) -> Iterator[Action]:
     """Every navigation action of the project: buttons (those of the pop-up menus too), end of
-    the titles, disc startup.
+    the titles and of the menus, disc startup.
     """
     yield project.first_play
     for title in project.titles:
         yield title.end_action
+    for menu in project.menus:
+        if menu.end_action is not None:
+            yield menu.end_action
     for menu in project.every_menu():
         for button in menu.buttons():
             yield from button.actions
@@ -389,6 +392,9 @@ class SlotRemoval:
     thumbnails: list[tuple[str, str]] = field(default_factory=list)
     #: New end of playback of the titles kept that went on to a removed title.
     end_actions: dict[str, Action] = field(default_factory=dict)
+    #: New end of the menus kept whose end led to a removed title or menu; ``None``: the menu
+    #: no longer ends (what it led to is now the menu itself).
+    menu_end_actions: dict[str, Action | None] = field(default_factory=dict)
     #: New startup of the disc if it started a removed title, otherwise ``None``.
     first_play: Action | None = None
     #: How many buttons led to one of ``titles``, those on a removed menu included.
@@ -398,6 +404,9 @@ class SlotRemoval:
     relinks: list[PageEdit] = field(default_factory=list)
     #: The new main menu if the main one was a page of a series that goes, otherwise ``None``.
     top_menu_id: str | None = None
+    #: With it, what followed that page and for how long it was shown, for the new main menu (see
+    #: :attr:`~bdstyler.core.chapter_series.SeriesRemoval.top_menu_end`); made with ``relinks``.
+    top_menu_end: tuple[Action, int | None] | None = None
 
     @property
     def button_count(self) -> int:
@@ -490,6 +499,7 @@ def plan_slot_removal(project: Project, *, relink_series: bool = False) -> SlotR
     )
     removal.relinks = list(series.edits)
     removal.top_menu_id = series.top_menu_id
+    removal.top_menu_end = series.top_menu_end
     emptied = set(removal.menus)
     for menu in [*joined.menus, *popups]:
         out = set(removal.buttons.get(menu.id, ()))
@@ -510,6 +520,15 @@ def plan_slot_removal(project: Project, *, relink_series: bool = False) -> SlotR
             action = _leaving(_skipping(project, title.end_action, removed), emptied)
             if action != title.end_action:
                 removal.end_actions[title.id] = action
+    main = project.main_menu()
+    main_id = removal.top_menu_id or (main.id if main is not None else None)
+    for menu in joined.menus:
+        if menu.id in emptied or menu.end_action is None:
+            continue
+        ending = _leaving(_skipping(project, menu.end_action, removed), emptied)
+        if ending != menu.end_action:
+            itself = ending.kind is ActionKind.JUMP_MENU and (ending.menu_id or main_id) == menu.id
+            removal.menu_end_actions[menu.id] = None if itself else ending
     first_play = _leaving(_skipping(project, project.first_play, removed), emptied)
     if first_play != project.first_play:
         if first_play.kind not in _DESTINATION_KINDS:
@@ -532,7 +551,10 @@ def _with_the_series_joined(project: Project, series: SeriesRemoval) -> Project:
     if not series.pages:
         return project
     copied = copy.deepcopy(project)
-    apply_series_removal(copied, SeriesRemoval(edits=series.edits, top_menu_id=series.top_menu_id))
+    joined = SeriesRemoval(
+        edits=series.edits, top_menu_id=series.top_menu_id, top_menu_end=series.top_menu_end
+    )
+    apply_series_removal(copied, joined)
     return copied
 
 
@@ -666,8 +688,9 @@ def _ways(
     """Each menu and each video reached once the buttons of ``buttons``, the videos of
     ``removed`` and the menus of ``without`` are gone, with the one that it is first reached from
     (``None``: the disc starts there, or it is the main menu). Through the buttons that show, as a
-    disc presses them (their first jump), the ends of the videos reached and their pop-up menus:
-    those made by BDStyler are made again, and lead at least where they lead now.
+    disc presses them (their first jump), the ends of the menus and of the videos reached and
+    their pop-up menus: those made by BDStyler are made again, and lead at least where they lead
+    now.
     """
     main = project.main_menu()
     main_id = main.id if main is not None else None
@@ -695,6 +718,8 @@ def _ways(
             continue
         if node in menus:
             actions = pressed(menus[node])
+            if (ending := project.end_of_menu(menus[node])) is not None:
+                actions.append(_skipping(project, ending, removed))
         elif node in titles:
             title = titles[node]
             actions = [_skipping(project, title.end_action, removed)]
