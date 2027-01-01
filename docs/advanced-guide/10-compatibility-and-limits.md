@@ -253,8 +253,8 @@ start and when the size that it kept was made on a screen of another size; it wa
   BDStyler adds to it) and writes another lossless one as LPCM. A DTS 5.1 and a 24-bit LPCM 5.1 track played on a
   Panasonic DP-UB150, **a TrueHD was tried on no player**, and **DTS-HD Master Audio could not be tried at all**
   where BDStyler is built. The size of a DTS-HD Master Audio (24.5 Mbit/s, or 1.5 times the rate of the file) and
-  of a TrueHD (1.5 times the rate of the file, or what its samples take unpacked when the file gives no rate,
-  18 Mbit/s at most, plus 1.8 for the way it is packed, plus its AC-3 core, 0.64 at most) are estimates from above, so the size
+  of a TrueHD (1.5 times the rate of the file, or what its samples take unpacked at 24 bits when the file gives
+  no rate, 18 Mbit/s at most, plus 1.8 for the way it is packed, plus its AC-3 core, 0.64 at most) are estimates from above, so the size
   gauge may say "does not fit" for a disc that would. Kept tracks take room from the picture
   and can leave a movie less than 4 Mbit/s, in which case the disc is not written. A copied sound is not
   completed with silence.

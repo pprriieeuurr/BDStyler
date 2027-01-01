@@ -195,6 +195,14 @@ class TestADvdCarriesNoTrueHd:
         assert dvd_line(film(TRUEHD)) == self.CONVERTED.format(layout="5.1")
         assert dvd_line(film(self.SEVEN)) == self.CONVERTED.format(layout="7.1")
 
+    def test_a_track_that_is_not_burned_says_the_same(self) -> None:
+        title = film(self.SEVEN)
+        title.audio_tracks[0].enabled = False
+        assert dvd_line(title) == (
+            "Audio #2 : TrueHD 7.1 · 48 kHz · eng — non retenue (un disque AVCHD ne porte pas de "
+            "TrueHD)"
+        )
+
     def test_a_track_that_lpcm_takes_is_said_written_as_lpcm(self) -> None:
         line = dvd_line(film(TRUEHD, mode=AudioMode.KEEP))
         assert "— écrite en LPCM 5.1 24 bits 48 kHz" in line

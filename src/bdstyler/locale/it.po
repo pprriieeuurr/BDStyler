@@ -6738,6 +6738,10 @@ msgid "1080i natif impossible ({reasons})"
 msgstr "1080i nativo impossibile ({reasons})"
 
 #: bdstyler/core/media_import.py
+msgid "un disque AVCHD ne porte pas de TrueHD"
+msgstr "un disco AVCHD non ammette il TrueHD"
+
+#: bdstyler/core/media_import.py
 #, python-brace-format
 msgid "écrite en {sound} (son d'origine, expérimental)"
 msgstr "scritta come {sound} (audio originale, sperimentale)"
@@ -6751,10 +6755,6 @@ msgstr "copiata così com'è come {sound}, con un core AC-3 (sperimentale)"
 #, python-brace-format
 msgid "copiée telle quelle en {sound} (expérimental)"
 msgstr "copiata così com'è come {sound} (sperimentale)"
-
-#: bdstyler/core/media_import.py
-msgid "un disque AVCHD ne porte pas de TrueHD"
-msgstr "un disco AVCHD non ammette il TrueHD"
 
 #: bdstyler/core/media_import.py
 msgid "copiée telle quelle"

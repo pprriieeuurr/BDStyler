@@ -111,6 +111,24 @@ def second(folder: Path, first: tuple[DiscPlan, Path]) -> tuple[DiscPlan, Path]:
     return written(root, clip_of(first[1]), "truehd"), root
 
 
+@pytest.fixture(scope="module")
+def alone(ffmpeg: str, folder: Path) -> Path:
+    """The clip of the disc of a movie whose only sound is a TrueHD: its core, read alone, comes
+    out empty with ffmpeg 9.0.2.
+    """
+    film = folder / "alone.mkv"
+    clicks = f"aevalsrc='{'|'.join([CLICK] * 6)}':s=48000:d=3:c=5.1(side)"
+    run(
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24000/1001:duration=3",
+        "-f", "lavfi", "-i", clicks, "-map", "0:v", "-map", "1:a",
+        "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "truehd", "-strict", "-2", str(film),
+    )  # fmt: skip
+    root = folder / "alone"
+    written(root, film, "truehd")
+    return clip_of(root)
+
+
 def streams(clip: Path) -> list[tuple[str, int | None, str]]:
     """(codec, channels, PID) of each stream of a clip, as ffprobe reads them."""
     found = run("ffprobe", "-v", "error", "-show_streams", "-of", "json", str(clip)).stdout
@@ -237,15 +255,14 @@ class TestFromABluRay:
         # each core taken as a track is the one of the source, not a silence
         assert click_at(samples(clip, 3)) == CLICK_SAMPLE
 
-    def test_the_loudness_of_a_core_is_measured(self, first: tuple[DiscPlan, Path]) -> None:
-        """Read alone, a core can give nothing, which measures as silence."""
-        clip = clip_of(first[1])
-        media = probe_media(clip)
-        core, truehd = next(iter(truehd_cores(clip, media).items()))
+    def test_the_loudness_of_a_core_is_measured(self, alone: Path) -> None:
+        """Read alone, this core gives nothing, which measures as silence (-70 LUFS)."""
+        media = probe_media(alone)
+        core, truehd = next(iter(truehd_cores(alone, media).items()))
         measured = measure_loudness(
-            clip, stream=core, channels=6, duration_s=None, companion=truehd
+            alone, stream=core, channels=6, duration_s=None, companion=truehd
         )
-        assert measured.integrated > -60  # -70: nothing was heard
+        assert measured.integrated > -60
 
     def test_a_core_taken_alone_has_its_sound(
         self, folder: Path, first: tuple[DiscPlan, Path]

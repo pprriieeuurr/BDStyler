@@ -654,6 +654,15 @@ def _deinterlacing(
     return tr("Désentrelacement : {fate}").format(fate=fate) if fate else None
 
 
+def _reasons(stream: AudioStreamInfo, because: Sequence[str], avchd: bool) -> str:
+    """The reasons of the analysis, as they follow what becomes of ``stream``. The analysis says
+    what a Blu-ray does with a TrueHD: on a DVD, which carries none, that is said instead.
+    """
+    if avchd and stream.codec == "truehd":
+        because = [tr("un disque AVCHD ne porte pas de TrueHD")]
+    return f" ({join_list(because)})" if because else ""
+
+
 def _audio_fate(
     stream: AudioStreamInfo,
     mode: AudioMode,
@@ -681,9 +690,7 @@ def _audio_fate(
     if plan.copy and plan.codec != "ac3":
         action = tr("copiée telle quelle en {sound} (expérimental)")
         return action.format(sound=sound_name(plan)), ""
-    reasons = f" ({join_list(because)})" if because else ""
-    if avchd and stream.codec == "truehd":  # the analysis says what a Blu-ray does with it
-        reasons = " (" + tr("un disque AVCHD ne porte pas de TrueHD") + ")"
+    reasons = _reasons(stream, because, avchd)
     if avchd and stream.codec == "dts" and mode is AudioMode.AUTO and not because:
         reasons = " (" + tr("un disque AVCHD ne porte pas de DTS") + ")"
     if plan.copy:
@@ -806,7 +813,7 @@ def describe_title(
         assert audio_check is not None
         if title.audio_tracks and stream.index not in selected:
             action = tr("non retenue")
-            reasons = f" ({join_list(audio_check.reasons)})" if audio_check.reasons else ""
+            reasons = _reasons(stream, audio_check.reasons, avchd)
         elif stream.index in ignored:
             action, reasons = tr("ignorée"), ""
         else:

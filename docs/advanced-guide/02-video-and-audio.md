@@ -152,9 +152,10 @@ picture is looked at, so it can follow every edit.
   for the picture after the sound, the subtitles and the menus, the bar is red and the tooltip says so.
 * **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
   the rate of its samples for LPCM, the bound of its kind for a copied DTS or TrueHD. A DTS-HD Master
-  Audio or a TrueHD track is an upper bound (up to 24.5 Mbit/s for a DTS-HD Master Audio, about 20.5 for a
-  TrueHD with its packing and its core, or 1.5 times the rate of its file), so a disc that holds such a track may read as "does not fit" and
-  fit once written.
+  Audio or a TrueHD track is an upper bound: up to 24.5 Mbit/s for a DTS-HD Master Audio and about 20.5 for a
+  TrueHD with its packing and its core; when the file gives its rate, 1.5 times that rate, to which a TrueHD
+  adds its packing and its core. So a disc that holds such a track may read as "does not fit" and fit once
+  written.
 * **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
   **Fitted to the disc** it counts at the rate measured when it was analyzed (the peak while that rate is
   not known), and the encoded movies share what it leaves.

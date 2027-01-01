@@ -271,8 +271,8 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 > rules block nothing — a non-compliant stream is *converted* — and add the anamorphic 1440×1080 variant, the
 > Main/High profile, level ≤ 4.1, 8-bit 4:2:0 and 40 Mb/s for video; AC-3 at 48 kHz, ≤ 5.1, ≤ 640 kb/s, the
 > DTS family (except DTS Express; plain DTS at 48 kHz only, DTS-HD at 48, 96 or 192 kHz) for audio; PGS for
-> subtitles. TrueHD, E-AC-3 (secondary) and PCM (to be repackaged) are "to convert"
-> **unless the track asks for its original sound** (below). **The 1280×720 row (2026-12-11)** is still not
+> subtitles. TrueHD and PCM (to be repackaged) are "to convert" **unless the track asks for its original
+> sound** (below); E-AC-3 (secondary) is converted whatever is asked. **The 1280×720 row (2026-12-11)** is still not
 > confirmed against the specification: what BDStyler writes for it was checked against what the files of a real
 > disc declare (the video format 5 and the rate codes 1, 6 and 7 of `bdmvkit`'s table, read back by the
 > independent parser of `bdstyler.diagnostics`), and **one player played such a disc in part, at 50 images a second only** (a Panasonic DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles; the checklist has not been run).

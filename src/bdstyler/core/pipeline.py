@@ -701,7 +701,7 @@ def check_space(
         # a draft is not fitted to the disc: as its bound says (``Assessment.draft_bound``)
         if settings.draft and plan.video_quality is VideoQuality.FIT:
             plan = replace(plan, video_quality=VideoQuality.STANDARD)
-        # done before the image is made: the room of the image holds it, on a volume shared
+        # done before the image is made: the room of the image holds it, on a volume shared with it
         folded = min(size_bound, fold_room(plan))
     wanted = [(settings.disc_dir, size_bound + made)]
     if settings.iso_path is not None:
