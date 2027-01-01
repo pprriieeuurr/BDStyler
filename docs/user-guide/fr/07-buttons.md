@@ -199,8 +199,11 @@ sous-titres** ont un réglage **Choisir par** :
 Chaque titre joue alors sa **première** piste dans cette langue, quelle que soit sa place : quand un titre en a
 plusieurs, comme une bande-son et un commentaire, vérifiez leur ordre. Un titre qui n'a pas de piste dans cette
 langue joue sa première piste audio, ou garde ses propres sous-titres **Au lancement**. Les vérifications de la
-boîte **Compiler le disque** nomment ces titres. Le choix dure jusqu'à ce qu'un autre bouton choisisse un
-numéro, **Désactivés** ou une autre langue. **Pas essayé sur une platine.**
+boîte **Compiler le disque** nomment ces titres (sauf les diaporamas, et les titres sans aucun son ou sans
+aucun sous-titre) et ceux qui ont plusieurs pistes dans la langue ; si la première de plusieurs pistes de
+sous-titres est forcée et qu'une complète la suit, elles disent de monter la complète au-dessus d'elle, avec
+les flèches de la section **Sous-titres** de l'onglet **Titre**. Le choix dure jusqu'à ce qu'un autre bouton
+choisisse un numéro, **Désactivés** ou une autre langue. **Pas essayé sur une platine.**
 
 ### Le bouton Reprendre (expérimental)
 

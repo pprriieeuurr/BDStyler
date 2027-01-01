@@ -194,8 +194,11 @@ by** setting:
 Each title then plays its **first** track in that language, wherever it is in the list: when a title has
 several, such as a soundtrack and a commentary, check their order. A title with no track in that language
 plays its first audio track, or keeps its own subtitles **At start**. The checks of the **Compile disc**
-dialog name such titles. The choice lasts until another button chooses a number, **Off** or another language.
-**Not tried on a set-top player.**
+dialog name such titles (except slideshows, and titles with no sound or no subtitles at all) and those with
+several tracks in the language; if the first of several subtitle tracks is forced and a full one follows it,
+they tell you to move the full one above it, with the arrows of the **Subtitles** section of the **Title** tab.
+The choice lasts until another button chooses a number, **Off** or another language. **Not tried on a set-top
+player.**
 
 ### The Resume button (experimental)
 

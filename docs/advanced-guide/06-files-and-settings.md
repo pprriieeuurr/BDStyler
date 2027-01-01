@@ -184,18 +184,23 @@ What comes out:
 
 * Each video file becomes a title named after it; a DVD title made of several videos becomes several titles,
   each going on to the next. The chapters are those of DVDStyler, else the file's; a video whose start was
-  cut on the DVD (0.5 s or more) is burned whole, with a chapter there that the buttons jump to. SRT, ASS,
-  SSA and WebVTT subtitle files become tracks.
+  cut on the DVD (0.5 s or more) is burned whole, with a chapter there that the buttons jump to (not in a
+  second or later video of a DVD title whose own chapters start further on: a note then says that the cut is
+  not applied). SRT, ASS, SSA and WebVTT subtitle files become tracks; one whose name gives no language takes
+  the one that the DVD gave it.
 * Each menu keeps its background (color, picture or video), its music, its texts, pictures, rectangles and
   ellipses, and its buttons with their text or picture, colors, arrow keys and default button. A 4:3 menu sits
   in the middle of the 16:9 picture, between black bands. The DVD's "highlighted" color becomes the selected
   state and its "selected" color the activated one (a yellow border marks the selected button when the DVD
   showed no difference); a text button grows when the text would not fit.
-* What the buttons and the ends of the videos do: play a title or a chapter, open a menu, play all (the titles
-  chained by their ends, not with the action **Play titles in a row**; only the first one is played when a
-  title that would then go on to the next also has a button of its own), choose a sound or subtitle track;
-  what the disc starts with. A menu without a button that only led elsewhere (an intro) is
-  left out; any other gets a **Back** button (**Play** on the main menu).
+* What the buttons and the ends of the videos do: play a title or a chapter, open a menu, play all, resume,
+  choose a sound or subtitle track; what the disc starts with. A DVD "play all" button becomes **Play titles
+  in a row**, from the DVD title that it starts to the last one of its titleset (of the disc when it played
+  all titlesets), also when videos have buttons of their own, which play as they did on the DVD; when it
+  covers a single DVD title, that title simply plays. In such a list, a video whose start was cut on the DVD
+  plays from its beginning, and a note says so. A DVD "resume" button that goes nowhere else becomes **Resume
+  playback** (experimental). A menu without a button that only led elsewhere (an intro) is left out; any
+  other gets a **Back** button (**Play** on the main menu).
 * The disc takes 25 images per second for PAL, 29.97 for NTSC, else 23.976, then the rate that suits the
   videos, as when they are added.
 

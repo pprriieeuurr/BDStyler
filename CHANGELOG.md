@@ -40,9 +40,11 @@ grouping elements, burning, and a main color other than blue.
   Android. The choice holds for every title played afterwards, whatever the order of its tracks: a film in
   French and English and a bonus in English and French both play French. Each title takes its first track of the
   language; one without it plays its first sound track and keeps its own subtitles “at start”, and a warning
-  names these titles. Buttons of a pop-up menu keep choosing by number, and the simulation follows the choice.
-  Such a disc was read back by BDStyler's own checks; no player has been tried with it. A disc that does not use
-  it is compiled as before.
+  names these titles. Another warning names the titles with several tracks of the language: the first one is
+  taken, and when that is a forced subtitle track with a full one after it, the warning says to move the full one
+  above it. Buttons of a pop-up menu keep choosing by number, and the simulation follows the choice. Such a disc
+  was read back by BDStyler's own checks; no player has been tried with it. A disc that does not use it is
+  compiled as before.
 * **Resume playback** ([issue 14](https://github.com/pprriieeuurr/BDStyler/issues/14), experimental). A button of
   the disc's menus (not of a pop-up menu) goes back to the video left with the **Top Menu** key of the remote,
   or with a button of its pop-up menu that leads to a menu, at the same place and with the sound and subtitles
@@ -76,10 +78,12 @@ grouping elements, burning, and a main color other than blue.
 * **Import of a DVDStyler project** ([issue 27](https://github.com/pprriieeuurr/BDStyler/issues/27),
   experimental). **Import a DVDStyler project…**, on the **Open** page of the **File** view and in the command
   search, makes a BDStyler project from a `.dvds` file: its videos and chapters, its menus with their
-  backgrounds, music, texts, pictures and buttons, and where the buttons and the ends of the videos lead. Menus
-  in 4:3 go in the middle of the 16:9 picture. The project opens unsaved, and a window lists everything that
-  could not be converted as it was, such as slideshows, conditional scripts, animations or the DVD's encoding
-  settings: check the menus before you burn. Nothing in the file is executed, and a file that declares a DOCTYPE
+  backgrounds, music, texts, pictures and buttons, and where the buttons and the ends of the videos lead. A
+  DVD's “play all” becomes **Play titles in a row**, a “resume” button that goes nowhere else becomes **Resume
+  playback** (experimental), and subtitle files whose names give no language take the DVD's. Menus in 4:3 go in
+  the middle of the 16:9 picture. The project opens unsaved, and a window lists everything that could not be
+  converted as it was, such as slideshows, conditional scripts, animations or the DVD's encoding settings:
+  check the menus before you burn. Nothing in the file is executed, and a file that declares a DOCTYPE
   or XML entities is refused. It was written from DVDStyler's file format and **has not been tried on projects
   made with DVDStyler**. On the command line, `bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT.bdstyler`.
   The Android application does not have it.
@@ -95,6 +99,8 @@ grouping elements, burning, and a main color other than blue.
 * In the Android editor, the elements of a group made on the computer are now selected together, and ordering
   one of them moves the whole group, as on the computer.
 * The phone now says in a brief notice that a project was saved, as the status bar of the tablet did.
+* In the properties of a button, a long action is cut short in the list, with its whole text in a tooltip,
+  instead of scrolling sideways.
 
 ### Fixed
 
@@ -111,6 +117,8 @@ grouping elements, burning, and a main color other than blue.
   audio track, for example), **Delete** removed that button from the menu, and **T** or **B** added a text or
   a button to it. From there, these keys no longer change the menu. The shortcuts with Ctrl or Alt and the
   function keys work as before, and so does typing in a field.
+* **Editing a title whose chapter menu has hundreds of thumbnails is faster** (a film with hundreds of
+  chapters, or a long slideshow).
 
 Nothing was tried on a set-top player.
 

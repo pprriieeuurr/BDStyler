@@ -434,12 +434,15 @@ disc: the checked sound tracks (the file's first one when none is checked) and t
 that can be burned. A language cannot be chosen while no such track has a known one.
 
 * Every movie started afterwards plays **its first sound track in that language**, whatever the order of
-  its tracks; a movie without one plays its first sound track. The checks name the movies that lack it.
+  its tracks; a movie without one plays its first sound track. The checks name the movies that have sound of
+  their own but lack it (not a slideshow, nor a video without sound).
 * For the subtitles, it shows its first subtitle track in that language; without one, it keeps its own **At
-  start** setting, shown or not.
+  start** setting, shown or not. The checks name the movies that have subtitle tracks but none in it.
 * Languages are ISO 639-2 codes, compared whichever way they are written (`fra` and `fre` are one);
   `und` matches none. With two tracks of one language, the first one is taken, even if it is a track of
-  forced subtitles or a commentary.
+  forced subtitles or a commentary. The checks name the movies that have several; when the first subtitle
+  track of the language is forced and a full one follows it, they say to move the full one above it in the
+  title's list of subtitles.
 * The disc keeps the language until another choice of the same kind, by number or by language, replaces it.
 * A button of a pop-up menu chooses by number; one that has a language already (copied from a menu of the
   disc, for instance) also changes the track of the movie playing at once.

@@ -198,7 +198,10 @@ tienen un ajuste **Elegir por**:
 Cada título reproduce entonces su **primera** pista en ese idioma, esté donde esté en la lista: cuando un título
 tiene varias, como una banda sonora y un comentario, comprueba su orden. Un título sin ninguna pista en ese
 idioma reproduce su primera pista de audio, o mantiene sus propios subtítulos **Al inicio**. Las comprobaciones
-de la ventana **Compilar el disco** nombran esos títulos. La elección dura hasta que otro botón elige un número,
+de la ventana **Compilar el disco** nombran esos títulos (salvo los pases de fotos y los títulos sin ningún
+sonido o sin ningún subtítulo) y los que tienen varias pistas en el idioma; si la primera de varias pistas de
+subtítulos es forzada y le sigue una completa, dicen que subas la completa por encima de ella, con las flechas
+de la sección **Subtítulos** de la pestaña **Título**. La elección dura hasta que otro botón elige un número,
 **Desactivados** u otro idioma. **No se ha probado en un reproductor de salón.**
 
 ### El botón de reanudar (experimental)

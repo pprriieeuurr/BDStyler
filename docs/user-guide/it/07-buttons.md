@@ -200,8 +200,11 @@ sottotitoli** hanno un'impostazione **Scegli per**:
 Ogni titolo riproduce allora la sua **prima** traccia in quella lingua, ovunque sia nell'elenco: quando un
 titolo ne ha più di una, come un audio e un commento, controllane l'ordine. Un titolo senza tracce in quella
 lingua riproduce la sua prima traccia audio, o mantiene i propri sottotitoli **All'avvio**. Le verifiche della
-finestra **Compila il disco** nominano questi titoli. La scelta dura finché un altro pulsante non sceglie un
-numero, **Disattivati** o un'altra lingua. **Non provato su un lettore da salotto.**
+finestra **Compila il disco** nominano questi titoli (tranne le presentazioni di foto e i titoli senza alcun
+audio o senza alcun sottotitolo) e quelli che hanno più tracce nella lingua; se tra più tracce di sottotitoli
+la prima è forzata e ne segue una completa, dicono di spostare la completa sopra di essa, con le frecce della
+sezione **Sottotitoli** della scheda **Titolo**. La scelta dura finché un altro pulsante non sceglie un numero,
+**Disattivati** o un'altra lingua. **Non provato su un lettore da salotto.**
 
 ### Il pulsante Riprendi (sperimentale)
 

@@ -212,8 +212,11 @@ Einstellung **Auswahl nach**:
 Jeder Titel spielt dann seine **erste** Spur in dieser Sprache, wo auch immer sie in der Liste steht: Hat ein
 Titel mehrere, etwa eine Tonfassung und einen Kommentar, prüfen Sie ihre Reihenfolge. Ein Titel ohne Spur in
 dieser Sprache spielt seine erste Tonspur oder behält seine eigenen Untertitel **Beim Start**. Die Prüfungen
-des Fensters **Disc kompilieren** nennen solche Titel. Die Wahl gilt, bis eine andere Schaltfläche eine
-Nummer, **Aus** oder eine andere Sprache wählt. **Noch auf keinem Player ausprobiert.**
+des Fensters **Disc kompilieren** nennen solche Titel (außer Diashows und Titeln ganz ohne Ton oder ohne
+Untertitel) und die Titel mit mehreren Spuren dieser Sprache. Ist die erste von mehreren Untertitelspuren eine
+erzwungene und folgt eine vollständige, raten sie, die vollständige mit den Pfeilen im Abschnitt
+**Untertitel** der Registerkarte **Titel** über sie zu schieben. Die Wahl gilt, bis eine andere Schaltfläche
+eine Nummer, **Aus** oder eine andere Sprache wählt. **Noch auf keinem Player ausprobiert.**
 
 ### Die Fortsetzen-Schaltfläche (experimentell)
 

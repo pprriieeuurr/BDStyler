@@ -42,7 +42,7 @@ looked for when the compilation starts, and read when its video is made.
 | “*name*” has both a video and a slideshow: remove one of the two. | `title.source_and_slideshow`. Only in a project file edited by hand. |
 | “*name*”: the slideshow has no photo. Add some or remove this title. | `title.slideshow_empty`. **Add…** photos in the **Photos** section of the **Title** tab, or remove the title. |
 | “*name*”: the slideshow has *found* photos, 999 at most. | `title.slideshow_too_long`. Only in a project file edited by hand: the window adds no more than 999. Each photo is a chapter. |
-| “*name*”: a fade of the slideshow must last between *low* and *high* s. | `title.slideshow_transition`. Only in a project file edited by hand: set **Fade duration** (0.2 to 5 s), or choose **Hard cut**. |
+| “*name*”: a slideshow fade must last from *low* to *high* s. | `title.slideshow_transition`. Only in a project file edited by hand: set **Fade duration** (0.2 to 5 s), or choose **Hard cut**. |
 | “*name*”: photo *number* stays *seconds* s on screen, less than the minimum of *least* s. | `title.slide_too_short`. Only in a project file edited by hand: give the photo a longer **Duration** (1 s at least, and at least twice the fade). Only the first such photo of each slideshow is told. |
 | “*name*”: a photo of the slideshow cannot be found (*path*): reopen the project to look for it in a folder. (plural: “…*count* photos of the slideshow cannot be found, including *path*…”) | The photos were moved, renamed or deleted, or their drive is not plugged in. Reopen the project, or remove these photos. |
 | “*name*”: the music of the slideshow cannot be found (*path*): reopen the project to look for it in a folder. | The same for its music; or take the music away. |
@@ -213,8 +213,10 @@ title played afterwards ([Menus in depth](../advanced-guide/04-menus-in-depth.md
 | subtitle track *number* does not exist in “*title*”, which then keeps its “at start” subtitles. | Some titles have fewer subtitle tracks. |
 | the disc remembers the number of the track, not its language, and number *number* is not the same everywhere: “*track*” in “*title*”, “*other*” in “*other title*”. | As for the sound. |
 | choosing the audio without specifying the subtitles turns them off on some players (libbluray); add “Choose subtitles” to it. | As it says. |
-| no “*language*” audio track in *names*, which then plays its first track. (plural: “…which then play their first track.”) | `action.audio_language_missing`, since 2.11.0. The button chooses the sound by its language, and some titles that have sound have none in it: they play their first sound track. Told once for each such language, on its first button. |
-| no “*language*” subtitles in *names*, which then keeps its “at start” subtitles. (plural: “…which then keep their “at start” subtitles.”) | `action.subtitle_language_missing`, since 2.11.0. The same for the subtitles: these titles show what their own **at start** setting says. Told once for each such language. |
+| no “*language*” audio track in *names*, which then plays its first track. (plural: “…which then play their first track.”) | `action.audio_language_missing`, since 2.11.0. The button chooses the sound by its language, and some titles that have sound have none in it: they play their first sound track. A slideshow and a video without sound are not named. Told once for each such language, on its first button. |
+| no “*language*” subtitles in *names*, which then keeps its “at start” subtitles. (plural: “…which then keep their “at start” subtitles.”) | `action.subtitle_language_missing`, since 2.11.0. The same for the subtitles: these titles show what their own **at start** setting says. A title without subtitle tracks is not named. Told once for each such language. |
+| several “*language*” audio tracks in *names*: the first one is taken. (plural: “…: the first one of each title is taken.”) | `action.audio_language_several`, since 2.11.0. A title has several sound tracks of the language, such as a soundtrack and a commentary: the disc plays the first one. Move the one you want above the others, in the **Audio tracks** section of the **Title** tab. Told once for each such language. |
+| several “*language*” subtitle tracks in *names*: the first one is taken. (plural: “…: the first one of each title is taken.”) When the first one of a title is forced and a full one follows it, the message goes on: “In *names*, that one is the forced track: move the full track above it, in the title’s subtitle list, so that the disc takes it.” (plural: “…in the subtitle list of each title, so that the disc takes it.”) | `action.subtitle_language_several`, since 2.11.0. The same for the subtitles: the disc takes the first track of the language, even a forced one. Move the one you want above the others, in the **Subtitles** section of the **Title** tab. Told once for each such language. |
 
 And for the end of a title or the start of the disc: *where*: **an audio/subtitle setting on its own is
 ignored (no destination).** — such an action must also go somewhere: a title, a chapter or a menu.
@@ -242,8 +244,9 @@ title that it starts does not have; and, the disc remembering the **number** of 
 chooses, a track that does not exist in another title or that is not the same there. The last two are told
 once for each pop-up menu, by its first button that they are true of. That of the sound chosen without the
 subtitles is not given: such a button keeps the subtitles as they are, and a title that it starts shows its
-own. The two warnings of a language that some titles lack (`action.audio_language_missing`,
-`action.subtitle_language_missing`) are given for a pop-up menu too.
+own. The four warnings of a language that some titles lack, or have several tracks of
+(`action.audio_language_missing`, `action.subtitle_language_missing`, `action.audio_language_several`,
+`action.subtitle_language_several`), are given for a pop-up menu too.
 
 ### The picture of a title
 
