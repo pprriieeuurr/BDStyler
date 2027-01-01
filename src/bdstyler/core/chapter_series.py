@@ -795,10 +795,10 @@ def _passed_on_end(
 
 
 def carried_length(old: Menu, new: Menu) -> int | None:
-    """The length with which ``new`` takes over the end of ``old``, so that it comes as long after
-    the menu appears: the one chosen for ``old``; without one, the same automatic length, or, from
-    a still menu to one that moves or back, what ``old`` was shown for: 60 s for a still menu,
-    5 minutes at least for one that moves.
+    """The length with which ``new`` takes over the end of ``old``, so that it comes about as long
+    after the menu appears: the one chosen for ``old``; without one, automatic again, or, from a
+    still menu to one that moves or back, what ``old`` was shown for: 60 s for a still menu,
+    5 minutes, the shortest automatic length, for one that moves.
     """
     if old.clip_duration_ms is not None or old.moves == new.moves:
         return old.clip_duration_ms

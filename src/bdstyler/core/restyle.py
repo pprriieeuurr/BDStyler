@@ -764,9 +764,11 @@ def _keep_end(project: Project, result: Project, renewed: dict[str, str]) -> Non
     ending = _followed(ending, result, renewed)
     if ending.title_id is not None and result.get_title(ending.title_id) is None:
         return
-    new.end_action, new.clip_duration_ms = ending, carried_length(old, new)
-    if ending.kind is ActionKind.JUMP_MENU and result.end_of_menu(new) is None:
+    new.end_action = ending
+    if result.end_of_menu(new) is None:
         new.end_action = None  # the menu that it showed gave way to the main menu
+    else:
+        new.clip_duration_ms = carried_length(old, new)
 
 
 def _on_main(ending: Action | None, project: Project) -> Action | None:

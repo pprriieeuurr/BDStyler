@@ -616,6 +616,24 @@ def test_the_end_key_does_nothing_in_a_menu_without_an_end() -> None:
     assert played.press(RemoteKey.END) is before
 
 
+@pytest.mark.parametrize("keep_music", [False, True])
+def test_a_dropped_end_leaves_the_length_of_the_new_main_menu_alone(keep_music: bool) -> None:
+    # the end showed a menu that the template has not: dropped, and no 60 s on a menu that moves
+    project, _title, main, _other = two_menus()
+    extras = Menu(name="Extras", resolution=main.resolution)
+    project.add_menu(extras)
+    main.end_action = to_menu(extras)
+    template = get_template("gallery").build(video_format=project.disc.video_format)
+    top = template.main_menu()
+    assert top is not None
+    top.music = MenuMusic(path=Path("theme.mp3"), duration_ms=30_000)
+    result = restyle(project, template, RestyleChoices(keep_music=keep_music))
+    new = result.project.main_menu()
+    assert new is not None and new.moves
+    assert (new.end_action, new.clip_duration_ms) == (None, None)
+    assert main.name in result.lost_ends
+
+
 @pytest.mark.parametrize(
     ("old_moves", "new_moves", "chosen", "expected"),
     [
