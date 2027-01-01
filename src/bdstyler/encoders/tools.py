@@ -15,6 +15,7 @@ import shutil
 import subprocess
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Final
 
@@ -29,6 +30,7 @@ __all__ = [
     "TOOL_HINT",
     "ToolInfo",
     "inspect_tool",
+    "lacks_libx264",
     "locate_tools_dir",
     "system_path",
     "use_tools_dir",
@@ -159,6 +161,26 @@ def inspect_tool(
             ),
         )
     return ToolInfo(name, path, version, libx264=True)
+
+
+def lacks_libx264(ffmpeg: str) -> bool:
+    """Whether the ffmpeg at ``ffmpeg`` answers with its list of encoders and has no libx264, which
+    every compilation needs: ``False`` for one that has it, or that does not say.
+
+    Asked before each compilation, and each time the compile dialog looks at the project again:
+    the answer is kept for the executable as it is on disk (its date and size).
+    """
+    try:
+        found = os.stat(ffmpeg)
+    except OSError:
+        return False
+    return _lacks_libx264(ffmpeg, found.st_mtime_ns, found.st_size)
+
+
+@lru_cache(maxsize=16)
+def _lacks_libx264(ffmpeg: str, mtime_ns: int, size: int) -> bool:
+    encoders, problem = _run([ffmpeg, "-hide_banner", "-encoders"], 10.0)
+    return problem is None and "Encoders:" in encoders and _X264.search(encoders) is None
 
 
 def _run(command: list[str], timeout: float) -> tuple[str, str | None]:

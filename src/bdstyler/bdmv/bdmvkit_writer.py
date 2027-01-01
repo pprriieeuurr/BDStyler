@@ -223,7 +223,7 @@ from bdstyler.encoders.ffprobe import (
     sounds_of_unknown_rate,
 )
 from bdstyler.encoders.runner import ProcessTimeout
-from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, TOOL_HINT
+from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, TOOL_HINT, lacks_libx264
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
 from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
@@ -1286,6 +1286,17 @@ class BdmvkitWriter:
             for tool in ("ffmpeg", "ffprobe")
             if shutil.which(tool) is None
         )
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg is not None and lacks_libx264(ffmpeg):
+            # an LGPL build, for example: the encoding of the films and of the menus would stop
+            # on an option that it does not know, without saying why
+            missing.append(
+                tr(
+                    "un ffmpeg avec l'encodeur libx264 (« {path} » est construit sans lui : "
+                    "installez une version qui le contient, puis indiquez son dossier dans les "
+                    "Préférences)"
+                ).format(path=ffmpeg)
+            )
         return missing
 
     def unsupported(self, plan: DiscPlan) -> list[str]:

@@ -101,3 +101,75 @@ class TestInspect:
     def test_the_real_ffmpeg(self) -> None:
         info = inspect_tool("ffmpeg")
         assert info.usable and info.version and info.libx264
+
+
+class TestLacksLibx264:
+    """The question asked before a compilation (Issue #52: an ffmpeg without libx264 stopped in
+    the middle on an option that it did not know).
+    """
+
+    @pytest.fixture
+    def answers(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None]]:
+        """What the next calls of the program answer, and the commands it received."""
+        tools._lacks_libx264.cache_clear()
+        outputs: list[tuple[str, str | None]] = []
+        self.commands: list[list[str]] = []
+
+        def run(command: list[str], timeout: float) -> tuple[str, str | None]:
+            self.commands.append(command)
+            return outputs.pop(0)
+
+        monkeypatch.setattr(tools, "_run", run)
+        return outputs
+
+    def test_without_the_encoder(
+        self, tmp_path: Path, answers: list[tuple[str, str | None]]
+    ) -> None:
+        path = str(fake_tool(tmp_path, "ffmpeg"))
+        answers.append(("Encoders:\n V....D libopenh264          OpenH264 (codec h264)\n", None))
+        assert tools.lacks_libx264(path)
+        assert self.commands == [[path, "-hide_banner", "-encoders"]]
+
+    def test_with_the_encoder(self, tmp_path: Path, answers: list[tuple[str, str | None]]) -> None:
+        path = str(fake_tool(tmp_path, "ffmpeg"))
+        answers.append(("Encoders:\n V....D libx264              H.264 (codec h264)\n", None))
+        assert not tools.lacks_libx264(path)
+
+    @pytest.mark.parametrize(
+        "answer",
+        [("", "ne répond pas"), ("", None), ("bonjour", None)],
+        ids=["no answer", "nothing said", "not a list of encoders"],
+    )
+    def test_what_does_not_say_is_not_blocked(
+        self, tmp_path: Path, answers: list[tuple[str, str | None]], answer: tuple[str, str | None]
+    ) -> None:
+        answers.append(answer)
+        assert not tools.lacks_libx264(str(fake_tool(tmp_path, "ffmpeg")))
+
+    def test_a_file_that_is_not_there_is_not_run(
+        self, tmp_path: Path, answers: list[tuple[str, str | None]]
+    ) -> None:
+        assert not tools.lacks_libx264(str(tmp_path / "absent" / "ffmpeg"))
+        assert self.commands == []
+
+    def test_asked_once_until_the_executable_changes(
+        self, tmp_path: Path, answers: list[tuple[str, str | None]]
+    ) -> None:
+        path = fake_tool(tmp_path, "ffmpeg")
+        answers.extend(
+            [
+                ("Encoders:\n V....D libopenh264\n", None),
+                ("Encoders:\n V....D libx264              H.264\n", None),
+            ]
+        )
+        assert tools.lacks_libx264(str(path)) and tools.lacks_libx264(str(path))
+        assert len(self.commands) == 1
+        path.write_bytes(b"une autre version, avec libx264")  # replaced on the disk
+        assert not tools.lacks_libx264(str(path))
+        assert len(self.commands) == 2
+
+    @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not in the PATH")
+    def test_the_real_ffmpeg_has_it(self) -> None:
+        tools._lacks_libx264.cache_clear()
+        found = shutil.which("ffmpeg")
+        assert found is not None and not tools.lacks_libx264(found)
