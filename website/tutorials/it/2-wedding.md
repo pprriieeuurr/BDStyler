@@ -55,6 +55,8 @@ Fai clic su **Riproduci tutto**, nel menu. Nella scheda **Proprietà**, in **Azi
 
 Una parte scelta con il suo pulsante parte da sola, poi torna il menu: è quello che dice **Alla fine**, nella scheda **Titolo** di ogni video.
 
+![«Riproduci tutto» e i titoli che riproduce, nel loro ordine](wedding-play-all)
+
 Prova: premi **F5**, poi **Invio** su **Riproduci tutto**. Premi il tasto **Fine** per saltare alla fine di ogni parte, e guarda che cosa viene dopo. **F5** ferma la simulazione. Nessun lettore da salotto è ancora stato provato con questa azione: controllala sul tuo al passo 8.
 
 ## 7. Fai stare tutto su un disco

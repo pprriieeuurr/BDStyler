@@ -55,6 +55,8 @@ Click **Play all** on the menu. On the **Properties** tab, under **Actions on ac
 
 A part chosen with its own button plays alone, and then the menu comes back: that is what **At the end** says, on the **Title** tab of each video.
 
+![“Play all” and the titles that it plays, in their order](wedding-play-all)
+
 Try it: press **F5**, then **Enter** on **Play all**. Press **End** to jump to the end of each part, and watch what comes next. **F5** stops the simulation. No set-top player has been tried with this action yet: check it on yours in step 8.
 
 ## 7. Make it fit on one disc

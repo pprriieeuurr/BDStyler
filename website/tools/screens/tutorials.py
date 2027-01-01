@@ -196,7 +196,8 @@ def _shoot_titles(stage: Stage, window: Any, name: str) -> None:
 
 def wedding(stage: Stage) -> None:
     """Four long parts that follow each other, a photograph faded behind the names."""
-    from bdstyler.models import ElementKind, FitMode
+    from bdstyler.gui.properties_panel import ActionsEditor
+    from bdstyler.models import ActionKind, ElementKind, FitMode
 
     words = stage.words["wedding"]
     minutes = ((2, 40), (3, 25), (4, 45), (1, 50))
@@ -223,12 +224,13 @@ def wedding(stage: Stage) -> None:
     stage.shoot(window, "wedding-photo", bench(window), STEP)
     stage.cover(window, "wedding")
 
-    window.show_title(window.document.project.titles[0].id)
-    preview = window._title_panel.chapters.preview
-    preview.seek(5_000, now=True)
-    stage.wait(lambda: _seen(preview), "the picture of the ceremony", 30)
-    scroll_to(window._title_panel, window._title_panel.start_check, 40)
-    stage.shoot(window, "wedding-end", bench(window), STEP)
+    everything = next(b for b in main.buttons() if b.actions[0].kind is ActionKind.PLAY_TITLES)
+    choose(window, [everything])
+    window._format_pane.show_page("properties")
+    stage.settle()  # the editor of the actions of the button selected before is gone
+    (editor,) = window._props.findChildren(ActionsEditor)
+    scroll_to(window._props, editor, 40)  # the action and the titles that it plays
+    stage.shoot(window, "wedding-play-all", bench(window), STEP)
 
     dialog = stage.burn_dialog(window, _image(stage, words["project"]), size=24_200_000_000)
     dialog.copies_spin.setValue(5)
@@ -288,6 +290,7 @@ def series(stage: Stage) -> None:
 def languages(stage: Stage) -> None:
     """A film with two sounds and two sets of subtitles, and the menu that chooses them."""
     from bdstyler.gui import operations
+    from bdstyler.gui.properties_panel import ActionsEditor
 
     words = stage.words["languages"]
     project = words["project"]
@@ -338,7 +341,9 @@ def languages(stage: Stage) -> None:
     operations.set_default_button(document, menu.id, buttons[0].id)
     choose(window, buttons[2:3])
     window._format_pane.show_page("properties")
-    window._props.verticalScrollBar().setValue(1000)
+    stage.settle()  # the editor of the actions of the button selected before is gone
+    (editor,) = window._props.findChildren(ActionsEditor)
+    scroll_to(window._props, editor, 40)  # the list of the actions and the settings of the first
     stage.shoot(window, "languages-button", bench(window), STEP)
     stage.cover(window, "languages", menu)
 

@@ -55,6 +55,8 @@ Klicken Sie im Menü auf **Alle abspielen**. Auf der Registerkarte **Eigenschaft
 
 Ein Teil, den Sie über seine eigene Schaltfläche wählen, läuft allein, und danach kommt wieder das Menü: Das steht auf der Registerkarte **Titel** jedes Videos unter **Am Ende**.
 
+![„Alle abspielen“ und die Titel, die es abspielt, in ihrer Reihenfolge](wedding-play-all)
+
 Probieren Sie es aus: Drücken Sie **F5**, gehen Sie auf **Alle abspielen** und drücken Sie die **Eingabetaste**. Mit **Ende** springen Sie ans Ende jedes Teils und sehen, was danach kommt. **F5** beendet die Simulation. Mit dieser Aktion wurde noch kein Player im Wohnzimmer ausprobiert: Prüfen Sie sie in Schritt 8 auf Ihrem.
 
 ## 7. Alles auf eine Disc bringen

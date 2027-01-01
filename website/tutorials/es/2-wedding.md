@@ -55,6 +55,8 @@ Haz clic en **Reproducir todo**, en el menú. En la pestaña **Propiedades**, en
 
 Una parte elegida con su propio botón se reproduce sola, y después vuelve el menú: es lo que dice **Al final**, en la pestaña **Título** de cada vídeo.
 
+![«Reproducir todo» y los títulos que reproduce, en su orden](wedding-play-all)
+
 Pruébalo: pulsa **F5** y luego **Intro**, con **Reproducir todo** resaltado. Pulsa **Fin** para saltar al final de cada parte y mira qué viene después. **F5** detiene la simulación. Todavía no se ha probado esta acción en ningún reproductor de salón: compruébala en el tuyo en el paso 8.
 
 ## 7. Haz que quepa en un disco

@@ -55,6 +55,8 @@ Cliquez sur **Tout lire**, sur le menu. Dans l'onglet **Propriétés**, sous **A
 
 Une partie choisie avec son propre bouton est lue seule, puis le menu revient : c'est ce que dit **À la fin**, dans l'onglet **Titre** de chaque vidéo.
 
+![« Tout lire » et les titres qu'il lit, dans leur ordre](wedding-play-all)
+
 Essayez : appuyez sur **F5**, puis sur **Entrée** quand **Tout lire** est sélectionné. Appuyez sur **Fin** pour sauter à la fin de chaque partie, et regardez ce qui vient après. **F5** arrête la simulation. Aucun lecteur de salon n'a encore été essayé avec cette action : vérifiez-la sur le vôtre à l'étape 8.
 
 ## 7. Faites tenir le tout sur un disque
