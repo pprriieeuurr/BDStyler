@@ -262,7 +262,9 @@ BDStyler records the button it leads to.
 
 * **Compute the menu navigation**, on the **Navigation** tab of a button (or of the menu, with nothing
   selected), computes them all from the positions of the buttons: ↓ goes to the nearest button below, and
-  so on. Run it again after you move buttons.
+  so on. Run it again after you move buttons. In a grid of buttons, such as a page of chapters, ← and →
+  also go from the end of a row to the start of the next, and from the last button back to the first;
+  ← from the first chapter of a page goes to **Previous**, → from its last one to **Next**.
 * To change one by hand, the **Navigation** tab of a button has a list for each direction (**Up**, **Down**,
   **Left**, **Right**); **(none)** means that this arrow does nothing.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the

@@ -37,6 +37,17 @@ schema 16**: 2.11.0 and every earlier release refuse a project or a template sav
   title written on the main menu (in smaller letters if it needs them to fit) and its music can be kept, the
   pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
 
+### Fixed
+
+* **The arrows of a grid of buttons go from row to row.** **Compute the menu navigation**, which the
+  chapter menus use, gave **Right** at the end of a row and **Left** at its start nowhere to go: there was
+  no direct way from chapter 4 to chapter 5, or from 8 to 9. They now go on to the next row and back to
+  the one above, and from the last button to the first. The buttons above and below a grid, such as
+  **Play all** or the buttons of the pages, are read with it: **Left** from the first chapter of a page
+  goes to **Previous** and **Right** from its last one to **Next**, also with five buttons a row. Menus
+  made before keep their arrows: compute them again, or generate the chapter menu again. Reported on the
+  forum.
+
 ## 2.11.0 — 2027-01-01
 
 **Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the

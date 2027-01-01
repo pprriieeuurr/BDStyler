@@ -272,7 +272,10 @@ freccia, BDStyler memorizza il pulsante a cui porta.
 
 * **Calcola la navigazione del menu**, nella scheda **Navigazione** di un pulsante (o del menu, quando non
   c'è niente di selezionato), le calcola tutte a partire dalla posizione dei pulsanti: ↓ va al pulsante più
-  vicino sotto, e così via. Rieseguila dopo aver spostato dei pulsanti.
+  vicino sotto, e così via. Rieseguila dopo aver spostato dei pulsanti. In una griglia di pulsanti, come
+  una pagina di capitoli, ← e → passano anche dalla fine di una riga all'inizio della successiva, e
+  dall'ultimo pulsante al primo; ← dal primo capitolo di una pagina porta a **Precedente** e →
+  dall'ultimo a **Successivo**.
 * Per cambiarne una a mano, la scheda **Navigazione** di un pulsante ha un elenco per direzione (**Su**,
   **Giù**, **Sinistra**, **Destra**); **(nessuno)** significa che quella freccia non fa niente.
 * **Selezionato all'apertura del menu** rende questo pulsante quello evidenziato quando compare il menu

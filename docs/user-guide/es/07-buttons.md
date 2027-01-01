@@ -269,7 +269,10 @@ BDStyler guarda el botón al que lleva.
 
 * **Calcular la navegación del menú**, en la pestaña **Navegación** de un botón (o del menú, sin nada
   seleccionado), las calcula todas a partir de la posición de los botones: ↓ va al botón más cercano por
-  debajo, y así sucesivamente. Vuelve a ejecutarlo después de mover botones.
+  debajo, y así sucesivamente. Vuelve a ejecutarlo después de mover botones. En una cuadrícula de
+  botones, como una página de capítulos, ← y → pasan también del final de una fila al principio de la
+  siguiente, y del último botón al primero; ← desde el primer capítulo de una página lleva a
+  **Anterior** y → desde el último, a **Siguiente**.
 * Para cambiar una a mano, la pestaña **Navegación** de un botón tiene una lista por dirección (**Arriba**,
   **Abajo**, **Izquierda**, **Derecha**); **(ninguno)** significa que esa flecha no hace nada.
 * **Seleccionado al abrir el menú** convierte este botón en el que está resaltado cuando aparece el menú

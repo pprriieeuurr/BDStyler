@@ -288,7 +288,9 @@ Schaltfläche und jede Pfeiltaste speichert BDStyler die Schaltfläche, zu der s
 * **Navigation des Menüs berechnen**, auf der Registerkarte **Navigation** einer Schaltfläche (oder des
   Menüs, wenn nichts ausgewählt ist), berechnet sie alle aus der Lage der Schaltflächen: ↓ führt zur
   nächsten Schaltfläche darunter, und so weiter. Führen Sie sie erneut aus, nachdem Sie Schaltflächen
-  verschoben haben.
+  verschoben haben. In einem Raster von Schaltflächen, etwa einer Kapitelseite, führen ← und → auch vom
+  Ende einer Zeile zum Anfang der nächsten und von der letzten Schaltfläche zurück zur ersten; ← vom
+  ersten Kapitel einer Seite führt zu **Vorherige**, → vom letzten zu **Nächste**.
 * Um eine von Hand zu ändern, hat die Registerkarte **Navigation** einer Schaltfläche eine Liste je
   Richtung (**Oben**, **Unten**, **Links**, **Rechts**); **(keine)** bedeutet, dass diese Pfeiltaste nichts
   tut.

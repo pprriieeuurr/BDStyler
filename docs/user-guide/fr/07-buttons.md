@@ -271,7 +271,10 @@ flèche, BDStyler enregistre le bouton où elle mène.
 
 * **Calculer la navigation du menu**, dans l'onglet **Navigation** d'un bouton (ou du menu, quand rien n'est
   sélectionné), les calcule toutes d'après la position des boutons : ↓ va au bouton le plus proche en
-  dessous, et ainsi de suite. Relancez-la après avoir déplacé des boutons.
+  dessous, et ainsi de suite. Relancez-la après avoir déplacé des boutons. Dans une grille de boutons,
+  comme une page de chapitres, ← et → passent aussi de la fin d'une ligne au début de la suivante, et du
+  dernier bouton au premier ; ← depuis le premier chapitre d'une page mène à **Précédent**, →
+  depuis le dernier à **Suivant**.
 * Pour en changer une à la main, l'onglet **Navigation** d'un bouton a une liste par direction (**Haut**,
   **Bas**, **Gauche**, **Droite**) ; **(aucun)** veut dire que cette flèche ne fait rien.
 * **Sélectionné à l'ouverture du menu** fait de ce bouton celui qui est en surbrillance quand le menu

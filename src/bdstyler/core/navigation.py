@@ -8,8 +8,10 @@ geometry, as DVDStyler does; the user can then correct them by hand.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
+from ..models.action import ActionKind
 from ..models.button import Button, Navigation
 from ..models.enums import Direction
 from ..models.geometry import Rect
@@ -17,6 +19,9 @@ from ..models.geometry import Rect
 #: Weight of the lateral offset relative to the distance in the direction: a well-aligned
 #: button is preferred to a slightly closer but offset one.
 ACROSS_WEIGHT = 2.0
+
+#: How much two buttons of a grid may differ in width and in height (:func:`_grid_buttons`).
+GRID_TOLERANCE = 0.1
 
 
 def _decompose(direction: Direction, dx: float, dy: float) -> tuple[float, float]:
@@ -63,19 +68,150 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
     or from a chapter button down to "Back", while a button was beside it. In a menu where the rows
     would put out of the arrows' reach a button that geometry alone reaches (one between two rows,
     say), geometry alone is kept for the whole menu.
+
+    In a grid, left and right also go from one row to the next, as text is read: right at the end
+    of a row leads to the start of the next one, left at its start to the end of the one above, and
+    the last row and the first one lead to each other (:func:`_link_grid`). That is on top of the
+    above, and only where it puts no button out of the arrows' reach.
     """
     on_rows = _neighbors(buttons, rows=True)
     plain = _neighbors(buttons, rows=False)
     keeps = all(_reached(plain, start) <= _reached(on_rows, start) for start in on_rows)
-    return on_rows if keeps else plain
+    found = on_rows if keeps else plain
+    linked = {key: replace(navigation) for key, navigation in found.items()}
+    _link_grid(linked, buttons)
+    # on the disc, an arrow towards a hidden button does nothing
+    shown = {button.id for button in buttons if button.visible}
+    keeps = all(
+        _reached(found, start, shown) <= _reached(linked, start, shown) for start in shown
+    )
+    return linked if keeps else found
 
 
-def _reached(navigation: dict[str, Navigation], start: str) -> set[str]:
-    """The buttons that the arrows lead to from ``start``, itself included."""
+def _link_grid(navigation: dict[str, Navigation], buttons: Sequence[Button]) -> None:
+    """In a grid, makes left and right go on from a row to the next one.
+
+    A grid is two rows or more, one of which at least holds several buttons, of buttons of one
+    size (:func:`_grid_buttons`) that do something else than lead to a menu, unless none does.
+    The other buttons above and under it are read with it, before its first row and after its
+    last one (a "Play all" above the episodes, the buttons of the pages under the chapters). Of
+    the rows of links to menus under the grid, the first one holds the buttons of the pages: left
+    from the first button of the grid goes to its leftmost, right from the last one to its
+    rightmost, so that "Previous" and "Next" are where a reader expects them. With a button beside
+    the grid, the grid alone is read. Hidden buttons are left out: an arrow towards one does
+    nothing on the disc.
+
+    An arrow is changed only where no button is beside on that side, and never to one straight
+    above or below, which left and right would not show.
+    """
+    shown = {button.id: button for button in buttons if button.visible}
+    boxes = {key: navigation_box(button) for key, button in shown.items()}
+    links = {
+        key
+        for key, button in shown.items()
+        if button.actions and all(a.kind is ActionKind.JUMP_MENU for a in button.actions)
+    }
+    others = [button for key, button in shown.items() if key not in links]
+    grid = _grid_buttons(others or list(shown.values()))
+    rows = _rows({key: boxes[key] for key in grid})
+    if len(rows) < 2 or max(len(row) for row in rows) < 2:
+        return
+    top = min(boxes[key].y for key in grid)
+    bottom = max(boxes[key].bottom for key in grid)
+    around = {key: box for key, box in boxes.items() if key not in grid}
+    if any(box.y < bottom and top < box.bottom for box in around.values()):
+        around = {}  # something is beside the grid
+    above = _rows({key: box for key, box in around.items() if box.center[1] < top})
+    below = _rows({key: box for key, box in around.items() if box.center[1] > bottom})
+    order = [key for row in (*above, *rows, *below) for key in row]
+    for current, following in zip(order, order[1:] + order[:1], strict=True):
+        _link(navigation, boxes, current, following, Direction.RIGHT)
+        _link(navigation, boxes, following, current, Direction.LEFT)
+    pages = next((row for row in below if all(key in links for key in row)), None)
+    if pages:
+        _link(navigation, boxes, rows[0][0], pages[0], Direction.LEFT, straight=True)
+        _link(navigation, boxes, rows[-1][-1], pages[-1], Direction.RIGHT, straight=True)
+
+
+def _link(
+    navigation: dict[str, Navigation],
+    boxes: Mapping[str, Rect],
+    source: str,
+    target: str,
+    direction: Direction,
+    *,
+    straight: bool = False,
+) -> None:
+    """Leads the arrow ``direction`` of ``source`` to ``target``, unless a button is beside it on
+    that side, or ``target`` is straight above or below it and ``straight`` does not allow that.
+    """
+    if _has_beside(source, boxes, direction):
+        return
+    across = abs(boxes[source].center[0] - boxes[target].center[0])
+    if not straight and across < min(boxes[source].width, boxes[target].width) / 2:
+        return
+    navigation[source].set(direction, target)
+
+
+def _grid_buttons(buttons: Sequence[Button]) -> set[str]:
+    """The identifiers of the buttons of the size that most of them have, within
+    :data:`GRID_TOLERANCE`; between two sizes as common, of the larger one.
+    """
+
+    def alike(first: Button, second: Button) -> bool:
+        return all(
+            abs(a - b) <= GRID_TOLERANCE * max(a, b)
+            for a, b in (
+                (first.rect.width, second.rect.width),
+                (first.rect.height, second.rect.height),
+            )
+        )
+
+    if not buttons:
+        return set()
+    counts = {button.id: sum(alike(button, other) for other in buttons) for button in buttons}
+    best = max(buttons, key=lambda b: (counts[b.id], b.rect.width * b.rect.height))
+    return {button.id for button in buttons if alike(best, button)}
+
+
+def _rows(boxes: Mapping[str, Rect]) -> list[list[str]]:
+    """The buttons by rows, from top to bottom, each row from left to right: a button joins the row
+    when its center is within half the height of the first button of that row.
+    """
+    rows: list[list[str]] = []
+    first: Rect | None = None
+    for button_id in sorted(boxes, key=lambda each: boxes[each].center[::-1]):
+        box = boxes[button_id]
+        if first is not None and box.center[1] - first.center[1] <= first.height / 2:
+            rows[-1].append(button_id)
+        else:
+            rows.append([button_id])
+            first = box
+    for row in rows:
+        row.sort(key=lambda each: boxes[each].center[0])
+    return rows
+
+
+def _has_beside(button_id: str, boxes: Mapping[str, Rect], direction: Direction) -> bool:
+    """Whether another button is on that side of this one, left or right, at its height."""
+    own = boxes[button_id]
+    for other, box in boxes.items():
+        along, _ = _decompose(direction, box.center[0] - own.center[0], 0)
+        if other != button_id and along > 0 and box.y < own.bottom and own.y < box.bottom:
+            return True
+    return False
+
+
+def _reached(
+    navigation: dict[str, Navigation], start: str, within: set[str] | None = None
+) -> set[str]:
+    """The buttons that the arrows lead to from ``start``, itself included, through the buttons
+    of ``within`` only when it is given.
+    """
     seen, todo = {start}, [start]
     while todo:
         for target in navigation[todo.pop()].targets():
-            if target not in seen:
+            if target not in seen and (within is None or target in within):
                 seen.add(target)
                 todo.append(target)
     return seen

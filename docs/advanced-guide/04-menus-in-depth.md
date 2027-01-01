@@ -388,8 +388,19 @@ slightly closer one that is offset. **Left** and **Right** stay on the row: a bu
 within half the button's height wins over any other, so that **Right** goes from **Previous** to **Back**
 (to **Next** on a page without **Back**) rather than up to a chapter button. In a menu where that would
 leave a button that the arrows cannot reach, such as one between two rows, distance and offset alone
-decide, for the whole menu. On a tie, the first button of the list wins. A side without any button stays
-empty: no wrap-around from the last button to the first, which you can add by hand.
+decide, for the whole menu. On a tie, the first button of the list wins.
+
+In a grid, **Left** and **Right** also go on from one row to the next, as text is read (since 2.12.0):
+**Right** at the end of a row leads to the start of the next one (from chapter 4 to chapter 5 in rows of
+four), **Left** at the start of a row to the end of the one above, and from the last button back to the
+first. A grid is two rows or more, at least one of them with several buttons, of buttons of about one size
+that do more than lead to a menu (or, in a menu of links only, of any). The buttons above and under it are
+read with it, such as a **Play all** above the episodes or the buttons of the pages under the chapters:
+**Left** from the first chapter of a page goes to **Previous** (to **Back** on the first page), **Right**
+from the last one to **Next** (to **Back** on the last page). An arrow keeps the button that is beside it
+on that side and never goes straight up or down, and none of this is done where it would put a button out
+of reach. Elsewhere, a side without any button stays empty: you can fill it by hand. **Up** and **Down**
+never go round. A menu that you already have keeps its arrows until they are computed again.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
 chosen one is hidden). In a menu that moves (with music, or with a video behind it), the button chosen

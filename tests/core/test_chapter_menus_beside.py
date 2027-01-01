@@ -279,7 +279,12 @@ def test_a_new_chapter_gets_the_arrangement_of_the_first() -> None:
     assert new.footprint() == cells(5, columns=3, rows=2)[-1]
     assert new.label_rect == first.label_rect
     assert (new.rect.width, new.rect.height) == (first.rect.width, first.rect.height)
-    assert shape(project, title.id)[0][1:5] == before[0][1:5]  # the others stay
+    # the others stay: the heading, then the buttons but for their arrows (the last field)
+    after = shape(project, title.id)[0]
+    assert after[1] == before[0][1]
+    assert [entry[:-1] for entry in after[2:5]] == [entry[:-1] for entry in before[0][2:5]]
+    # two rows of several buttons now: the end of the first leads to the start of the second
+    assert (found[2].navigation.right, found[3].navigation.left) == (found[3].id, found[2].id)
     assert plan_update(project, title.id, measure=narrow).is_empty
 
 
