@@ -27,6 +27,7 @@ from bdstyler.encoders.ffprobe import (
     probe_media,
     probe_sound,
     run_probe,
+    sounds_of_unknown_rate,
 )
 from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import (
@@ -933,3 +934,68 @@ class TestASoundThatStartsLate:
         answering(self.found())
         assert late_sound_probing(source, ffprobe="ffprobe") == ()
         assert late_sound_probing(tmp_path / "absent.ts", ffprobe="ffprobe") == ()
+
+
+def ts_sound(index: int, codec: str, pid: str, rate: str, channels: int) -> dict[str, Any]:
+    return {
+        "index": index,
+        "id": pid,
+        "codec_name": codec,
+        "codec_type": "audio",
+        "sample_rate": rate,
+        "channels": channels,
+    }
+
+
+def blu_ray(*sounds: dict[str, Any]) -> dict[str, Any]:
+    """The answer of ffprobe about a ``.m2ts``: ffmpeg announces an AC-3 sub-stream on the PID of
+    every TrueHD, whether or not there is a core in it.
+    """
+    video = {**MKV["streams"][0], "index": 0, "id": "0x1011"}
+    fmt = {**MKV["format"], "format_name": "mpegts"}
+    return {"streams": [video, *sounds], "format": fmt}
+
+
+THD = ts_sound(1, "truehd", "0x1100", "48000", 8)
+CORE = ts_sound(2, "ac3", "0x1100", "48000", 6)
+EMPTY_CORE = ts_sound(2, "ac3", "0x1100", "0", 0)
+AC3_ALONE = ts_sound(3, "ac3", "0x1101", "48000", 2)
+
+
+class TestTrueHdOfABluRay:
+    def answering(self, monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any]) -> list[list[str]]:
+        commands: list[list[str]] = []
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, json.dumps(answer), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        return commands
+
+    def test_a_core_without_sound_is_no_track(self) -> None:
+        info = parse_probe(blu_ray(THD, EMPTY_CORE, AC3_ALONE), Path("disc.m2ts"))
+        assert [(a.index, a.codec, a.channels) for a in info.audio] == [
+            (1, "truehd", 8),
+            (3, "ac3", 2),
+        ]
+
+    def test_a_core_with_its_sound_is_a_track(self) -> None:
+        info = parse_probe(blu_ray(THD, CORE), Path("disc.m2ts"))
+        assert [(a.codec, a.channels) for a in info.audio] == [("truehd", 8), ("ac3", 6)]
+        # a sound without a rate on another PID stays one: it starts late, or is broken
+        late = ts_sound(2, "ac3", "0x1101", "0", 0)
+        assert [a.codec for a in parse_probe(blu_ray(THD, late), Path("disc.m2ts")).audio] == [
+            "truehd",
+            "ac3",
+        ]
+
+    def test_an_empty_core_does_not_ask_for_a_deeper_analysis(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "disc.m2ts"
+        source.write_bytes(b"x")
+        commands = self.answering(monkeypatch, blu_ray(THD, EMPTY_CORE))
+        assert [a.codec for a in probe_media(source, ffprobe="ffprobe").audio] == ["truehd"]
+        assert len(commands) == 1
+        assert sounds_of_unknown_rate(source, ffprobe="ffprobe") == frozenset()
