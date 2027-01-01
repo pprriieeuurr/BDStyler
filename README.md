@@ -18,9 +18,12 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.9.9, of the 2.9 line**, which only receives the fixes of the later versions, until
+> **Version 2.9.10, of the 2.9 line**, which only receives the fixes of the later versions, until
 > 2027-01-06 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> 2.9.10 fixes **Delete** erasing the selected element of the menu from the panel of a title, after an
+> **Undo** or a **Redo** or with the keyboard on one of its controls, and makes editing a title whose
+> chapter menu has hundreds of thumbnails faster ([CHANGELOG](CHANGELOG.md)).
 > 2.9.9 fixes subtitle lines missing at the end of a video whose sound starts before its picture, and
 > warns of the lines that a negative time offset takes before the first picture of a copied video
 > ([CHANGELOG](CHANGELOG.md)).
