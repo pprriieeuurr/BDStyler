@@ -77,13 +77,14 @@ class _UndoStack(QUndoStack):
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
+        self._pushing = 0  # commands being taken in
         self._redo_remains = False  # see redo_remains
         self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
 
     @property
     def busy(self) -> bool:
-        """Whether a step is being undone or redone."""
-        return self._stepping
+        """Whether a step is under way, being undone, redone or taken in."""
+        return self._stepping or self._pushing > 0
 
     @property
     def redo_remains(self) -> bool:
@@ -103,8 +104,12 @@ class _UndoStack(QUndoStack):
     def push(self, cmd: QUndoCommand) -> None:
         if self._stepping:
             self._late.append(cmd)
-        else:
+            return
+        self._pushing += 1
+        try:
             super().push(cmd)
+        finally:
+            self._pushing -= 1
 
     def beginMacro(self, text: str) -> None:
         if self._stepping:
