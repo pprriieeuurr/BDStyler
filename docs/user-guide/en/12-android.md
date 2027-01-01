@@ -72,7 +72,9 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     ffmpeg is missing is not made, as for any other picture of a menu.
     The effects of a text, an image and a shape are set here too, with the same fields and the same
     limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
-    [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
+    [Menus](06-menus.md#texts)), and so are the **Outline** and the **Shadow** of the
+    [label of a button](07-buttons.md#the-outline-and-the-shadow-of-the-label), under its font. The menu is
+    drawn with them. The **−** and **+** buttons of an angle go
     round: from 345 on to 0, and from 0 back to 345. The two offsets of a shadow can be negative, so their
     fields open the keyboard of letters, where the minus sign is among the symbols (the keyboard of
     numbers of some phones has none); the **−** button goes below zero too. **X** and **Y** open the
@@ -210,9 +212,10 @@ phone makes the same one as the computer.
   from the tracks and the chapters of the title and from the other videos, and opens it in the **Menus** tab. **Edit the pop-up menu**
   opens the one that the title already has.
 * **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
-  have changed nothing in the menu but its colors, it follows the title by itself, as on the computer. What
-  you changed otherwise is lost when you make it again. **Remove the pop-up menu** takes it away. Neither
-  asks you to confirm: **Undo** brings the menu back.
+  have changed nothing in the menu but its colors, and the outline and shadow of its labels, it follows the
+  title by itself, as on the computer. Making it again loses all that you changed in it, colors, outline and
+  shadow included. **Remove the pop-up menu** takes it away. Neither asks you to confirm: **Undo** brings the
+  menu back.
 * In the **Menus** tab, the list of the menus has it after the others, as **Pop-up menu of “Film”**. It is
   edited like them, over a picture of the film, or a dark gray when the phone has none to show; this is never
   burned. It has no name to give, no background and no music. It cannot be duplicated or made the main menu,
@@ -256,8 +259,8 @@ colors of the window.
   bottom has the zoom (5 % to 800 %), 100 % and **Fit to the window**.
 * **Right**: the **inspector**: **Properties**, **Title**, **Navigation** and **Style** of what is
   selected (the element, else the menu, or the title chosen in the side panel). The effects of an
-  element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
-  **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
+  element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text or of the
+  label of a button, **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
   **Shape** section of the **Properties** tab. With several elements selected, it says how many, with buttons to
   duplicate or delete them; **Navigation** and **Style** are for one element only.
 * **The pop-up menu of a title** ([above](#the-pop-up-menu-of-a-title)): the commands that create it, open

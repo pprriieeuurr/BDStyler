@@ -201,7 +201,9 @@ sans projet à ouvrir. La liste de gauche contient :
 
 * **Accueil** : les premiers modèles, pour commencer un projet en un clic, et vos projets récents.
 * **Nouveau** (**Ctrl+N**) : tous les modèles, avec ce qu'ils contiennent et leurs coloris ; choisissez-en
-  un, puis cliquez sur **Créer le projet**. Le champ en haut cherche parmi les modèles. **Importer un
+  un, puis cliquez sur **Créer le projet**. Le champ en haut cherche parmi les modèles. Quand le projet
+  ouvert a des vidéos (ou des emplacements à remplir), **Appliquer au projet ouvert** lui donne plutôt les
+  menus du modèle choisi ([comment](06-menus.md#donner-à-votre-projet-les-menus-dun-modèle)). **Importer un
   modèle…** ajoute un modèle que quelqu'un vous a donné (un fichier `.bdtemplate`) ; vos propres modèles
   peuvent être exportés, renommés et supprimés ici.
 * **Ouvrir** : **Ouvrir un projet…**, **Importer un projet DVDStyler…** (expérimental,

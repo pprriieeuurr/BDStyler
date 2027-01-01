@@ -268,8 +268,11 @@ Le due caselle non vengono ricordate dopo la chiusura della finestra.
 
 Dalla 2.10.0, con più elementi selezionati, la scheda **Stile** li regola insieme. Ha le sezioni di ogni tipo di elemento
 della selezione: **Carattere** per i testi e i pulsanti, **Aspetto (3 stati)** per i pulsanti, **Contorno** per
-i testi, **Riempimento e contorno** e **Sfumatura** per le forme, **Ombra** per i testi e le forme, **Opacità**
-per le immagini. Quando qualcosa riguarda solo una parte degli elementi, una riga **Si applica a:** dice quali.
+i testi e i pulsanti, **Riempimento e contorno** e **Sfumatura** per le forme, **Ombra** per i testi, le forme e
+i pulsanti, **Opacità** per le immagini. Su un pulsante, **Contorno** e **Ombra** sono quelli
+[della sua etichetta](07-buttons.md#il-contorno-e-lombra-delletichetta). Una sezione che riguarda solo dei
+pulsanti si chiama **Contorno del testo** o **Ombra del testo**. Quando qualcosa riguarda solo una parte degli
+elementi, una riga **Si applica a:** dice quali.
 
 * Dove gli elementi sono diversi, un campo mostra **(vari)**, un colore mostra i loro affiancati e una casella è
   spuntata a metà. Niente cambia finché non cambi tu un campo.
@@ -568,8 +571,8 @@ nello stesso posto, e un rettangolo o un'ellisse, che allora non ruotavano, ha d
 
 ## Le ombre
 
-Un testo o una forma può proiettare un'ombra: la propria sagoma in un solo colore, spostata e sfocata,
-disegnata sotto. Seleziona **Ombra** nelle sue proprietà, poi regola:
+Un testo, una forma o l'etichetta di un pulsante può proiettare un'ombra: la propria sagoma in un solo colore,
+spostata e sfocata, disegnata sotto. Seleziona **Ombra** nelle sue proprietà, poi regola:
 
 * **Colore dell'ombra**: il colore dell'ombra, con la sua opacità. All'inizio un'ombra è nera, al 60 %.
 * **Scostamento X** e **Scostamento Y**: di quanto l'ombra è spostata verso destra e verso il basso, da
@@ -577,15 +580,16 @@ disegnata sotto. Seleziona **Ombra** nelle sue proprietà, poi regola:
   sotto l'elemento, dove una sfocatura ne fa un alone.
 * **Sfocatura**: su quanti pixel il bordo dell'ombra sfuma, da 0 a 50; a 0 il bordo è netto.
 
-L'ombra di un testo segue le sue lettere, con il loro contorno se ne hanno uno; l'ombra di una forma
-segue la forma così com'è ruotata, bordo compreso. Un'ombra si vede attraverso un elemento che non è
+L'ombra di un testo o di un'etichetta segue le sue lettere, con il loro contorno se ne hanno uno; l'ombra di
+una forma segue la forma così com'è ruotata, bordo compreso. Un'ombra si vede attraverso un elemento che non è
 opaco.
 
-Un'ombra e un contorno sono disegnati intorno al loro elemento: possono uscire dalla sua cornice, e dal
-menu, dove vengono tagliati. Non contano quando l'elemento viene spostato, agganciato o allineato, e un
-clic su di essi non lo seleziona. Come il resto del menu, fanno parte della sua immagine di sfondo, a
-colori pieni; i pulsanti non hanno effetti simili
-([Menus in depth](../../advanced-guide/04-menus-in-depth.md), in inglese).
+L'ombra e il contorno di un testo o di una forma sono disegnati intorno al loro elemento: possono uscire dalla
+sua cornice, e dal menu, dove vengono tagliati. Non contano quando l'elemento viene spostato, agganciato o
+allineato, e un clic su di essi non lo seleziona. Come il resto del menu, fanno parte della sua immagine di
+sfondo, a colori pieni. Quelli dell'[etichetta di un pulsante](07-buttons.md#il-contorno-e-lombra-delletichetta)
+fanno invece parte delle immagini del pulsante: vengono tagliati ai suoi bordi e condividono i colori dei
+pulsanti ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), in inglese).
 
 ## Il menu a comparsa di un titolo
 
@@ -638,6 +642,38 @@ un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-ti
   deselezionata), non è elencato, e né un cambio di colore né una combinazione di colori lo toccano.
 
 Tutta la modifica si annulla con un solo **Ctrl+Z**.
+
+## Dare al tuo progetto i menu di un modello
+
+Un progetto già fatto può prendere i menu di un modello (di BDStyler o tuo) senza ricominciare da capo: i
+suoi video restano, con nomi, tracce, capitoli e impostazioni.
+
+1. Con il progetto aperto, fai clic su **File**, poi su **Nuovo**.
+2. Scegli un modello e una delle sue combinazioni di colori, poi fai clic su **Applica al progetto aperto**
+   (accanto a **Crea il progetto**).
+3. Una finestra mostra quale video occupa quale slot del modello, nell'ordine del progetto; **Sposta su** e
+   **Sposta giù** lo cambiano. Dice anche che cosa fa la modifica: quali menu vengono sostituiti, per quali
+   video il modello non ha uno slot e che cosa succede ai menu dei capitoli.
+4. Fai clic su **Applica**. **Ctrl+Z** restituisce il progetto di prima.
+
+* **Tutti i menu del disco vengono sostituiti** da quelli del modello, con immagini e testi. Restano il nome
+  del progetto e le impostazioni del disco.
+* Il **titolo** scritto nel menu principale e la sua **musica** vengono mantenuti, anche se il modello ha i
+  suoi, se non togli la spunta alle loro caselle. Un titolo troppo lungo per quello del modello viene scritto
+  con caratteri più piccoli, e la finestra lo segnala se risultasse comunque tagliato.
+* Uno **slot senza video** viene rimosso con i suoi pulsanti, se non togli la spunta a **Rimuovi gli slot
+  senza video**. Un **video senza slot** resta sul disco, senza pulsante nei menu (tranne per un pulsante
+  **Riproduci tutto**, che riproduce anche quello).
+* Un [menu dei capitoli generato da BDStyler](05-videos-and-titles.md#capitoli) viene rifatto nello stile
+  del modello quando questo ha un menu dei capitoli per quel video; altrimenti viene rimosso, e la finestra
+  lo dice: **Genera il menu dei capitoli** lo ricrea.
+* Un **video senza capitoli** ne riceve alcuni, distribuiti lungo la sua durata, se i menu del modello hanno
+  pulsanti dei capitoli per lui; la finestra lo segnala.
+* I [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) che hai ritoccato restano (un pulsante che
+  mostrava un menu scomparso mostra il menu con lo stesso nome, altrimenti il menu principale); quelli già
+  pronti vengono rifatti nei colori dei nuovi menu, con il contorno e l'ombra che avevano i loro pulsanti.
+  Un video che non ne aveva ne riceve uno già pronto se il modello li ha (**Rimuovi il menu a comparsa** lo
+  toglie).
 
 ## Salvare i tuoi menu come modello
 

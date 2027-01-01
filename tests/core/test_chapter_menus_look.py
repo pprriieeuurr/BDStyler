@@ -7,6 +7,8 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import pytest
+
 from bdstyler.core.chapter_menus import ChapterMenuOptions, chapter_pages
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.video_format import apply_video_format
@@ -18,6 +20,7 @@ from bdstyler.models import (
     TextElement,
     VideoFormat,
 )
+from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OFFERED
 
 from .chapter_menus_support import (
     HEADING_COLOR,
@@ -115,6 +118,33 @@ class TestTheLook:
         pages = chapter_pages(project, title.id)
         for button in pages[0].buttons():
             assert button.style == source.style  # not scaled twice
+
+    @pytest.mark.parametrize("video_format", [VideoFormat.HD_1080, VideoFormat.HD_720])
+    def test_the_outline_and_the_shadow_of_the_labels_are_taken_too(
+        self, video_format: VideoFormat
+    ) -> None:
+        title = film(7)
+        project = project_of(title)
+        apply_video_format(project, video_format)
+        style = project.menus[0].buttons()[0].style
+        style.text_outline_width, style.text_outline_color = 3, "#102030FF"
+        style.text_shadow, style.text_shadow_dx, style.text_shadow_blur = True, -5, 7
+        for page in chapter_pages(project, title.id):
+            for button in page.buttons():
+                assert button.style == style
+
+    def test_the_widest_label_effects_of_a_720_menu_are_not_cut(self) -> None:
+        # the pages are laid out at 1920 x 1080, where these values are beyond what is offered
+        title = film(7)
+        project = project_of(title)
+        apply_video_format(project, VideoFormat.HD_720)
+        style = project.menus[0].buttons()[0].style
+        style.text_outline_width, style.text_shadow = OUTLINE_OFFERED, True
+        style.text_shadow_dx, style.text_shadow_dy = SHADOW_OFFSET_OFFERED, -SHADOW_OFFSET_OFFERED
+        style.text_shadow_blur = BLUR_OFFERED
+        for page in chapter_pages(project, title.id):
+            for button in page.buttons():
+                assert button.style == style
 
     def test_the_pictures_of_a_picture_button_are_taken_too(self) -> None:
         title = film(7)

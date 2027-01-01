@@ -13,6 +13,22 @@ le frecce nella scheda **Navigazione**.
 * **Etichetta** (scheda **Proprietà**): il testo scritto sul pulsante, come «Riproduci» o «Capitolo 3».
 * **Carattere**, **Dimensione**, **Grassetto**, **Corsivo** (scheda **Stile**): come per un testo.
 
+### Il contorno e l'ombra dell'etichetta
+
+Le sezioni **Contorno del testo** e **Ombra del testo** della scheda **Stile**, sotto il carattere, mantengono
+leggibile un'etichetta su una foto o su un video dietro il menu. Si regolano come quelle di un testo
+([I testi](06-menus.md#i-testi), [Le ombre](06-menus.md#le-ombre)) e valgono per i tre stati. Le lettere
+conservano la dimensione, il posto e le righe.
+
+* Fanno parte delle tre immagini del pulsante: ciò che uscirebbe dal pulsante (il suo riquadro, con la targhetta
+  di un [testo separato dall'immagine](#il-testo-separato-dallimmagine)) viene tagliato. Lascia spazio al
+  pulsante intorno alle lettere per un contorno largo o un'ombra lontana.
+* I loro colori sono tra i 254 che i pulsanti di un menu si dividono: un'ombra morbida aggiunge sfumature.
+* I pulsanti nuovi, i modelli e i menu a comparsa già pronti non ne hanno finché non li attivi; un menu dei
+  capitoli generato riprende quelli del pulsante di cui prende l'aspetto. Un menu a comparsa che BDStyler rifà
+  da sé conserva i tuoi; **Rifai il menu a comparsa** riparte senza.
+* L'applicazione **Android** li regola anche. **Non provato su un lettore da salotto.**
+
 ## L'aspetto, in tre stati
 
 Un pulsante viene disegnato tre volte, perché lo spettatore deve vedere dov'è l'evidenziazione:

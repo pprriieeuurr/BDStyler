@@ -198,9 +198,11 @@ arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
 * **Inicio**: las primeras plantillas, para empezar un proyecto nuevo con un clic, y tus proyectos
   recientes.
 * **Nuevo** (**Ctrl+N**): todas las plantillas, con lo que contienen y sus combinaciones de colores; elige
-  una y haz clic en **Crear el proyecto**. El cuadro de arriba busca entre las plantillas. **Importar una
-  plantilla…** añade una plantilla que alguien te ha dado (un archivo `.bdtemplate`); tus propias
-  plantillas se pueden exportar, renombrar y eliminar aquí.
+  una y haz clic en **Crear el proyecto**. El cuadro de arriba busca entre las plantillas. Si el proyecto
+  abierto tiene vídeos (o huecos por llenar), **Aplicar al proyecto abierto** le da en su lugar los menús de
+  la plantilla elegida ([cómo](06-menus.md#dar-a-tu-proyecto-los-menús-de-una-plantilla)). **Importar una
+  plantilla…** añade una plantilla que alguien te ha dado (un archivo `.bdtemplate`); tus propias plantillas
+  se pueden exportar, renombrar y eliminar aquí.
 * **Abrir**: **Abrir un proyecto…**, **Importar un proyecto de DVDStyler…** (experimental,
   [más abajo](#importar-un-proyecto-de-dvdstyler-experimental)) y tus proyectos recientes (diez como máximo).
 * bajo **Proyecto y disco**: **Información** (el proyecto abierto y el disco que generará: ubicación,

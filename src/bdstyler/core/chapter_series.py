@@ -565,7 +565,7 @@ def _new_link(
     with the look of the link of that kind that the pages of the title have (and its text), else
     of their other link, else of the buttons of the page.
     """
-    made = link_button(look_of(scaled_menu(page, MenuResolution.HD_1080)), role, target)
+    made = link_button(look_of(page), role, target)
     if page.resolution is not MenuResolution.HD_1080:
         holder = Menu(resolution=MenuResolution.HD_1080, elements=[made])
         made = scaled_menu(holder, page.resolution).buttons()[0]

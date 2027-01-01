@@ -41,7 +41,7 @@ background —: no picture to carry along, and everything stays editable. The la
   you give it another chapter or video, unless you have chosen the frame yourself;
 * a ready-made **[pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)** for each of their
   titles (**experimental**), which the Pop-up key of the remote shows over the movie. It follows the videos put
-  in the slots, as long as you change nothing in it but its colors.
+  in the slots, as long as you change nothing in it but its colors, and the outline and shadow of its labels.
 
 Since 2.11.0, the **Play all** of **Series**, **Wedding** and **Baby**, and **The whole trip** of **Travel**,
 play their titles [in a row](04-menus-in-depth.md#titles-played-in-a-row). Before, these titles went on to
@@ -74,6 +74,49 @@ list.
   [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) go whatever happens, and a menu that had
   nothing but buttons to them goes with them (the main menu stays: its buttons then play the first video kept).
 * The simulation plays a slot as a movie of a single chapter.
+
+## Applying a template to an open project
+
+Since 2.12.0, the **New** page offers **Apply to open project** for a project that has titles: the project
+keeps its videos and takes the menus of the chosen template, in one step that **Ctrl+Z** undoes.
+
+* **What stays**: the name of the project, the settings of the disc, the videos with their tracks,
+  subtitles, chapters and encoding choices, the pop-up menus that were edited, and, unless their boxes are
+  unticked, the title written on the main menu and its music. The title is the shown text of the main menu
+  in the largest letters, unless it follows the name of a video; it is not offered when either main menu
+  is a page of chapters, headed by the name of its video. Written in the template's title, it takes smaller
+  letters, down to half their size but never down to those of another text of that menu (it stays its
+  title when a template is applied again), until the box of that text shows it whole; the box says when
+  even that cuts it. The music is offered when the template's main menu has none, or another one.
+* **What goes**: every menu of the disc, with its background, texts, pictures, buttons and music. The box
+  names the menus whose music does not come back and, apart, those whose background video does not.
+* **The slots.** The videos take the slots of the template in the order of the project, or in the order
+  chosen in the box. A video beyond them stays on the disc without a button, but for a list of videos played
+  one after the other (**Play all**) that holds every slot: it holds the others too. A slot that no video
+  takes is removed with its buttons, as by **Remove the empty slots**, and so are the empty slots that the
+  project had, which the box names; with **Remove the slots without a video** unticked, those take the
+  remaining slots, under their names, and every slot stays: the box says how many of them have no button in
+  the menus. Every slot stays as well where removing them would leave no menu at all.
+* **Chapters.** A video without chapters gets those that the menus of the template ask for, spread over its
+  length, as in a new project, and the box says which videos do. A template shows the chapters that it has
+  buttons for: the box says when a video has more.
+* **Chapter pages** that BDStyler generated are made again in the style of the template's chapter menu for
+  that video (a menu, not the main one, that lists two of its chapters at least and whose other buttons only
+  go back), with the same grid, pictures and place of the names. A template with no chapter menu for the
+  video has no place for them: they are removed, and the box says so (**Generate the chapter menu** makes
+  them again). A video with fewer than two chapters has none.
+* The chapter pages that a template of your own has are brought up to the chapters of the video, and take
+  its name. For a video with fewer than two chapters they go, the arrows of the other pages leading past
+  them, but the first one stays where it is the only way to the video, or where the main menu would be left
+  without a button.
+* **Navigation.** A video keeps an end of playback that goes to another video or stops. One that went back to
+  a menu ends as the slot that it takes does in the template; a video beyond the slots goes to the menu of
+  the same name, else the main menu. A disc that started on a video still does; else it starts as the
+  template does. A button of a kept pop-up menu that showed a menu which is gone shows the menu of the same
+  name, else the main menu.
+* **Pop-up menus.** The ready-made ones are made again in the colors of the new menus, in the language that
+  they are in, keeping the outline and the shadow of their labels; a template that has pop-up menus gives
+  them to the videos that had none, which the box names.
 
 ## Names of the videos
 
@@ -173,7 +216,7 @@ several places, by several buttons for instance, is stored once.
   "app_version": "2.11.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 15,
+  "schema_version": 16,
   "project": { … the project, as in a project file … }
 }
 ```
@@ -181,8 +224,10 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.11.0 is schema 15, whether or not it uses anything that 2.11.0 added, and 2.10.6 and every release before
-it refuse it. One saved by 2.8.0 to 2.10.6 is schema 14 (the lengths, the fades and the labels placed
+the versions after 2.11.0, which give the label of a button an outline and a shadow, is schema 16, whether or
+not it uses them, and 2.11.0 and every release before it refuse it. One saved by 2.11.0 is schema 15, whether
+or not it uses anything that 2.11.0 added, and 2.10.6 and every release before it refuse it. One saved by
+2.8.0 to 2.10.6 is schema 14 (the lengths, the fades and the labels placed
 apart are in it, whether or not it has any), and 2.7 and every release before it refuse it. One saved by
 2.7.0 is schema 13 (it can link texts to the names of the videos, whether or not it does), and 2.6 and every
 release before it refuse it. One saved by 2.6.0 is schema 12, and 2.5.0 and every release before it refuse it.

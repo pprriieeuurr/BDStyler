@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 
@@ -117,6 +118,7 @@ __all__ = [
     "elide_label",
     "estimated_width",
     "fitted_label",
+    "heading_text",
     "item_label",
     "link_button",
     "link_rect",
@@ -124,6 +126,8 @@ __all__ = [
     "look_of",
     "names_stay_inside",
     "page_name",
+    "page_parts",
+    "page_title",
     "refusal",
     "room",
 ]
@@ -462,10 +466,13 @@ class Look:
 
 
 def look_of(source: Menu) -> Look:
-    """The look of ``source`` (a menu of 1920 × 1080 pixels): its background, the style and the
-    font of its first button (those that a new button has when it has none), and, for the
-    heading, the font and the color of its largest text.
+    """The look of ``source`` in 1080 coordinates: its background, the style and the font of its
+    first button (those that a new button has when it has none), and, for the heading, the font
+    and the color of its largest text.
     """
+    # the pages are taken back to the size of ``source``: within what the editors offer of a 1080
+    # menu, an outline or a shadow of a 720 one would come back smaller
+    source = scaled_menu(source, MenuResolution.HD_1080, within_offered=False)
     buttons = source.buttons()
     style = copy.deepcopy(buttons[0].style) if buttons else ButtonStyle()
     font = copy.deepcopy(buttons[0].font) if buttons else FontStyle(size=_LABEL_SIZE, bold=True)
@@ -610,6 +617,36 @@ def page_name(title: Title, number: int) -> str:
     """
     name = title.name.strip() or tr("Chapitres")
     return tr("Page {number} — {title}").format(title=name, number=number)
+
+
+def page_title(name: str, number: int) -> str | None:
+    """The name of the title that ``name``, that of page ``number``, was made from
+    (:func:`page_name`), in any language; ``None`` if it was not made so.
+    """
+    for form in written_as("Page {number} — {title}"):
+        prefix = form.format(number=number, title="")
+        if name.startswith(prefix) and name[len(prefix) :].strip():
+            return name[len(prefix) :].strip()
+    return None
+
+
+def page_parts(name: str) -> tuple[int, str] | None:
+    """The number of the page and the name of the title that ``name``, that of a page, was made
+    from (:func:`page_name`), whatever the number, in any language; ``None`` if it was not made
+    so.
+    """
+    for form in written_as("Page {number} — {title}"):
+        pattern = re.escape(form).replace(r"\{number\}", r"(?P<number>\d+)")
+        pattern = pattern.replace(r"\{title\}", r"(?P<title>.+)")
+        if (found := re.fullmatch(pattern, name)) and (title := found["title"].strip()):
+            return int(found["number"]), title
+    return None
+
+
+def heading_text(name: str, heading: TextElement, measure: TextMeasure | None = None) -> str:
+    """``name`` as the heading of a page writes it: cut to the room of ``heading``."""
+    room = heading.rect.width - _HEADING_MARGIN
+    return elide_label(name, heading.font, room, measure or estimated_width)
 
 
 def _navigation_button(look: Look, label: str, x: int, action: Action) -> Button:
@@ -937,9 +974,7 @@ def _cut(built: _Built, page: Menu, measure: TextMeasure) -> None:
     """
     heading = page.get_element(built.heading.id)
     assert isinstance(heading, TextElement)
-    heading.text = elide_label(
-        built.heading.text, heading.font, heading.rect.width - _HEADING_MARGIN, measure
-    )
+    heading.text = heading_text(built.heading.text, heading, measure)
     for stand, item in zip(built.grid, built.items, strict=True):
         button = page.get_button(stand.id)
         assert button is not None
@@ -1036,7 +1071,7 @@ def chapter_pages(
         if options.style_from or not options.standalone:
             raise ChapterMenuError(tr("Le menu dont les pages reprennent le style n'existe pas."))
         source = Menu()  # pages that are the disc's menu, on a disc that has none: the default look
-    look = look_of(scaled_menu(source, MenuResolution.HD_1080))
+    look = look_of(source)
     drafts = draft_pages(
         title,
         look,

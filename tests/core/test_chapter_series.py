@@ -232,6 +232,7 @@ class TestSeveralTitles:
         generate(project, a)
         following = next(x for x in pages(project, a)[0].buttons() if x.label == "Suivant")
         following.style.corner_radius = 33
+        following.style.text_outline_width, following.style.text_shadow = 2, True
         following.font.size = 29
         following.label = "Après"
         generate(project, b)

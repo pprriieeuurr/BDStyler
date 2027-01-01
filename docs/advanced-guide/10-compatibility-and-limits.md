@@ -480,8 +480,8 @@ start and when the size that it kept was made on a screen of another size; it wa
 * Music is experimental.
 * **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): one player has
   shown one. A title has one at most, on one page, without a background, a music or a time-out. It does
-  not show which track is playing, and one that was changed by hand (beyond its colors) no longer follows
-  its title when the tracks or the chapters change.
+  not show which track is playing, and one that was changed by hand (beyond its colors and the outline and
+  shadow of its labels) no longer follows its title when the tracks or the chapters change.
   Its buttons may not overlap, and they share 254 colors with all that is drawn around them. They show no
   video thumbnail, and pictures and shapes on them have not been tried on a player.
 * On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu
@@ -490,8 +490,9 @@ start and when the size that it kept was made on a screen of another size; it wa
 * A movie that is **copied in another picture size** than the one of the disc (1440 × 1080) has not been
   tried with a pop-up menu, which has the size of the disc: the checks say that a player may not show it.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
-  and shape elements: a button has none of them, whatever its shape. A gradient is linear, between two colors; a shadow is one color, blurred;
-  an image does not turn, and neither does a text
+  and shape elements. Of a button, only the label has an outline and a shadow, cut to what the button covers
+  and drawn in the 254 colors of the buttons of its menu; its box has no effect, whatever its shape. A gradient
+  is linear, between two colors; a shadow is one color, blurred; an image does not turn, and neither does a text
   ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
 **The interface**
@@ -691,6 +692,10 @@ as it should be:
   refuse a project of the candidate that has one. 2.4.0 opens those projects and keeps their menus
   ([the reference](../reference/project-file.md#the-files-of-220rc1)). Do not stay on the candidate: it
   receives no fix ([SECURITY](../../SECURITY.md#supported-versions)).
+* **A project saved with the outline and the shadow of button labels (schema 16) no longer opens in 2.11.0
+  and the releases before it**, which would drop them when they saved it again: every project saved by a version
+  that has them is at schema 16, whether or not a label has any. Keep a copy of the projects that you still want
+  to open in another version.
 * **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
   them**, 2.2.1 included: they would drop the shapes when they saved it again.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,

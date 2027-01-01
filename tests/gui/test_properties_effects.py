@@ -1,5 +1,6 @@
-"""The inspector edits the graphic effects of the elements that are not buttons: the outline and
-the shadow of a text, the opacity of an image, the rotation, the gradient and the shadow of a shape.
+"""The inspector edits the graphic effects of the elements: the outline and the shadow of a text
+and of the label of a button, the opacity of an image, the rotation, the gradient and the shadow of
+a shape.
 
 Each row is driven as the user drives it, in the window and without a modal dialog: a color is given
 to its button as the color picker gives it.
@@ -10,6 +11,8 @@ from __future__ import annotations
 import dataclasses
 import sys
 from collections.abc import Iterator
+from functools import partial
+from operator import attrgetter
 from typing import Any
 
 import pytest
@@ -37,6 +40,8 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import ColorButton, FormSection, PropertiesPanel
 from bdstyler.gui.shell.inspector import PROPERTIES, STYLE
 from bdstyler.models import (
+    Button,
+    ButtonStyle,
     ImageElement,
     MenuElement,
     Project,
@@ -115,6 +120,13 @@ ROWS = [
     Row("shape", "Décalage horizontal", "shadow_dx", 25),
     Row("shape", "Décalage vertical", "shadow_dy", -30),
     Row("shape", "Flou", "shadow_blur", 14),
+    Row("button", "Contour", "style.text_outline_color", "#AABBCCDD"),
+    Row("button", "Épaisseur du contour", "style.text_outline_width", 12),
+    Row("button", "Ombre", "style.text_shadow", False),
+    Row("button", "Couleur de l'ombre", "style.text_shadow_color", "#01020304"),
+    Row("button", "Décalage horizontal", "style.text_shadow_dx", 25),
+    Row("button", "Décalage vertical", "style.text_shadow_dy", -30),
+    Row("button", "Flou", "style.text_shadow_blur", 14),
 ]
 NUMBERS = [row for row in ROWS if isinstance(row.given, int) and not isinstance(row.given, bool)]
 #: What the editor offers for each number, with its unit: the ranges of the model
@@ -139,9 +151,10 @@ SWITCHES = [
 
 @pytest.fixture
 def project(sample_project: Project) -> Project:
-    """``sample_project`` with, on its main menu, a text, an image and a shape (an ellipse) that
-    hold effects ("text", "image", "shape"), then a text and a shape (a rectangle) as they are
-    made, without any ("plain-text", "plain-shape").
+    """``sample_project`` with, on its main menu, a text, an image, a shape (an ellipse) and a
+    button that hold effects ("text", "image", "shape", "button"), then a text, a shape (a
+    rectangle) and a button as they are made, without any ("plain-text", "plain-shape",
+    "plain-button").
 
     No value of an effect is the default of its field, nor what another row of the form shows.
     """
@@ -174,6 +187,21 @@ def project(sample_project: Project) -> Project:
         ),
         TextElement(id="plain-text", rect=Rect(900, 700, 600, 100)),
         ShapeElement(id="plain-shape", rect=Rect(900, 820, 300, 120)),
+        Button(
+            id="button",
+            rect=Rect(1300, 940, 300, 100),
+            label="Bouton",
+            style=ButtonStyle(
+                text_outline_color="#102030FF",
+                text_outline_width=7,
+                text_shadow=True,
+                text_shadow_color="#40506070",
+                text_shadow_dx=-12,
+                text_shadow_dy=9,
+                text_shadow_blur=3,
+            ),
+        ),
+        Button(id="plain-button", rect=Rect(1620, 940, 280, 100), label="Bouton"),
     ]
     return sample_project
 
@@ -383,16 +411,17 @@ def test_a_row_shows_its_field_and_a_change_in_it_is_one_undo_step(
     element = select(window, row.element)
     stack = window.document.undo_stack
     widget = field(window._props, row.label)
-    held = getattr(element, row.field)
+    read = partial(attrgetter(row.field), element)
+    held = read()
     assert shown(widget) == held != row.given
 
     give(widget, row.given)
-    assert getattr(element, row.field) == row.given
+    assert read() == row.given
     assert stack.count() == 1 and stack.undoText() == row.label
     stack.undo()
-    assert getattr(element, row.field) == held and shown(widget) == held
+    assert read() == held and shown(widget) == held
     stack.redo()
-    assert getattr(element, row.field) == row.given and shown(widget) == row.given
+    assert read() == row.given and shown(widget) == row.given
 
 
 @pytest.mark.parametrize("row", NUMBERS, ids=str)
@@ -403,10 +432,10 @@ def test_the_steps_of_a_number_are_one_undo_step(window: MainWindow, row: Row) -
     held = spin.value()
     for _ in range(3):
         spin.stepUp()
-    assert getattr(element, row.field) == held + 3
+    assert attrgetter(row.field)(element) == held + 3
     assert stack.count() == 1
     stack.undo()
-    assert getattr(element, row.field) == held == spin.value()
+    assert attrgetter(row.field)(element) == held == spin.value()
 
 
 @pytest.mark.parametrize("row", NUMBERS, ids=str)
@@ -415,12 +444,13 @@ def test_a_number_is_offered_in_the_range_of_the_editor_which_the_model_accepts(
 ) -> None:
     element = select(window, row.element)
     spin = spin_box(window._props, row.label)
-    low, high, unit = RANGES[row.field]
+    low, high, unit = RANGES[row.field.removeprefix("style.text_")]
     assert (spin.minimum(), spin.maximum(), spin.suffix()) == (low, high, unit)
     for extreme in (low, high):
         spin.setValue(extreme)
-        assert getattr(element, row.field) == extreme
-        dataclasses.replace(element)  # made again as a project file makes it: nothing is refused
+        assert attrgetter(row.field)(element) == extreme
+        # made again as a project file makes it: nothing is refused
+        dataclasses.replace(element.style if isinstance(element, Button) else element)
 
 
 @pytest.mark.parametrize(
@@ -487,6 +517,37 @@ def test_the_rows_of_an_effect_wait_for_its_check_box(
     assert waiting() == always + rows
     give(field(panel, switch), True)
     assert waiting() == always
+
+
+def test_the_label_of_a_button_has_the_sections_of_a_text_before_its_look(
+    window: MainWindow,
+) -> None:
+    select(window, "button")
+    found = sections(window._props, STYLE)
+    assert [title for title, _rows in found] == [
+        "Police",
+        "Contour du texte",
+        "Ombre du texte",
+        "Apparence (3 états)",
+    ]
+    assert dict(found[1:3]) == {
+        "Contour du texte": ["Contour", "Épaisseur du contour"],
+        "Ombre du texte": SHADOW_ROWS,
+    }
+
+
+def test_the_rows_of_the_shadow_of_a_label_wait_for_its_check_box(window: MainWindow) -> None:
+    def waiting() -> list[str]:
+        return [each for each in SHADOW_ROWS[1:] if not field(window._props, each).isEnabled()]
+
+    select(window, "plain-button")
+    assert waiting() == SHADOW_ROWS[1:]
+    select(window, "button")
+    assert waiting() == []
+    give(field(window._props, "Ombre"), False)
+    assert waiting() == SHADOW_ROWS[1:]
+    window.document.undo_stack.undo()
+    assert waiting() == []
 
 
 # --------------------------------------------------------------------------- #

@@ -214,7 +214,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
   more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
-  them, not looked at closely yet); moving, resizing (several selected elements together too, since 2.8.0),
+  them, not looked at closely yet), and an outline and a shadow for the **label of a button**, drawn in the
+  pictures of the button, in its colors (tried on no player); moving, resizing (several selected elements together too, since 2.8.0),
   snapping (to the other items, the frame, the safe areas, the guides and the grid), rulers with guides you drag
   out of them, alignment and even spacing, grouping, a layers list (hide, lock, rename, reorder), copy and paste
   (from one menu or project to another), zoom, undo/redo.
@@ -253,9 +254,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of
   the other videos, then the main menu, one that plays the title from the start and one that closes it —,
-  and you change it like any other menu; a menu that you leave as it is, its colors aside, follows its title
-  by itself. A track chosen there changes at once and stays chosen for the titles that follow, a chapter is
-  reached without starting the movie again, and every button closes the menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
+  and you change it like any other menu; a menu that you leave as it is, its colors and the outline and shadow
+  of its labels aside, follows its title by itself. A track chosen there changes at once and stays chosen for
+  the titles that follow, a chapter is reached without starting the movie again, and every button closes the
+  menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
   back and VLC played it; the [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a
   player, `--popup`.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,

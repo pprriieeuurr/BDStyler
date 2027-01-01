@@ -567,7 +567,9 @@ class ResizeElementsCommand(QUndoCommand):
 
 class SetElementsFieldCommand(QUndoCommand):
     """Gives one field (dotted path) of several elements of a menu their values, ``values`` by
-    element, as one step: what the Style tab of several elements selected writes.
+    element, as one step: what the Style tab of several elements selected writes. ``paths``: the
+    path of the elements that keep the field under another one (the outline of the label of a
+    button is ``style.text_outline_width``, that of a text ``outline_width``).
 
     With ``mergeable=True``, consecutive changes of the same field of the same elements merge into
     one step (a number typed, then stepped), which goes away once they are back where they were.
@@ -582,15 +584,19 @@ class SetElementsFieldCommand(QUndoCommand):
         text: str,
         *,
         mergeable: bool = False,
+        paths: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(text)
         self._doc = doc
         self._menu_id = menu_id
         self._field = field
         self._mergeable = mergeable
+        self._paths = {element_id: (paths or {}).get(element_id, field) for element_id in values}
         self._new = {element_id: copy.deepcopy(value) for element_id, value in values.items()}
         self._old = {
-            element_id: copy.deepcopy(get_by_path(doc.require_element(menu_id, element_id), field))
+            element_id: copy.deepcopy(
+                get_by_path(doc.require_element(menu_id, element_id), self._paths[element_id])
+            )
             for element_id in values
         }
 
@@ -609,10 +615,9 @@ class SetElementsFieldCommand(QUndoCommand):
     def _write(self, values: Mapping[str, Any]) -> None:
         for element_id, value in values.items():
             element = self._doc.require_element(self._menu_id, element_id)
-            if get_by_path(element, self._field) != value:  # nothing is said of the others
-                self._doc.apply_element_field(
-                    self._menu_id, element_id, self._field, copy.deepcopy(value)
-                )
+            path = self._paths[element_id]
+            if get_by_path(element, path) != value:  # nothing is said of the others
+                self._doc.apply_element_field(self._menu_id, element_id, path, copy.deepcopy(value))
 
     def redo(self) -> None:
         self._write(self._new)
@@ -887,18 +892,27 @@ class SetTitlePopupCommand(QUndoCommand):
     elements, and an open canvas holds them.
     """
 
-    def __init__(self, doc: ProjectDocument, title_id: str, popup: Menu | None, text: str) -> None:
+    def __init__(
+        self,
+        doc: ProjectDocument,
+        title_id: str,
+        popup: Menu | None,
+        text: str,
+        *,
+        shown: bool = True,
+    ) -> None:
         super().__init__(text)
         self._doc = doc
         self._title_id = title_id
         self._new = popup
         self._old = doc.require_title(title_id).popup
+        self._shown = shown  # whether the editor opens it (redone and undone alike)
 
     def redo(self) -> None:
-        self._doc.apply_title_popup(self._title_id, self._new)
+        self._doc.apply_title_popup(self._title_id, self._new, shown=self._shown)
 
     def undo(self) -> None:
-        self._doc.apply_title_popup(self._title_id, self._old)
+        self._doc.apply_title_popup(self._title_id, self._old, shown=self._shown)
 
 
 class RemoveTitleCommand(QUndoCommand):

@@ -186,6 +186,9 @@ _STATE_LABELS = {
     ButtonState.ACTIVATED: tr_noop("Activé"),
 }
 
+#: The outline and the shadow of the label of a button are in its style, under the names of
+#: those of a text.
+_LABEL_EFFECTS = "style.text_"
 #: Width given to the names of the rows, so that the fields line up from a section to the next; a
 #: longer name widens its column, and past the second width it widens no other.
 _NAME_WIDTH = 96
@@ -3461,10 +3464,15 @@ class PropertiesPanel(QScrollArea):
                 (TextAlign.RIGHT, tr("Droite")),
             ],
         )
-        outline = self._section(tr("Contour"), "outline", "style")
-        self._add_color(outline, tr("Contour"), "outline_color")
-        self._add_spin(outline, tr("Épaisseur du contour"), "outline_width", 0, OUTLINE_OFFERED)
-        self._build_shadow()
+        self._build_outline(tr("Contour"))
+        self._build_shadow(tr("Ombre"))
+
+    def _build_outline(self, title: str, prefix: str = "") -> None:
+        """The outline around the letters of a text, or of the label of a button (``prefix``)."""
+        form = self._section(title, "outline", "style")
+        self._add_color(form, tr("Contour"), f"{prefix}outline_color")
+        width = f"{prefix}outline_width"
+        self._add_spin(form, tr("Épaisseur du contour"), width, 0, OUTLINE_OFFERED)
 
     def _add_image_content(self, form: QFormLayout) -> None:
         self._add_path(form, tr("Fichier"), "path", tr(IMAGE_FILTER))
@@ -3509,32 +3517,35 @@ class PropertiesPanel(QScrollArea):
                 self._add_angle(gradient, tr("Angle du dégradé"), "gradient_angle"),
             ],
         )
-        self._build_shadow()
+        self._build_shadow(tr("Ombre"))
 
-    def _build_shadow(self) -> None:
-        """The shadow under a text or under a shape: the same rows for both."""
-        form = self._section(tr("Ombre"), "shadow", "style")
-        (switch,) = self._add_checks(form, ((tr("Ombre"), "shadow"),), across=True)
+    def _build_shadow(self, title: str, prefix: str = "") -> None:
+        """The shadow under a text, under a shape or under the label of a button (``prefix``):
+        the same rows for all.
+        """
+        form = self._section(title, "shadow", "style")
+        switch_path = f"{prefix}shadow"
+        (switch,) = self._add_checks(form, ((tr("Ombre"), switch_path),), across=True)
         self._wait_for(
             switch,
-            "shadow",
+            switch_path,
             [
-                self._add_color(form, tr("Couleur de l'ombre"), "shadow_color"),
+                self._add_color(form, tr("Couleur de l'ombre"), f"{prefix}shadow_color"),
                 self._add_spin(
                     form,
                     tr("Décalage horizontal"),
-                    "shadow_dx",
+                    f"{prefix}shadow_dx",
                     -SHADOW_OFFSET_OFFERED,
                     SHADOW_OFFSET_OFFERED,
                 ),
                 self._add_spin(
                     form,
                     tr("Décalage vertical"),
-                    "shadow_dy",
+                    f"{prefix}shadow_dy",
                     -SHADOW_OFFSET_OFFERED,
                     SHADOW_OFFSET_OFFERED,
                 ),
-                self._add_spin(form, tr("Flou"), "shadow_blur", 0, BLUR_OFFERED),
+                self._add_spin(form, tr("Flou"), f"{prefix}shadow_blur", 0, BLUR_OFFERED),
             ],
         )
 
@@ -3551,6 +3562,8 @@ class PropertiesPanel(QScrollArea):
     def _build_button_style(self) -> None:
         font = self._section(tr("Police"), "font", "style")
         self._add_font_controls(font, "font")
+        self._build_outline(tr("Contour du texte"), _LABEL_EFFECTS)
+        self._build_shadow(tr("Ombre du texte"), _LABEL_EFFECTS)
 
         # -- the three visual states of a Blu-ray button
         states = QTabWidget()

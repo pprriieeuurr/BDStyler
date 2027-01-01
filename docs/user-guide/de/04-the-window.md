@@ -210,8 +210,10 @@ es deren Seite **Start**. Die Liste links enthält:
 
 * **Start**: die ersten Vorlagen, um mit einem Klick ein neues Projekt zu beginnen, und Ihre letzten
   Projekte.
-* **Neu** (**Strg+N**): alle Vorlagen mit ihrem Inhalt und ihren Farbvarianten; wählen Sie eine und
-  klicken Sie auf **Projekt anlegen**. Das Feld oben durchsucht die Vorlagen. **Vorlage importieren…**
+* **Neu** (**Strg+N**): alle Vorlagen mit ihrem Inhalt und ihren Farbvarianten; wählen Sie eine und klicken
+  Sie auf **Projekt anlegen**. Das Feld oben durchsucht die Vorlagen. Hat das offene Projekt Videos (oder
+  Platzhalter zu füllen), gibt **Auf offenes Projekt anwenden** ihm stattdessen die Menüs der gewählten
+  Vorlage ([so geht es](06-menus.md#ihrem-projekt-die-menüs-einer-vorlage-geben)). **Vorlage importieren…**
   fügt eine Vorlage hinzu, die Ihnen jemand gegeben hat (eine `.bdtemplate`-Datei); Ihre eigenen Vorlagen
   lassen sich hier exportieren, umbenennen und löschen.
 * **Öffnen**: **Projekt öffnen…**, **DVDStyler-Projekt importieren…** (experimentell,

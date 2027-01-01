@@ -47,14 +47,16 @@ Other things to know:
 
 A text can have an **Outline** and a **Shadow**, an image an **Opacity**, a shape a **Rotation** by any
 angle, a **Gradient** and a **Shadow** ([Menus](../user-guide/en/06-menus.md#texts) in the user guide; the
-fields are in [The project file](../reference/project-file.md#elements)). All of them are **flattened into
-the background picture** with the element that has them:
+fields are in [The project file](../reference/project-file.md#elements)), and the label of a button an
+**Outline** and a **Shadow** [of its own](#the-outline-and-the-shadow-of-a-button-label). All of them, except
+those of the label of a button, are **flattened into the background picture** with the element that has them:
 
 * they are in **full color**: a blurred shadow or a gradient uses as many colors as it needs, and none of
   the [254 entries](#the-palette-of-the-buttons) of the buttons;
 * they **never change on screen**: like the element, they are the same whatever button is selected;
-* **the buttons have none**. For a shadow under a button, put a shape with a shadow under it: it belongs to
-  the background, and stays when the button changes state.
+* **the box of a button has none**. For a shadow under a button, put a shape with a shadow under it: it belongs
+  to the background, and stays when the button changes state. The [label](#the-outline-and-the-shadow-of-a-button-label)
+  is the exception, and its effects are part of the pictures of the button.
 
 How they are drawn:
 
@@ -98,6 +100,29 @@ pixel.
 The background picture is then encoded as video like any other. **One player has shown a menu with some of
 these effects, and nobody has looked at them closely**: how a set-top player shows a soft shadow or a
 gradient once encoded is what test A4 of [QUALIFICATION.md](../QUALIFICATION.md) looks at.
+
+### The outline and the shadow of a button label
+
+The label of a button has an **Outline** and a **Shadow** too, in the **Text outline** and **Text shadow** sections
+of its **Style** tab, kept in its [style](../reference/project-file.md#button-style) (schema 16) with the same
+limits as those of a text, and the same in the three states. Unlike those of a text, they are **part of the three
+pictures of the button**:
+
+* they are drawn under the letters, the shadow first, then the outline, from the silhouette of the letters, by
+  the same code as those of a text (`bdstyler.core.effects.label_underlays`). The letters keep their size, their
+  place and their lines, and a label without a visible effect is drawn as it was, to the pixel;
+* they are **cut to what the button covers** (its box, with the plate of a
+  [label placed apart](#the-text-apart-from-the-picture)), which is all that the disc holds of the button: a wide
+  outline or a far shadow on a button that is too small for it is cut at its edges;
+* they share the [254 colors](#the-palette-of-the-buttons) of the buttons of their menu: a soft shadow is many
+  shades, which leave fewer to the rest of a menu whose buttons already have many colors;
+* the [conversion to the other format](#a-menu-in-the-other-format) scales their width, offsets and blur, and
+  **Resize the text too** does so when [several elements are resized](#resizing-several-elements-together).
+
+A generated chapter menu, a chapter menu made again and a standard pop-up menu that BDStyler makes again by
+itself, or when a template is applied, keep those of the buttons that they take their look from (**Make the
+pop-up menu again** does not), and a pop-up menu that only differs in them still follows its title. **No
+player has been tried with them.**
 
 ## A menu in the other format
 
@@ -188,7 +213,8 @@ the disc written on the computer and the Android application draw it the same wa
    shows all of the picture and lets the plate show around it, **stretch** gives it the shape of the
    button. A picture of exactly the size of the button is not scaled, whatever the fit;
 3. **the border** of the state, over the picture: a translucent border lets the picture show under it;
-4. **the text**, over everything.
+4. **the text**, over everything, its [shadow and outline](#the-outline-and-the-shadow-of-a-button-label), if it
+   has any, just under its letters.
 
 With one picture for the three states, what tells them apart is what is drawn over it: the fill (a
 translucent plate tints it), the border and the color of the text. A **Selected** state with a thick
@@ -281,7 +307,7 @@ buttons** does it for all of them, in one undo step (**Inside the button** bring
 * **The plate** is a box with the fill and the border of the button in that state, its corners rounded by the button's
   **Corner radius** (whatever its shape), at most 16 pixels so that no line of the text runs out of it, but neither
   its picture nor its shape, and the label in the color of the text of that state, centered, on as many lines as it
-  needs. Letters that do not fit are drawn smaller, down to 12 pixels (or the size of the letters of the button, if
+  needs, with the [outline and the shadow](#the-outline-and-the-shadow-of-a-button-label) of the label. Letters that do not fit are drawn smaller, down to 12 pixels (or the size of the letters of the button, if
   smaller), and cut beyond that. An empty label draws no plate.
 * **What the button covers** is the picture and the plate: the three pictures of the button are of that size on the
   disc, transparent between the two, and the checks of the frame and of overlaps look at all of it
@@ -824,9 +850,10 @@ menu**, when the disc has one, **From the start** and **Close**:
   [color schemes](../user-guide/en/06-menus.md#colors-of-the-whole-project), and the bar stays dark.
 
 It is made from the title and the disc as they are at that moment, and **follows them as long as nothing in it
-is changed but its colors**: tracks checked, unchecked or moved, chapters added, another video file, or
-another video of the disc added, removed or renamed, make it again, with the colors that it has (in the language in
-which it was made, after a change of the disc format too). A menu changed otherwise stays as it is, and an
+is changed but its colors, and the outline and shadow of its labels**: tracks checked, unchecked or moved,
+chapters added, another video file, or another video of the disc added, removed or renamed, make it again,
+with the colors, outline and shadow that it has (in the language in which it was made, after a change of the
+disc format too). A menu changed otherwise stays as it is, and an
 update of the chapter menu does not touch it; **Make the pop-up menu again** starts from the title once more,
 and forgets what was changed by hand.
 

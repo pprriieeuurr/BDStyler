@@ -9,9 +9,9 @@ from typing import ClassVar
 from bdstyler.i18n import tr
 
 from .action import Action
-from .base import COORDINATE_LIMIT, STROKE_LIMIT, check_range
-from .color import WHITE, normalize_color
-from .elements import ElementBase, FontStyle
+from .base import COORDINATE_LIMIT, OUTLINE_LIMIT, STROKE_LIMIT, check_range
+from .color import BLACK, SHADOW, WHITE, normalize_color
+from .elements import ElementBase, FontStyle, check_shadow
 from .enums import ButtonState, Direction, ElementKind, FitMode, ShapeKind
 from .geometry import Rect, clamped_rect
 
@@ -52,6 +52,10 @@ class ButtonStyle:
 
     A button has one :attr:`shape` for its three states, which the fill, the picture, the border
     and the picture of a video follow (:func:`bdstyler.models.shapes.button_figure`).
+
+    The label may have an outline and a shadow, as a text element does (schema 16). They are the
+    same in the three states, whose letters keep their own colors, and they are named ``text_``
+    and then as the settings of a text.
     """
 
     normal: StateStyle = field(
@@ -80,11 +84,24 @@ class ButtonStyle:
     #: a rectangle by default, which every button was before shapes. ``corner_radius`` counts for
     #: a rectangle and a speech bubble only.
     shape: ShapeKind = ShapeKind.RECTANGLE
+    #: The outline of the letters of the label, drawn outside them; 0 = none.
+    text_outline_color: str = BLACK
+    text_outline_width: int = 0
+    #: The shadow of the label (:func:`bdstyler.core.effects.label_underlays`), blurred by
+    #: ``text_shadow_blur``; like the outline, it is kept inside the pictures of the button.
+    text_shadow: bool = False
+    text_shadow_color: str = SHADOW
+    text_shadow_dx: int = 4
+    text_shadow_dy: int = 4
+    text_shadow_blur: int = 6
 
     def __post_init__(self) -> None:
         if self.corner_radius < 0:
             raise ValueError(tr("ButtonStyle : le rayon de coin doit être ≥ 0"))
         check_range("ButtonStyle.corner_radius", self.corner_radius, 0, COORDINATE_LIMIT)
+        self.text_outline_color = normalize_color(self.text_outline_color)
+        check_range("ButtonStyle.text_outline_width", self.text_outline_width, 0, OUTLINE_LIMIT)
+        check_shadow(self, "text_")
 
     def for_state(self, state: ButtonState) -> StateStyle:
         if state is ButtonState.SELECTED:

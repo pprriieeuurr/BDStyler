@@ -28,6 +28,7 @@ the [user guide](../user-guide/en/12-android.md).
 | Command | Where | Shortcut |
 |---|---|---|
 | **New project…**: start from a template or an empty project | File view › **Home** (a click on a template) or **New** (choose a template, then **Create the project**) | Ctrl+N, opens **New** |
+| **Apply to open project**: the open project keeps its videos and takes the menus of a template ([templates](../advanced-guide/05-templates.md#applying-a-template-to-an-open-project)) | File view › **New** (choose a template, then **Apply to open project**) | |
 | **Import a template…**: add a `.bdtemplate` file to your templates | File view › **New** | |
 | **Export…**, **Rename…**, **Delete…** a template of yours | File view › **New**, under the templates, once one of yours is chosen | |
 | **Open…** a project | File view › **Open** or **Home** › **Open a project…** | Ctrl+O |

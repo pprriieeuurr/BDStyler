@@ -230,6 +230,11 @@ LANGUAGES = (
 _COMMON = {"name", "visible", "locked"}
 _FONT = {"font.size", "font.bold", "font.italic"}
 _SHADOW = {"shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}
+#: The outline and the shadow of the label of a button, the same in its three states: those of a
+#: text, under ``style.text_``.
+_LABEL_EFFECTS = tuple(
+    f"text_{name}" for name in sorted({"outline_color", "outline_width"} | _SHADOW)
+)
 _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
     TextElement: _COMMON
     | _FONT
@@ -243,6 +248,7 @@ _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
     Button: _COMMON
     | _FONT
     | {"label", "style.corner_radius", "thumbnail_title_id", "thumbnail_time"}
+    | {f"style.{name}" for name in _LABEL_EFFECTS}
     | button_pictures.FIELDS
     | {
         f"style.{state.value}.{field}"
@@ -1171,8 +1177,9 @@ class Editor:
 
     def op_copy_style(self, menu_id: str, element_id: str, everywhere: bool = False) -> None:
         """Gives the other buttons of the menu, or of the project, the look of this one. Given to
-        the whole project, the standard pop-up menus only take its colors: their sizes and their
-        font fit their rows, and they go on following their titles.
+        the whole project, the standard pop-up menus only take its colors, with the outline and the
+        shadow of its label: their sizes and their font fit their rows, and they go on following
+        their titles.
         """
         source = self._button(menu_id, element_id)
         menus = self.project.every_menu() if everywhere else [self._menu(menu_id)]
@@ -1191,6 +1198,8 @@ class Editor:
                         given, kept = source.style.for_state(state), button.style.for_state(state)
                         kept.fill, kept.border_color = given.fill, given.border_color
                         kept.text_color = given.text_color
+                    for name in _LABEL_EFFECTS:
+                        setattr(button.style, name, getattr(source.style, name))
                 else:
                     button.style = copy.deepcopy(source.style)
                     button.font = copy.deepcopy(source.font)
@@ -1821,6 +1830,7 @@ def _with_field(obj: Any, parts: Sequence[str], value: Any) -> Any:
 
 def _converted(name: str, value: Any) -> Any:
     """A value from JSON, as the field ``name`` holds it."""
+    name = name.removeprefix("text_")  # those of the label of a button are kept as a text's are
     if name == "align":
         return TextAlign(value)
     if name in ("fit", "image_fit"):
@@ -2042,6 +2052,7 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
             font=_font_state(element.font),
             style={
                 "corner_radius": style.corner_radius,
+                **{name: getattr(style, name) for name in _LABEL_EFFECTS},
                 **button_pictures.style_state(style, lost),
                 **looks,
             },

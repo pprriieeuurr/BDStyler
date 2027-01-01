@@ -96,8 +96,9 @@ class Project:
     #: do not know; 13: the texts that show the name of a title; 14: the length and the fades of a
     #: menu that moves, the length of its video background and a button label apart from its
     #: video picture; 15: the button that plays several titles in a row, the button that resumes a
-    #: film, the sound and subtitles chosen by their language and the photo slideshow of a title.
-    SCHEMA_VERSION: ClassVar[int] = 15
+    #: film, the sound and subtitles chosen by their language and the photo slideshow of a title;
+    #: 16: the outline and the shadow of the label of a button.
+    SCHEMA_VERSION: ClassVar[int] = 16
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

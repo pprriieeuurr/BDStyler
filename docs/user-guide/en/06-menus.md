@@ -242,9 +242,11 @@ BDStyler does not keep the two boxes once you close the window.
 ### The style of several items at once
 
 Since 2.10.0, with several items selected, the **Style** tab sets them together. It has the sections of each kind of item
-among them: **Font** for texts and buttons, **Appearance (3 states)** for buttons, **Outline** for texts,
-**Fill and outline** and **Gradient** for shapes, **Shadow** for texts and shapes, **Opacity** for images. Where
-only some of the items are concerned, an **Applies to:** line says which.
+among them: **Font** for texts and buttons, **Appearance (3 states)** for buttons, **Outline** for texts and
+buttons, **Fill and outline** and **Gradient** for shapes, **Shadow** for texts, shapes and buttons, **Opacity**
+for images. On a button, **Outline** and **Shadow** are those of [its label](07-buttons.md#the-outline-and-the-shadow-of-the-label).
+A section that concerns only buttons is called **Text outline** or **Text shadow**. Where only some of the items
+are concerned, an **Applies to:** line says which.
 
 * Where the items differ, a field says **(mixed)**, a color shows theirs side by side and a box is half
   checked. Nothing changes until you change a field yourself.
@@ -526,8 +528,8 @@ rectangle or an ellipse, which did not turn then, has its rotation back at 0.
 
 ## Shadows
 
-A text or a shape can cast a shadow: its own outline in one color, moved and blurred, drawn under it.
-Tick **Shadow** in its properties, then set:
+A text, a shape or the label of a button can cast a shadow: its own outline in one color, moved and blurred,
+drawn under it. Tick **Shadow** in its properties, then set:
 
 * **Shadow color**: the color of the shadow, with its opacity. A new shadow is black, at 60 %.
 * **Horizontal offset** and **Vertical offset**: how far the shadow is moved to the right and down, from
@@ -535,13 +537,15 @@ Tick **Shadow** in its properties, then set:
   where a blur makes it a halo.
 * **Blur**: over how many pixels the edge of the shadow fades, from 0 to 50; at 0 the edge is sharp.
 
-The shadow of a text follows its letters, with their outline if they have one; the shadow of a shape
-follows the shape as it is turned, border included. A shadow shows through an item that is not opaque.
+The shadow of a text or of a label follows its letters, with their outline if they have one; the shadow of a
+shape follows the shape as it is turned, border included. A shadow shows through an item that is not opaque.
 
-A shadow and an outline are drawn around their item: they may go beyond its frame, and beyond the menu,
-where they are cut. They do not count when the item is moved, snapped or aligned, and a click on them does
-not select it. Like the rest of the menu they are part of its background picture, in full color; the
-buttons have no such effects ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)).
+A shadow and an outline of a text or a shape are drawn around their item: they may go beyond its frame, and
+beyond the menu, where they are cut. They do not count when the item is moved, snapped or aligned, and a click
+on them does not select it. Like the rest of the menu they are part of its background picture, in full color.
+Those of [the label of a button](07-buttons.md#the-outline-and-the-shadow-of-the-label) are part of the pictures
+of the button instead: they are cut at its edges and share the colors of the buttons
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md)).
 
 ## The pop-up menu of a title
 
@@ -590,6 +594,37 @@ every color that the menus use, each with what it paints, and a preview of a men
   not listed, and neither a change of color nor a color scheme touches it.
 
 The whole change is one step of **Ctrl+Z**.
+
+## Giving your project the menus of a template
+
+A project made earlier can take the menus of a template (one of BDStyler's or one of yours) without
+starting over: its videos stay, with their names, tracks, chapters and settings.
+
+1. With the project open, click **File**, then **New**.
+2. Choose a template and one of its color schemes, then click **Apply to open project** (next to
+   **Create the project**).
+3. A box shows which video takes which slot of the template, in the order of the project; **Move up** and
+   **Move down** change it. It also says what the change does: which menus are replaced, which videos the
+   template has no slot for, and what happens to the chapter menus.
+4. Click **Apply**. **Ctrl+Z** gives back the project as it was.
+
+* **All the menus of the disc are replaced** by those of the template, with their pictures and texts. The
+  name of the project and the settings of the disc stay.
+* The **title** written on the main menu and its **music** are kept, even when the template has its own,
+  unless you untick their boxes. A title too long for the template's is written in smaller letters, and the
+  box says when it would still be cut.
+* A **slot without a video** is removed with its buttons, unless you untick **Remove the slots without a
+  video**. A **video without a slot** stays on the disc, without a button in the menus (but for a
+  **Play all** button, which plays it too).
+* A [chapter menu that BDStyler generated](05-videos-and-titles.md#chapters) is made again in the style of
+  the template when the template has a chapter menu for that video; else it is removed, and the box says so:
+  **Generate the chapter menu** makes it again.
+* A **video without chapters** gets some, spread over its length, if the menus of the template have chapter
+  buttons for it; the box says so.
+* [Pop-up menus](05-videos-and-titles.md#pop-up-menu) that you changed are kept (a button that showed a menu
+  which is gone shows the menu of the same name, else the main menu); the ready-made ones are made again in
+  the colors of the new menus, with the outline and shadow that their buttons had. A video that had none gets
+  a ready-made one if the template has them (**Remove the pop-up menu** takes it away).
 
 ## Saving your menus as a template
 

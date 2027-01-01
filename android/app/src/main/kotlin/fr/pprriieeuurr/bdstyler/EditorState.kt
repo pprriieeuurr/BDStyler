@@ -168,6 +168,10 @@ sealed interface ElementContent {
     data class Push(
         val label: String,
         val font: FontState,
+        /** The outline and the shadow of the label, the same in the three states. */
+        val outlineColor: String,
+        val outlineWidth: Int,
+        val shadow: ShadowState,
         val cornerRadius: Int,
         val imagePath: String?,
         val imageFit: String,
@@ -515,6 +519,15 @@ private fun parseElement(element: JSONObject): ElementState {
             ElementContent.Push(
                 label = element.getString("label"),
                 font = parseFont(element),
+                outlineColor = style.getString("text_outline_color"),
+                outlineWidth = style.getInt("text_outline_width"),
+                shadow = ShadowState(
+                    style.getBoolean("text_shadow"),
+                    style.getString("text_shadow_color"),
+                    style.getInt("text_shadow_dx"),
+                    style.getInt("text_shadow_dy"),
+                    style.getInt("text_shadow_blur"),
+                ),
                 cornerRadius = style.getInt("corner_radius"),
                 imagePath = style.stringOrNull("image_path"),
                 imageFit = style.getString("image_fit"),

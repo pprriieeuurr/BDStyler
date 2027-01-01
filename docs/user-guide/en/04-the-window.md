@@ -185,7 +185,9 @@ open. The list on the left holds:
 
 * **Home**: the first templates, to start a new project in one click, and your recent projects.
 * **New** (**Ctrl+N**): every template, with what it holds and its color schemes; choose one, then click
-  **Create the project**. The box at the top searches the templates. **Import a template…** adds a template
+  **Create the project**. The box at the top searches the templates. When the open project has videos (or
+  slots to fill), **Apply to open project** gives it the menus of the chosen template instead
+  ([how](06-menus.md#giving-your-project-the-menus-of-a-template)). **Import a template…** adds a template
   that someone gave you (a `.bdtemplate` file); your own templates can be exported, renamed and deleted
   here.
 * **Open**: **Open a project…**, **Import a DVDStyler project…** (experimental,

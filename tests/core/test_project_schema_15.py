@@ -15,11 +15,6 @@ from bdstyler.core.project_io import ProjectFormatError, project_from_dict, proj
 from bdstyler.models import Project
 
 
-def test_a_project_is_saved_at_schema_15(sample_project: Project) -> None:
-    assert Project.SCHEMA_VERSION == 15
-    assert project_to_dict(sample_project)["schema_version"] == 15
-
-
 def test_a_file_of_schema_14_loads_as_it_was(sample_project: Project) -> None:
     data = project_to_dict(sample_project)
     data["schema_version"] = 14

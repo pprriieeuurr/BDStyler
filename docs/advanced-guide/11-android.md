@@ -238,9 +238,10 @@ that is in no group, and a duplicated menu gets groups of its own and the same g
 
 **The effects of the elements** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are
 set on the phone with the same fields and the same limits as on the computer: the outline and the shadow
-of a text, the opacity of an image, the rotation, the gradient and the shadow of a shape. They are worked
-out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt), so the editor of the
-phone and the menus of a disc made on it show them as the computer does, the font aside. In the editor:
+of a text and of the label of a button, the opacity of an image, the rotation, the gradient and the shadow of a
+shape. They are worked out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt),
+so the editor of the phone and the menus of a disc made on it show them as the computer does, the font aside.
+In the editor:
 
 * the picture of an element is as large as what it draws and no larger — the box that it fills, which is
   not its own once a shape is turned, and what goes beyond it: a shadow, an outline, a border too wide —,
@@ -407,9 +408,9 @@ same file whichever screen edited it. What the two screens share are the fields 
   `gui/shell/commands.py`, for the main commands only: File, Edit, Add, Arrange, Menu and View, which
   holds the zoom and the looks).
 * **The effects** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are on the **Style**
-  tab: `TextOutlineFields` and `ShadowFields` for a text, `PictureOpacityField` for an image,
-  `ShapeGradientFields` and `ShadowFields` for a shape (each in its own section, as on the computer); the
-  **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
+  tab: `TextOutlineFields` and `ShadowFields` for a text and for the label of a button (under the font of its
+  look), `PictureOpacityField` for an image, `ShapeGradientFields` and `ShadowFields` for a shape (each in its
+  own section, as on the computer); the **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
   are the functions of `Properties.kt` that the editor of the phone calls too, so the fields, the ranges
   and the changes (one `Editor.op_*` each) are the same on both screens.
 * **The pop-up menu of a title** (experimental): the **Title** tab has the section of the phone, and the

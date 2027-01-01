@@ -80,8 +80,9 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     zeichnen kann, weil ffmpeg fehlt, wird nicht erstellt, wie bei jedem anderen Bild eines Menüs.
     Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
     denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
-    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
-    ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
+    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)), ebenso **Kontur** und
+    **Schatten** der [Beschriftung einer Schaltfläche](07-buttons.md#kontur-und-schatten-der-beschriftung),
+    unter ihrer Schriftart. Das Menü wird mit ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
     von 0 zurück auf 345. Die beiden Versätze eines Schattens können negativ sein: Ihre Felder öffnen
     deshalb die Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht (die Zifferntastatur
     mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null. **X** und **Y** öffnen die
@@ -236,9 +237,10 @@ Telefon macht dasselbe wie der Computer.
   Spuren und den Kapiteln des Titels und aus den anderen Videos ein fertiges Menü und öffnet es auf der Registerkarte **Menüs**.
   **Pop-up-Menü bearbeiten** öffnet das, das der Titel schon hat.
 * **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
-  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst, wie am Computer. Was Sie sonst
-  daran geändert haben, geht beim Neuerstellen verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen
-  nicht nach: **Rückgängig** holt das Menü zurück.
+  Sie im Menü nur die Farben sowie Kontur und Schatten der Beschriftungen geändert haben, folgt es dem Titel
+  von selbst, wie am Computer. Alles, was Sie daran geändert haben, auch Farben, Kontur und Schatten, geht beim
+  Neuerstellen verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen nicht nach: **Rückgängig** holt
+  das Menü zurück.
 * Auf der Registerkarte **Menüs** steht es in der Liste der Menüs nach den anderen, als **Pop-up-Menü von
   „Film“**. Es wird bearbeitet wie sie, über einem Bild des Films oder einem dunklen Grau, wenn das Telefon
   keines zu zeigen hat; gebrannt wird das nie. Es bekommt keinen Namen, keinen Hintergrund und keine Musik. Es
@@ -287,7 +289,7 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
 * **Rechts**: der **Inspektor**: **Eigenschaften**, **Titel**, **Navigation** und **Stil** dessen, was
   ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel). Die Effekte
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
-  **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
+  **Schatten** eines Textes oder der Beschriftung einer Schaltfläche, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
   **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**. Sind mehrere
   Elemente ausgewählt, sagt er, wie viele, mit Schaltflächen zum Duplizieren oder Löschen; **Navigation** und
   **Stil** gelten nur für ein einzelnes Element.

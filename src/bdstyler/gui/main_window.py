@@ -72,6 +72,7 @@ from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
+from bdstyler.core.restyle import Restyle, RestyleChoices
 from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
@@ -261,6 +262,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.show_import_notes: Callable[[str, list[str]], None] = self._show_import_notes_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
+        #: Template applied to the open project: what is chosen, or ``None``.
+        self.ask_apply_template: Callable[
+            [str, Callable[[RestyleChoices], Restyle], list[Title]], RestyleChoices | None
+        ] = self._ask_apply_template_box
         #: How the chapter menu of a title is made: the choices of the user, or ``None``.
         self.ask_chapter_menu: Callable[[Project, Title], ChapterMenuOptions | None] = (
             self._ask_chapter_menu_box
@@ -523,6 +528,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         view.backRequested.connect(self.close_backstage)
         view.pageChanged.connect(self._on_file_page_changed)
         view.templateChosen.connect(self._create_from_backstage)
+        view.templateApplied.connect(self._apply_from_backstage)
         view.importRequested.connect(self.import_template)
         view.exportRequested.connect(self.export_template)
         view.renameRequested.connect(self.rename_template)
@@ -820,6 +826,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _create_from_backstage(self, key: str, variant: str) -> None:
         self._start(StartChoice(template=key, variant=variant or None))
+
+    def _apply_from_backstage(self, key: str, variant: str) -> None:
+        self.apply_template(key, variant or None)
 
     def _open_from_backstage(self, path: str) -> None:
         self._start(StartChoice(path=Path(path)))

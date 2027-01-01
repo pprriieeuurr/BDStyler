@@ -346,10 +346,10 @@ un titre qui n'en a pas, la touche ne fait rien.
   se modifie comme les autres : [Les menus](06-menus.md#le-menu-pop-up-dun-titre) dit ce qu'il a de
   différent, et [Les boutons](07-buttons.md#dans-le-menu-pop-up-dun-titre) ce que font ses boutons.
 * **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
-  n'avez changé que les couleurs du menu, il suit le titre de lui-même (ses pistes, ses chapitres, sa
-  vidéo, et les autres vidéos du disque : ajoutées, retirées ou renommées). Un menu que vous avez changé autrement
-  reste comme vous l'avez laissé : le refaire le met à jour, et ce que vous y avez changé est perdu
-  (**Ctrl+Z** le fait revenir).
+  n'avez changé que les couleurs du menu, et le contour et l'ombre de ses libellés, il suit le titre de
+  lui-même (ses pistes, ses chapitres, sa vidéo, et les autres vidéos du disque : ajoutées, retirées ou
+  renommées). Un menu que vous avez changé autrement reste comme vous l'avez laissé : le refaire le met à
+  jour, et ce que vous y avez changé est perdu (**Ctrl+Z** le fait revenir).
 * **Retirer le menu pop-up** l'enlève du titre, une fois que vous avez confirmé.
 
 Le menu du clic droit sur un titre, dans le volet de gauche, crée, modifie et retire lui aussi son menu

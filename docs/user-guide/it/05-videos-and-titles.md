@@ -345,9 +345,10 @@ l'ha, il tasto non fa niente.
   cosa ha di diverso, e [I pulsanti](07-buttons.md#nel-menu-a-comparsa-di-un-titolo) che cosa fanno i suoi
   pulsanti.
 * **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
-  hai cambiato solo i colori, segue il titolo da sé (le sue tracce, i suoi capitoli, il suo video, e gli
-  altri video del disco, aggiunti, rimossi o rinominati). Un menu che hai modificato in altro modo resta come l'hai
-  lasciato: rifarlo lo aggiorna, e ciò che vi avevi modificato si perde (**Ctrl+Z** lo fa tornare).
+  hai cambiato solo i colori e il contorno e l'ombra delle etichette, segue il titolo da sé (le sue tracce,
+  i suoi capitoli, il suo video, e gli altri video del disco, aggiunti, rimossi o rinominati). Un menu che
+  hai modificato in altro modo resta come l'hai lasciato: rifarlo lo aggiorna, e ciò che vi avevi modificato
+  si perde (**Ctrl+Z** lo fa tornare).
 * **Rimuovi il menu a comparsa** lo toglie al titolo, una volta che hai confermato.
 
 Anche il menu del clic destro su un titolo, nel riquadro di sinistra, crea, modifica e rimuove il suo menu a

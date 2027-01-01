@@ -133,6 +133,17 @@ def even_chapters(duration_ms: int, count: int) -> list[Chapter]:
     ]
 
 
+def spread_chapters(project: Project, title_id: str, duration_ms: int) -> list[Chapter]:
+    """Chapters spread over a video that has none, as many as the menus ask of it (a chapter menu
+    of a template); none if they ask for one at most, or if the video is too short for them (a
+    second each at least).
+    """
+    needed = chapters_needed(project, title_id)
+    if needed > 1 and duration_ms >= needed * _MIN_CHAPTER_MS:
+        return even_chapters(duration_ms, needed)
+    return []
+
+
 def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str, Any]:
     """Fields to set on ``title`` so that it plays the video analyzed in ``analysis``.
 
@@ -168,10 +179,7 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     chapters = chapters_for(info) or [
         chapter for chapter in own_chapters if not duration or chapter.time_ms < duration
     ]
-    needed = chapters_needed(project, title.id)
-    if not chapters and needed > 1 and duration >= needed * _MIN_CHAPTER_MS:
-        chapters = even_chapters(duration, needed)
-    fields["chapters"] = chapters
+    fields["chapters"] = chapters or spread_chapters(project, title.id, duration)
     return fields
 
 

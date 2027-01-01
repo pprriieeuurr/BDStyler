@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
+from operator import attrgetter
 
 from bdstyler.models import (
     RGBA,
@@ -118,10 +119,18 @@ def _menu_uses(menu: Menu, *, popup: bool = False) -> Iterable[ColorUse]:
     def use(element_id: str, field: str, kind: str, color: str, shown: bool) -> ColorUse:
         return ColorUse(menu.id, element_id, field, kind, color, shown)
 
-    def effect(element: TextElement | ShapeElement, field: str, kind: str, on: bool) -> ColorUse:
-        """The color of an effect of ``element``, which counts only while the effect is ``on``."""
-        color: str = getattr(element, field)
-        shown = element.visible and on
+    def effect(
+        element: TextElement | ShapeElement | Button,
+        field: str,
+        kind: str,
+        on: bool,
+        drawn: bool = True,
+    ) -> ColorUse:
+        """The color of an effect of ``element``, which counts only while the effect is ``on``;
+        ``drawn``: whether the element draws what has the effect.
+        """
+        color: str = attrgetter(field)(element)
+        shown = element.visible and drawn and on
         return ColorUse(menu.id, element.id, field, kind, color, shown, idle=not on)
 
     if not popup:  # behind a pop-up menu is the movie: its background is not drawn
@@ -155,6 +164,11 @@ def _menu_uses(menu: Menu, *, popup: bool = False) -> Iterable[ColorUse]:
                 yield use(
                     element.id, f"{prefix}.text_color", f"{kind}.text", style.text_color, labelled
                 )
+            look, worded = element.style, bool(element.label)  # the three states share these
+            outlined = look.text_outline_width > 0
+            outline, shadow = "style.text_outline_color", "style.text_shadow_color"
+            yield effect(element, outline, "button.text.outline", outlined, worded)
+            yield effect(element, shadow, "button.text.shadow", look.text_shadow, worded)
 
 
 def color_uses(project: Project) -> list[ColorUse]:

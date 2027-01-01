@@ -12,6 +12,22 @@ actions on the **Properties** tab, its looks on the **Style** tab, the arrows on
 * **Label** (**Properties** tab): the text written on the button, such as "Play" or "Chapter 3".
 * **Font**, **Size**, **Bold**, **Italic** (**Style** tab): as for a text.
 
+### The outline and the shadow of the label
+
+The **Text outline** and **Text shadow** sections of the **Style** tab, under the font, keep a label readable
+over a photo or a video behind the menu. They are set as those of a text ([Texts](06-menus.md#texts),
+[Shadows](06-menus.md#shadows)) and are the same in the three states. The letters keep their size, their place
+and their lines.
+
+* They are part of the three pictures of the button: what would go beyond the button (its box, with the plate
+  of a [text apart from the picture](#text-apart-from-the-picture)) is cut. Give the button some room around
+  its letters for a wide outline or a far shadow.
+* Their colors are among the 254 that the buttons of a menu share: a soft shadow adds shades.
+* New buttons, the templates and the ready-made pop-up menus have none until you turn them on; a generated
+  chapter menu takes those of the button that it is styled from. A pop-up menu that BDStyler makes again by
+  itself keeps yours; **Make the pop-up menu again** starts without them.
+* The **Android** application edits them too. **Not tried on a set-top player.**
+
 ## The look, in three states
 
 A button is drawn three times, because the viewer must see where the highlight is:

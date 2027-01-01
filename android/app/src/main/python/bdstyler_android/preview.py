@@ -19,6 +19,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from bdstyler.core import effects
 from bdstyler.core.thumbnail_area import layout_of
 from bdstyler.models import (
     Button,
@@ -65,7 +66,7 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
             style.fill, style.border_color, style.border_width, style.text_color,
             element.style.corner_radius, element.thumbnail_title_id is not None,
             *_video_room(element), *drawing_name(element, state), *_shape_name(element),
-            *_label_apart(element),
+            *_label_apart(element), *_label_effects(element),
         )  # fmt: skip
     else:
         return None
@@ -100,6 +101,14 @@ def _shape_name(button: Button) -> tuple[str, ...]:
     """
     shape = button.style.shape
     return () if shape is ShapeKind.RECTANGLE else (shape.value,)
+
+
+def _label_effects(button: Button) -> tuple[Any, ...]:
+    """The outline and the shadow of the label, which are part of how it is drawn; a button with
+    neither keeps the name that it always had.
+    """
+    look = effects.label_look(button.style)
+    return (look,) if look else ()
 
 
 def _shadow(element: TextElement | ShapeElement) -> tuple[Any, ...]:

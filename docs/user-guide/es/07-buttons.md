@@ -13,6 +13,22 @@ la pestaña **Navegación**.
 * **Etiqueta** (pestaña **Propiedades**): el texto escrito en el botón, como «Reproducir» o «Capítulo 3».
 * **Fuente**, **Tamaño**, **Negrita**, **Cursiva** (pestaña **Estilo**): como en un texto.
 
+### El contorno y la sombra de la etiqueta
+
+Las secciones **Contorno del texto** y **Sombra del texto** de la pestaña **Estilo**, debajo de la fuente, mantienen
+legible una etiqueta sobre una foto o un vídeo detrás del menú. Se ajustan como las de un texto
+([Los textos](06-menus.md#los-textos), [Las sombras](06-menus.md#las-sombras)) y valen para los tres estados. Las
+letras conservan su tamaño, su sitio y sus líneas.
+
+* Forman parte de las tres imágenes del botón: lo que saldría del botón (su caja, con la placa de un
+  [texto separado de la imagen](#el-texto-separado-de-la-imagen)) se recorta. Deja sitio al botón alrededor de
+  sus letras para un contorno ancho o una sombra lejana.
+* Sus colores están entre los 254 que comparten los botones de un menú: una sombra suave añade tonos.
+* Los botones nuevos, las plantillas y los menús emergentes ya hechos no tienen ninguno hasta que los activas;
+  un menú de capítulos generado toma los del botón cuyo aspecto recibe. Un menú emergente que BDStyler vuelve a
+  crear por sí solo conserva los tuyos; **Volver a crear el menú emergente** empieza sin ellos.
+* La aplicación **Android** también los ajusta. **Sin probar en un reproductor de salón.**
+
 ## El aspecto, en tres estados
 
 Un botón se dibuja tres veces, porque el espectador debe ver dónde está el resaltado:

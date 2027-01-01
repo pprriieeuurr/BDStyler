@@ -203,9 +203,11 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
 
 * **Home**: i primi modelli, per iniziare un nuovo progetto con un clic, e i tuoi progetti recenti.
 * **Nuovo** (**Ctrl+N**): tutti i modelli, con ciò che contengono e le loro combinazioni di colori; scegline
-  uno, poi fai clic su **Crea il progetto**. La casella in alto cerca tra i modelli. **Importa un
-  modello…** aggiunge un modello che qualcuno ti ha dato (un file `.bdtemplate`); qui si possono anche
-  esportare, rinominare ed eliminare i tuoi modelli.
+  uno, poi fai clic su **Crea il progetto**. La casella in alto cerca tra i modelli. Se il progetto aperto
+  ha dei video (o slot da riempire), **Applica al progetto aperto** gli dà invece i menu del modello scelto
+  ([come](06-menus.md#dare-al-tuo-progetto-i-menu-di-un-modello)). **Importa un modello…** aggiunge un
+  modello che qualcuno ti ha dato (un file `.bdtemplate`); qui si possono anche esportare, rinominare ed
+  eliminare i tuoi modelli.
 * **Apri**: **Apri un progetto…**, **Importa un progetto di DVDStyler…** (sperimentale,
   [più sotto](#importare-un-progetto-di-dvdstyler-sperimentale)) e i tuoi progetti recenti (dieci al
   massimo).

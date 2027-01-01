@@ -206,6 +206,8 @@ def a_menu() -> Menu:
                 selected=StateStyle(border_width=6),
                 activated=StateStyle(border_width=12),
                 corner_radius=24,
+                text_outline_width=4, text_shadow=True, text_shadow_dx=-5, text_shadow_dy=-7,
+                text_shadow_blur=10,
             ),
         ),
     ]  # fmt: skip
@@ -244,6 +246,10 @@ class TestWhatChanges:
             ("b", "style.normal.border_width"): 2,
             ("b", "style.selected.border_width"): 4,
             ("b", "style.activated.border_width"): 8,
+            ("b", "style.text_outline_width"): 3,  # as the text's
+            ("b", "style.text_shadow_dx"): -3,
+            ("b", "style.text_shadow_dy"): -5,
+            ("b", "style.text_shadow_blur"): 7,
             ("", "guides"): [
                 Guide(GuideOrientation.VERTICAL, 640),
                 Guide(GuideOrientation.HORIZONTAL, 360),
@@ -265,6 +271,8 @@ class TestWhatChanges:
         # the effects: angles, a share, colors and switches
         effects = {"gradient_angle", "opacity", "gradient", "shadow", "gradient_color"}
         assert not {*effects, "shadow_color", "outline_color"} & fields
+        assert not {"style.text_shadow", "style.text_shadow_color"} & fields
+        assert "style.text_outline_color" not in fields
 
     def test_the_effects_keep_their_angles_their_opacity_and_their_colors(self) -> None:
         menu = a_menu()
@@ -375,9 +383,26 @@ class TestWhatChanges:
                 shadow_dy=SHADOW_OFFSET_OFFERED - 1, shadow_blur=34,
             ),
             ShapeElement(id="s", shadow_dx=134, shadow_dy=-133, shadow_blur=BLUR_OFFERED),
+            Button(
+                id="b",
+                style=ButtonStyle(
+                    text_outline_width=OUTLINE_OFFERED, text_shadow_dx=-SHADOW_OFFSET_OFFERED,
+                    text_shadow_dy=SHADOW_OFFSET_OFFERED - 1, text_shadow_blur=34,
+                ),
+            ),
         ]  # fmt: skip
-        text, shape = scaled_menu(menu, TO_1080).elements
+        text, shape, button = scaled_menu(menu, TO_1080).elements
         assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+        assert isinstance(button, Button)
+        label = button.style
+        assert (label.text_outline_width, label.text_shadow_dx) == (
+            OUTLINE_OFFERED,
+            -SHADOW_OFFSET_OFFERED,
+        )
+        assert (label.text_shadow_dy, label.text_shadow_blur) == (
+            SHADOW_OFFSET_OFFERED,
+            BLUR_OFFERED,
+        )
         assert (text.outline_width, text.shadow_dx, text.shadow_dy, text.shadow_blur) == (
             OUTLINE_OFFERED,
             -SHADOW_OFFSET_OFFERED,

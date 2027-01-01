@@ -21,6 +21,7 @@ from bdstyler.models import (
     RGBA,
     Button,
     ButtonState,
+    ButtonStyle,
     FontStyle,
     ImageElement,
     Menu,
@@ -475,6 +476,28 @@ def test_a_picture_has_a_new_name_when_what_it_shows_changes(preview: ModuleType
         assert preview.picture_key(other, ButtonState.NORMAL) != first
     assert preview.picture_key(ImageElement(), ButtonState.NORMAL) is None
     assert preview.picture_key(ImageElement(opacity=40), ButtonState.NORMAL) is None
+
+
+def test_the_outline_and_the_shadow_of_a_label_are_part_of_the_name_of_its_pictures(
+    preview: ModuleType,
+) -> None:
+    button = Button(label="Lire", rect=Rect(0, 0, 400, 90))
+
+    def name(style: ButtonStyle) -> str | None:
+        return preview.picture_key(dataclasses.replace(button, style=style), ButtonState.NORMAL)
+
+    plain = button.style
+    first = name(plain)
+    # switched off, they draw nothing: the name stays what it was
+    assert name(dataclasses.replace(plain, text_outline_color="#FF0000", text_shadow_dx=9)) == first
+    outlined = dataclasses.replace(plain, text_outline_width=3)
+    shadowed = dataclasses.replace(plain, text_shadow=True)
+    assert len({first, name(outlined), name(shadowed)}) == 3
+    lit = dataclasses.replace(outlined, text_shadow=True)
+    for field in ("outline_color", "outline_width", "shadow_color", "shadow_dx", "shadow_dy"):
+        changed = {f"text_{field}": another(getattr(lit, f"text_{field}"))}
+        assert name(dataclasses.replace(lit, **changed)) != name(lit), field
+    assert name(dataclasses.replace(lit, text_shadow_blur=0)) != name(lit)
 
 
 def test_the_shape_of_a_button_is_part_of_the_name_of_its_pictures(preview: ModuleType) -> None:

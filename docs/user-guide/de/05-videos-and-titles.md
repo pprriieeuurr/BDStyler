@@ -355,10 +355,11 @@ ohne Pop-up-Menü tut die Taste nichts.
   Editor. Es wird wie die anderen geändert: [Menüs](06-menus.md#das-pop-up-menü-eines-titels) sagt, was daran
   anders ist, und [Schaltflächen](07-buttons.md#im-pop-up-menü-eines-titels), was seine Schaltflächen tun.
 * **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
-  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst (seinen Spuren, seinen Kapiteln,
-  seinem Video und den anderen Videos der Disc, die hinzugefügt, entfernt oder umbenannt werden). Ein
-  Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es gelassen haben: Neu erstellen bringt es
-  auf den neuesten Stand, und was Sie darin geändert haben, geht verloren (**Strg+Z** holt es zurück).
+  Sie im Menü nur die Farben sowie Kontur und Schatten der Beschriftungen geändert haben, folgt es dem Titel
+  von selbst (seinen Spuren, seinen Kapiteln, seinem Video und den anderen Videos der Disc, die hinzugefügt,
+  entfernt oder umbenannt werden). Ein Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es
+  gelassen haben: Neu erstellen bringt es auf den neuesten Stand, und was Sie darin geändert haben, geht
+  verloren (**Strg+Z** holt es zurück).
 * **Pop-up-Menü entfernen** nimmt es dem Titel weg, sobald Sie bestätigt haben.
 
 Auch das Rechtsklickmenü eines Titels, im linken Bereich, erstellt, bearbeitet und entfernt sein Pop-up-Menü,

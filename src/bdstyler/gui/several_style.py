@@ -60,6 +60,7 @@ from .button_picture_rows import add_shared_rows, add_state_row
 from .commands import SetElementsFieldCommand
 from .document import get_by_path
 from .properties_panel import (
+    _LABEL_EFFECTS,
     _STATE_LABELS,
     ColorButton,
     ValueCombo,
@@ -82,10 +83,34 @@ _WITH_FONT = (TextElement, Button)
 _TEXTS = (TextElement,)
 _BUTTONS = (Button,)
 _SHAPES = (ShapeElement,)
-_SHADOWED = (TextElement, ShapeElement)
+_OUTLINED = (TextElement, Button)
+_SHADOWED = (TextElement, ShapeElement, Button)
 _IMAGES = (ImageElement,)
+#: The settings of the outline and of the shadow, which a button keeps under other names.
+_EFFECTS = frozenset(
+    {
+        "outline_color",
+        "outline_width",
+        "shadow",
+        "shadow_color",
+        "shadow_dx",
+        "shadow_dy",
+        "shadow_blur",
+    }
+)
 
 _Kinds = tuple[type, ...]
+
+
+def _path_of(element: MenuElement, path: str) -> str:
+    """Where ``element`` keeps what the row of ``path`` shows."""
+    if isinstance(element, Button) and path in _EFFECTS:
+        return f"{_LABEL_EFFECTS}{path}"
+    return path
+
+
+def _value(element: MenuElement, path: str) -> Any:
+    return get_by_path(element, _path_of(element, path))
 
 
 def _several_text() -> str:
@@ -425,12 +450,16 @@ class SeveralStyle:
         panel._layout.addWidget(header)
         panel._style_header = header
         first = len(panel._refreshers)
+        # In the order of the form of one element: the shadow of the label of a button comes
+        # before its look, that of a shape after its gradient.
+        shapes = bool(self._targets(_SHAPES))
         for kinds, add_sections in (
             (_WITH_FONT, self._build_font),
+            (_OUTLINED, self._build_outline),
+            (() if shapes else _SHADOWED, self._build_shadow),
             (_BUTTONS, self._build_appearance),
-            (_TEXTS, self._build_outline),
             (_SHAPES, self._build_shape),
-            (_SHADOWED, self._build_shadow),
+            (_SHADOWED if shapes else (), self._build_shadow),
             (_IMAGES, self._build_opacity),
         ):
             if self._targets(kinds):
@@ -491,7 +520,9 @@ class SeveralStyle:
         self._enable_while([radius], "style.shape", ROUNDED.__contains__)
 
     def _build_outline(self) -> None:
-        form = self._section(tr("Contour"), "outline", _TEXTS)
+        buttons_alone = len(self._targets(_BUTTONS)) == len(self._targets(_OUTLINED))
+        title = tr("Contour du texte") if buttons_alone else tr("Contour")
+        form = self._section(title, "outline", _OUTLINED)
         self._add_color(form, tr("Contour"), "outline_color")
         self._add_spin(form, tr("Épaisseur du contour"), "outline_width", 0, OUTLINE_OFFERED)
 
@@ -512,7 +543,9 @@ class SeveralStyle:
         self._enable_while(fields, "gradient", bool)
 
     def _build_shadow(self) -> None:
-        form = self._section(tr("Ombre"), "shadow", _SHADOWED)
+        buttons_alone = len(self._targets(_BUTTONS)) == len(self._targets(_SHADOWED))
+        title = tr("Ombre du texte") if buttons_alone else tr("Ombre")
+        form = self._section(title, "shadow", _SHADOWED)
         self._add_checks(form, ((tr("Ombre"), "shadow"),), across=True)
         fields = [
             self._add_color(form, tr("Couleur de l'ombre"), "shadow_color"),
@@ -569,7 +602,7 @@ class SeveralStyle:
         kinds = self._kinds
 
         def read() -> None:
-            values = [get_by_path(element, path) for element in self._targets(kinds)]
+            values = [_value(element, path) for element in self._targets(kinds)]
             if values:
                 show(values)
 
@@ -585,11 +618,13 @@ class SeveralStyle:
         *,
         mergeable: bool = False,
     ) -> SetElementsFieldCommand | None:
-        values = {element.id: value_of(element) for element in self._targets(kinds)}
-        if not values:
+        targets = self._targets(kinds)
+        if not targets:
             return None
+        values = {element.id: value_of(element) for element in targets}
+        paths = {element.id: _path_of(element, path) for element in targets}
         return SetElementsFieldCommand(
-            self._doc, self._menu_id, path, values, label, mergeable=mergeable
+            self._doc, self._menu_id, path, values, label, mergeable=mergeable, paths=paths
         )
 
     def _write(
@@ -644,7 +679,7 @@ class SeveralStyle:
 
         def step(steps: int) -> None:
             def moved(element: MenuElement) -> int:
-                return spin.stepped_value(get_by_path(element, path), steps)
+                return spin.stepped_value(_value(element, path), steps)
 
             self._write(kinds, path, label, moved, mergeable=True)
 
@@ -714,7 +749,7 @@ class SeveralStyle:
 
     def _add_color(self, form: QFormLayout, label: str, path: str) -> ColorButton:
         kinds = self._kinds
-        button = _SeveralColorButton(get_by_path(self._targets(kinds)[0], path))
+        button = _SeveralColorButton(_value(self._targets(kinds)[0], path))
         button.colorChanged.connect(lambda color: self._give(kinds, path, label, color))
         self._follow(path, button.show_values)
         form.addRow(label, button)

@@ -11,6 +11,32 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+**The outline and the shadow of button labels, and a template applied to the open project**, two suggestions
+from the forum. Neither has been tried on a set-top player, a phone or a tablet. **The project file moves to
+schema 16**: 2.11.0 and every earlier release refuse a project or a template saved by this version.
+
+### Added
+
+* **An outline and a shadow for the label of a button**, so that it stays readable over a photo or a video. The
+  **Style** tab of a button has the **Text outline** and **Text shadow** sections, under the font, with the
+  settings of those of a text; they are the same in the three states, and with several elements selected that tab
+  sets them for the buttons too. The Android editor has them as well. They are part of the pictures of the button:
+  they are cut to what it covers and drawn in the 254 colors of the buttons of its menu. New buttons, the
+  templates and the ready-made pop-up menus have none; a generated chapter menu takes those of the button it is
+  styled from, and a pop-up menu that BDStyler makes again by itself (to follow its title, or when a template is
+  applied) keeps yours; **Make the pop-up menu again** starts without them. A label without them is drawn as
+  before, to the pixel.
+* **A template applied to the open project** (on a computer). On the **New** page, choose a template and click
+  **Apply to open project**: the videos keep their tracks, chapters and settings and take the slots of the
+  template, in an order that you can change, and the menus of the disc become those of the template. A box says
+  first which menus are replaced, which videos have no slot, what happens to the chapter menus and to the
+  titles without a video, and what the videos get that they had not: a ready-made pop-up menu if the template
+  has them, and chapters spread over a video without any where the menus of the template show chapters. The
+  title written on the main menu (in smaller letters if it needs them to fit) and its music can be kept, the
+  pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
+
 ## 2.11.0 — 2027-01-01
 
 **Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the

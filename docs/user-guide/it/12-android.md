@@ -77,8 +77,9 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     disegnare perché manca ffmpeg non viene creato, come per qualsiasi altra immagine di un menu. Anche gli
     effetti di un testo, di un'immagine e di una forma si regolano
     qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
-    **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
-    disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
+    **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)), così come il **Contorno** e
+    l'**Ombra** dell'[etichetta di un pulsante](07-buttons.md#il-contorno-e-lombra-delletichetta), sotto il suo
+    carattere. Il menu viene disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
     due scostamenti di un'ombra possono essere negativi: per questo i loro campi aprono la tastiera delle
     lettere, dove il segno meno si trova tra i simboli (la tastiera numerica di alcuni telefoni non lo
     ha); anche il pulsante **−** scende sotto lo zero. **X** e **Y** aprono la tastiera delle lettere
@@ -225,9 +226,9 @@ telecomando apre sopra il film mentre viene riprodotto
   dalle tracce e dai capitoli del titolo e dagli altri video, e lo apre nella scheda **Menu**. **Modifica il menu a comparsa**
   apre quello che il titolo ha già.
 * **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
-  hai cambiato solo i colori, segue il titolo da sé, come sul computer. Ciò che hai modificato in altro modo
-  si perde quando lo rifai. **Rimuovi il menu a comparsa** lo toglie al titolo. Nessuno dei due chiede
-  conferma: **Annulla** fa tornare il menu.
+  hai cambiato solo i colori e il contorno e l'ombra delle etichette, segue il titolo da sé, come sul computer.
+  Tutto ciò che hai modificato, compresi colori, contorno e ombra, si perde quando lo rifai. **Rimuovi il menu
+  a comparsa** lo toglie al titolo. Nessuno dei due chiede conferma: **Annulla** fa tornare il menu.
 * Nella scheda **Menu**, l'elenco dei menu lo ha dopo gli altri, come **Menu a comparsa di “Film”**. Si
   modifica come loro, sopra un'immagine del film, o un grigio scuro quando il telefono non ne ha da mostrare;
   questo non viene mai masterizzato. Non ha un nome da dare, né sfondo né musica. Non si può duplicare né
@@ -275,7 +276,7 @@ video, le licenze) prende i colori della finestra.
 * **A destra**: l'**ispettore**: **Proprietà**, **Titolo**, **Navigazione** e **Stile** di ciò che è
   selezionato (l'elemento, altrimenti il menu, o il titolo scelto nel pannello laterale). Gli effetti di un
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
-  testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
+  testo o dell'etichetta di un pulsante, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
   è nella sezione **Forma** della scheda **Proprietà**. Con più elementi selezionati, l'ispettore dice quanti
   sono, con i pulsanti per duplicarli o eliminarli; **Navigazione** e **Stile** valgono per un solo elemento.
 * **Il menu a comparsa di un titolo** ([più sopra](#il-menu-a-comparsa-di-un-titolo)): i comandi che lo

@@ -264,9 +264,11 @@ BDStyler no conserva las dos casillas una vez cerrada la ventana.
 
 Desde la 2.10.0, con varios elementos seleccionados, la pestaña **Estilo** los ajusta juntos. Tiene las secciones de cada tipo
 de elemento de la selección: **Fuente** para los textos y los botones, **Apariencia (3 estados)** para los
-botones, **Contorno** para los textos, **Relleno y contorno** y **Degradado** para las formas, **Sombra** para
-los textos y las formas, **Opacidad** para las imágenes. Cuando algo solo afecta a una parte de los elementos,
-una línea **Se aplica a:** dice cuáles.
+botones, **Contorno** para los textos y los botones, **Relleno y contorno** y **Degradado** para las formas,
+**Sombra** para los textos, las formas y los botones, **Opacidad** para las imágenes. En un botón, **Contorno** y
+**Sombra** son los [de su etiqueta](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta). Una sección que solo afecta a
+botones se llama **Contorno del texto** o **Sombra del texto**. Cuando algo solo afecta a una parte de los
+elementos, una línea **Se aplica a:** dice cuáles.
 
 * Donde los elementos difieren, un campo muestra **(varios)**, un color enseña los suyos uno al lado del otro y
   una casilla queda marcada a medias. Nada cambia mientras no cambies tú un campo.
@@ -566,8 +568,8 @@ mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a te
 
 ## Las sombras
 
-Un texto o una forma puede proyectar una sombra: su propia silueta en un solo color, desplazada y
-desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
+Un texto, una forma o la etiqueta de un botón puede proyectar una sombra: su propia silueta en un solo color,
+desplazada y desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
 
 * **Color de la sombra**: el color de la sombra, con su opacidad. Al principio una sombra es negra, al
   60 %.
@@ -577,13 +579,15 @@ desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta
 * **Desenfoque**: a lo largo de cuántos píxeles se difumina el borde de la sombra, de 0 a 50; con 0 el
   borde es nítido.
 
-La sombra de un texto sigue sus letras, con su contorno si lo tienen; la sombra de una forma sigue la
-forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
+La sombra de un texto o de una etiqueta sigue sus letras, con su contorno si lo tienen; la sombra de una forma
+sigue la forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
 
-Una sombra y un contorno se dibujan alrededor de su elemento: pueden salirse de su marco, y del menú,
-donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic sobre ellos no
-lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color; los botones no
-tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
+La sombra y el contorno de un texto o de una forma se dibujan alrededor de su elemento: pueden salirse de su
+marco, y del menú, donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic
+sobre ellos no lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color. Los de la
+[etiqueta de un botón](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta) forman parte, en cambio, de las
+imágenes del botón: se recortan en sus bordes y comparten los colores de los botones
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
 
 ## El menú emergente de un título
 
@@ -635,6 +639,38 @@ menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-bar
   sin marcar), no aparece en la lista, y ni un cambio de color ni una combinación de colores lo tocan.
 
 Todo el cambio se deshace con un solo **Ctrl+Z**.
+
+## Dar a tu proyecto los menús de una plantilla
+
+Un proyecto ya hecho puede tomar los menús de una plantilla (de BDStyler o tuya) sin volver a empezar: sus
+vídeos se quedan, con sus nombres, pistas, capítulos y ajustes.
+
+1. Con el proyecto abierto, haz clic en **Archivo** y luego en **Nuevo**.
+2. Elige una plantilla y una de sus combinaciones de colores, y haz clic en **Aplicar al proyecto abierto**
+   (junto a **Crear el proyecto**).
+3. Un cuadro muestra qué vídeo ocupa cada hueco de la plantilla, en el orden del proyecto; **Subir** y
+   **Bajar** lo cambian. También dice lo que hace el cambio: qué menús se sustituyen, para qué vídeos no
+   tiene hueco la plantilla y qué pasa con los menús de capítulos.
+4. Haz clic en **Aplicar**. **Ctrl+Z** devuelve el proyecto anterior.
+
+* **Todos los menús del disco se sustituyen** por los de la plantilla, con sus imágenes y textos. El nombre
+  del proyecto y los ajustes del disco se quedan.
+* El **título** escrito en el menú principal y su **música** se conservan, aunque la plantilla tenga los
+  suyos, salvo que desmarques sus casillas. Un título demasiado largo para el de la plantilla se escribe con
+  letra más pequeña, y el cuadro lo dice si aun así se cortara.
+* Un **hueco sin vídeo** se quita con sus botones, salvo que desmarques **Quitar los huecos sin vídeo**. Un
+  **vídeo sin hueco** se queda en el disco, sin botón en los menús (salvo para un botón **Reproducir todo**,
+  que también lo reproduce).
+* Un [menú de capítulos generado por BDStyler](05-videos-and-titles.md#capítulos) se rehace con el estilo
+  de la plantilla cuando esta tiene un menú de capítulos para ese vídeo; si no, se quita, y el cuadro lo
+  dice: **Generar el menú de capítulos** lo vuelve a crear.
+* Un **vídeo sin capítulos** recibe algunos, repartidos a lo largo de su duración, si los menús de la
+  plantilla tienen botones de capítulo para él; el cuadro lo dice.
+* Los [menús emergentes](05-videos-and-titles.md#menú-emergente) que hayas retocado se conservan (un botón
+  que mostraba un menú desaparecido muestra el menú del mismo nombre, o si no el menú principal); los ya
+  hechos se rehacen con los colores de los nuevos menús, con el contorno y la sombra que tenían sus botones.
+  Un vídeo que no tenía recibe uno ya preparado si la plantilla los tiene (**Quitar el menú emergente** lo
+  quita).
 
 ## Guardar tus menús como plantilla
 

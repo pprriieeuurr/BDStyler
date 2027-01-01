@@ -15,6 +15,24 @@ Registerkarte **Stil**, die Pfeiltasten auf der Registerkarte **Navigation**.
   „Kapitel 3“.
 * **Schriftart**, **Größe**, **Fett**, **Kursiv** (Registerkarte **Stil**): wie bei einem Text.
 
+### Kontur und Schatten der Beschriftung
+
+Mit den Abschnitten **Textkontur** und **Textschatten** der Registerkarte **Stil**, unter der Schriftart, bleibt
+eine Beschriftung auf einem Foto oder einem Video hinter dem Menü lesbar. Sie werden wie bei einem Text
+eingestellt ([Texte](06-menus.md#texte), [Schatten](06-menus.md#schatten)) und gelten für alle drei Zustände.
+Die Buchstaben behalten ihre Größe, ihren Platz und ihre Zeilen.
+
+* Sie gehören zu den drei Bildern der Schaltfläche: Was über die Schaltfläche hinausginge (ihren Kasten, mit
+  der Fläche eines [vom Bild getrennten Textes](#text-getrennt-vom-bild)), wird abgeschnitten. Für eine breite
+  Kontur oder einen weit versetzten Schatten braucht die Schaltfläche Platz um ihre Buchstaben.
+* Ihre Farben gehören zu den 254, die sich die Schaltflächen eines Menüs teilen: Ein weicher Schatten fügt
+  Abstufungen hinzu.
+* Neue Schaltflächen, die Vorlagen und die fertigen Pop-up-Menüs haben keine, solange Sie sie nicht
+  einschalten; ein erzeugtes Kapitelmenü übernimmt die der Schaltfläche, deren Aussehen es bekommt. Ein
+  Pop-up-Menü, das BDStyler von selbst neu erstellt, behält Ihre; **Pop-up-Menü neu erstellen** beginnt ohne
+  sie.
+* Die **Android**-App stellt sie ebenfalls ein. **Auf keinem Standalone-Player erprobt.**
+
 ## Das Aussehen, in drei Zuständen
 
 Eine Schaltfläche wird dreimal gezeichnet, denn der Zuschauer muss sehen, wo die Hervorhebung ist:

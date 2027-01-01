@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 15). How the file is saved, read, brought up to date and moved is in
+(schema 16). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `15`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.10.6 and the releases before it refuse a schema 15 file, as they would drop what 2.11.0 added when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `16`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.11.0 and the releases before it refuse a schema 16 file, as they would drop the outline and the shadow of the button labels when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -53,7 +53,8 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 12 | 2.6.0 and its fixes | the DVD discs: `"dvd5"` and `"dvd9"` for `disc_type` (AVCHD, experimental) |
 | 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
 | 14 | 2.8.0 to 2.10.6 | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
-| 15 | 2.11.0 and after | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
+| 15 | 2.11.0 | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
+| 16 | the versions after 2.11.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -103,6 +104,10 @@ A release that reads no further than schema 14, 2.10.6 included, refuses a schem
 it would lose the lists of titles, the languages and the slideshows, and it does not know the actions
 `"play_titles"` and `"resume"`. 2.11.0 writes every project and every template at schema 15, whether or not it
 uses any of them.
+
+A release that reads no further than schema 15, 2.11.0 included, refuses a schema 16 file: saving it again, it
+would lose the outline and the shadow of the button labels. The versions that have them write every project and
+every template at schema 16, whether or not a label has any.
 
 ### The files of 2.2.0rc1
 
@@ -439,7 +444,8 @@ their center already ([the schemas](#the-schemas)).
 
 #### shadow
 
-The same fields for a text and for a shape, all of schema 7:
+The same fields for a text and for a shape, all of schema 7. The label of a button has them too, named with
+`text_` in front, since schema 16 ([button style](#button-style)):
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -488,6 +494,19 @@ Each of the three states (`normal`, `selected`, `activated`) holds one more fiel
 | `image_path` | path or `null` | the picture of that state, `null` by default: the state shows the `image_path` of the button, or no picture if it has none |
 
 A file of schema 7 or before has none of the three fields: it opens with a button drawn as a box, as it was.
+
+The label of a button has an outline and a shadow since schema 16, the same in its three states, in seven more
+fields of the style:
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `text_outline_color` | color | `"#000000FF"` | the color of the outline of the letters |
+| `text_outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline |
+| `text_shadow` | true / false | `false` | `true`: the shadow of the label is drawn |
+| `text_shadow_color`, `text_shadow_dx`, `text_shadow_dy`, `text_shadow_blur` | | | the same as the fields of [a shadow](#shadow) without `text_`, with the same defaults and limits |
+
+They are drawn in the pictures of the button, cut to what it covers
+([the outline and the shadow of a button label](../advanced-guide/04-menus-in-depth.md#the-outline-and-the-shadow-of-a-button-label)).
 
 #### font
 
@@ -553,7 +572,7 @@ shown; the other elements are left out:
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 15,
+  "schema_version": 16,
   "app_version": "2.11.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -614,7 +633,14 @@ shown; the other elements are left out:
                 "corner_radius": 10,
                 "image_path": null,
                 "image_fit": "cover",
-                "shape": "rectangle"
+                "shape": "rectangle",
+                "text_outline_color": "#000000FF",
+                "text_outline_width": 0,
+                "text_shadow": false,
+                "text_shadow_color": "#00000099",
+                "text_shadow_dx": 4,
+                "text_shadow_dy": 4,
+                "text_shadow_blur": 6
               },
               "navigation": { "up": null, "down": null, "left": null, "right": null },
               "actions": [],
@@ -653,7 +679,14 @@ shown; the other elements are left out:
               "corner_radius": 8,
               "image_path": null,
               "image_fit": "cover",
-              "shape": "rectangle"
+              "shape": "rectangle",
+              "text_outline_color": "#000000FF",
+              "text_outline_width": 0,
+              "text_shadow": false,
+              "text_shadow_color": "#00000099",
+              "text_shadow_dx": 4,
+              "text_shadow_dy": 4,
+              "text_shadow_blur": 6
             },
             "navigation": { "up": null, "down": null, "left": null, "right": null },
             "actions": [

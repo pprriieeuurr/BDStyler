@@ -347,10 +347,10 @@ que no lo tiene, la tecla no hace nada.
   cambia como los demás: [Los menús](06-menus.md#el-menú-emergente-de-un-título) dice qué tiene de diferente,
   y [Los botones](07-buttons.md#en-el-menú-emergente-de-un-título), lo que hacen sus botones.
 * **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Rara vez hace falta:
-  mientras en el menú no hayas cambiado más que los colores, sigue solo al título (sus pistas, sus
-  capítulos, su vídeo, y los demás vídeos del disco: añadidos, quitados o renombrados). Un menú que hayas
-  cambiado de otra manera se queda como lo dejaste: volver a crearlo lo pone al día, y lo que hayas cambiado
-  en él se pierde (**Ctrl+Z** lo recupera).
+  mientras en el menú no hayas cambiado más que los colores y el contorno y la sombra de las etiquetas,
+  sigue solo al título (sus pistas, sus capítulos, su vídeo, y los demás vídeos del disco: añadidos,
+  quitados o renombrados). Un menú que hayas cambiado de otra manera se queda como lo dejaste: volver a
+  crearlo lo pone al día, y lo que hayas cambiado en él se pierde (**Ctrl+Z** lo recupera).
 * **Quitar el menú emergente** se lo quita al título, una vez que lo has confirmado.
 
 El menú del clic derecho sobre un título, en el panel izquierdo, también crea, edita y quita su menú

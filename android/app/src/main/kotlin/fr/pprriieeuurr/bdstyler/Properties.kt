@@ -275,7 +275,7 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             TextContentField(content, sync, element, set)
             FontProperties(content.font, sync, element.id, set)
             TextColorFields(editor, content, set)
-            TextOutlineFields(editor, content, sync, element.id, set)
+            TextOutlineFields(editor, content.outlineColor, content.outlineWidth, sync, element.id, set)
             ShadowFields(editor, content.shadow, sync, element.id, set)
         }
         is ElementContent.Picture -> PictureFields(editor, menu, element, content, sync, set)
@@ -446,29 +446,30 @@ internal fun TextColorFields(editor: EditorContext, content: ElementContent.Word
     )
 }
 
-/** The outline of a text: its color and its thickness. */
+/** The outline of a text or of the label of a button: its color and its thickness. */
 @Composable
 internal fun TextOutlineFields(
     editor: EditorContext,
-    content: ElementContent.Words,
+    outlineColor: String,
+    outlineWidth: Int,
     sync: Any,
     elementId: String,
     set: FieldSetter,
 ) {
-    ColorField(stringResource(R.string.property_outline), content.outlineColor, editor.project.palette) {
+    ColorField(stringResource(R.string.property_outline), outlineColor, editor.project.palette) {
         set("outline_color", it, "")
     }
     NumberField(
         stringResource(R.string.property_outline_width),
-        content.outlineWidth,
+        outlineWidth,
         0..50,
         sync,
         { set("outline_width", it, "outline-$elementId") },
     )
 }
 
-/** The shadow of a text or of a shape: whether it has one and, if so, its color, how far it falls
- * to the right and down, and its blur. */
+/** The shadow of a text, of a shape or of the label of a button: whether it has one and, if so,
+ * its color, how far it falls to the right and down, and its blur. */
 @Composable
 internal fun ShadowFields(
     editor: EditorContext,
@@ -666,7 +667,17 @@ internal fun ButtonLabelField(button: ElementContent.Push, sync: Any, element: E
     })
 }
 
-/** The look of a button: its font, its corners, and its colors in each of its three states. */
+/** Where the style of a button keeps the outline and the shadow of its label, under the names
+ * of those of a text. */
+private const val LABEL_EFFECTS = "style.text_"
+
+/** Sets the outline or the shadow of the label of a button from the rows of those of a text. */
+private fun ofLabel(set: FieldSetter): FieldSetter = { field, value, merge ->
+    set(LABEL_EFFECTS + field, value, merge)
+}
+
+/** The look of a button: its font, the outline and the shadow of its label, its corners, and its
+ * colors in each of its three states. */
 @Composable
 internal fun ButtonLookFields(
     editor: EditorContext,
@@ -679,6 +690,8 @@ internal fun ButtonLookFields(
     val model = editor.model
     val palette = editor.project.palette
     FontProperties(button.font, sync, element.id, set)
+    TextOutlineFields(editor, button.outlineColor, button.outlineWidth, sync, element.id, ofLabel(set))
+    ShadowFields(editor, button.shadow, sync, element.id, ofLabel(set))
     NumberField(
         stringResource(R.string.property_radius),
         button.cornerRadius,

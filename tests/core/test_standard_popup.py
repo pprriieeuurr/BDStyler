@@ -903,6 +903,72 @@ class TestKeptUpToDate:
         assert bar_of(popup).fill == "#123456CC"
         assert {button.style.selected.fill for button in popup.buttons()} == {"#FF0000FF"}
 
+    def test_the_outline_and_the_shadow_of_the_labels_stay(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        popup = film_.popup
+        assert popup is not None
+        for number, button in enumerate(popup.buttons()):
+            button.style = replace(
+                button.style,
+                text_outline_width=2,
+                text_outline_color=f"#{number:02X}0000FF",
+                text_shadow=True,
+                text_shadow_color="#00FF0080",
+                text_shadow_dx=-3,
+                text_shadow_dy=5,
+                text_shadow_blur=1,
+            )
+        assert film_.id in standard_titles(project)  # as colors, they leave it standard
+
+        def effects(popup: Menu) -> dict[str, tuple[object, ...]]:
+            return {
+                button.label: (
+                    button.style.text_outline_width,
+                    button.style.text_outline_color,
+                    button.style.text_shadow,
+                    button.style.text_shadow_color,
+                    button.style.text_shadow_dx,
+                    button.style.text_shadow_dy,
+                    button.style.text_shadow_blur,
+                )
+                for button in popup.buttons()
+            }
+
+        before = effects(popup)
+        with popups_follow(project):
+            bonus.name = "Making of"
+        popup = film_.popup
+        assert popup is not None and self.videos(popup) == ["Making of"]
+        after = effects(popup)
+        assert after.pop("Making of") == before.pop("Bonus")
+        assert after == before
+
+    def test_a_720_menu_of_a_file_without_effects_stays_standard(self) -> None:
+        """Its file has none of them, which are read as a button made now has them, in a menu of
+        1920 × 1080: a menu made again at 1280 × 720 has other ones (schema 16).
+        """
+        project = disc_of(film([("fre", 6), ("eng", 2)]), VideoFormat.HD_720)
+        popup_on(project, project.titles[0])
+        data = project_to_dict(project)
+        data["schema_version"] = 15
+        for element in data["project"]["titles"][0]["popup"]["elements"]:
+            for name in list(element.get("style", {})):
+                if name.startswith("text_"):
+                    del element["style"][name]
+        loaded = project_from_dict(data)
+        title = loaded.titles[0]
+        assert title.popup is not None
+        button = title.popup.buttons()[0]
+        assert button.style.text_shadow_dx == 4  # not the 3 of a menu of 1280 × 720
+        assert set(standard_titles(loaded)) == {title.id}
+        with popups_follow(loaded):
+            title.audio_tracks[1].enabled = False
+        # made again, without effects: as a menu made now
+        assert title.popup is not None
+        made_now = standard_popup(loaded, title)
+        assert without_identifiers(title.popup) == without_identifiers(made_now)
+
     def test_the_captions_keep_the_color_of_their_row(self) -> None:
         """Rows that come or go move the captions, not their colors."""
         project = self.disc()

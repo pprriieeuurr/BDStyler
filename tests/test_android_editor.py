@@ -40,6 +40,7 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.slots import automatic_moments
+from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
 from bdstyler.core.video_format import apply_video_format
@@ -591,8 +592,12 @@ def test_every_field_of_every_kind_of_element(editor: ModuleType, tmp_path: Path
         ("shape", "shadow_blur", -1),
         ("shape", "outline_width", 4),  # of a text
         ("shape", "opacity", 50),  # of an image
-        ("button", "shadow", True),  # the buttons have no effect
+        ("button", "shadow", True),  # of the label of a button: under style.text_
         ("button", "rotation", 90),
+        ("button", "style.text_outline_width", 101),
+        ("button", "style.text_outline_color", "green"),
+        ("button", "style.text_shadow_dx", 501),
+        ("button", "style.text_shadow_blur", -1),
     ],
 )
 def test_an_effect_that_the_model_does_not_take_is_refused(
@@ -609,6 +614,31 @@ def test_an_effect_that_the_model_does_not_take_is_refused(
     session.undo()  # the element added: the refusal left no step of its own
     assert session.state()["menus"][0]["elements"] == []
     assert session.state()["can_undo"] is False
+
+
+def test_the_outline_and_the_shadow_of_the_label_of_a_button(editor: ModuleType) -> None:
+    session = editor.Editor.new("blank")
+    menu_id = session.state()["menus"][0]["id"]
+    button = added(session, menu_id, kind="button")
+    for field, value, shown in [
+        ("text_outline_color", "#00ff00", "#00FF00FF"),
+        ("text_outline_width", 50, 50),
+        ("text_shadow", True, True),
+        ("text_shadow_color", "#10203040", "#10203040"),
+        ("text_shadow_dx", -200, -200),
+        ("text_shadow_dy", 30, 30),
+        ("text_shadow_blur", 0, 0),
+    ]:
+        before = element_of(session, menu_id, button)
+        assert before["style"][field] != shown
+        where = {"menu_id": menu_id, "element_id": button, "field": f"style.{field}"}
+        session.apply("set_element", {**where, "value": value})
+        after = element_of(session, menu_id, button)
+        assert after == {**before, "style": {**before["style"], field: shown}}
+        session.undo()
+        assert element_of(session, menu_id, button) == before
+        session.redo()
+        assert element_of(session, menu_id, button) == after
 
 
 # --------------------------------------------------------------------------- #
@@ -1287,6 +1317,28 @@ def test_the_look_of_a_button_given_to_the_others(
     assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] != "#123456FF"
     session.apply("copy_style", {**where, "everywhere": True})
     assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] == "#123456FF"
+
+
+def test_the_effects_of_a_label_go_with_its_look_and_to_the_standard_popups(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    title_id = sample_project.titles[0].id
+    session.apply("create_popup", {"title_id": title_id})
+    menu_id = sample_project.menus[0].id
+    where = {"menu_id": menu_id, "element_id": "btn-play"}
+    for field, value in (("outline_width", 3), ("shadow", True), ("shadow_color", "#112233")):
+        session.apply("set_element", {**where, "field": f"style.text_{field}", "value": value})
+    session.apply("copy_style", where)
+    assert element_of(session, menu_id, "btn-extras")["style"]["text_shadow"] is True
+    session.apply("copy_style", {**where, "everywhere": True})
+    popup = session.project.titles[0].popup
+    assert popup is not None and popup.buttons()
+    for button in popup.buttons():
+        style = button.style
+        assert (style.text_outline_width, style.text_shadow) == (3, True)
+        assert style.text_shadow_color == "#112233FF"
+    assert title_id in standard_titles(session.project)  # it goes on following its title
 
 
 def test_the_shape_of_a_button_goes_with_its_look(

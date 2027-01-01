@@ -272,7 +272,7 @@ class _Planner:
             # first, its own arrangement
             label_place="right" if self.arrangement is not None else "inside",
         )
-        self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
+        self.look = look_of(self.pages[-1])
         self.drafts: dict[MenuResolution, list[Draft]] = {}
         self.names = {menu.name for menu in project.menus}  # the names that the pages cannot take
 

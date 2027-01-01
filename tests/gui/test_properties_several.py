@@ -282,8 +282,8 @@ def test_elements_of_several_kinds_have_the_rows_of_each(window: MainWindow) -> 
     panel = style(window, *ONE_OF_EACH)
     assert [title for title, _rows in sections(panel, STYLE)] == [
         "Police",
-        "Apparence (3 états)",
         "Contour",
+        "Apparence (3 états)",
         "Remplissage et contour",
         "Dégradé",
         "Ombre",
@@ -295,10 +295,10 @@ def test_elements_of_several_kinds_have_the_rows_of_each(window: MainWindow) -> 
     assert {title: notes(panel, title) for title in rows} == {
         "Police": ["Appliqué à : 1 texte, 1 bouton", "Appliqué à : 1 texte"],
         "Apparence (3 états)": ["Appliqué à : 1 bouton"],
-        "Contour": ["Appliqué à : 1 texte"],
+        "Contour": ["Appliqué à : 1 texte, 1 bouton"],
         "Remplissage et contour": ["Appliqué à : 1 forme"],
         "Dégradé": ["Appliqué à : 1 forme"],
-        "Ombre": ["Appliqué à : 1 texte, 1 forme"],
+        "Ombre": ["Appliqué à : 1 texte, 1 forme, 1 bouton"],
         "Opacité": ["Appliqué à : 1 image"],
     }
 
@@ -390,6 +390,14 @@ class Given:
     def value(self) -> Any:
         return self.given if self.stored is None else self.stored
 
+    def path_in(self, element: MenuElement) -> str:
+        """Where ``element`` keeps the field: a button has the outline and the shadow of its label
+        in its style.
+        """
+        if isinstance(element, Button) and self.title in ("Contour", "Ombre"):
+            return f"style.text_{self.field}"
+        return self.field
+
     def widget(self, panel: PropertiesPanel) -> QWidget:
         if self.state is None:
             return field(panel, self.title, self.label)
@@ -403,17 +411,17 @@ GIVEN = [
     Given("Police", "Italique", "font.italic", (*TEXTS, *BUTTONS), True),
     Given("Police", "Couleur", "color", TEXTS, "#010203FF"),
     Given("Police", "Alignement", "align", TEXTS, "Droite", TextAlign.RIGHT),
-    Given("Contour", "Contour", "outline_color", TEXTS, "#AABBCCDD"),
-    Given("Contour", "Épaisseur du contour", "outline_width", TEXTS, 12),
+    Given("Contour", "Contour", "outline_color", (*TEXTS, *BUTTONS), "#AABBCCDD"),
+    Given("Contour", "Épaisseur du contour", "outline_width", (*TEXTS, *BUTTONS), 12),
     Given("Remplissage et contour", "Remplissage", "fill", SHAPES, "#0A0B0C80"),
     Given("Remplissage et contour", "Contour", "stroke_color", SHAPES, "#0A0B0CFF"),
     Given("Remplissage et contour", "Épaisseur", "stroke_width", SHAPES, 9),
     Given("Remplissage et contour", "Rayon des coins", "corner_radius", SHAPES, 33),
     Given("Dégradé", "Couleur de fin", "gradient_color", SHAPES, "#AABBCCDD"),
     Given("Dégradé", "Angle du dégradé", "gradient_angle", SHAPES, 45),
-    Given("Ombre", "Ombre", "shadow", (*TEXTS, *SHAPES), True),
-    Given("Ombre", "Décalage horizontal", "shadow_dx", (*TEXTS, *SHAPES), -25),
-    Given("Ombre", "Flou", "shadow_blur", (*TEXTS, *SHAPES), 14),
+    Given("Ombre", "Ombre", "shadow", (*TEXTS, *SHAPES, *BUTTONS), True),
+    Given("Ombre", "Décalage horizontal", "shadow_dx", (*TEXTS, *SHAPES, *BUTTONS), -25),
+    Given("Ombre", "Flou", "shadow_blur", (*TEXTS, *SHAPES, *BUTTONS), 14),
     Given("Opacité", "Opacité", "opacity", IMAGES, 65),
     Given("Apparence (3 états)", "Forme", "style.shape", BUTTONS, "Étoile", ShapeKind.STAR),
     Given(
@@ -443,7 +451,7 @@ def test_a_value_reaches_every_element_that_has_the_field_as_one_step(
     after = snapshot(window)
     for element_id, element in after.items():
         if element_id in given.ids:
-            assert get_by_path(element, given.field) == given.value(), element_id
+            assert get_by_path(element, given.path_in(element)) == given.value(), element_id
         else:
             assert element == before[element_id], element_id
     assert shown(widget) == given.given

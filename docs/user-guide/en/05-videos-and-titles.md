@@ -320,10 +320,10 @@ saves a trip back to the main menu. Each title has its own; during a title witho
   editor. It is changed like the others: [Menus](06-menus.md#the-pop-up-menu-of-a-title) says what is
   different in it, and [Buttons](07-buttons.md#in-the-pop-up-menu-of-a-title) what its buttons do.
 * **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
-  have changed nothing in the menu but its colors, it follows the title by itself (its tracks, its
-  chapters, its video, and the other videos of the disc: added, removed or renamed). A menu that you
-  changed otherwise stays as you left it: making it again brings it up to date, and what you changed in it
-  is lost (**Ctrl+Z** brings it back).
+  have changed nothing in the menu but its colors, and the outline and shadow of its labels, it follows the
+  title by itself (its tracks, its chapters, its video, and the other videos of the disc: added, removed or
+  renamed). A menu that you changed otherwise stays as you left it: making it again brings it up to date,
+  and what you changed in it is lost (**Ctrl+Z** brings it back).
 * **Remove the pop-up menu** takes it away from the title, once you have confirmed.
 
 The right-click menu of a title, in the left pane, also creates, edits and removes its pop-up menu, and the
