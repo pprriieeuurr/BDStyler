@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import shutil
 import subprocess
 from pathlib import Path
@@ -29,6 +30,7 @@ from bdstyler.models import (
     FPS_23_976,
     FPS_25,
     FPS_29_97,
+    AudioMode,
     AudioStreamInfo,
     Chapter,
     Deinterlace,
@@ -220,6 +222,43 @@ class TestRefresh:
         title.chapters = [Chapter(time_ms=5_000)]
         fields = refreshed_fields(title, media())
         assert set(fields) == {"media"}
+
+    @pytest.mark.parametrize("default", [1, 2], ids=["a sound by default", "the core by default"])
+    def test_the_core_that_held_nothing_goes_and_the_other_choices_stay(self, default: int) -> None:
+        """Up to 2.11.0, the analysis of a Blu-ray stream listed a stereo AC-3 for the core of a
+        TrueHD that has none: analyzing again keeps what the user chose for the real tracks.
+        """
+        truehd = AudioStreamInfo(index=1, codec="truehd", channels=6)
+        nothing = AudioStreamInfo(index=2, codec="ac3")
+        stereo = AudioStreamInfo(
+            index=3, codec="ac3", channels=2, bit_rate=192_000, channel_layout="stereo"
+        )
+        old = dataclasses.replace(media(audio=[truehd, nothing, stereo]), container="mpegts")
+        title = new_title(FILM, Analysis(FILM, info=old))
+        title.audio_tracks = [
+            TrackSelection(stream_index=1, language="fra", label="VF", audio_mode=AudioMode.KEEP),
+            TrackSelection(stream_index=2, enabled=False),
+            TrackSelection(stream_index=3, enabled=False, language="eng", label="Commentary"),
+        ]
+        title.audio_tracks[default - 1].default = True
+        new = dataclasses.replace(old, audio=[truehd, stereo])
+        tracks = refreshed_fields(title, new)["audio_tracks"]
+        assert [(t.stream_index, t.enabled, t.label, t.default) for t in tracks] == [
+            (1, True, "VF", True),
+            (3, False, "Commentary", False),
+        ]
+        assert tracks[0].audio_mode is AudioMode.KEEP
+
+    def test_a_real_core_that_is_gone_rebuilds_the_tracks(self) -> None:
+        truehd = AudioStreamInfo(index=1, codec="truehd", channels=6)
+        core = AudioStreamInfo(
+            index=2, codec="ac3", channels=6, bit_rate=640_000, channel_layout="5.1(side)"
+        )
+        old = dataclasses.replace(media(audio=[truehd, core]), container="mpegts")
+        title = new_title(FILM, Analysis(FILM, info=old))
+        title.audio_tracks[0].label = "VF"
+        new = dataclasses.replace(old, audio=[truehd])
+        assert [t.label for t in refreshed_fields(title, new)["audio_tracks"]] != ["VF"]
 
     def test_stale_selections_are_rebuilt_and_missing_chapters_imported(self) -> None:
         title = new_title(FILM)  # title never analyzed
