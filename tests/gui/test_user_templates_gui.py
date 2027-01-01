@@ -15,6 +15,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
 
 from bdstyler.core import template_links, user_templates
+from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
 from bdstyler.gui import template_files
@@ -130,6 +131,19 @@ def test_the_project_is_saved_as_a_template(window: MainWindow, store: TemplateS
     assert [title.name for title in project.titles] == names  # the project is left alone
     assert not window.document.is_modified
     assert "Ma série" in window.statusBar().currentMessage()
+
+
+def test_a_slot_added_for_the_template_is_in_it(window: MainWindow, store: TemplateStore) -> None:
+    """The way to compose a template with more videos than the project has."""
+    window.act_add_slot.trigger()
+    names = [title.name for title in window.document.project.titles]
+    assert names[-1] == "Vidéo 7"  # after the six episodes of the template
+    window.ask_new_template = lambda project: form("Ma série", slots=tuple(names))
+    window.save_as_template()
+    [template] = store.templates()
+    made = template.build()
+    assert [title.name for title in made.titles] == names
+    assert all(is_slot(title) for title in made.titles)
 
 
 def test_a_slot_left_as_proposed_keeps_the_texts_that_show_its_video(

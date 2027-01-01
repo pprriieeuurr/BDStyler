@@ -7556,6 +7556,12 @@ msgstr ""
 msgid "Diaporama"
 msgstr "Diashow"
 
+#: bdstyler/core/slots.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr "Video {number}"
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -7589,11 +7595,6 @@ msgstr "Videos"
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
 msgstr "Schließen"
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
-msgstr "Video {number}"
 
 #: bdstyler/core/standard_popup.py
 #, python-brace-format
@@ -9119,6 +9120,18 @@ msgid ""
 msgstr ""
 "Ein Titel, der Fotos zeigt, eines pro Kapitel, mit Musik Ihrer Wahl "
 "(experimentell)"
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter un &emplacement vide"
+msgstr "Leeren &Platzhalter hinzufügen"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+"vidéos ajoutées ensuite le remplissent"
+msgstr ""
+"Ein Titel ohne Video, später zu füllen oder in einer Vorlage zu behalten; "
+"danach hinzugefügte Videos füllen ihn"
 
 #: bdstyler/gui/actions.py
 msgid "&Retirer les emplacements vides"
@@ -11338,6 +11351,11 @@ msgstr "Pop-up-Menü von „{name}“ erstellt"
 msgid "Ajouter des vidéos"
 msgstr "Videos hinzufügen"
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Emplacement « {name} » ajouté"
+msgstr "Platzhalter „{name}“ hinzugefügt"
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter un diaporama"
 msgstr "Diashow hinzufügen"
@@ -11831,6 +11849,11 @@ msgstr "Menü verschieben"
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
 msgstr "Pop-up-Menü neu erstellen"
+
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter un emplacement vide"
+msgstr "Leeren Platzhalter hinzufügen"
 
 #: bdstyler/gui/operations.py
 msgid "Modifier le diaporama"

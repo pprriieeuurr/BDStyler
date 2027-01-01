@@ -14,8 +14,10 @@ from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPushButton,
 )
@@ -32,6 +34,7 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_raster import render_menu_preview
 from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
+from bdstyler.gui.shell.project_menu import fill_context_menu
 from bdstyler.gui.shell.sidebar import _DETAIL, _SLOT, _SYMBOL
 from bdstyler.models import (
     FPS_23_976,
@@ -565,6 +568,77 @@ class TestRemovingSlots:
         assert window.document.undo_stack.count() == 0
 
 
+class TestAddingSlots:
+    """A slot added by hand, to compose a template with more videos than one has."""
+
+    def test_the_button_of_the_titles_adds_a_slot_and_shows_it(self, qapp: QApplication) -> None:
+        window = window_on(qapp, "movie")
+        before = snapshot(window.document.project)
+        sidebar = window._navigation
+        sidebar.add_slot_button.click()
+        _film, slot = window.document.project.titles
+        assert (slot.name, slot.source_path, slot.slideshow) == ("Vidéo 2", None, None)
+        assert window._title_panel.title_id == slot.id  # shown, to name it
+        assert title_rows(window)[1].data(_SYMBOL) == "○"  # a slot, as those of the templates
+        assert sidebar.slots_label.text() == "2 emplacements libres"
+        assert window.statusBar().currentMessage().startswith("Emplacement « Vidéo 2 » ajouté")
+        window.document.undo_stack.undo()  # a single step
+        assert snapshot(window.document.project) == before
+        window.document.undo_stack.redo()
+        assert window.document.project.titles[1].id == slot.id
+
+    def test_the_videos_added_afterwards_fill_it(self, qapp: QApplication) -> None:
+        window = window_on(qapp, BLANK)
+        assert window._navigation.remove_slots_button.isHidden()
+        window.act_add_slot.trigger()
+        window.act_add_slot.trigger()
+        assert not window._navigation.remove_slots_button.isHidden()
+        slots = [title.id for title in window.document.project.titles]
+        window.add_title_paths([Path("b.mkv"), Path("a.mkv")])
+        titles = window.document.project.titles
+        assert [title.id for title in titles] == slots  # no title added beside them
+        assert [(title.name, title.source_path) for title in titles] == [
+            ("Vidéo 1", Path("a.mkv")),
+            ("Vidéo 2", Path("b.mkv")),
+        ]
+
+    @pytest.mark.parametrize("kind", ["titles", ""])  # beside the titles, and beside everything
+    def test_the_right_click_beside_the_lists_offers_it(
+        self, qapp: QApplication, kind: str
+    ) -> None:
+        window = window_on(qapp, BLANK)
+        menu = QMenu(window)
+        fill_context_menu(menu, window._navigation, window.document, kind, "")
+        [action] = [a for a in menu.actions() if a.text() == "Ajouter un emplacement vide"]
+        action.trigger()
+        assert [title.name for title in window.document.project.titles] == ["Vidéo 1"]
+
+    def test_what_is_typed_is_entered_before_the_slot_is_added(self, qapp: QApplication) -> None:
+        window = window_on(qapp, "movie")
+        window.choose_video = lambda name: Path("film.mkv")
+        film = window.document.project.titles[0]
+        window.choose_title_video(film.id)
+        window.resize(1280, 800)
+        window.show()
+        window.activateWindow()
+        qapp.processEvents()
+        table = window._title_panel.chapters.table
+        table.setFocus()
+        table.setCurrentCell(1, 1)
+        table.editItem(table.item(1, 1))
+        editor = table.indexWidget(table.currentIndex())
+        assert isinstance(editor, QLineEdit)
+        editor.selectAll()
+        QTest.keyClicks(editor, "Departure")  # QTest types ASCII only
+        assert film.chapters[1].name != "Departure"  # not entered yet
+        window.add_slot()
+        assert film.chapters[1].name == "Departure"
+        window.document.undo_stack.undo()  # the slot, not the name
+        assert len(window.document.project.titles) == 1
+        assert film.chapters[1].name == "Departure"
+        close(window)
+
+
 class TestTreeAndPanel:
     def test_slots_are_marked_in_the_list_of_titles(self, qapp: QApplication) -> None:
         window = window_on(qapp, "movie-bonuses")
@@ -593,9 +667,9 @@ class TestTreeAndPanel:
 
     @pytest.mark.parametrize("language_name", i18n.available_languages())
     def test_the_heading_of_the_titles_is_whole_beside_its_buttons(
-        self, qapp: QApplication, language: None, language_name: str
+        self, qapp: QApplication, language: None, language_name: str, wider_font: None
     ) -> None:
-        """With free slots it has three buttons, and the narrowest window cut the count of the
+        """With free slots it has four buttons, and the narrowest window cut the count of the
         videos, in Spanish, French and English.
         """
         assert i18n.install(language_name) == language_name

@@ -6604,6 +6604,12 @@ msgstr ""
 msgid "Diaporama"
 msgstr ""
 
+#: bdstyler/core/slots.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr ""
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -6636,11 +6642,6 @@ msgstr ""
 #: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/main_window.py
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
-msgstr ""
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
 msgstr ""
 
 #: bdstyler/core/standard_popup.py
@@ -8051,6 +8052,16 @@ msgstr ""
 msgid ""
 "Un titre qui montre des photos, une par chapitre, avec la musique de votre "
 "choix (expérimental)"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Ajouter un &emplacement vide"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+"vidéos ajoutées ensuite le remplissent"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -10071,6 +10082,11 @@ msgstr ""
 msgid "Ajouter des vidéos"
 msgstr ""
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Emplacement « {name} » ajouté"
+msgstr ""
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter un diaporama"
 msgstr ""
@@ -10532,6 +10548,11 @@ msgstr ""
 
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
+msgstr ""
+
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter un emplacement vide"
 msgstr ""
 
 #: bdstyler/gui/operations.py

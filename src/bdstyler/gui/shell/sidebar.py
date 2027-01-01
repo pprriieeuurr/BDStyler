@@ -879,6 +879,7 @@ class Sidebar(QWidget):
     #: The chapter menu of this title is to be generated, or updated if it has pages.
     chapterMenuRequested = Signal(str)
     removeSlotsRequested = Signal()
+    addSlotRequested = Signal()
     nameVideosRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
@@ -952,6 +953,9 @@ class Sidebar(QWidget):
         )
         self.remove_slots_button.clicked.connect(self.removeSlotsRequested)
         titles_heading.add_button(self.remove_slots_button)
+        self.add_slot_button = icon_button("slot", tr("Ajouter un emplacement vide"), size=16)
+        self.add_slot_button.clicked.connect(self.addSlotRequested)
+        titles_heading.add_button(self.add_slot_button)
         self.add_title_button = icon_button("video_add", tr("Ajouter des vidéos…"), size=16)
         self.add_title_button.clicked.connect(self.addTitleRequested)
         titles_heading.add_button(self.add_title_button)
