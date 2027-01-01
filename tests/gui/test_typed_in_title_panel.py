@@ -803,7 +803,6 @@ def automatic_button(name: str) -> Callable[[MainWindow, Path], QWidget]:
         info.chapters = [SourceChapter(time_ms=0), SourceChapter(time_ms=600_000)]
         assign(window, tmp_path / "film.mkv", info)
         chapters = window._title_panel.chapters
-        chapters.automatic.header.setChecked(True)
         return getattr(chapters, name)
 
     return prepare
