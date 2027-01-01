@@ -70,11 +70,14 @@ elles pour donner plus de place à l'une.
   convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; le titre qui démarre
   le disque dit aussi **démarre le disque** ([Lecture](05-videos-and-titles.md#lecture)), et celui qui a un
   [menu pop-up](05-videos-and-titles.md#menu-pop-up) dit **menu pop-up**, avec un petit signe de menu en
-  fin de ligne ; un emplacement sans vidéo indique **(à choisir)**. Une ligne trop étroite pour tous ses mots
+  fin de ligne ; un emplacement sans vidéo indique **(à choisir)**, et un titre qui montre des photos dit
+  **diaporama**. Une ligne trop étroite pour tous ses mots
   laisse de côté ceux que disent déjà les signes de sa fin ou la forme de son point. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
   double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes
-  (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au démarrage du disque, créer,
-  modifier ou retirer son menu pop-up). Le bouton au-dessus de la liste ajoute des vidéos.
+  (choisir sa vidéo, ou des photos pour un emplacement, l'analyser à nouveau, le renommer, le supprimer, le
+  lire au démarrage du disque, créer, modifier ou retirer son menu pop-up). Le bouton au-dessus de la liste
+  ajoute des vidéos ; un clic droit sur l'en-tête de la liste ajoute un
+  [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) (expérimental).
 * **Calques** : une ligne par élément du menu ouvert, celui du dessus en haut, avec un œil pour le cacher
   et un cadenas pour le protéger, puis une ligne pour le **Fond** du menu. Le bouton en entonnoir filtre
   les lignes. La [section Calques des menus](06-menus.md#les-calques) dit tout à ce sujet.
@@ -201,7 +204,8 @@ sans projet à ouvrir. La liste de gauche contient :
   un, puis cliquez sur **Créer le projet**. Le champ en haut cherche parmi les modèles. **Importer un
   modèle…** ajoute un modèle que quelqu'un vous a donné (un fichier `.bdtemplate`) ; vos propres modèles
   peuvent être exportés, renommés et supprimés ici.
-* **Ouvrir** : **Ouvrir un projet…** et vos projets récents (dix au plus).
+* **Ouvrir** : **Ouvrir un projet…**, **Importer un projet DVDStyler…** (expérimental,
+  [plus bas](#importer-un-projet-dvdstyler-expérimental)) et vos projets récents (dix au plus).
 * sous **Projet & disque** : **Informations** (le projet ouvert et le disque qu'il donnera : emplacement,
   état, type de disque, nom du volume, ce que le disque joue d'abord (**Au démarrage du disque** : le menu
   principal, ou un titre), menus, titres…, et **Ouvrir le dossier du projet**), **Enregistrer**,
@@ -213,5 +217,28 @@ sans projet à ouvrir. La liste de gauche contient :
 
 La [référence des commandes](../../reference/commands.md) (en anglais) liste chaque commande avec sa place
 et son raccourci.
+
+## Importer un projet DVDStyler (expérimental)
+
+Si vous avez fait un DVD avec **DVDStyler**, BDStyler peut commencer un disque Blu-ray à partir de son projet,
+un fichier `.dvds` (nouveau dans la 2.11.0, sur ordinateur seulement). C'est **expérimental : jamais essayé
+avec un projet fait par DVDStyler lui-même**, et aucun disque fait ainsi n'a été essayé sur une platine.
+
+1. Cliquez sur **Fichier**, puis **Ouvrir**, puis **Importer un projet DVDStyler…** (aussi dans la recherche
+   de commande et, sur un Mac, dans le menu **Fichier**). BDStyler demande d'abord quoi faire des
+   modifications du projet ouvert.
+2. Choisissez le fichier `.dvds`. BDStyler cherche chaque fichier là où le projet le dit, puis à côté du
+   fichier `.dvds` ; pour ceux qu'il ne trouve pas, il propose **Chercher dans un dossier…** ou **Ouvrir sans
+   eux**.
+3. Il analyse les vidéos, puis ouvre le résultat comme un nouveau projet. **Enregistrez-le** : le fichier
+   `.dvds` n'est jamais modifié.
+4. Une fenêtre liste ce qui n'a pas pu être converti tel quel. Lisez-la, puis vérifiez les menus, les boutons
+   et les [flèches entre eux](07-buttons.md#passer-dun-bouton-à-lautre--la-navigation) avant de graver.
+
+Les vidéos et leurs chapitres, les fichiers de sous-titres (SRT, ASS, SSA, WebVTT), les menus avec leur fond,
+leur musique, leurs textes, formes, images et boutons, et ce que font les boutons sont convertis. Parmi ce qui
+ne l'est pas : les diaporamas, les coupes et les fondus des vidéos, les scripts et les réglages d'encodage du
+DVD. Détails (en anglais) :
+[fichiers et réglages](../../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental).
 
 Suite : [Vidéos et titres](05-videos-and-titles.md).

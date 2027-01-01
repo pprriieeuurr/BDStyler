@@ -175,8 +175,8 @@ línea por línea:
   dónde.
 * **⚠**: una **advertencia**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
   fotogramas por segundo se convierten, una pista de sonido que pierde calidad, un botón oculto, un menú
-  con música o con un vídeo de fondo, o un menú emergente (todos experimentales), un tamaño por encima del 90 %
-  del disco elegido (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
+  con música o con un vídeo de fondo, un menú emergente, un pase de fotos o un botón **Reanudar la
+  reproducción** (todos experimentales), un tamaño por encima del 90 % del disco elegido (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
 * **✓**: una buena noticia, como que el tamaño cabe en el disco elegido con espacio de sobra.
 
 La lista también dice cómo se convertirán los vídeos y cuánto espacio puede ocupar el disco, comparado
@@ -192,7 +192,7 @@ Los errores que más probablemente encontrarás, y qué hacer:
 | Un menú no tiene el tamaño del disco | haz clic en una parte vacía del menú y luego en **Convertir al formato del disco** en la pestaña **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
 | Dos botones de un menú emergente se solapan | sepáralos: el formato de los discos no lo permite |
 | La zona de un botón, con su [texto separado](07-buttons.md#el-texto-separado-de-la-imagen), se solapa con otro botón | sepáralos |
-| Falta un archivo (vídeo, subtítulos, música, vídeo de fondo de un menú) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
+| Falta un archivo (vídeo, subtítulos, música, vídeo de fondo de un menú, foto de un pase de fotos) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
 | No se encuentra ffmpeg | consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg) |
 
 La [referencia de las comprobaciones](../../reference/checks.md) (en inglés) enumera cada mensaje.
@@ -210,6 +210,10 @@ que el progreso, el registro y los botones sigan a la vista.
   un ordenador modesto o en alta calidad. Cada menú con un [vídeo de fondo](06-menus.md#un-vídeo-de-fondo)
   también se convierte, en unos minutos: el registro dice *Codificando el menú con vídeo de fondo «…»
   (unos minutos)…*.
+* Un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) (experimental, desde la 2.11.0) se
+  convierte primero en un vídeo (*Pase de fotos «…»: foto 3 de 40*, y luego su música), que después se codifica
+  como los demás. Esto ocupa algo de espacio para un archivo temporal en la carpeta del disco. **No se ha
+  probado en un reproductor de salón.**
 * Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila. Si hay otra ventana
   en primer plano cuando termina la compilación, BDStyler llama tu atención (en Windows, su botón parpadea
   en la barra de tareas), salvo que la grabación empiece sola.

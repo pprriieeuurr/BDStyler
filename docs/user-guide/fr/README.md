@@ -7,11 +7,20 @@ d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-
 Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
 fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
-Le guide suit **BDStyler 2.10**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.11**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
 [menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.4.0 (expérimental).
+
+Nouveau dans la 2.11.0 : un bouton peut [lire des titres à la suite](07-buttons.md#lire-des-titres-à-la-suite)
+et [choisir le son et les sous-titres par leur langue](07-buttons.md#choisir-par-la-langue). Le
+[bouton Reprendre](07-buttons.md#le-bouton-reprendre-expérimental), les
+[diaporamas de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) et
+l'[import d'un projet DVDStyler](04-the-window.md#importer-un-projet-dvdstyler-expérimental) sont nouveaux et
+expérimentaux. Rien de ce qui est nouveau dans la 2.11.0 n'a été essayé sur une platine. L'[éditeur
+Android](12-android.md) gagne la sélection de plusieurs éléments, le copier-coller, la simulation et vos
+propres modèles, rien de cela n'ayant encore été essayé sur un téléphone ni sur une tablette.
 
 Cette traduction suit la [version anglaise](../en/README.md), qui fait référence. Les captures d'écran
 montrent l'interface en anglais ; les noms des boutons et des menus sont donnés ici tels que BDStyler les
@@ -29,9 +38,10 @@ affiche en français.
    mots à connaître.
 2. [Installer BDStyler](02-installing.md) : Windows, macOS, Linux, et ffmpeg, dont BDStyler a besoin.
 3. [Votre premier disque, pas à pas](03-first-disc.md) : de vos vidéos à un disque gravé, d'une traite.
-4. [La fenêtre](04-the-window.md) : la barre d'outils, les volets, la vue Fichier et chaque bouton.
+4. [La fenêtre](04-the-window.md) : la barre d'outils, les volets, la vue Fichier, chaque bouton, et
+   l'import d'un projet DVDStyler.
 5. [Vidéos et titres](05-videos-and-titles.md) : ajouter des vidéos, le menu pop-up d'un titre, chapitres,
-   pistes audio, sous-titres.
+   pistes audio, sous-titres, diaporamas de photos.
 6. [Les menus](06-menus.md) : fonds, textes, images, formes, musique, couleurs, mise en page.
 7. [Les boutons](07-buttons.md) : ce que fait un bouton, son allure, et comment la télécommande passe de
    l'un à l'autre.

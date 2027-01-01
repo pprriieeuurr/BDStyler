@@ -598,7 +598,8 @@ of your own. It is then offered on the **Home** and **New** pages, next to BDSty
 window that asks for its name, a box of **Pictures and music** keeps a file **linked** instead of copied
 only: each new project then reads that file as it is (a thumbnail made anew for each disc, for instance).
 A [video behind a menu](#a-video-behind-a-menu) is not kept: the menu gets its plain background color instead.
-The pop-up menus of the titles are left out: their buttons are the tracks and the chapters of your videos. See
+The pop-up menus of the titles are left out: their buttons are the tracks and the chapters of your videos. A
+[photo slideshow](05-videos-and-titles.md#photo-slideshows-experimental) becomes an empty slot, like any video. See
 [Templates](../../advanced-guide/05-templates.md) to share a template with someone else.
 
 Next: [Buttons](07-buttons.md).

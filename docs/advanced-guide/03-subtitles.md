@@ -52,7 +52,9 @@ column; their language is the three-letter code of the **Language** column.
 
 **At start** shows a track as soon as the title starts. A button can choose another track, or none, and
 the disc then remembers that choice for the following titles
-([How a disc is built](01-how-a-disc-is-built.md#commands)).
+([How a disc is built](01-how-a-disc-is-built.md#commands)). Since 2.11.0 it can choose it by its
+**language** instead of its number, whatever the order of the tracks of each title
+([Menus in depth](04-menus-in-depth.md#sound-and-subtitles-chosen-by-language)).
 
 ## How a subtitle file is read
 

@@ -223,61 +223,41 @@ LIMIT_SENTENCES = (
     ("docs/user-guide/es/12-android.md", "es", "todavía no están, respecto al ordenador"),
     ("docs/user-guide/it/12-android.md", "it", "non ancora presenti, rispetto al computer"),
 )
-#: The nine things that the tablet window lacks, in the words of each language: the same nine, in
+#: The five things that the tablet window lacks, in the words of each language: the same five, in
 #: the same order, in every document. The names are those of the computer's guide.
 LIMITS = {
     "en": (
-        "selecting several elements",
-        "copy and paste between menus",
-        "your own templates",
         "the grid and the safe areas",
         "the rulers and guides",
-        "grouping and distributing elements",
-        "the simulation",
+        "grouping elements",
         "burning",
         "a main color other than blue",
     ),
     "fr": (
-        "sélectionner plusieurs éléments",
-        "copier et coller d'un menu à l'autre",
-        "vos propres modèles",
         "la grille et les zones de sécurité",
         "les règles et les repères",
-        "le groupement et la répartition des éléments",
-        "la simulation",
+        "le groupement des éléments",
         "la gravure",
         "une couleur principale autre que le bleu",
     ),
     "de": (
-        "mehrere elemente auswählen",
-        "zwischen menüs kopieren und einfügen",
-        "eigene vorlagen",
         "das raster und die sicherheitsbereiche",
         "die lineale und hilfslinien",
-        "das gruppieren und verteilen von elementen",
-        "die simulation",
+        "das gruppieren von elementen",
         "das brennen",
         "eine andere akzentfarbe als blau",
     ),
     "es": (
-        "seleccionar varios elementos",
-        "copiar y pegar de un menú a otro",
-        "tus propias plantillas",
         "la cuadrícula y las zonas seguras",
         "las reglas y las guías",
-        "agrupar y distribuir elementos",
-        "la simulación",
+        "agrupar elementos",
         "la grabación",
         "un color principal distinto del azul",
     ),
     "it": (
-        "selezionare più elementi",
-        "copiare e incollare da un menu all'altro",
-        "i tuoi modelli",
         "la griglia e le zone di sicurezza",
         "i righelli e le guide",
-        "il raggruppamento e la distribuzione degli elementi",
-        "la simulazione",
+        "il raggruppamento degli elementi",
         "la masterizzazione",
         "un colore principale diverso dal blu",
     ),
@@ -286,7 +266,7 @@ LIMITS = {
 
 def test_the_documents_give_one_list_of_what_the_tablet_window_lacks() -> None:
     """The window makes the changes of the phone's editor and has the other limits of the
-    computer's: every document that lists them lists the same nine, in its own words, in the one
+    computer's: every document that lists them lists the same five, in its own words, in the one
     sentence that does (the same words occur elsewhere in these documents, for the phone)."""
     assert set(LIMITS) == set(LANGUAGES)
     for name, language, marker in LIMIT_SENTENCES:

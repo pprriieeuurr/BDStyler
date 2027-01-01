@@ -1,7 +1,8 @@
 # 5. Videos und Titel
 
 Jedes Video der Disc ist ein **Titel**. Dieses Kapitel zeigt, wie Sie Videos hinzufügen und einstellen,
-was der Zuschauer in jedem findet: Kapitel, Tonspuren und Untertitel.
+was der Zuschauer in jedem findet: Kapitel, Tonspuren und Untertitel. Ein Titel kann auch eine
+[Diashow aus Fotos](#foto-diashows-experimentell) sein.
 
 ## Videos hinzufügen
 
@@ -50,13 +51,81 @@ der Reihenfolge der Videos; eine leere Zeile behält den Namen dieses Videos.
   ihm führten, sowie eine Seite mit Videos, auf der keines mehr ist (außer ohne sie wäre ein Menü oder ein
   Video nicht mehr erreichbar); eine Schaltfläche, die zu einer solchen Seite führte und außerdem eine Ton-
   oder Untertitelspur wählt, bleibt und führt zum Hauptmenü. Was danach
-  kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier
-  gefüllt haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
+  kam, wird neu verbunden: Ein Titel, der zu einem leeren Platzhalter weiterging, macht mit dem nächsten Video
+  weiter, das bleibt, oder kehrt zum Menü zurück, und eine
+  [Titelreihe](07-buttons.md#titel-nacheinander-abspielen) verliert die leeren Platzhalter. In einer Serie mit
+  sechs Folgen, von denen Sie vier gefüllt haben, spielt **Alle abspielen** dann diese vier.
 * **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
   Die Schaltflächen, die zu ihm führten, bleiben ohne Ziel: Ihre Aktion lautet auf der Registerkarte
   **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und auf der Disc würden sie nichts tun.
-  Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls. Wenn der Titel die Disc gestartet hat
-  ([weiter unten](#wiedergabe)), startet die Disc wieder mit dem Hauptmenü.
+  Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls. Eine Titelreihe verliert ihn einfach.
+  Wenn der Titel die Disc gestartet hat ([weiter unten](#wiedergabe)), startet die Disc wieder mit dem
+  Hauptmenü.
+
+## Foto-Diashows (experimentell)
+
+Ein Titel kann auch eine **Diashow** sein: Ihre Fotos, eines nach dem anderen, auf Wunsch mit Musik. Neu in
+2.11.0, **experimentell: noch nie auf einem Player ausprobiert**.
+
+### Eine Diashow anlegen
+
+* Klicken Sie mit der rechten Maustaste auf die Kopfzeile **Titel & Videos**, links (oder auf eine freie
+  Stelle ihrer Liste), wählen Sie **Diashow hinzufügen…** und dann die Fotos. Der Befehl steht auch unter
+  **Befehl suchen** (**Alt+Q**, auf einem Mac **⌥Q**) und auf einem Mac im Menü **Titel**; die Werkzeugleiste
+  hat dafür keine Schaltfläche.
+* Der Titel wird unter dem Namen **Diashow** am Ende der Liste hinzugefügt. Die Fotos werden nach ihren
+  Dateinamen sortiert, `IMG_2` vor `IMG_10`.
+* Ein Platzhalter einer Vorlage, ein Titel noch ohne Video, kann stattdessen eine Diashow aufnehmen:
+  **Fotos auswählen…**, auf seiner Registerkarte **Titel** oder in seinem Rechtsklickmenü. Er behält seinen
+  Namen, was an seinem Ende geschieht und die Schaltflächen, die zu ihm führen.
+
+BDStyler nimmt Bilder in den Formaten JPEG, PNG, WebP, BMP, TIFF und GIF an (von einem animierten GIF oder
+PNG nur das erste Bild; kein animiertes WebP, kein HEIC). Ein hochkant aufgenommenes Foto wird richtig herum
+gedreht. Eine Diashow fasst höchstens 999 Fotos.
+
+### Ihre Fotos, Anzeigedauern und Musik
+
+Wählen Sie den Titel aus: Die Registerkarte **Titel** listet unter **Fotos** seine Fotos auf, jedes mit einem
+Vorschaubild und seiner Dauer.
+
+* **Hinzufügen…** und **Entfernen** fügen Fotos hinzu und nehmen sie weg; die Pfeile **Nach oben** und
+  **Nach unten** oder das Ziehen einer Zeile ändern ihre Reihenfolge. Aus dem Dateimanager gezogene
+  Bilddateien landen dort, wo Sie sie ablegen. In der Liste wirken die Tasten **Entf** (entfernen),
+  **Strg+↑** und **Strg+↓** (verschieben, auf einem Mac **⌘**) und **Strg+A** (alles auswählen).
+* **Dauer**: wie lange jedes ausgewählte Foto gezeigt wird, zunächst 5 Sekunden, Überblendungen
+  eingeschlossen. **Auf alle Fotos anwenden** gibt allen diese Dauer.
+* **Übergang**: **Überblenden** von einem Foto zum nächsten (die Voreinstellung), über die **Dauer der
+  Überblendung** (zunächst 1 Sekunde, von 0,2 bis 5), oder **Harter Schnitt**. Ein Foto bleibt mindestens
+  1 Sekunde und mindestens doppelt so lange wie die Überblendung: BDStyler verlängert kürzere und sagt es.
+* **Skalierung**: **Einpassen** (die Voreinstellung: das ganze Foto, mit schwarzen Balken darum, wenn es ein
+  anderes Seitenverhältnis hat), **Füllen (beschneiden)** oder **Strecken**.
+* **Musik**: **Auswählen…** wählt eine Tondatei, die bis zum Ende der Diashow wiederholt und dann
+  ausgeblendet wird; **Entfernen** nimmt sie weg. Ohne Musik ist die Diashow stumm.
+
+Jede Änderung ist ein Schritt für **Strg+Z**. Ein Foto, das fehlt oder nicht gelesen werden kann, sagt es in
+seiner Zeile.
+
+**Durch ein Video ersetzen…**, auf der Registerkarte **Titel** unter **Datei**, macht aus dem Titel wieder ein
+Video: Nach einer Rückfrage entfernt es die Fotos, ihre Anzeigedauern und die Musik (**Strg+Z** holt sie
+zurück). Eine Diashow braucht keine Analyse und hat keine Einstellungen für Video, Deinterlacing oder
+Tonspuren. Untertiteldateien und das Pop-up-Menü funktionieren wie bei einem Video.
+
+### Auf der Disc
+
+* **Jedes Foto ist ein Kapitel** (**Foto 1**, **Foto 2** …), sodass die Tasten **Weiter** und **Zurück** der
+  Fernbedienung von Foto zu Foto springen. Sie können diese Kapitel umbenennen, aber keine hinzufügen,
+  verschieben oder löschen.
+* Beim Kompilieren erstellt BDStyler zuerst das Video der Diashow und kodiert es dann wie jedes Video. Das
+  braucht während der Arbeit etwas zusätzlichen Platz im Ordner der Disc
+  ([Die Disc erstellen](09-making-the-disc.md#kompilieren)).
+* Die Prüfungen weisen darauf hin, dass die Diashow experimentell ist, und halten die Kompilierung an, wenn
+  ein Foto oder die Musik fehlt (öffnen Sie das Projekt erneut, um fehlende Dateien in einem Ordner zu
+  suchen). Ein Foto oder eine Musik, die nicht gelesen werden kann, hält die Kompilierung an, sobald BDStyler
+  dort ankommt, mit einer Meldung, die sagt, um welche Datei es geht.
+* Die **Android**-Anwendung zeigt eine am Computer erstellte Diashow an und kompiliert sie, kann aber keine
+  erstellen und ihre Fotos nicht ändern ([unter Android](12-android.md)). Eine aus dem Projekt gemachte
+  [Vorlage](06-menus.md#ihre-menüs-als-vorlage-speichern) behält an ihrer Stelle einen leeren
+  Videoplatzhalter.
 
 ## Die Analyse eines Videos
 
@@ -119,7 +188,9 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
 * **Am Ende**: was der Player tut, wenn der Titel endet:
   * **Zurück zum Hauptmenü** (die übliche Wahl);
   * **Menü „…“**: ein anderes Menü, etwa das Kapitelmenü oder das der Extras;
-  * **„…“ abspielen**: ein anderer Titel, um Folgen oder die Momente einer Hochzeit aneinanderzureihen;
+  * **„…“ abspielen**: ein anderer Titel, um Folgen oder die Momente einer Hochzeit aneinanderzureihen (eine
+    Schaltfläche kann auch mehrere [Titel nacheinander](07-buttons.md#titel-nacheinander-abspielen) abspielen,
+    ohne zu ändern, was am Ende eines allein abgespielten Titels geschieht);
   * **Wiedergabe beenden**.
 * **Video**: wie das Bild verarbeitet wird.
   * **Automatisch (bei Bedarf konvertieren)**: Das Video wird ins Blu-ray-Format umgewandelt. Behalten
@@ -498,7 +569,9 @@ listet sie alle:
   **kopiert** (eine Dolby-Digital-Spur, die den Regeln folgt) oder nach Dolby Digital (AC-3) **kodiert**,
   in 5.1 oder Stereo.
 * Die Pfeile verschieben eine Spur nach oben oder unten: Die erste Spur spielt der Player standardmäßig,
-  und die Nummern sind die, die Schaltflächen wie „Tonspur 2 wählen“ verwenden.
+  und die Nummern sind die, die Schaltflächen wie „Tonspur 2 wählen“ verwenden. Eine Schaltfläche kann einen
+  Ton auch nach seiner [Sprache](07-buttons.md#nach-sprache-auswählen) wählen: Jeder Titel spielt dann seine
+  erste Spur in dieser Sprache.
 * **Ton der ausgewählten Spur**, unter der Tabelle: was die Disc mit dem Ton der ausgewählten Spur
   macht (siehe unten).
 

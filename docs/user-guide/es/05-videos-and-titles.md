@@ -1,7 +1,8 @@
 # 5. Vídeos y títulos
 
 Cada vídeo del disco es un **título**. Este capítulo muestra cómo añadirlos y cómo ajustar lo que el
-espectador encontrará en cada uno: capítulos, pistas de sonido y subtítulos.
+espectador encontrará en cada uno: capítulos, pistas de sonido y subtítulos. Un título también puede ser un
+[pase de fotos](#pases-de-fotos-experimental).
 
 ## Añadir vídeos
 
@@ -50,13 +51,79 @@ el orden de los vídeos; una línea vacía conserva el nombre de ese vídeo.
   una página de vídeos que se queda sin ninguno (salvo si sin ella ya no se pudiera llegar a algún menú o
   vídeo); un botón que llevaba a una página así y que además elige una pista de audio o de subtítulos se
   conserva y lleva al menú principal. Lo que venía
-  después se vuelve a enlazar: en una serie de seis episodios de los que has llenado cuatro, el episodio 4
-  vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
+  después se vuelve a enlazar: un título que pasaba a un hueco vacío pasa al siguiente vídeo que se queda, o
+  vuelve al menú, y una [serie de títulos seguidos](07-buttons.md#reproducir-títulos-seguidos) pierde los
+  huecos vacíos. En una serie de seis episodios de los que has llenado cuatro, **Reproducir todo** reproduce
+  entonces esos cuatro.
 * **Eliminar**, en el menú que abre un clic derecho sobre un título (o la tecla **Supr**), elimina ese
   título. Los botones que llevaban a él se quedan sin destino: su acción se lee **Reproducir un título (no
   encontrado)** en la pestaña **Propiedades**, y en el disco no harían nada. Dales otra acción, o
-  elimínalos también. Si el título iniciaba el disco ([más abajo](#reproducción)), el disco vuelve a
-  iniciarse en el menú principal.
+  elimínalos también. Una serie de títulos seguidos simplemente lo pierde. Si el título iniciaba el disco
+  ([más abajo](#reproducción)), el disco vuelve a iniciarse en el menú principal.
+
+## Pases de fotos (experimental)
+
+Un título también puede ser un **pase de fotos**: tus fotos, una tras otra, con música si quieres. Nuevo en la
+2.11.0, **experimental: nunca probado en un reproductor de salón**.
+
+### Crear un pase de fotos
+
+* Haz clic derecho en el encabezado **Títulos y vídeos**, a la izquierda (o en un espacio vacío de su lista),
+  elige **Añadir un pase de fotos…** y después elige las fotos. El comando también está en la búsqueda de
+  comandos (**Alt+Q**, **⌥Q** en un Mac) y en el menú **Títulos** de un Mac; la barra de herramientas no tiene
+  ningún botón para él.
+* El título se añade al final de la lista, con el nombre **Pase de fotos**. Las fotos se ordenan por el nombre
+  de sus archivos, `IMG_2` antes que `IMG_10`.
+* Un hueco de una plantilla, un título todavía sin vídeo, puede recibir en su lugar un pase de fotos: **Elegir
+  fotos…**, en su pestaña **Título** o en su menú del clic derecho. Conserva su nombre, lo que ocurre al final
+  y los botones que llevan a él.
+
+BDStyler acepta imágenes JPEG, PNG, WebP, BMP, TIFF y GIF (de un GIF o un PNG animado, solo la primera imagen;
+ni WebP animado ni HEIC). Una foto hecha con la cámara en vertical se endereza. Un pase de fotos admite 999
+fotos como máximo.
+
+### Sus fotos, sus duraciones y su música
+
+Selecciona el título: la pestaña **Título** enumera sus fotos en **Fotos**, con la miniatura y la duración de
+cada una.
+
+* **Añadir…** y **Quitar** añaden y quitan fotos; las flechas **Subir** y **Bajar**, o arrastrar una fila,
+  cambian su orden. Las imágenes que arrastres desde tu gestor de archivos van donde las sueltes. Las teclas
+  **Supr** (quitar), **Ctrl+↑** y **Ctrl+↓** (mover, **⌘** en un Mac) y **Ctrl+A** (seleccionar todo)
+  funcionan en la lista.
+* **Duración**: cuánto tiempo se muestra cada foto seleccionada, 5 segundos al principio, fundidos incluidos.
+  **Aplicar a todas las fotos** da ese tiempo a todas.
+* **Transición**: **Fundido encadenado** de una foto a la siguiente (por defecto), con la **Duración del
+  fundido** (1 segundo al principio, de 0,2 a 5), o **Corte directo**. Una foto se queda al menos 1 segundo y
+  al menos el doble del fundido: BDStyler alarga las más cortas, y lo dice.
+* **Ajuste**: **Ajustar dentro** (por defecto: la foto entera, con bandas negras alrededor si su forma es
+  otra), **Rellenar (recortar)** o **Estirar**.
+* **Música**: **Elegir…** toma un archivo de sonido, que se repite hasta el final del pase de fotos y luego se
+  apaga con un fundido; **Quitar** la quita. Sin música, el pase de fotos es silencioso.
+
+Cada cambio es un paso de **Ctrl+Z**. Una foto que falta o que no se puede leer lo dice en su fila.
+
+**Sustituir por un vídeo…**, en la pestaña **Título**, bajo **Archivo**, vuelve a convertir el título en un
+vídeo: después de una pregunta, quita las fotos, sus duraciones y la música (**Ctrl+Z** las recupera). Un pase
+de fotos no necesita análisis, y no tiene ajustes de vídeo, de desentrelazado ni de pistas de audio. Los
+archivos de subtítulos y el menú emergente funcionan como con un vídeo.
+
+### En el disco
+
+* **Cada foto es un capítulo** (**Foto 1**, **Foto 2**…), de modo que las teclas **Siguiente** y **Anterior**
+  del mando pasan de una foto a otra. Puedes cambiar el nombre de esos capítulos, pero no añadirlos, moverlos ni
+  eliminarlos.
+* Cuando compilas, BDStyler crea primero el vídeo del pase de fotos y luego lo codifica como cualquier vídeo.
+  Esto ocupa algo de espacio de más en la carpeta del disco mientras trabaja
+  ([Crear el disco](09-making-the-disc.md#compilar)).
+* Las comprobaciones avisan de que el pase de fotos es experimental, y detienen la compilación si falta una
+  foto o la música (vuelve a abrir el proyecto para buscar en una carpeta los archivos que faltan). Una foto o
+  una música que no se puede leer detiene la compilación cuando BDStyler llega a ella, con un mensaje que dice
+  cuál.
+* La aplicación de **Android** muestra un pase de fotos hecho en un ordenador y lo compila, pero no puede crear
+  uno ni cambiar sus fotos ([en Android](12-android.md)). Una
+  [plantilla](06-menus.md#guardar-tus-menús-como-plantilla) hecha a partir del proyecto deja en su lugar un
+  hueco de vídeo vacío.
 
 ## El análisis de un vídeo
 
@@ -119,7 +186,9 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
 * **Al final**: lo que hace el reproductor cuando termina el título:
   * **Volver al menú principal** (la opción habitual);
   * **Menú «…»**: otro menú, como el de capítulos o el de extras;
-  * **Reproducir «…»**: otro título, para encadenar episodios o los momentos de una boda;
+  * **Reproducir «…»**: otro título, para encadenar episodios o los momentos de una boda (un botón también
+    puede reproducir varios [títulos seguidos](07-buttons.md#reproducir-títulos-seguidos), sin cambiar lo que
+    hace cada título al terminar cuando se reproduce solo);
   * **Detener la reproducción**.
 * **Vídeo**: cómo se trata la imagen.
   * **Automático (convertir si es necesario)**: el vídeo se convierte al formato Blu-ray. Deja esta
@@ -484,7 +553,9 @@ enumera todas:
   (una pista Dolby Digital que sigue las reglas), o **codificada** en Dolby Digital (AC-3), en 5.1 o en
   estéreo.
 * Las flechas suben o bajan una pista: la primera pista es la que el reproductor reproduce por defecto, y
-  los números son los que usan los botones «Elegir la pista de audio 2».
+  los números son los que usan los botones «Elegir la pista de audio 2». Un botón también puede elegir un
+  sonido por su [idioma](07-buttons.md#elegir-por-el-idioma): cada título reproduce entonces su primera pista
+  en ese idioma.
 * **Sonido de la pista seleccionada**, bajo la tabla: lo que hace el disco con el sonido de la pista que
   has seleccionado (ver más abajo).
 

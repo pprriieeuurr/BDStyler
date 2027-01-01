@@ -12,10 +12,11 @@ pre-releases included, only two test discs of the pop-up menu have been played, 
 (below), and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 to 2.10 write them in the same way, but for the menus with music (last line;
+BDStyler 1.6.0 and 2.0 to 2.11 write them in the same way, but for the menus with music (last line;
 since 2.8.0 their length can be chosen), those with a video behind them (since 2.8.0), the PGS tracks
-that come from a video (see the Panasonic) and, since 2.5.0, what Kodi needs (the menu clips, large button
-pictures, the first milliseconds of a sound), tried on no set-top player:
+that come from a video (see the Panasonic), since 2.5.0, what Kodi needs (the menu clips, large button
+pictures, the first milliseconds of a sound), and, since 2.11.0, what titles played in a row, tracks chosen
+by language, **Resume playback** and photo slideshows add to a disc that uses them, tried on no set-top player:
 
 | What | Result |
 |---|---|
@@ -502,18 +503,19 @@ start and when the size that it kept was made on a screen of another size; it wa
   when the disc starts**, which offers a title or the main menu; another menu or a chapter is set in the
   project file, and the **Disc** tab on Android offers a menu too
   ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)).
-* On Android: no simulation, no burning, no templates of your own, no selection of several items, no
-  copy and paste between menus; a shape turned by another angle than a quarter turn keeps the frame of
-  its box before it turns.
+* On Android: no burning, no grouping of elements, no making or editing of a photo slideshow (a project
+  that has one is opened and compiled) and no import of a DVDStyler project; a shape turned by another angle
+  than a quarter turn keeps the frame of its box before it turns.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 to 2.10 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
+BDStyler 2.0 to 2.11 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
 the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs (the menu clips, large button
-pictures, the first milliseconds of a sound), since 2.6.0, the discs on DVD, and, since 2.8.0, the videos
-behind a menu and the chosen menu lengths; and their **Compile disc** and **Burn the disc** windows, drawn
-anew, work as those of 1.6.0: these problems are theirs too. The widths and heights in pixels and points below
-were measured on the windows of 1.6.0, not measured again on those of 2.0.
+pictures, the first milliseconds of a sound), since 2.6.0, the discs on DVD, since 2.8.0, the videos
+behind a menu and the chosen menu lengths, and, since 2.11.0, for the projects that use them, titles played in
+a row, tracks chosen by language, resumed playback and photo slideshows; and their **Compile disc** and
+**Burn the disc** windows, drawn anew, work as those of 1.6.0: these problems are theirs too. The widths and
+heights in pixels and points below were measured on the windows of 1.6.0, not measured again on those of 2.0.
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
@@ -556,6 +558,27 @@ were measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.11.0
+
+* **None of the new features was tried on a set-top player**, neither the LG BD350 nor the Panasonic
+  DP-UB150: [titles played in a row](04-menus-in-depth.md#titles-played-in-a-row), tracks chosen by
+  [language](04-menus-in-depth.md#sound-and-subtitles-chosen-by-language),
+  [**Resume playback**](04-menus-in-depth.md#resume-playback-experimental) and
+  [photo slideshows](02-video-and-audio.md#photo-slideshows-experimental) (both experimental), and the discs of
+  projects [imported from DVDStyler](06-files-and-settings.md#importing-a-dvdstyler-project-experimental).
+  BDStyler's own judges read back the first three, and libbluray played **Resume playback** in automated tests;
+  what a set-top player does with the suspended movie and with a list of titles is not known.
+* **A list of titles**: a player that lets the remote jump straight to another title in the middle of it keeps
+  the list, so that a later title of it could go on to the next one.
+* **Resume playback** remembers one video only, and the button does nothing with none to resume; it was not
+  specifically tried on an AVCHD disc.
+* **Slideshows**: made and edited on a computer only; the time that a large one takes was not measured.
+* **The DVDStyler import was never tried on a project made with DVDStyler**: it was written from its file
+  format and tested with files written for the tests.
+* **The new Android features** (selection of several elements, copy and paste, simulation, templates of your
+  own, the new actions) were run on no phone or tablet.
+* **A project saved by 2.11.0 no longer opens in any earlier version**: the project file is at schema 15.
 
 ## Known limits of 2.10.0
 

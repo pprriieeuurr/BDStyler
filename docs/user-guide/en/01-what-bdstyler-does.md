@@ -9,7 +9,8 @@ menu, switch the language. During the film, the **Top Menu** key of the remote b
 
 BDStyler makes discs like that from your own videos. You:
 
-1. **add your videos**: each one becomes a **title** of the disc;
+1. **add your videos**: each one becomes a **title** of the disc (since 2.11.0, a title can also be a
+   [slideshow of photos](05-videos-and-titles.md#photo-slideshows-experimental), experimental);
 2. **design the menus** with the mouse: a background, texts, pictures, shapes and buttons, as on a
    slide of a presentation;
 3. **say what each button does**: play a title, play it from a chapter, show another menu, choose a
@@ -60,6 +61,7 @@ has them all.
   in **.bdstyler**. The project file does not contain the videos: it remembers where they are.
 
 * **Title**: A video of the disc. A film is a title; each episode of a series is a title; each extra is a title.
+  A slideshow of photos is a title too.
 
 * **Chapter**: A point inside a title where the viewer can jump, with the **Next** and **Previous** keys of the remote
   or with a menu button ("Chapter 3").

@@ -687,7 +687,9 @@ BDStyler. Im Fenster, das nach dem Namen fragt, behält ein Kästchen unter **Bi
 Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Ein
 [Video hinter einem Menü](#ein-video-hinter-einem-menü) wird nicht übernommen: Das Menü bekommt stattdessen
 seine einfarbige Hintergrundfarbe. Die Pop-up-Menüs der Titel gehören nicht zur Vorlage: Ihre Schaltflächen
-sind die Spuren und die Kapitel Ihrer Videos. Siehe [Templates](../../advanced-guide/05-templates.md) (auf
+sind die Spuren und die Kapitel Ihrer Videos. Eine
+[Foto-Diashow](05-videos-and-titles.md#foto-diashows-experimentell) wird wie jedes Video zu einem leeren
+Platzhalter. Siehe [Templates](../../advanced-guide/05-templates.md) (auf
 Englisch), um eine Vorlage an jemand anderen weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

@@ -647,7 +647,9 @@ finestra che ne chiede il nome, una casella di **Immagini e musica** tiene un fi
 copiarlo soltanto: ogni nuovo progetto legge allora quel file così com'è (una miniatura rifatta per ogni
 disco, per esempio). Un [video dietro un menu](#un-video-dietro-un-menu) non viene conservato: nel modello, al
 suo posto resta il colore di sfondo del menu. I menu a comparsa dei titoli restano fuori: i loro pulsanti sono
-le tracce e i capitoli dei tuoi video. Vedi
+le tracce e i capitoli dei tuoi video. Una
+[presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) diventa uno slot vuoto,
+come un video qualsiasi. Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).

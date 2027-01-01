@@ -11,11 +11,90 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.11.0 — 2027-01-01
 
-Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu:
-after an **Undo** or a **Redo** had taken the control in use away, and with the keyboard on any of its
-buttons, boxes or lists. The project file and the `.bdtemplate` file do not change.
+**Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the
+Android editor, and the import of DVDStyler projects**: issues
+[12](https://github.com/pprriieeuurr/BDStyler/issues/12), [15](https://github.com/pprriieeuurr/BDStyler/issues/15),
+[14](https://github.com/pprriieeuurr/BDStyler/issues/14), [21](https://github.com/pprriieeuurr/BDStyler/issues/21),
+[26](https://github.com/pprriieeuurr/BDStyler/issues/26) and [27](https://github.com/pprriieeuurr/BDStyler/issues/27).
+Resume, the slideshows and the import are **experimental**, and **nothing of this release has been tried on a
+set-top player, a phone or a tablet**. **The project file moves to schema 15**: 2.10.x and every earlier
+release refuse a project or a template saved by this version. The `.bdtemplate` format itself does not change.
+
+On a tablet, the editor now has several elements at once, copy and paste, the simulation and your own
+templates. Still not there, compared with the computer: the grid and the safe areas, the rulers and guides,
+grouping elements, burning, and a main color other than blue.
+
+### Added
+
+* **Play titles in a row**, a real “Play all” ([issue 12](https://github.com/pprriieeuurr/BDStyler/issues/12)).
+  On a button of a menu or of a pop-up menu, choose this action, tick the titles and put them in order. Each
+  one goes on to the next, and after the last one the disc does what that title's **At the end** says; a title
+  started by its own button still does what its own **At the end** says. The editors for computers and for
+  Android both offer it, and the simulation shows it. Deleting a title, or removing the empty slots, takes it
+  out of the lists.
+* **Sound and subtitles chosen by their language** ([issue 15](https://github.com/pprriieeuurr/BDStyler/issues/15)).
+  **Choose audio track** and **Choose subtitles**, on the buttons of the disc's menus, now ask **Choose by**:
+  **Track number**, as before, or **Language**, among the languages of your titles' tracks, on a computer and on
+  Android. The choice holds for every title played afterwards, whatever the order of its tracks: a film in
+  French and English and a bonus in English and French both play French. Each title takes its first track of the
+  language; one without it plays its first sound track and keeps its own subtitles “at start”, and a warning
+  names these titles. Buttons of a pop-up menu keep choosing by number, and the simulation follows the choice.
+  Such a disc was read back by BDStyler's own checks; no player has been tried with it. A disc that does not use
+  it is compiled as before.
+* **Resume playback** ([issue 14](https://github.com/pprriieeuurr/BDStyler/issues/14), experimental). A button of
+  the disc's menus (not of a pop-up menu) goes back to the video left with the **Top Menu** key of the remote,
+  or with a button of its pop-up menu that leads to a menu, at the same place and with the sound and subtitles
+  it had. Tracks chosen in the menus meanwhile are for the videos started afterwards. Only the last video left
+  is remembered, and with nothing to resume (at the start of the disc, or after the video has ended) the button
+  does nothing. A disc without such a button is written as before. Tried with libbluray, never on a set-top
+  player.
+* **Slideshows of photos** ([issue 21](https://github.com/pprriieeuurr/BDStyler/issues/21), experimental).
+  **Add a slideshow…** (a right click in the titles, the command search, the **Titles** menu on macOS) makes a
+  title of photos (JPEG, PNG, WebP, BMP, TIFF or GIF, turned as the camera held them), each shown for its own
+  time, cut or faded into the next, with music repeated to the end and faded out there. A title without a video
+  can be given photos too. Each photo is a chapter. The **Title** tab changes them, one **Undo** step for each
+  change, and putting a video in place of a slideshow asks first. The video of the slideshow is made during the
+  compilation, and a template made from the project keeps an empty video slot in its place. The Android
+  application opens a slideshow, can find its missing files again, rename its chapters and replace it by a video,
+  but neither makes nor changes one.
+* **Several elements at once, copy and paste, and the simulation in the Android editor**, on phones and tablets
+  ([issue 26](https://github.com/pprriieeuurr/BDStyler/issues/26)). Touch an element to select it with its group,
+  touch and hold to add others or take them out, and drag to move them together; duplicate, delete, order, align
+  and distribute act on the whole selection. Copy, cut and paste between the menus of a project and from one
+  project to another (the clipboard is that of the application: it is lost when Android stops it, and the
+  computer does not share it). **Simulate** (above the menu on a phone; in the toolbar, the search of commands
+  and with F5 on a tablet) tries the disc with a remote control: the films are told in words, not played, and
+  where the disc cannot be made yet its menus alone are simulated.
+* **Your own templates in the Android application** ([issue 26](https://github.com/pprriieeuurr/BDStyler/issues/26)),
+  the same `.bdtemplate` files as on a computer. A new project offers them, with **Export…**, **Rename…** and
+  **Delete**, and **Import a template…**; **Save as template…** makes one from the open project. The application
+  keeps them (uninstalling it deletes them), and the pictures and music of a project made from one are copied
+  into `Download/BDStyler/Media/Templates`. Naming the slots of a template and keeping its pictures as links are
+  on the computer only.
+* **Import of a DVDStyler project** ([issue 27](https://github.com/pprriieeuurr/BDStyler/issues/27),
+  experimental). **Import a DVDStyler project…**, on the **Open** page of the **File** view and in the command
+  search, makes a BDStyler project from a `.dvds` file: its videos and chapters, its menus with their
+  backgrounds, music, texts, pictures and buttons, and where the buttons and the ends of the videos lead. Menus
+  in 4:3 go in the middle of the 16:9 picture. The project opens unsaved, and a window lists everything that
+  could not be converted as it was, such as slideshows, conditional scripts, animations or the DVD's encoding
+  settings: check the menus before you burn. Nothing in the file is executed, and a file that declares a DOCTYPE
+  or XML entities is refused. It was written from DVDStyler's file format and **has not been tried on projects
+  made with DVDStyler**. On the command line, `bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT.bdstyler`.
+  The Android application does not have it.
+
+### Changed
+
+* **The project file moves to schema 15**: 2.10.x and every earlier release refuse a project or a template saved
+  by this version.
+* **The Series, Wedding, Travel and Baby templates play their titles in a row** with **Play all** (**The whole
+  trip**). Their titles no longer go on to the next one at their end, so an episode chosen alone comes back to
+  the menu. A project already made from one of these templates keeps what its titles do at their end.
+* The check of the free space before a compilation counts the temporary video made of each slideshow.
+* In the Android editor, the elements of a group made on the computer are now selected together, and ordering
+  one of them moves the whole group, as on the computer.
+* The phone now says in a brief notice that a project was saved, as the status bar of the tablet did.
 
 ### Fixed
 

@@ -380,21 +380,93 @@ to its own button and a hidden button, and stop on an arrow that leads to a butt
 | **Play a title** | plays the movie from its start |
 | **Play from a chapter** | plays the movie from that chapter (chapter 1 is its start); each chapter that a button asks for gets a movie object of its own |
 | **Go to a menu** | shows that menu; **(main menu)** is the menu that is the main one when the disc is compiled |
-| **Choose audio track** | sets the sound track of that number, and the disc remembers it |
-| **Choose subtitles** | shows the subtitle track of that number, or none (**Off**), and the disc remembers it |
+| **Play titles in a row** (since 2.11.0) | plays the movies of its list one after the other; the last one then does its own **At the end** ([below](#titles-played-in-a-row)) |
+| **Resume playback** (since 2.11.0, experimental) | goes back to the video that was left for the menus ([below](#resume-playback-experimental)) |
+| **Choose audio track** | sets the sound track of that number, or of that [language](#sound-and-subtitles-chosen-by-language), and the disc remembers it |
+| **Choose subtitles** | shows the subtitle track of that number or language, or none (**Off**), and the disc remembers it |
 
-* The track choices are made first, then the **one jump** of the button. Only the first **Play** or **Go
-  to** of its list is kept; the checks say so if there are more.
+* The track choices are made first, then the **one jump** of the button. Only the first **Play**, **Go
+  to** or **Resume playback** of its list is kept; the checks say so if there are more.
 * A track number that a movie does not have is a warning: that movie keeps its own setting. The numbers
   are those of the **Disc** column, title by title.
-* An action whose title or menu was deleted, a chapter beyond those of the title, or an audio choice
-  without a number stops the compilation, with the button named.
+* An action whose title or menu was deleted, a chapter beyond those of the title, an audio choice with
+  neither a number nor a language, or a list of titles to play with none stops the compilation, with the
+  button named.
 * **At the end** of a title and **When the disc starts** (the First Play) are jumps too. A track setting
-  alone there goes nowhere: it is ignored, with a warning.
+  alone there goes nowhere: it is ignored, with a warning. A list of titles and **Resume playback** are for
+  buttons only.
 
 The [simulation](../user-guide/en/08-trying-the-disc.md) runs these rules — the remembered tracks
 included — without a picture: what it shows is what the disc asks of a player. What a given player makes
 of it is not simulated.
+
+### Titles played in a row
+
+**Play titles in a row** (since 2.11.0) is an action of the buttons of the menus and of the pop-up menus,
+never of the end of a title nor of the start of the disc. The titles are ticked under **Titles played in a
+row** (in the **Properties** tab, section **Actions on activation**), and put in order with **Move title up**
+and **Move title down**: each one once, one at least (a list of one is the same as **Play a title**).
+
+* The first movie starts; each one then goes on to the next, and the last one does what its own **At the
+  end** says.
+* A title started any other way does what its own **At the end** says. A disc can so have an “Episode 2”
+  button that comes back to the menu after episode 2, and a “Play all” button that plays them all.
+* The disc keeps the list until another button starts a movie: showing a menu, **Top Menu** and a button of
+  the pop-up menu that stays in the movie do not change it. The start of the disc clears it, and so does
+  **Top Menu** on a disc without menus.
+* A pop-up menu button whose list begins with the title that is playing starts it again from its
+  beginning.
+* Deleting a title takes it out of the lists, except a list of deleted titles only, which the checks then
+  report.
+
+The templates **Series**, **Wedding**, **Travel** and **Baby** use it for their “Play all” (“The whole
+trip”) button, and their titles each come back to the menu; projects made from them earlier are not
+changed. The disc holds the number of the list in a register of the player
+([How a disc is built](01-how-a-disc-is-built.md#commands)). Checked by BDStyler's judges; **never tried on
+a player**. A player that lets the remote jump straight to another title in the middle of a list keeps the
+list: a later title of it could go on to the next one, until another button starts a movie.
+
+### Sound and subtitles chosen by language
+
+Since 2.11.0, **Choose by** (in the **Properties** tab, for a button of a menu of the disc) offers **Track
+number** or **Language**, and **Language** lists the languages of the tracks that the titles put on the
+disc: the checked sound tracks (the file's first one when none is checked) and the checked subtitle tracks
+that can be burned. A language cannot be chosen while no such track has a known one.
+
+* Every movie started afterwards plays **its first sound track in that language**, whatever the order of
+  its tracks; a movie without one plays its first sound track. The checks name the movies that lack it.
+* For the subtitles, it shows its first subtitle track in that language; without one, it keeps its own **At
+  start** setting, shown or not.
+* Languages are ISO 639-2 codes, compared whichever way they are written (`fra` and `fre` are one);
+  `und` matches none. With two tracks of one language, the first one is taken, even if it is a track of
+  forced subtitles or a commentary.
+* The disc keeps the language until another choice of the same kind, by number or by language, replaces it.
+* A button of a pop-up menu chooses by number; one that has a language already (copied from a menu of the
+  disc, for instance) also changes the track of the movie playing at once.
+
+A disc whose buttons choose by number only is the one it was, byte for byte. Checked by BDStyler's judges;
+**never tried on a player**, nor with libbluray.
+
+### Resume playback (experimental)
+
+**Resume playback** (since 2.11.0) goes back to the video that was left for the menus: by the **Top Menu**
+key of the remote while it played, or by a button of its pop-up menu that leads to a menu. It is offered to
+the buttons of the menus of the disc only.
+
+* The video restarts where it was left (a player may restart from a nearby key picture), with the sound and
+  subtitle tracks that it had. Tracks chosen in the menus meanwhile are for the videos started afterwards. A
+  video of a list of titles goes on with its list.
+* Browsing the menus, or pressing **Top Menu** again, keeps it. Only the last video left is remembered:
+  starting another one forgets it.
+* With nothing to resume — at the start of the disc, or once the video has ended — the button does nothing.
+  Do not make it the **Default button** of the first menu: **OK** would do nothing when the disc starts.
+* A button that chooses tracks and resumes leaves the resumed video its tracks; its choice is for the videos
+  started afterwards, and the checks warn of it.
+
+A disc without such a button is written as before, byte for byte. This navigation was checked by BDStyler's
+judges and by automated tests with libbluray 1.3.4, and **never tried on a set-top player**: how it takes the
+suspended movie and gives it back is the part of the format that BDStyler uses least. Try such a disc on
+yours, on a rewritable disc if you can.
 
 ## Chapter menus made from the chapters of a title
 
@@ -715,6 +787,7 @@ What its buttons do:
 | **Choose audio track**, **Choose subtitles** | the movie that is playing changes track at once and goes on; the disc remembers the choice, as it does for an ordinary menu |
 | **Play from a chapter**, of the same title | the movie goes on from that chapter, without starting again; **Play a title** with the same title goes back to its first picture |
 | **Play a title**, **Play from a chapter** of another title, **Go to a menu** | leaves the movie, as from any menu |
+| **Play titles in a row** | plays its list from its first title, which starts again if it is the one playing |
 
 * **Every button closes the menu**, whatever it does. A list of actions is cut to one jump, as elsewhere.
 * A track number that the title does not have is a warning, and the button leaves the sound, or the
@@ -722,6 +795,8 @@ What its buttons do:
 * A button that chooses a sound and says nothing of the subtitles leaves them as they are, and another title
   that it starts shows its own. In an ordinary menu, the same button turns them off on some players, and the
   checks say so.
+* **Resume playback** is not offered there (the checks stop on one): the movie is playing. A button of a
+  pop-up menu that goes to a menu leaves the movie for [Resume](#resume-playback-experimental) to go back to.
 * No button, no **At the end** and no **When the disc starts** can lead to a pop-up menu: the key alone opens
   it.
 

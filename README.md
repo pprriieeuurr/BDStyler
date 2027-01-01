@@ -18,10 +18,17 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.10.6.** It fixes subtitle lines missing at the end of a video whose sound starts before
+> **Version 2.11.0.** It adds a real **Play all** (a button plays several videos in a row), the **choice
+> of the sound and subtitles by their language**, a **Resume** button and **slideshows of photos** (both
+> **experimental**), the **import of DVDStyler projects** (**experimental**, not tried on projects made with
+> DVDStyler) and, in the Android editor, the selection of several elements, copy and paste, the simulation
+> and templates of your own. **Nothing of it has been tried on a set-top player, a phone or a tablet**. It
+> also keeps **Delete**, pressed in the **Title** tab, from removing an element of the menu
+> ([CHANGELOG](CHANGELOG.md)). **The project file moves to schema 15.**
+> 2.10.6 fixed subtitle lines missing at the end of a video whose sound starts before
 > its picture (from a subtitle file, or a text, DVD or DVB track), and warns of the lines that a negative
 > time offset takes before the first picture of a copied video; compile such a disc again if a line was
-> missing at the end of its film. It also adds **Analyze again** to the Android application.
+> missing at the end of its film. It also added **Analyze again** to the Android application.
 > 2.10.5 fixed the names that BDStyler writes, such as “Depuis le début” or
 > “Chapitre 10”, cut inside the buttons of chapter menus, or below or above their pictures, mostly in
 > five columns: delete the pages of such a menu, generate it again, point at its new first page the
@@ -103,12 +110,13 @@ burned with it.
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
 > frame of a video or a button of another shape, for the movies with a pop-up menu, for the discs on DVD,
 > since 2.5.0, for what Kodi needs (the menu clips, large button pictures and the first milliseconds of a
-> sound, tried on no set-top player) and, since 2.8.0, for the menus with a video behind them or a chosen
-> length, and what follows is about them.
-> **A project saved by this version no longer opens in 2.7, in 2.6, in 2.5, in 2.4, in 2.3, in 2.2,
-> in 2.1, in 2.0 or in 1.x** (the project file is at schema 14). The whole pipeline works and its output is
-> read back by independent software
-> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
+> sound, tried on no set-top player), since 2.8.0, for the menus with a video behind them or a chosen
+> length and, since 2.11.0, for the buttons that play videos in a row, choose by language or resume the
+> film and for the slideshows, and what follows is about them.
+> **A project saved by this version no longer opens in 2.10, in 2.9, in 2.8, in 2.7, in 2.6, in 2.5, in
+> 2.4, in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the project file is at schema 15). The whole pipeline
+> works and its output is read back by independent software (libbluray, VLC), but **only two set-top
+> players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
@@ -175,7 +183,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   appearance, main color…) and the zoom. On Windows, BDStyler draws its own title bar (a preference gives the one of the
   system back); on macOS, the commands are also in the menu bar at the top of the screen.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
-  movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
+  movie and its extras, a series with a **Play all** button, a collection of memories, a disc that
   starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show,
   a double feature, a gallery of videos, Christmas, a baby's first year — or an empty project. Each one
   comes in **three colorings**, previewed before you choose. Their buttons already lead to **video slots**:
@@ -183,7 +191,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   without touching the menus; a chapter menu gets its chapters, spread over a video that has none. Unused
   slots go away in one click, with their buttons. Since 2.4.0, their menus use the shapes, the effects and,
   on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
-  pop-up menu: all **experimental** (see above), and each can be taken off.
+  pop-up menu: all **experimental** (see above), and each can be taken off. Since 2.11.0, each video of the
+  series, wedding, travel and baby templates goes back to the menu at its end, and **Play all** (**The whole
+  trip**) plays them in a row (tried on no set-top player).
 * **Video names that follow**: the heading and the video buttons of the templates show the names of the videos,
   and renaming a video rewrites them. A **list of names** (a text file, one name per line) names all the videos
   at once, also each time a project is made from a template; any text or button can be made to show a video's
@@ -197,7 +207,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   to its file, read again by each new project (a thumbnail made anew for each disc, for instance). Your
   templates are offered with the others, can be renamed or deleted, and are shared as `.bdtemplate` files:
   **Export…** writes one, **Import a template…** (or a drop on the window, or a double click where BDStyler
-  is installed) adds one that you received. A template holds no video, subtitle, chapter or pop-up menu.
+  is installed) adds one that you received. A template holds no video, photo, subtitle, chapter or pop-up
+  menu: a slideshow becomes an empty video slot. Since 2.11.0, the Android editor keeps and shares them too
+  (tried on no phone or tablet).
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
@@ -216,7 +228,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   `--thumbnails`: [QUALIFICATION](docs/QUALIFICATION.md)) — the text of such a button can then stand beside
   the picture instead of in it, since 2.8.0, **experimental** —, its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
-  choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
+  choose the audio track or the subtitles, by the number of the track or, since 2.11.0, by its
+  **language**; since 2.11.0 too, **play several titles in a row**, and, on the menus of the disc, **resume**
+  the video that was left (**experimental**, tried with libbluray). None of these three new actions has been
+  tried on a set-top player. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
   end of each one, the Top Menu key and the Pop-up key, as the disc asks for them. On the disc, the buttons
   keep their colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas
@@ -258,9 +273,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   what the format cannot carry (mono, 44.1 kHz, 7.1 at 24 bits, E-AC-3…) is converted, with the reason
   (the [qualification disc](docs/QUALIFICATION.md) has a variant with a DTS and an LPCM track,
   `--keep-audio`). On a DVD (AVCHD), a DTS is converted too, and LPCM is written at 48 kHz at most.
-  An audio track chosen with a menu button plays in every title started
+  An audio track chosen by its number with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
-  player that plays the first track listed whatever number is asked for.
+  player that plays the first track listed whatever number is asked for. Since 2.11.0, a button can choose by
+  **language** instead: each title then plays its first sound track of that language, whatever the order of
+  its tracks, and a title without one plays its first sound track, which a warning says (tried on no player).
 * **Subtitles**: the video's own tracks (text, PGS, or the pictures of a DVD or a TV recording) and subtitle
   files (SRT, ASS, SSA or WebVTT). Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
@@ -278,9 +295,16 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   disc is compiled, scaled onto the picture of the video with the colors they have (**experimental**, new
   in 1.5.0: tried only on streams made by ffmpeg's own encoders, not on real DVDs or recordings, and no
   player has played them; the XSUB subtitles of DivX files are still not burned; the qualification disc has
-  a variant for them, `--bitmap-subtitles`). Subtitles chosen with a menu
+  a variant for them, `--bitmap-subtitles`). Subtitles chosen by their number with a menu
   button stay on from one title to the next (the disc remembers the number of the track, not its
-  language), also on a set-top player that shows the first track listed whatever number is asked for.
+  language), also on a set-top player that shows the first track listed whatever number is asked for. Since
+  2.11.0, a button can choose them by **language** too: a title without subtitles in it keeps what it shows
+  at start.
+* **Slideshows of photos** (since 2.11.0, **experimental, never tried on a player**): a title can show photos
+  (JPEG, PNG, WebP, BMP, TIFF or GIF) in place of a video, each for its own time, cross-faded or cut, with
+  music of your choice repeated to the end; each photo is a chapter. The applications for computers make and
+  change it (**Add a slideshow…**, a right click in the titles); the Android application shows one, and can
+  put a video in its place.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50, or, since 2.6.0, a DVD-5 or
@@ -369,11 +393,17 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
   Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
   window.
-* **[Command line](#command-line)** (`bdstyler-cli`): make a project from a template and videos, check a
-  project, compile it, read a finished disc back or burn its image, without the window — for scripts.
+* **[Command line](#command-line)** (`bdstyler-cli`): make a project from a template and videos or from a
+  DVDStyler project, check a project, compile it, read a finished disc back or burn its image, without the
+  window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects. A project opens
   when it is dropped on the window, or by a double click where BDStyler is installed (Windows installer,
   macOS application, Debian package).
+* **Import of DVDStyler projects** (since 2.11.0, **experimental**): **Import a DVDStyler project…** (**File**
+  view, **Open** page) makes a BDStyler project from a `.dvds` file, with its videos and chapters, its menus
+  and buttons, and lists what could not be converted as it was; `bdstyler-cli import-dvdstyler` does the same.
+  It was written from DVDStyler's file format and has not been tried on projects made with DVDStyler. The
+  Android application does not have it.
 * **Unsaved changes are not lost**: while a project has unsaved changes, BDStyler puts a copy of it aside
   every minute — never over the project file. After a crash, a power cut or a killed process, the next
   start offers to open that copy, to delete it, or to decide later.
@@ -427,11 +457,14 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
   with a finger; their colors, their graphic effects, actions and navigation; their music and its fades, a
   looping video behind them, the length of their clips, the text of a video button beside its picture), its
-  titles (videos, chosen or analyzed again, chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc,
-  with undo and redo, and compiles it. A project saved
-  back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
-  chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your
-  own templates, burning. **The editor has not been used on a phone yet** (its screens are only compiled
+  titles (videos, chosen or analyzed again, chapters, audio tracks, subtitles, pop-up menu) and the settings
+  and colors of the disc, with undo and redo, and compiles it. Since 2.11.0, several elements are selected
+  and moved at once and copied between menus and projects, **Simulate** tries the disc with a remote control
+  (the films are told in words, not played), and templates of your own are saved, imported and shared as
+  `.bdtemplate` files. A project saved back keeps the paths that the computer reads; a file missing on the
+  phone is searched for by its name, or chosen by hand (a file that Android gives no path to is copied into
+  `Download/BDStyler/Media`). Not there: grouping elements, burning, making a slideshow and importing a
+  DVDStyler project. **The editor has not been used on a phone yet** (its screens are only compiled
   and checked by lint): keep a copy of a project before saving over it. A sample disc (a film of 4 seconds
   that it makes, with subtitles and a menu) checks that the core of BDStyler runs on the device, with the
   ffmpeg that it carries. Its “Licenses” screen shows the license of every component it embeds.
@@ -440,9 +473,8 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   commands, the toolbar with the gauge of the disc, the menus, titles and layers on the left, the menu
   with its zoom in the middle and the inspector on the right, and the whole application in its colors.
   It makes the same changes to the same projects as the editor of the phone. Not there, compared with
-  the computer, among other things: selecting several elements, copy and paste between menus, your own
-  templates, the grid and the safe areas, the rulers and guides, grouping and distributing elements, the
-  simulation, burning, and a main color other than blue. A smaller window (a phone, a tablet held
+  the computer, among other things: the grid and the safe areas, the rulers and guides, grouping elements,
+  burning, and a main color other than blue. A smaller window (a phone, a tablet held
   upright, split screen) keeps the three tabs of the editor. **A tablet has shown it once, with the third beta; no whole project has been reported edited on one, and this version has not run on one.**
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
@@ -509,7 +541,8 @@ where the same commands use `.venv/bin/python`.
    ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 
 2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
-   and subtitles, and makes its pop-up menu.
+   and subtitles, and makes its pop-up menu. A right click in that list also adds a slideshow of photos
+   (**Add a slideshow…**, experimental).
 
    <details>
    <summary>The Title tab of a video with four chapters, two audio tracks and two subtitle tracks</summary>
@@ -581,13 +614,15 @@ system and, for a disc that a player refuses, the make and model of the player a
 
 ## Command line
 
-`bdstyler-cli` makes a project from a template and videos, and does without the window what the **Compile
-disc** dialog does, to script a whole disc, to check it or to burn it:
+`bdstyler-cli` makes a project from a template and videos, or from a DVDStyler project, and does without
+the window what the **Compile disc** dialog does, to script a whole disc, to check it or to burn it:
 
 ```powershell
 bdstyler-cli templates                                # BDStyler's templates that take videos, and yours
 # a project from a template and videos, the slots left empty removed:
 bdstyler-cli new season.bdstyler ep1.mkv ep2.mkv --template series
+# a project from a DVDStyler project (experimental):
+bdstyler-cli import-dvdstyler holiday.dvds --out holiday.bdstyler
 bdstyler-cli validate movie.bdstyler                  # can it be compiled? what blocks, what is degraded
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
@@ -606,6 +641,9 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
   replace backgrounds, musics, pictures and texts, put videos behind menus, set how long a menu plays and
   the fades of its music, and add subtitle files; `new --help` lists them
   ([the command line](docs/advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos)).
+* `import-dvdstyler FILE.dvds --out PROJECT [--overwrite] [--language CODE] [--json]` makes a project from a
+  DVDStyler project (**experimental**, not tried on projects made with DVDStyler): its videos and chapters,
+  its menus and buttons, and the list of what could not be converted as it was.
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
   encoded and whether the disc chosen in the project holds them. With `--iso`, the ISO image is wanted too,
   so what it lacks blocks as well.
@@ -656,8 +694,9 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
   Like the rest of the burning, these were tried on the simulated drive only.
 
 Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems,
-the burn failed or cannot be done, or no burning tool could be opened; 2 invalid command line, unreadable
-project, image, folder or burner not found, project that `new` cannot make;
+the burn failed or cannot be done, no burning tool could be opened, or the DVDStyler project holds neither a
+video nor a menu; 2 invalid command line, unreadable project (a DVDStyler one included), image, folder or
+burner not found, project that `new` or `import-dvdstyler` cannot make;
 130 interrupted. The messages follow the language of the
 Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
 installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to

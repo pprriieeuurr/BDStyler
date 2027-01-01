@@ -41,7 +41,7 @@ Le plus rapide est de copier un bouton qui a déjà la bonne allure.
 1. Cliquez sur **Tout lire**, puis appuyez sur **Ctrl+D** : une copie apparaît, un peu décalée.
 2. Dans l'onglet **Propriétés**, tapez sa position : **X** 640, et **Y** 290, comme le premier. Les deux boutons sont maintenant alignés.
 3. Dans **Libellé**, tapez « Making of ».
-4. Sous **Actions à la validation**, la copie lit encore le premier épisode. Juste en dessous, dans **Titre**, choisissez « Making of ».
+4. Sous **Actions à la validation**, la copie lit encore les épisodes à la suite, comme « Tout lire ». Juste en dessous, mettez **Action** sur **Lire un titre**, puis, dans **Titre**, choisissez « Making of ».
 
 ![Le nouveau bouton, avec sa position, son libellé et le titre qu'il lit](series-button)
 
@@ -71,7 +71,7 @@ Cliquez sur la jauge et choisissez **Ajustée au disque** : BDStyler calculera l
 
 Appuyez sur **F5**, allez sur **Tout lire** et appuyez sur **Entrée**. Le premier épisode démarre. Appuyez sur **Fin** pour sauter à sa fin : le deuxième suit, puis le troisième, jusqu'au sixième, qui ramène au menu.
 
-Essayez ensuite un épisode du milieu. Il démarre aussitôt, et les suivants s'enchaînent : ce modèle fonctionne ainsi. Si vous préférez revenir au menu après chaque épisode, cliquez sur chacun d'eux dans la liste de gauche et changez **À la fin** dans l'onglet **Titre**. « Tout lire » ne lirait alors plus qu'un épisode.
+Essayez ensuite un épisode du milieu. Il démarre aussitôt et, à sa fin, le menu revient : seul « Tout lire » enchaîne les épisodes. Cliquez sur **Tout lire** pour voir lesquels, dans **Titres lus à la suite** : cochez-y « Making of » si vous voulez qu'il suive le sixième épisode. Aucun lecteur de salon n'a encore été essayé avec cette action : vérifiez-la sur le vôtre une fois le disque gravé.
 
 Enfin, allez jusqu'au bouton « Making of » avec les flèches, et appuyez sur **Entrée**.
 

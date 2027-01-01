@@ -30,7 +30,7 @@ Nelle immagini di questo tutorial, il menu ha già i suoi testi e una foto: [Il 
 Fai clic su **Film** nell'elenco a sinistra e scorri la scheda **Titolo** fino a **Tracce audio**: ogni riga è una traccia audio del file. Guarda due colonne:
 
 - **Lingua** è un codice di tre lettere: `ita` per l'italiano, `eng` per l'inglese. Se una riga dice `und`, fai doppio clic su quella riga e correggila: i lettori mostrano questa lingua.
-- **Disco** è il numero della traccia sul disco. Prendi nota di questi numeri: ti serviranno per i pulsanti.
+- **Disco** è il numero della traccia sul disco. Prendi nota di questi numeri: ti serviranno per i pulsanti, a meno che scelgano per lingua (passo 8).
 
 La prima traccia è quella che si sente quando non si sceglie niente. Le frecce sotto la tabella cambiano l'ordine.
 
@@ -76,6 +76,9 @@ Gli altri due pulsanti hanno le stesse tre azioni, con altri numeri:
 > [!TIP]
 > Un pulsante fa un solo salto. Mettilo per ultimo: prima le scelte, poi il menu o il film.
 
+> [!NOTE]
+> Da BDStyler 2.11.0 puoi anche scegliere una traccia per lingua: metti **Scegli per** su **Lingua** e poi scegli la **Lingua**. Il passo 8 spiega quando serve.
+
 ## 6. Porta lo spettatore a questo menu
 
 1. Torna al menu principale. Fai clic sul pulsante **Capitoli** e premi **Ctrl+D** per copiarlo.
@@ -93,11 +96,11 @@ Apri il menu «Lingue» e premi **F5**. Scegli «Inglese con sottotitoli» con l
 
 La simulazione mostra le tracce con cui partirebbe il film: la seconda traccia audio e i primi sottotitoli. Prova allo stesso modo gli altri due pulsanti.
 
-## 8. Mantieni ovunque lo stesso ordine
+## 8. Attenzione all'ordine delle tracce
 
-Il disco ricorda la scelta per tutti i video che seguono. Ma ricorda un *numero*, non una lingua. Se l'inglese è la seconda traccia del film e la prima di un extra, l'extra parlerà italiano.
+Il disco ricorda la scelta per tutti i video che seguono. Con un numero di traccia, ricorda un *numero*, non una lingua. Se l'inglese è la seconda traccia del film e la prima di un extra, l'extra parlerà italiano.
 
-Dai quindi alle tracce lo stesso ordine in tutti i video del disco, con le frecce sotto le tabelle.
+Dai quindi alle tracce lo stesso ordine in tutti i video del disco, con le frecce sotto le tabelle. Oppure scegli per lingua: in **Scegli la traccia audio** e **Scegli i sottotitoli**, metti **Scegli per** su **Lingua**. Ogni video prende allora la sua prima traccia in quella lingua, qualunque sia l'ordine. Un video senza quella lingua riproduce la sua prima traccia audio e conserva i suoi sottotitoli, e le **Verifiche** te lo segnalano. Per disattivare i sottotitoli, lascia **Numero di traccia** con **Disattivati**. La scelta per lingua è una novità di BDStyler 2.11.0 e non è ancora stata provata su nessun lettore da salotto.
 
 ## E adesso?
 

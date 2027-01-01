@@ -230,7 +230,7 @@ text = "Dans cet ordre, d'un fichier vidéo à un disque gravé."
 
 [[home.steps.list]]
 title = "Ajoutez vos vidéos"
-text = "MP4, MKV, MOV, AVI… BDStyler les analyse, puis les convertit au format Blu-ray quand il fabrique le disque."
+text = "MP4, MKV, MOV, AVI… BDStyler les analyse, puis les convertit au format Blu-ray quand il fabrique le disque. À partir de la 2.11.0, des photos peuvent aussi faire un diaporama (expérimental, jamais essayé sur un lecteur)."
 
 [[home.steps.list]]
 title = "Dessinez les menus"
@@ -238,7 +238,7 @@ text = "Un fond, des textes, des images, quinze formes et des boutons, posés à
 
 [[home.steps.list]]
 title = "Reliez les boutons"
-text = "Lire un film, aller à un chapitre, ouvrir un autre menu, choisir une langue ou des sous-titres."
+text = "Lire un film, ou plusieurs à la suite, aller à un chapitre, ouvrir un autre menu, choisir une langue ou des sous-titres."
 
 [[home.steps.list]]
 title = "Essayez tout à l'écran"
@@ -290,7 +290,7 @@ points = [
     ["Une seule fenêtre", "Elle remplace les deux interfaces de la version 1."],
     ["Sombre ou claire", "Comme votre système ou comme vous préférez, avec la couleur principale de votre choix."],
     ["Des effets dans les menus", "Contours, ombres, dégradés, formes inclinées, images translucides."],
-    ["Une fenêtre pour les tablettes Android", "L'éditeur, redessiné pour l'écran tactile, sans la simulation ni la gravure. Encore très peu essayé."],
+    ["Une fenêtre pour les tablettes Android", "L'éditeur, redessiné pour l'écran tactile, sans la gravure. Encore très peu essayé."],
 ]
 
 [home.before]
@@ -443,7 +443,7 @@ schemes = ["Noir", "Blanc", "Ardoise"]
 
 [templates.list.series]
 name = "Série"
-text = "Six épisodes et « Tout lire » : chaque épisode enchaîne sur le suivant."
+text = "Six épisodes : chacun revient au menu, et « Tout lire » les enchaîne."
 schemes = ["Sarcelle", "Ambre", "Violet"]
 
 [templates.list.double-feature]
@@ -458,7 +458,7 @@ schemes = ["Graphite", "Océan", "Papier"]
 
 [templates.list.wedding]
 name = "Mariage"
-text = "La cérémonie, le vin d'honneur, le repas et la soirée, qui s'enchaînent."
+text = "La cérémonie, le vin d'honneur, le repas et la soirée : un par un, ou à la suite avec « Tout lire »."
 schemes = ["Ivoire", "Rose poudré", "Sauge"]
 
 [templates.list.birthday]
@@ -468,7 +468,7 @@ schemes = ["Confettis", "Bleu", "Nuit festive"]
 
 [templates.list.travel]
 name = "Voyage"
-text = "Un voyage en quatre étapes qui s'enchaînent, le long d'un itinéraire."
+text = "Un voyage en quatre étapes le long d'un itinéraire : une par une, ou tout à la suite avec « Tout le voyage »."
 schemes = ["Sable", "Océan", "Forêt"]
 
 [templates.list.christmas]
@@ -478,7 +478,7 @@ schemes = ["Sapin", "Neige", "Rouge et or"]
 
 [templates.list.baby]
 name = "Bébé"
-text = "Une première année en quatre vidéos, l’une après l’autre."
+text = "Une première année en quatre vidéos : une par une, ou à la suite avec « Tout lire »."
 schemes = ["Nuage", "Rose tendre", "Menthe"]
 
 [templates.list.memories]
@@ -671,6 +671,12 @@ question = "Puis-je mettre plusieurs films sur un disque ?"
 answer = "Oui : chaque film est un titre du disque. Faites un menu avec un bouton pour chacun, ou partez du modèle **Film et bonus**."
 
 [[faq.groups.list]]
+id = "slideshow"
+question = "Puis-je faire un diaporama de mes photos ?"
+answer = "Oui, à partir de la version 2.11.0, à titre expérimental et jamais essayé sur un lecteur. Sur un ordinateur, faites un clic droit sur la liste des titres, à gauche, et choisissez **Ajouter un diaporama**, puis vos photos ; vous pouvez ajouter une musique. Le diaporama est un titre du disque, avec un chapitre par photo. L'application Android affiche un tel titre, mais ne sait pas en créer."
+more = "guide:05-videos-and-titles#photo-slideshows-experimental"
+
+[[faq.groups.list]]
 id = "dvd"
 question = "BDStyler peut-il faire un DVD ?"
 answer = "Pas de DVD vidéo : un lecteur de DVD ne lit pas ses disques. À partir de la version 2.6.0, il peut faire un disque AVCHD sur un DVD (expérimental, jamais essayé sur un lecteur) : en haute définition, avec des menus, pour un lecteur Blu-ray qui lit l'AVCHD. Il peut aussi graver ce DVD, ce qui n'a été essayé que sur un graveur simulé."
@@ -698,6 +704,12 @@ id = "without-menu"
 question = "Le film peut-il démarrer tout de suite, sans menu ?"
 answer = "Oui : partez du modèle **Lecture directe**, ou cochez **Lire au démarrage du disque** sur votre film. La touche **Top Menu** de la télécommande montre alors le menu. Aucun disque qui démarre ainsi n'a encore été essayé sur un lecteur."
 more = "guide:05-videos-and-titles#playback"
+
+[[faq.groups.list]]
+id = "resume"
+question = "Un bouton d'un menu peut-il reprendre le film là où on l'a quitté ?"
+answer = "Oui, à partir de la version 2.11.0, à titre expérimental : donnez au bouton l'action **Reprendre la lecture**. Quand le spectateur a quitté une vidéo avec la touche **Top Menu**, ou avec un bouton de son menu pop-up qui mène à un menu, ce bouton y retourne, à l'endroit quitté, avec son son et ses sous-titres. Cela n'a été essayé que sur un ordinateur, jamais sur un lecteur."
+more = "guide:07-buttons#the-resume-button-experimental"
 
 [[faq.groups.list]]
 id = "change-template"
@@ -749,6 +761,12 @@ id = "version-1"
 open = true
 question = "Je viens de la version 1. Que deviennent mes projets ?"
 answer = "La version 2 les ouvre. En revanche, un projet enregistré avec elle ne s'ouvre plus dans la version 1 : gardez une copie de ceux que vous voulez encore y ouvrir."
+
+[[faq.groups.list]]
+id = "dvdstyler"
+question = "Puis-je reprendre mon projet DVDStyler ?"
+answer = "À partir de la version 2.11.0, vous pouvez l'importer, à titre expérimental : cliquez sur **Fichier**, puis **Ouvrir**, puis **Importer un projet DVDStyler**. Il reprend les vidéos et leurs chapitres, les menus et leurs boutons, et liste ce qui n'a pas pu être converti tel quel : vérifiez tout avant de graver. Il n'a encore été essayé sur aucun projet créé par DVDStyler lui-même."
+more = "guide:04-the-window#importing-a-dvdstyler-project-experimental"
 
 [[faq.groups.list]]
 id = "crash"

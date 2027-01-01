@@ -243,7 +243,7 @@ text = "In this order, from a video file to a burned disc."
 
 [[home.steps.list]]
 title = "Add your videos"
-text = "MP4, MKV, MOV, AVI… BDStyler examines them, then converts them to the Blu-ray format when it makes the disc."
+text = "MP4, MKV, MOV, AVI… BDStyler examines them, then converts them to the Blu-ray format when it makes the disc. From 2.11.0, photos can also make a slideshow (experimental, never tried on a player)."
 
 [[home.steps.list]]
 title = "Draw the menus"
@@ -251,7 +251,7 @@ text = "A background, texts, pictures, buttons and fifteen shapes, placed with t
 
 [[home.steps.list]]
 title = "Link the buttons"
-text = "Play a film, go to a chapter, open another menu, choose a language or subtitles."
+text = "Play a film, or several in a row, go to a chapter, open another menu, choose a language or subtitles."
 
 [[home.steps.list]]
 title = "Try it on the screen"
@@ -303,7 +303,7 @@ points = [
     ["One window", "It replaces the two interfaces of version 1."],
     ["Dark or light", "Like your system or as you choose, in the main color that you like."],
     ["Effects in the menus", "Outlines, shadows, gradients, rotated shapes, translucent pictures."],
-    ["A window for Android tablets", "The editor, redesigned for touch, without the simulation or the burning. Hardly tried so far."],
+    ["A window for Android tablets", "The editor, redesigned for touch, without the burning. Hardly tried so far."],
 ]
 
 [home.before]
@@ -456,7 +456,7 @@ schemes = ["Black", "White", "Slate"]
 
 [templates.list.series]
 name = "Series"
-text = "Six episodes and “Play all”: each episode leads to the next."
+text = "Six episodes: each one goes back to the menu, and “Play all” plays them in a row."
 schemes = ["Teal", "Amber", "Purple"]
 
 [templates.list.double-feature]
@@ -471,7 +471,7 @@ schemes = ["Graphite", "Ocean", "Paper"]
 
 [templates.list.wedding]
 name = "Wedding"
-text = "The ceremony, the reception, the dinner and the party, one after the other."
+text = "The ceremony, the reception, the dinner and the party: one by one, or all in a row with “Play all”."
 schemes = ["Ivory", "Blush", "Sage"]
 
 [templates.list.birthday]
@@ -481,7 +481,7 @@ schemes = ["Confetti", "Blue", "Party night"]
 
 [templates.list.travel]
 name = "Travel"
-text = "A trip in four stages along a route, one after the other."
+text = "A trip in four stages along a route: one by one, or all in a row with “The whole trip”."
 schemes = ["Sand", "Ocean", "Forest"]
 
 [templates.list.christmas]
@@ -491,7 +491,7 @@ schemes = ["Fir tree", "Snow", "Red and gold"]
 
 [templates.list.baby]
 name = "Baby"
-text = "A first year in four videos, one after the other."
+text = "A first year in four videos: one by one, or all in a row with “Play all”."
 schemes = ["Cloud", "Soft pink", "Mint"]
 
 [templates.list.memories]
@@ -685,6 +685,12 @@ question = "Can I put several films on one disc?"
 answer = "Yes: each film is a title of the disc. Make a menu with a button for each one, or start from the **Movie and extras** template."
 
 [[faq.groups.list]]
+id = "slideshow"
+question = "Can I make a slideshow of my photos?"
+answer = "Yes, from version 2.11.0, as an experiment never tried on a player. On a computer, right-click the list of titles on the left and choose **Add a slideshow**, then your photos; you can add music. The slideshow is a title of the disc, with a chapter for each photo. The Android app shows such a title, but cannot make one."
+more = "guide:05-videos-and-titles#photo-slideshows-experimental"
+
+[[faq.groups.list]]
 id = "dvd"
 question = "Can BDStyler make a DVD?"
 answer = "Not a DVD-Video: a DVD player cannot play its discs. From version 2.6.0, it can put an AVCHD disc on a DVD (experimental, never tried on a player): high definition, with menus, for a Blu-ray player that reads AVCHD. It can burn that DVD too; DVD burning has only been tried on a simulated drive."
@@ -712,6 +718,12 @@ id = "without-menu"
 question = "Can the film start at once, without a menu?"
 answer = "Yes: start from the **Direct play** template, or tick **Play when the disc starts** on your film. The **Top Menu** key of the remote control then shows the menu. No disc that starts this way has been tried on a player yet."
 more = "guide:05-videos-and-titles#playback"
+
+[[faq.groups.list]]
+id = "resume"
+question = "Can a button of a menu resume the film where it was left?"
+answer = "Yes, from version 2.11.0, as an experiment: give the button the action **Resume playback**. After the viewer has left a video with the **Top Menu** key, or with a button of its pop-up menu that leads to a menu, the button goes back to it, where it was, with its sound and subtitles. It has been tried on a computer only, never on a player."
+more = "guide:07-buttons#the-resume-button-experimental"
 
 [[faq.groups.list]]
 id = "change-template"
@@ -763,6 +775,12 @@ id = "version-1"
 open = true
 question = "I used version 1. What happens to my projects?"
 answer = "Version 2 opens them. But a project saved with it no longer opens in version 1: keep a copy of the ones that you still need there."
+
+[[faq.groups.list]]
+id = "dvdstyler"
+question = "Can I bring my DVDStyler project?"
+answer = "From version 2.11.0, you can import it, as an experiment: click **File**, then **Open**, then **Import a DVDStyler project**. It takes over the videos and their chapters, the menus and their buttons, and lists what could not be converted as it was: check everything before you burn. It has not been tried on a project made by DVDStyler itself yet."
+more = "guide:04-the-window#importing-a-dvdstyler-project-experimental"
 
 [[faq.groups.list]]
 id = "crash"

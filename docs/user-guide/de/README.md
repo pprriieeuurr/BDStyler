@@ -8,11 +8,20 @@ Experiment auch auf einer DVD erstellt werden:
 wie eine Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt,
 und das [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
-Das Handbuch beschreibt **BDStyler 2.10**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
+Das Handbuch beschreibt **BDStyler 2.11**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.1 erstellt dieselben Discs wie
 Version 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
 durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
 [Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.4.0 (experimentell).
+
+Neu in 2.11.0: Eine Schaltfläche kann [Titel nacheinander abspielen](07-buttons.md#titel-nacheinander-abspielen)
+und [Ton und Untertitel nach ihrer Sprache wählen](07-buttons.md#nach-sprache-auswählen). Die
+[Fortsetzen-Schaltfläche](07-buttons.md#die-fortsetzen-schaltfläche-experimentell), die
+[Foto-Diashows](05-videos-and-titles.md#foto-diashows-experimentell) und der
+[Import eines DVDStyler-Projekts](04-the-window.md#ein-dvdstyler-projekt-importieren-experimentell) sind neu
+und experimentell. Nichts, was in 2.11.0 neu ist, wurde auf einem Player ausprobiert. Der
+[Android-Editor](12-android.md) bekommt die Auswahl mehrerer Elemente, Kopieren und Einfügen, die Simulation
+und eigene Vorlagen; nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert.
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
 zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie
@@ -32,10 +41,10 @@ auf Deutsch anzeigt.
 2. [BDStyler installieren](02-installing.md): Windows, macOS, Linux und ffmpeg, das BDStyler braucht.
 3. [Ihre erste Disc, Schritt für Schritt](03-first-disc.md): von Ihren Videos zur gebrannten Disc, in
    einem Durchgang.
-4. [Das Fenster](04-the-window.md): die Werkzeugleiste, die Bereiche, die Ansicht Datei und jede
-   Schaltfläche.
+4. [Das Fenster](04-the-window.md): die Werkzeugleiste, die Bereiche, die Ansicht Datei, jede
+   Schaltfläche und der Import eines DVDStyler-Projekts.
 5. [Videos und Titel](05-videos-and-titles.md): Videos hinzufügen, das Pop-up-Menü eines Titels, Kapitel,
-   Tonspuren, Untertitel.
+   Tonspuren, Untertitel, Foto-Diashows.
 6. [Menüs](06-menus.md): Hintergründe, Texte, Bilder, Formen, Musik, Farben, Layout.
 7. [Schaltflächen](07-buttons.md): was eine Schaltfläche tut, wie sie aussieht und wie die
    Fernbedienung von einer zur nächsten springt.

@@ -1232,8 +1232,70 @@ track at -12.5 came out at -22.8, and a menu music too quiet to be raised to the
 * The language is a three-letter code, ISO 639-2 in its bibliographic form (`fre`, `ger`, `eng`): the one
   that discs and players use. A player shows it in its audio menu, and may choose a track by its
   language.
-* A button that chooses a track asks for its **number**, the row of the **Disc** column. Give the
-  tracks the same order in every title, since the disc remembers the number
+* A button that chooses a track asks for its **number**, the row of the **Disc** column, or, since 2.11.0,
+  for its **language** ([Menus in depth](04-menus-in-depth.md#sound-and-subtitles-chosen-by-language)). With
+  numbers, give the tracks the same order in every title, since the disc remembers the number
   ([How a disc is built](01-how-a-disc-is-built.md#commands)).
+
+## Photo slideshows (experimental)
+
+Since 2.11.0, a title can show photos instead of a video. It is a title like another — buttons, chapter
+menus, a pop-up menu, button pictures (which show the photo), its **At the end** and added subtitle files
+work with it — but its video is made by BDStyler while the disc is compiled. **Never tried on a set-top
+player.**
+
+### Making one
+
+* **Add a slideshow…** (right-click on the list of titles, the command search, the **Titles** menu on
+  macOS) asks for the photos and makes a title of them, sorted by name. An empty slot of a template has
+  **Choose photos…**.
+* The **Title** tab then holds the photos, the **Duration** of each one, the **Transition** and its **Fade
+  duration**, the **Scaling** and the **Music**. Photos are added, removed and reordered with the buttons,
+  the keys (**Delete**, **Ctrl+Up** and **Ctrl+Down**, ⌘ on a Mac) or by dragging; files dragged from the
+  file manager onto the list are inserted where they are dropped.
+* **Replace with a video…** turns it back into a video title, after a question: the photos, their times and
+  the music go (**Undo** brings them back), the subtitle files stay.
+
+### Photos
+
+* JPEG, PNG, WebP, BMP, TIFF and GIF, told by their content, whatever their extension. Of an animated GIF or
+  PNG, only the first picture is shown; animated WebP and HEIC are not supported.
+* A photo is turned as the camera held it (EXIF), and shown over black where it is transparent; color
+  profiles (ICC) are ignored.
+* **Scaling**: **Fit inside** (the whole photo, with black bars; the default), **Fill (crop)** or
+  **Stretch**.
+* Up to 999 photos.
+
+### Times, transition and music
+
+* Each photo stays 5 s unless said otherwise, at least 1 s and at least twice the fade; the editor lengthens
+  a shorter one and says so.
+* **Transition**: **Cross-fade** (the default, 1 s, from 0.2 to 5 s) or **Hard cut**.
+* The duration of a photo includes its fades: the slideshow lasts the sum of the durations, minus one fade
+  per change of photo.
+* One music file, repeated to the length of the slideshow and faded out over its last 2 s, then made into the
+  disc's sound as that of any title is (AC-3, normalized when the disc asks for it). Without music, the title
+  is silent.
+
+### Chapters
+
+Each photo has its chapter, from when it is alone on screen, named after it or **Photo N**. These chapters
+cannot be added, removed, moved, detected or imported on their own — they follow the photos — but they can be
+renamed, which names the photo. The remote's **Next** and **Previous** keys go from one photo to another, and
+chapter menus and **Play from a chapter** use them as those of a video.
+
+### At compile time
+
+The video of the slideshow is made first, at the size and frame rate of the disc: each photo is composed once,
+each photo held and each fade is encoded on its own (x264, CRF 16), and the parts are joined with the music
+in a temporary file. That file is then encoded like any video, with the disc's quality setting: a second
+encoding. The temporary files are in a hidden folder of the output folder and the free-space check counts
+them; the time a large slideshow takes has not been measured. The checks warn that the feature is
+experimental, and stop on an empty slideshow or a missing photo or music; a photo or music that cannot be
+read stops the compilation when its turn comes ([Checks](../reference/checks.md#photo-slideshows)).
+
+The command line checks and compiles a project with a slideshow but cannot make one, and neither can the
+[Android app](11-android.md), which makes its disc. A template saved from a project turns a slideshow into an
+empty video slot.
 
 Next: [Subtitles](03-subtitles.md).

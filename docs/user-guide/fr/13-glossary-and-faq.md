@@ -51,6 +51,8 @@
   titres](05-videos-and-titles.md#sous-titres).
 * **Diagnostic** : la vérification d'un disque terminé, par des vérifications qui ne dépendent pas de la
   façon dont il a été écrit.
+* **Diaporama** : un titre qui montre des photos l'une après l'autre, avec de la musique si vous le souhaitez
+  (expérimental). Voir [Vidéos et titres](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental).
 * **Dossier du disque** : le dossier où la compilation écrit le disque (`BDMV` et `CERTIFICATE`).
 * **DTS** : un format de son des cinémas et des disques Blu-ray, souvent présent en 5.1 dans les fichiers
   vidéo. BDStyler le convertit en AC-3, sauf si vous lui demandez de le copier
@@ -62,6 +64,9 @@
 * **DVD-5**, **DVD-9** : les deux tailles de DVD pour lesquelles BDStyler fait des disques AVCHD, 4,7 Go (une
   couche) et 8,5 Go (deux couches). Les DVD enregistrables s'écrivent une fois (**DVD+R**, **DVD-R**,
   **DVD+R DL**) ou peuvent être effacés et réécrits (**DVD+RW**, **DVD-RW**).
+* **DVDStyler** : un autre logiciel libre, qui fait des DVD. BDStyler peut commencer un disque à partir d'un
+  de ses projets, un fichier `.dvds` (expérimental) : voir [Importer un projet
+  DVDStyler](04-the-window.md#importer-un-projet-dvdstyler-expérimental).
 * **Emplacement** : un titre d'un modèle qui attend sa vidéo.
 * **Entrelacé** : une ancienne façon de filmer, par demi-images, utilisée par les anciens caméscopes et
   par la télévision. Les bords en mouvement montrent de fines rayures (un « peigne ») quand les
@@ -115,6 +120,8 @@
 * **Repère** : une ligne en travers d'un menu que vous tirez d'une règle, pour aligner des éléments : ils
   s'y accrochent. C'est seulement une aide de l'éditeur, elle n'est pas gravée. Voir [Règles et
   repères](06-menus.md#règles-et-repères).
+* **Reprendre la lecture** : une action de bouton qui reprend la vidéo que le spectateur a quittée pour aller
+  dans les menus (expérimental). Voir [Les boutons](07-buttons.md#le-bouton-reprendre-expérimental).
 * **Sans perte** : un son qui garde tous les détails de l'enregistrement, par opposition à un son **avec
   perte** comme l'AC-3 ou l'AAC, qui abandonne ce que l'oreille remarque à peine pour prendre moins de
   place. Le TrueHD, le FLAC et le DTS-HD Master Audio sont sans perte. Un son sans perte prend beaucoup
@@ -127,6 +134,8 @@
   comme forcée (expérimental) : chacune de ses images porte l'indicateur Blu-ray qui le dit. Qu'une platine
   la montre quand les sous-titres sont coupés n'est pas connu.
 * **SRT** : le format de fichier de sous-titres le plus courant, un fichier texte avec des instants.
+* **Suite de titres** : plusieurs titres qu'un bouton lit l'un après l'autre. Voir
+  [Les boutons](07-buttons.md#lire-des-titres-à-la-suite).
 * **Titre** : une vidéo du disque.
 * **Top Menu** : la touche de la télécommande qui ramène le menu principal.
 * **UDF** : le système de fichiers des disques Blu-ray et AVCHD (version 2.50), celui que contient l'image
@@ -147,6 +156,13 @@ peut mettre un disque en haute définition sur un DVD, au format **AVCHD** (exp�
 **DVD-5 AVCHD** ou **DVD-9 AVCHD** dans **Disque**, puis gravez l'image sur un DVD. Un tel disque demande un
 lecteur Blu-ray qui lit les disques AVCHD, et aucun n'a encore été essayé. Voir
 [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental).
+
+### Puis-je reprendre mon projet DVDStyler ?
+
+Oui, depuis la 2.11.0, à titre d'expérience : **Fichier › Ouvrir › Importer un projet DVDStyler…** fait un
+projet BDStyler à partir d'un fichier `.dvds`, et liste ce qu'il n'a pas pu convertir tel quel. Cela n'a jamais
+été essayé avec un projet fait par DVDStyler lui-même : vérifiez donc tout avant de graver. Voir [Importer un
+projet DVDStyler](04-the-window.md#importer-un-projet-dvdstyler-expérimental).
 
 ### BDStyler est-il gratuit ?
 
@@ -206,6 +222,18 @@ plus tard. Voir [Vérifier un disque](10-burning.md#vérifier-un-disque).
 
 Oui : chaque film est un titre. Faites un menu avec un bouton pour chacun, ou partez du modèle **Film et
 bonus**.
+
+### Un seul bouton peut-il lire tous les épisodes à la suite ?
+
+Oui, depuis la 2.11.0 : donnez-lui l'action [**Lire des titres à la suite**](07-buttons.md#lire-des-titres-à-la-suite).
+Les modèles **Série**, **Mariage**, **Voyage** et **Bébé** ont un tel bouton. Cela n'a pas encore été essayé
+sur une platine.
+
+### Puis-je faire un disque de photos ?
+
+Oui, depuis la 2.11.0 : un [diaporama](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) est un
+titre qui montre vos photos l'une après l'autre, avec de la musique si vous le souhaitez. C'est expérimental :
+jamais essayé sur une platine.
 
 ### Puis-je faire un disque qui lance le film tout de suite, sans menu ?
 

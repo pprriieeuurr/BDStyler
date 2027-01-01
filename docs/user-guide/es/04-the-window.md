@@ -70,11 +70,13 @@ para dar más sitio a una.
   título que inicia el disco dice además **inicia el disco**
   ([Reproducción](05-videos-and-titles.md#reproducción)), y el que tiene un
   [menú emergente](05-videos-and-titles.md#menú-emergente) dice **menú emergente**, con un pequeño signo de
-  menú al final de la línea; un hueco sin vídeo pone **(por elegir)**. Una línea demasiado estrecha para todas
+  menú al final de la línea; un hueco sin vídeo pone **(por elegir)**, y un título que muestra fotos dice
+  **pase de fotos**. Una línea demasiado estrecha para todas
   sus palabras deja fuera las que ya dicen los signos del final o la forma de su punto. Haz clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un
-  hueco para elegir su vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, volver a
-  analizarlo, renombrarlo, eliminarlo, reproducirlo al iniciar el disco, crear, editar o quitar su menú
-  emergente). El botón de encima de la lista añade vídeos.
+  hueco para elegir su vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, o fotos en el caso
+  de un hueco, volver a analizarlo, renombrarlo, eliminarlo, reproducirlo al iniciar el disco, crear, editar o
+  quitar su menú emergente). El botón de encima de la lista añade vídeos; un clic derecho en el encabezado de la
+  lista añade un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) (experimental).
 * **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para
   ocultarlo y un candado para protegerlo, y después una fila para el **Fondo** del menú. El botón del embudo
   filtra las filas. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
@@ -199,7 +201,8 @@ arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
   una y haz clic en **Crear el proyecto**. El cuadro de arriba busca entre las plantillas. **Importar una
   plantilla…** añade una plantilla que alguien te ha dado (un archivo `.bdtemplate`); tus propias
   plantillas se pueden exportar, renombrar y eliminar aquí.
-* **Abrir**: **Abrir un proyecto…** y tus proyectos recientes (diez como máximo).
+* **Abrir**: **Abrir un proyecto…**, **Importar un proyecto de DVDStyler…** (experimental,
+  [más abajo](#importar-un-proyecto-de-dvdstyler-experimental)) y tus proyectos recientes (diez como máximo).
 * bajo **Proyecto y disco**: **Información** (el proyecto abierto y el disco que generará: ubicación,
   estado, tipo de disco, nombre del volumen, lo que el disco reproduce primero (**Al iniciar el disco**: el
   menú principal o un título), menús, títulos…, y **Abrir la carpeta del proyecto**), **Guardar**,
@@ -211,5 +214,27 @@ arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
 
 La [referencia de comandos](../../reference/commands.md) (en inglés) enumera cada comando con su lugar y su
 atajo de teclado.
+
+## Importar un proyecto de DVDStyler (experimental)
+
+Si hiciste un DVD con **DVDStyler**, BDStyler puede empezar un disco Blu-ray a partir de su proyecto, un
+archivo `.dvds` (nuevo en la 2.11.0, solo en un ordenador). Es **experimental: nunca se ha probado con un
+proyecto hecho por el propio DVDStyler**, y ningún disco hecho así se ha probado en un reproductor de salón.
+
+1. Haz clic en **Archivo**, luego en **Abrir** y luego en **Importar un proyecto de DVDStyler…** (también está
+   en la búsqueda de comandos y, en un Mac, en el menú **Archivo**). BDStyler pregunta primero qué hacer con
+   los cambios del proyecto abierto.
+2. Elige el archivo `.dvds`. BDStyler busca cada archivo donde el proyecto dice que está y después junto al
+   archivo `.dvds`; para los que no encuentra, ofrece **Buscar en una carpeta…** o **Abrir sin ellos**.
+3. Analiza los vídeos y abre el resultado como un proyecto nuevo. **Guárdalo**: el archivo `.dvds` no se
+   modifica nunca.
+4. Una ventana enumera lo que no se ha podido convertir tal como era. Léela y después comprueba los menús, los
+   botones y las [flechas entre ellos](07-buttons.md#pasar-de-un-botón-a-otro-la-navegación) antes de grabar.
+
+Se convierten los vídeos y sus capítulos, los archivos de subtítulos (SRT, ASS, SSA, WebVTT), los menús con su
+fondo, su música, sus textos, formas, imágenes y botones, y lo que hacen los botones. Entre lo que no: los
+pases de fotos, los cortes y los fundidos de los vídeos, los scripts y los ajustes de la codificación del DVD.
+Más detalles en [files and settings](../../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental)
+(en inglés).
 
 Siguiente: [Vídeos y títulos](05-videos-and-titles.md).

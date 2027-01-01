@@ -551,7 +551,8 @@ yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnai
 of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), **W** the
 one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5), and **X** the one of a disc whose main menu
 plays a video (`--video-menu`, not tried on a player yet). **R**, the one of a disc whose start is a
-title, and **V**, the one of shaped buttons, are in no sheet: no option of the tool builds those discs, which come out of
+title, **V**, the one of shaped buttons, and **Y**, the one of what 2.11.0 adds (titles played in a row, tracks chosen
+by language, Resume and a photo slideshow), are in no sheet: no option of the tool builds those discs, which come out of
 BDStyler from a project, and **no player has tried them yet**.
 
 <!-- grille -->
@@ -1180,6 +1181,37 @@ you see**, even where it is not what the table expects.
 | X8 | Say which player, which firmware and which television you used, and anything odd: a stutter, a freeze, blocks, a black that lasts, buttons that blink or vanish | free text | what a player does with a video behind a menu | | |
 <!-- /video-menu -->
 
+### Y. Titles in a row, tracks by language, Resume and a slideshow (made in BDStyler; NOT YET TRIED on any player)
+
+**Not yet tried: no disc with any of these features has been burned or played**, on the LG BD350, on the Panasonic
+DP-UB150 or on any other player. The independent judges of `diagnostics/` run the commands of written discs, registers
+included, and libbluray has run the Resume button; that says nothing of a set-top player. The disc comes out of
+BDStyler like the others: make the project with `--popup` (§1, so that the movie has a pop-up menu), open its
+`essai.bdstyler`, change it as below, compile and burn as usual. This section is in no sheet, since the tool does not
+build such a disc.
+
+* "Lire le film": **Play titles in a row**, "Film d'essai" then "Bonus".
+* "Bonus sans sous-titres": **Resume playback**, as its only action (label "Reprendre").
+* "Film en VO sous-titrée": add a slideshow of three photos with a music (**Add a slideshow…**), and let this button
+  play it, with no other action (label "Diaporama").
+* "Sous-titres FR, puis menu": **Choose subtitles** by the language French; "Film, audio 2 seul": **Choose audio
+  track** by the language English. In the **Title** tab of "Film d'essai", move the English subtitle track above the
+  French one (English is then no. 1 and French no. 2 on this movie; on the bonus French stays no. 1).
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Y1 | OK on "Lire le film"; ⏭ up to chapter 4 of the movie and let it finish; then let the bonus finish (⏭ to its chapter 2, 2:50) | At 4:00 "TITRE 2 · BONUS" starts by itself; at 3:05 the "Chapitres" menu shows up, as at the end of the bonus on its own (D4) | the list kept in a register: the next title, then the end of the last one (`bdmv/title_sequences.py`). NOT YET TRIED | | |
+| Y2 | OK on "Lire le film"; during the movie, Top Menu, "Chapitres" → "Chapitre 4 · 3:00", let it finish | At 4:00 the main menu shows up: the bonus does **not** follow | a button that plays one title ends the list. NOT YET TRIED | | |
+| Y3 | "Langues (essais)" → "Sous-titres FR, puis menu", then "Bonus"; Top Menu, then "Lire le film" | The bonus shows its **French** subtitles, not its "at start" English ones; the movie shows its **French** ones, which are no. 2 on it | each movie takes its own track of the language (`bdmv/language_choices.py`). NOT YET TRIED | | |
+| Y4 | "Langues (essais)" → "Film, audio 2 seul"; Top Menu, then "Bonus" | The movie in English (880 Hz with beeps); the bonus, which has no English sound, plays its own, 660 Hz | a movie without the language plays its first sound track. NOT YET TRIED | | |
+| Y5 | OK on "Lire le film"; at about 1:30, change the sound (Audio key) and the subtitles with the remote and note both; press Top Menu, then OK on "Reprendre" | The movie goes on from about 1:30, with the sound and the subtitles that you noted | the movie suspended by Top Menu, its tracks kept and given back (`bdmv/resume.py`). NOT YET TRIED | | |
+| Y6 | As Y5, but before "Reprendre": "Chapitres" → "Retour au menu", then "Langues (essais)" → "Sous-titres coupés, puis menu" | The movie goes on from where it was, with its own sound and subtitles | the menus are reached without leaving the title, which keeps the suspended movie; what is chosen meanwhile is for the movies started later. NOT YET TRIED | | |
+| Y7 | Eject and reinsert the disc, OK on "Reprendre"; then "Chapitres" → "Chapitre 4 · 3:00", let it finish, and OK on "Reprendre" on the main menu | Nothing happens either time: the button lights and the menu stays | the register that keeps the button from resuming when nothing is suspended. NOT YET TRIED | | |
+| Y8 | OK on "Lire le film"; at about 1:30, Pop-up key, "Menu principal", then OK on "Reprendre" | The movie goes on from about 1:30 | a button of the pop-up menu that opens a menu suspends the movie. NOT YET TRIED | | |
+| Y9 | OK on "Diaporama"; watch it, press ⏭ and ⏮, then let it finish | The three photos in order, each for its time, cross-fading, with the music, which fades out at the end; ⏭ and ⏮ go to the next and the previous photo; then what the slideshow's **At the end** says | the video made of the photos, one chapter a photo (`bdmv/slideshow_clip.py`). NOT YET TRIED | | |
+| Y10 | C13 and D2 to D2c of the grid, on this disc | As in the grid | on a disc with Resume, the menus are reached in another way (JUMP_OBJECT). NOT YET TRIED | | |
+| Y11 | Say which player and which firmware | free text | | | |
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -1429,6 +1461,16 @@ you see**, even where it is not what the table expects.
   picture. **X5** (wrong colors): the BT.709 conversion of the video and of the menu drawn over it
   (`bdmv/video_menu.py`). Until X1 to X8 pass on a player, the video behind a menu stays experimental in every
   text that describes it.
+* **Y1 to Y10** (a disc made from a project, as R and V): the judges run the commands of the buttons and of the
+  movies, registers included, so a failure says first what the player does with them. **Y1, Y2** (the next title
+  does not follow, or follows when it should not): the list kept in register 103 (`bdmv/title_sequences.py`).
+  **Y3, Y4** (a wrong track): the registers of the tracks and the copies of PlayLists (`bdmv/language_choices.py`,
+  `bdmv/stream_memory.py`). **Y5 to Y8, Y10** (nothing resumes, the movie starts from the beginning, other tracks
+  come back, the button acts with nothing to resume, or a menu misbehaves): the movie objects that ask to be
+  suspended, the menus reached by JUMP_OBJECT and RESUME (`bdmv/resume.py`). **Y9** (a slideshow that stops or
+  stutters): the video that BDStyler makes of the photos (`bdmv/slideshow_clip.py`), then a clip like that of any
+  video. Until they pass on a player, these features stay untried, and Resume and slideshows experimental, in
+  every text that describes them.
 
 ## 5. Results
 

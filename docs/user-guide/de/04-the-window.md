@@ -75,11 +75,13 @@ mehr Platz zu geben.
   [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü) sagt **Pop-up-Menü**, mit einem kleinen Menüzeichen am
   Ende der Zeile (eine Zeile, die für alle ihre Wörter zu schmal ist, lässt jene weg, die schon die Zeichen am
   Ende oder die Form ihres Punkts ausdrücken); ein Platzhalter ohne Video zeigt
-  **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte **Titel** zu sehen;
-  doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick auf einen Titel öffnet
-  seine Befehle (sein Video wählen, erneut analysieren, umbenennen, löschen, beim Start der Disc
-  abspielen, sein Pop-up-Menü erstellen, bearbeiten oder entfernen). Die Schaltfläche über der Liste fügt
-  Videos hinzu.
+  **(auszuwählen)**, und ein Titel, der Fotos zeigt, sagt **Diashow**. Klicken Sie auf einen Titel, um rechts
+  die Registerkarte **Titel** zu sehen; doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein
+  Rechtsklick auf einen Titel öffnet seine Befehle (sein Video wählen, oder Fotos für einen Platzhalter,
+  erneut analysieren, umbenennen, löschen, beim Start der Disc abspielen, sein Pop-up-Menü erstellen,
+  bearbeiten oder entfernen). Die Schaltfläche über der Liste fügt Videos hinzu; ein Rechtsklick auf die
+  Kopfzeile der Liste fügt eine [Diashow aus Fotos](05-videos-and-titles.md#foto-diashows-experimentell)
+  hinzu (experimentell).
 * **Ebenen**: eine Zeile für jedes Element des geöffneten Menüs, das vorderste oben, mit einem Auge, um es
   auszublenden, und einem Schloss, um es zu schützen, dann eine Zeile für den **Hintergrund** des Menüs.
   Die Schaltfläche mit dem Trichter filtert die Zeilen. Der [Abschnitt Ebenen von
@@ -212,7 +214,9 @@ es deren Seite **Start**. Die Liste links enthält:
   klicken Sie auf **Projekt anlegen**. Das Feld oben durchsucht die Vorlagen. **Vorlage importieren…**
   fügt eine Vorlage hinzu, die Ihnen jemand gegeben hat (eine `.bdtemplate`-Datei); Ihre eigenen Vorlagen
   lassen sich hier exportieren, umbenennen und löschen.
-* **Öffnen**: **Projekt öffnen…** und Ihre letzten Projekte (höchstens zehn).
+* **Öffnen**: **Projekt öffnen…**, **DVDStyler-Projekt importieren…** (experimentell,
+  [weiter unten](#ein-dvdstyler-projekt-importieren-experimentell)) und Ihre letzten Projekte (höchstens
+  zehn).
 * unter **Projekt & Disc**: **Informationen** (das geöffnete Projekt und die Disc, die daraus entsteht:
   Speicherort, Status, Disc-Typ, Volumename, was die Disc zuerst abspielt (**Beim Start der Disc**: das
   Hauptmenü oder ein Titel), Menüs, Titel … und **Projektordner öffnen**), **Speichern**, **Speichern
@@ -224,5 +228,31 @@ es deren Seite **Start**. Die Liste links enthält:
 
 Die [Referenz der Befehle](../../reference/commands.md) (auf Englisch) listet jeden Befehl mit seinem
 Platz und seiner Tastenkombination.
+
+## Ein DVDStyler-Projekt importieren (experimentell)
+
+Haben Sie mit **DVDStyler** eine DVD erstellt, kann BDStyler aus seinem Projekt, einer `.dvds`-Datei, eine
+Blu-ray-Disc beginnen (neu in 2.11.0, nur auf einem Computer). Das ist **experimentell: Es wurde noch nie mit
+einem Projekt ausprobiert, das DVDStyler selbst erstellt hat**, und keine so erstellte Disc wurde auf einem
+Player ausprobiert.
+
+1. Klicken Sie auf **Datei**, dann auf **Öffnen**, dann auf **DVDStyler-Projekt importieren…** (auch über
+   **Befehl suchen** und auf einem Mac im Menü **Datei**). BDStyler fragt zuerst, was mit den Änderungen des
+   geöffneten Projekts geschehen soll.
+2. Wählen Sie die `.dvds`-Datei. BDStyler sucht jede Datei dort, wo das Projekt sie angibt, dann neben der
+   `.dvds`-Datei; für die, die es nicht findet, bietet es **In einem Ordner suchen…** oder **Ohne sie
+   öffnen** an.
+3. Es analysiert die Videos und öffnet dann das Ergebnis als neues Projekt. **Speichern Sie es**: Die
+   `.dvds`-Datei wird nie geändert.
+4. Ein Fenster listet auf, was nicht unverändert übernommen werden konnte. Lesen Sie es und prüfen Sie dann
+   die Menüs, die Schaltflächen und die
+   [Pfeiltasten zwischen ihnen](07-buttons.md#zwischen-schaltflächen-wechseln-die-navigation), bevor Sie
+   brennen.
+
+Übernommen werden die Videos und ihre Kapitel, die Untertiteldateien (SRT, ASS, SSA, WebVTT), die Menüs mit
+ihrem Hintergrund, ihrer Musik, ihren Texten, Formen, Bildern und Schaltflächen sowie das, was die
+Schaltflächen tun. Nicht übernommen werden unter anderem: Diashows, Schnitte und Ein- und Ausblendungen der
+Videos, Skripte und die Einstellungen der DVD-Kodierung. Einzelheiten (auf Englisch):
+[Dateien und Einstellungen](../../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental).
 
 Weiter: [Videos und Titel](05-videos-and-titles.md).

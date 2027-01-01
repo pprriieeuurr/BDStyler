@@ -15,19 +15,19 @@ its usual look.
 | **Empty project** (`blank`) | Main menu (none) | — | — |
 | **Movie** (`movie`) | Main menu (2), Chapters (7) | Movie: 6 chapters | Red, Gold, Midnight blue |
 | **Movie and extras** (`movie-bonuses`) | Main menu (3), Chapters (5), Extras (4) | Movie: 4 chapters; Extra 1 to 3, which go back to the extras | Navy, Burgundy, Emerald |
-| **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going on to the next; **Play all** | Teal, Amber, Purple |
+| **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going back to the menu; **Play all** plays them in a row | Teal, Amber, Purple |
 | **Memories** (`memories`) | Main menu (8) | Video 1 to 8 | Coral, Ocean, Summer night |
 | **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in (**Play when the disc starts** does the same for a title of any project) | Black, White, Slate |
 | **Concert** (`concert`) | Main menu (2), Songs (11) | Concert: 10 songs | Neon, Electric, Embers |
-| **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going on to the next | Ivory, Blush, Sage |
+| **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going back to the menu; **Play all** plays them in a row | Ivory, Blush, Sage |
 | **Birthday** (`birthday`) | Main menu (4) | The party, The cake, The presents, The messages | Confetti, Blue, Party night |
-| **Travel** (`travel`) | Main menu (5) | Stop 1 to 4, each one going on to the next | Sand, Ocean, Forest |
+| **Travel** (`travel`) | Main menu (5) | Stop 1 to 4, each one going back to the menu; **The whole trip** plays them in a row | Sand, Ocean, Forest |
 | **Sport** (`sport`) | Main menu (3), Highlights (7) | Match: 6 highlights; Interviews | Stadium, Red, Blue |
 | **Show** (`show`) | Main menu (6) | Show: 4 acts; Backstage | Red curtain, Stage blue, Black and gold |
 | **Double feature** (`double-feature`) | Main menu (4), Chapters of movie 1 (7), Chapters of movie 2 (7) | Movie 1, Movie 2: 6 chapters each | Velvet, Midnight blue, Black and white |
 | **Gallery** (`gallery`) | Main menu (7), Page 2 (7) | Video 1 to 12 | Graphite, Ocean, Paper |
 | **Christmas** (`christmas`) | Main menu (4) | Christmas Eve, The presents, The dinner, Best wishes | Fir tree, Snow, Red and gold |
-| **Baby** (`baby`) | Main menu (5) | The first days, smiles, steps and birthday, each one going on to the next; **Play all** | Cloud, Soft pink, Mint |
+| **Baby** (`baby`) | Main menu (5) | The first days, smiles, steps and birthday, each one going back to the menu; **Play all** plays them in a row | Cloud, Soft pink, Mint |
 
 Everything in them is drawn with the elements of the editor — texts, shapes and buttons on a solid
 background —: no picture to carry along, and everything stays editable. The last four templates are new in
@@ -42,6 +42,11 @@ background —: no picture to carry along, and everything stays editable. The la
 * a ready-made **[pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)** for each of their
   titles (**experimental**), which the Pop-up key of the remote shows over the movie. It follows the videos put
   in the slots, as long as you change nothing in it but its colors.
+
+Since 2.11.0, the **Play all** of **Series**, **Wedding** and **Baby**, and **The whole trip** of **Travel**,
+play their titles [in a row](04-menus-in-depth.md#titles-played-in-a-row). Before, these titles went on to
+one another, so that one chosen in the menu played the following ones too; projects made from them earlier
+are not changed.
 
 ## Slots
 
@@ -59,13 +64,13 @@ list.
   VIDEOS** heading in the left pane) removes them, with the buttons that lead to them, in one step that
   **Ctrl+Z** undoes: the titles that went on to a removed one go on to what followed it, the disc that
   started on a removed title starts on what that title went on to (where it went nowhere: on the main menu,
-  or on the first title that is kept on a disc without menus), and the navigation of the menus that lost
-  buttons is computed again. A page of videos, or of chapters, that has none of them left, and nothing but
-  buttons to other menus, goes too, with the buttons that showed it, unless a menu or a video could no
-  longer be reached without it, or a menu would be left without any button. A button that showed such a
-  page and also chooses a sound or subtitle track stays, and shows the main menu instead. The pop-up menus,
-  changed or not, lose the buttons that led to what was removed; one left without any button is not put on the
-  disc (the checks say so). The chapter pages of a slot that are
+  or on the first title that is kept on a disc without menus), the removed titles leave the lists of titles
+  played in a row, and the navigation of the menus that lost buttons is computed again. A page of videos, or of
+  chapters, that has none of them left, and nothing but buttons to other menus, goes too, with the buttons that
+  showed it, unless a menu or a video could no longer be reached without it, or a menu would be left without
+  any button. A button that showed such a page and also chooses a sound or subtitle track stays, and shows the
+  main menu instead. The pop-up menus, changed or not, lose the buttons that led to what was removed; one left
+  without any button is not put on the disc (the checks say so). The chapter pages of a slot that are
   [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) go whatever happens, and a menu that had
   nothing but buttons to them goes with them (the main menu stays: its buttons then play the first video kept).
 * The simulation plays a slot as a movie of a single chapter.
@@ -119,7 +124,9 @@ What a template keeps:
 * of the disc settings, only the resolution of new menus and the look of the subtitles (size, color, outline,
   margin, box and font; a font that another computer lacks is kept, and announced there as missing).
 
-What it does not keep: the videos, the subtitles, the chapters, the
+What it does not keep: the videos, the photos of a
+[slideshow](02-video-and-audio.md#photo-slideshows-experimental) (its title becomes an empty slot for a
+video, without its chapters), the subtitles, the chapters, the
 [pop-up menus](04-menus-in-depth.md#pop-up-menus) of the titles (their buttons are the tracks and the
 chapters of videos that the template does not have), even the ready-made ones of BDStyler's templates, and
 the other settings of the disc.
@@ -163,7 +170,7 @@ several places, by several buttons for instance, is stored once.
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.10.6",
+  "app_version": "2.11.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 15,
@@ -174,11 +181,13 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.8.0 is schema 14 (the lengths, the fades and the labels placed apart are in it, whether or not it has any),
-and 2.7 and every release before it refuse it. One saved by 2.7.0 is schema 13 (it can link texts to the
-names of the videos, whether or not it does), and 2.6 and every release before it refuse it. One saved by
-2.6.0 is schema 12, and 2.5.0 and every release before it refuse it. One saved by 2.4.0 or 2.5.0 is schema 11,
-although it holds no pop-up menu, and 2.3.0 and every release before it refuse it. One
+2.11.0 is schema 15, whether or not it uses anything that 2.11.0 added, and 2.10.6 and every release before
+it refuse it. One saved by 2.8.0 to 2.10.6 is schema 14 (the lengths, the fades and the labels placed
+apart are in it, whether or not it has any), and 2.7 and every release before it refuse it. One saved by
+2.7.0 is schema 13 (it can link texts to the names of the videos, whether or not it does), and 2.6 and every
+release before it refuse it. One saved by 2.6.0 is schema 12, and 2.5.0 and every release before it refuse it.
+One saved by 2.4.0 or 2.5.0 is schema 11, although it holds no pop-up menu, and 2.3.0 and every release before
+it refuse it. One
 saved by 2.3.0 is schema 10 (the shapes of the buttons are in it, whether or not it has any), and 2.2 and
 every release before it refuse it. One saved by 2.2 is schema 9 (the pictures of the buttons are in it,
 whether or not it has any), and BDStyler 2.1 and the releases before it, and the release candidate
@@ -189,6 +198,11 @@ and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
 of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6
 too, and 1.5 and 1.6 read it without its effects. A template of an earlier schema is brought up to date
 like a project ([Files and settings](06-files-and-settings.md#the-project-file)).
+
+### On Android
+
+Since 2.11.0, the [Android app](11-android.md) saves, imports and exports templates of your own too, in the
+same `.bdtemplate` file.
 
 ### Where they are kept
 

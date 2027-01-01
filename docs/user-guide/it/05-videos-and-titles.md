@@ -1,7 +1,8 @@
 # 5. Video e titoli
 
 Ogni video del disco è un **titolo**. Questo capitolo mostra come aggiungerli e come regolare ciò che lo
-spettatore troverà in ciascuno: capitoli, tracce audio e sottotitoli.
+spettatore troverà in ciascuno: capitoli, tracce audio e sottotitoli. Un titolo può essere anche una
+[presentazione di foto](#presentazioni-di-foto-sperimentale).
 
 ## Aggiungere video
 
@@ -49,13 +50,78 @@ video; una riga vuota mantiene il nome di quel video.
   una pagina di video a cui non ne resta nessuno (a meno che senza di essa un menu o un video non sarebbe
   più raggiungibile); un pulsante che portava a una pagina del genere e che sceglie anche una traccia audio o
   di sottotitoli resta, e porta al menu principale. Ciò che
-  veniva dopo viene ricollegato: in una serie di sei episodi di cui ne hai riempiti quattro, l'episodio 4
-  torna allora al menu invece di passare a un episodio 5 vuoto.
+  veniva dopo viene ricollegato: un titolo che passava a uno slot vuoto passa al video successivo che resta,
+  o torna al menu, e una [sequenza di titoli](07-buttons.md#riprodurre-titoli-di-seguito) perde gli slot
+  vuoti. In una serie di sei episodi di cui ne hai riempiti quattro, **Riproduci tutto** riproduce allora
+  quei quattro.
 * **Elimina**, nel menu che si apre con un clic destro su un titolo (o il tasto **Canc**), elimina quel
   titolo. I pulsanti che portavano a esso restano senza destinazione: la loro azione si legge **Riproduci
   un titolo (non trovato)** nella scheda **Proprietà**, e sul disco non farebbero nulla. Dai loro un'altra
-  azione, oppure eliminali anche loro. Se il titolo avviava il disco ([qui sotto](#riproduzione)), il disco
-  torna ad avviarsi dal menu principale.
+  azione, oppure eliminali anche loro. Una sequenza di titoli lo perde e basta. Se il titolo avviava il
+  disco ([qui sotto](#riproduzione)), il disco torna ad avviarsi dal menu principale.
+
+## Presentazioni di foto (sperimentale)
+
+Un titolo può essere anche una **presentazione**: le tue foto, una dopo l'altra, con la musica se vuoi.
+Novità della 2.11.0, **sperimentale: mai provata su un lettore da salotto**.
+
+### Creare una presentazione
+
+* Fai clic destro sull'intestazione **Titoli & video**, a sinistra (o su uno spazio vuoto del suo elenco),
+  scegli **Aggiungi presentazione…**, poi scegli le foto. Il comando è anche nella ricerca dei comandi
+  (**Alt+Q**, **⌥Q** su un Mac) e nel menu **Titoli** di un Mac; la barra degli strumenti non ha un pulsante
+  per questo comando.
+* Il titolo viene aggiunto in fondo all'elenco, con il nome **Presentazione**. Le foto sono ordinate in base
+  ai loro nomi di file, `IMG_2` prima di `IMG_10`.
+* Uno slot di un modello, un titolo ancora senza video, può invece contenere una presentazione: **Scegli le
+  foto…**, nella sua scheda **Titolo** o nel menu del clic destro. Conserva il nome, ciò che succede alla sua
+  fine e i pulsanti che portano a esso.
+
+BDStyler accetta immagini JPEG, PNG, WebP, BMP, TIFF e GIF (di una GIF o di un PNG animati, solo la prima
+immagine; niente WebP animati, niente HEIC). Una foto scattata tenendo la fotocamera in verticale viene
+girata nel verso giusto. Una presentazione contiene al massimo 999 foto.
+
+### Le foto, le durate e la musica
+
+Seleziona il titolo: la scheda **Titolo** elenca le foto in **Foto**, con una miniatura e la durata di
+ciascuna.
+
+* **Aggiungi…** e **Rimuovi** aggiungono e tolgono foto; le frecce **Sposta su** e **Sposta giù**, o il
+  trascinamento di una riga, ne cambiano l'ordine. I file di immagini trascinati dal tuo gestore di file
+  vanno dove li rilasci. Nell'elenco funzionano i tasti **Canc** (rimuovi), **Ctrl+↑** e **Ctrl+↓** (sposta,
+  **⌘** su un Mac) e **Ctrl+A** (seleziona tutto).
+* **Durata**: per quanto tempo viene mostrata ogni foto selezionata, 5 secondi all'inizio, dissolvenze
+  comprese. **Applica a tutte le foto** dà quella durata a tutte.
+* **Transizione**: **Dissolvenza incrociata** da una foto alla successiva (l'impostazione predefinita), per
+  la **Durata della dissolvenza** (1 secondo all'inizio, da 0,2 a 5), oppure **Stacco netto**. Una foto resta
+  almeno 1 secondo e almeno il doppio della dissolvenza: BDStyler allunga quelle più brevi, e lo dice.
+* **Adattamento**: **Adatta** (predefinito: la foto intera, con bande nere intorno se ha un'altra forma),
+  **Riempi (ritaglia)** o **Allunga**.
+* **Musica**: **Scegli…** prende un file audio, che si ripete fino alla fine della presentazione e poi si
+  spegne in dissolvenza; **Rimuovi** lo toglie. Senza musica, la presentazione è silenziosa.
+
+Ogni modifica è un passo per **Ctrl+Z**. Una foto mancante o illeggibile lo dice nella sua riga.
+
+**Sostituisci con un video…**, nella scheda **Titolo**, sotto **File**, ritrasforma il titolo in un video: dopo
+una domanda, rimuove le foto, le loro durate e la musica (**Ctrl+Z** le riporta). Una presentazione non
+richiede analisi, e non ha impostazioni di video, deinterlacciamento o tracce audio. I file di sottotitoli e il
+menu a comparsa funzionano come con un video.
+
+### Sul disco
+
+* **Ogni foto è un capitolo** (**Foto 1**, **Foto 2**…), così i tasti **Successivo** e **Precedente** del
+  telecomando passano da una foto all'altra. Puoi rinominare questi capitoli, ma non aggiungerli, spostarli o
+  eliminarli.
+* Quando compili, BDStyler crea prima il video della presentazione, poi lo codifica come un video qualsiasi.
+  Durante il lavoro, questo occupa un po' di spazio in più nella cartella del disco
+  ([Creare il disco](09-making-the-disc.md#compilare)).
+* Le verifiche avvisano che la presentazione è sperimentale, e fermano la compilazione se manca una foto o la
+  musica (riapri il progetto per cercare i file mancanti in una cartella). Una foto o una musica che non si
+  può leggere ferma la compilazione quando BDStyler ci arriva, con un messaggio che dice quale.
+* L'applicazione **Android** mostra una presentazione creata su un computer e la compila, ma non può crearne
+  una né cambiarne le foto ([su Android](12-android.md)). Un
+  [modello](06-menus.md#salvare-i-tuoi-menu-come-modello) creato dal progetto ha al suo posto uno slot video
+  vuoto.
 
 ## L'analisi di un video
 
@@ -117,7 +183,9 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
 * **Alla fine**: che cosa fa il lettore quando il titolo finisce:
   * **Torna al menu principale** (la scelta abituale);
   * **Menu «…»**: un altro menu, come quello dei capitoli o degli extra;
-  * **Riproduci «…»**: un altro titolo, per concatenare gli episodi o i momenti di un matrimonio;
+  * **Riproduci «…»**: un altro titolo, per concatenare gli episodi o i momenti di un matrimonio (un
+    pulsante può anche riprodurre più [titoli di seguito](07-buttons.md#riprodurre-titoli-di-seguito),
+    senza cambiare ciò che ogni titolo fa alla fine quando è riprodotto da solo);
   * **Interrompi la riproduzione**.
 * **Video**: come viene trattata l'immagine.
   * **Automatico (converti se necessario)**: il video viene convertito nel formato Blu-ray. Lascia questa
@@ -482,7 +550,9 @@ tutte:
   traccia Dolby Digital che segue le regole), oppure **codificata** in Dolby Digital (AC-3), in 5.1 o in
   stereo.
 * Le frecce spostano una traccia su o giù: la prima traccia è quella che il lettore riproduce per
-  impostazione predefinita, e i numeri sono quelli usati dai pulsanti «Scegli la traccia audio 2».
+  impostazione predefinita, e i numeri sono quelli usati dai pulsanti «Scegli la traccia audio 2». Un
+  pulsante può anche scegliere un audio in base alla sua [lingua](07-buttons.md#scegliere-per-lingua): ogni
+  titolo riproduce allora la sua prima traccia in quella lingua.
 * **Audio della traccia selezionata**, sotto la tabella: che cosa fa il disco dell'audio della traccia che
   hai selezionato (vedi sotto).
 

@@ -179,9 +179,9 @@ per riga:
   e dove.
 * **⚠**: un **avviso**. Il disco si può creare, ma qualcosa non sarà come forse ti aspetti: un video i cui
   fotogrammi al secondo vengono convertiti, una traccia audio che perde qualità, un pulsante nascosto, un
-  menu con musica o con un video dietro, o un menu a comparsa (tutti sperimentali), una dimensione superiore
-  al 90 % del disco scelto (non è ancora stato masterizzato nessun disco riempito quasi al limite della
-  capacità)…
+  menu con musica o con un video dietro, un menu a comparsa, una presentazione di foto o un pulsante
+  **Riprendi la riproduzione** (tutti sperimentali), una dimensione superiore al 90 % del disco scelto (non è
+  ancora stato masterizzato nessun disco riempito quasi al limite della capacità)…
 * **✓**: una buona notizia, come il fatto che la dimensione stia nel disco scelto con spazio da vendere.
 
 L'elenco dice anche come verranno convertiti i video e quanto spazio può occupare il disco, confrontato
@@ -197,7 +197,7 @@ Gli errori che più probabilmente incontrerai, e che cosa fare:
 | Un menu non ha la dimensione del disco | fai clic su una parte vuota del menu, poi **Converti al formato del disco** nella scheda **Proprietà** (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |
 | Due pulsanti di un menu a comparsa si sovrappongono | allontanali: il formato dei dischi non lo permette |
 | L'area di un pulsante, con il suo [testo separato](07-buttons.md#il-testo-separato-dallimmagine), si sovrappone a un altro pulsante | allontanali |
-| Manca un file (video, sottotitoli, musica, video dietro un menu) | rimettilo al suo posto, oppure sceglilo di nuovo |
+| Manca un file (video, sottotitoli, musica, video dietro un menu, foto di una presentazione) | rimettilo al suo posto, oppure sceglilo di nuovo |
 | ffmpeg non viene trovato | vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg) |
 
 Il [riferimento delle verifiche](../../reference/checks.md) (in inglese) elenca ogni messaggio.
@@ -215,6 +215,10 @@ inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in
   modesto o in alta qualità. Anche ogni menu con un [video dietro](06-menus.md#un-video-dietro-un-menu) viene
   convertito, in alcuni minuti: il registro dice *Codifica del menu con sfondo video «…» (qualche
   minuto)…*.
+* Una [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) (sperimentale,
+  dalla 2.11.0) viene prima trasformata in un video (*Presentazione «…»: foto 3 su 40*, poi la sua musica),
+  che viene poi convertito come gli altri. Questo richiede un po' di spazio per un file temporaneo nella
+  cartella del disco. **Non provata su un lettore da salotto.**
 * Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila. Se un'altra finestra è in
   primo piano quando la compilazione finisce, BDStyler richiama la tua attenzione (su Windows, il suo
   pulsante lampeggia nella barra delle applicazioni), a meno che la masterizzazione non parta da sola.

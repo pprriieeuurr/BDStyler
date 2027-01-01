@@ -73,8 +73,10 @@ Am Ende liest BDStyler die Disc zurück und vergleicht sie mit dem Abbild.
 
 Der Teil **Projekte** der App öffnet ganze Projekte, mit ihren Menüs, ihren Titeln und den Einstellungen der Disc. Auf einem großen Tablet im Querformat bekommen Sie sogar ein Fenster wie am Computer.
 
+Ab BDStyler 2.11.0 können Sie außerdem mehrere Elemente auf einmal auswählen, sie kopieren und einfügen, die Menüs mit einer Fernbedienung auf dem Bildschirm ausprobieren und eigene Vorlagen anlegen.
+
 > [!WARNING]
-> Dieser Editor wurde noch nie auf einem echten Telefon benutzt, und auf einem Tablet hat man ihn bisher nur laufen sehen. Machen Sie eine Kopie Ihres Projekts, bevor Sie es dort ändern.
+> Dieser Editor wurde noch nie auf einem echten Telefon benutzt, und auf einem Tablet hat man ihn bisher nur laufen sehen. Was Version 2.11.0 hinzufügt, wurde noch auf keinem Telefon und keinem Tablet ausprobiert. Machen Sie eine Kopie Ihres Projekts, bevor Sie es dort ändern.
 
 ## Wie es weitergeht
 

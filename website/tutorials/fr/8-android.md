@@ -73,8 +73,10 @@ BDStyler relit le disque à la fin, et le compare à l'image.
 
 La partie **Projets** de l'application ouvre des projets entiers, avec leurs menus, leurs titres et les réglages du disque. Sur une grande tablette tenue en largeur, vous avez même une fenêtre semblable à celle de l'ordinateur.
 
+À partir de BDStyler 2.11.0, vous pouvez aussi sélectionner plusieurs éléments à la fois, les copier et les coller, essayer les menus avec une télécommande à l'écran et créer vos propres modèles.
+
 > [!WARNING]
-> Cet éditeur n'a encore jamais servi sur un vrai téléphone, et on l'a seulement vu fonctionner sur une tablette. Gardez une copie d'un projet avant de l'y modifier.
+> Cet éditeur n'a encore jamais servi sur un vrai téléphone, et on l'a seulement vu fonctionner sur une tablette. Rien de ce qu'ajoute la version 2.11.0 n'a été essayé sur un téléphone ou une tablette. Gardez une copie d'un projet avant de l'y modifier.
 
 ## Et ensuite
 

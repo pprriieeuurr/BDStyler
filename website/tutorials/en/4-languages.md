@@ -30,7 +30,7 @@ In the pictures of this tutorial, the menu already has its texts and a photo: [Y
 Click **Movie** in the list on the left, and scroll down the **Title** tab to **Audio tracks**: each line is a soundtrack of the file. Look at two columns:
 
 - **Language** is a three-letter code: `eng` for English, `fre` for French. If a line says `und`, double-click it and correct it: players show this language.
-- **Disc** is the number of the track on the disc. Write these numbers down: the buttons will need them.
+- **Disc** is the number of the track on the disc. Write these numbers down: the buttons will need them, unless they choose by language (step 8).
 
 The first track is the one that plays when nothing is chosen. The arrows under the table change the order.
 
@@ -76,6 +76,9 @@ The other two buttons have the same three actions, with different numbers:
 > [!TIP]
 > A button makes one jump only. Put it last: first the choices, then the menu or the film.
 
+> [!NOTE]
+> From BDStyler 2.11.0, you can also choose a track by its language: set **Choose by** to **Language**, then pick the **Language**. Step 8 says when that helps.
+
 ## 6. Lead to this menu
 
 1. Go back to the main menu. Click the **Chapters** button and press **Ctrl+D** to copy it.
@@ -93,11 +96,11 @@ Open the “Languages” menu and press **F5**. Choose “French with subtitles�
 
 The simulation shows the tracks that the film would play with: the second soundtrack and the first subtitles. Try the other two buttons in the same way.
 
-## 8. Keep the same order everywhere
+## 8. Mind the order of the tracks
 
-The disc remembers the choice for all the videos that follow. But it remembers a *number*, not a language. If French is the second track of the film and the first one of an extra, the extra will speak English.
+The disc remembers the choice for all the videos that follow. With a track number, it remembers a *number*, not a language. If French is the second track of the film and the first one of an extra, the extra will speak English.
 
-So give the tracks the same order in every video of the disc, with the arrows under the tables.
+So give the tracks the same order in every video of the disc, with the arrows under the tables. Or choose by language: on **Choose audio track** and **Choose subtitles**, set **Choose by** to **Language**. Each video then takes its first track in that language, whatever its order. A video without that language plays its first soundtrack and keeps its own subtitles, and the **Checks** warn you. To turn the subtitles off, keep **Track number** with **Off**. Choosing by language is new in BDStyler 2.11.0 and has not been tried on a set-top player yet.
 
 ## What's next
 

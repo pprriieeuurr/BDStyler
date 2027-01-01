@@ -111,8 +111,10 @@ button activated ─▶ button commands (JUMP_TITLE, JUMP_OBJECT, SET_STREAM…)
 
 **Pattern adopted** (that of `bdmvkit/nav.py`, level A): *each menu is itself an interactive BD "title"*.
 So "go to menu X" = `JUMP_TITLE` to that title, and the "Menu" button of the remote control points to the
-Top Menu object. `bdmvkit`'s buttons only execute jumps and settings (`JUMP_TITLE`, `JUMP_OBJECT`,
-`SET_STREAM`…); playing a PlayList (`PLAY_PL*`) is started by a **movie object**, which then chains what
+Top Menu object. (Since 2.11.0, on a disc with a button that resumes, BDStyler reaches the menus by
+`JUMP_OBJECT` instead, which keeps the suspended movie: `bdmv/resume.py`.) `bdmvkit`'s buttons only execute
+jumps and settings (`JUMP_TITLE`, `JUMP_OBJECT`, `SET_STREAM`…); playing a PlayList (`PLAY_PL*`) is started
+by a **movie object**, which then chains what
 comes next (back to the menu, next title…) — hence one dedicated object per (title, chapter) pair instead of
 a `PLAY_PL_PM` in the button. The idea that "the movie object takes over again at the end of the PlayList"
 comes from HDMV semantics as I know them (level **C**): to be confirmed by a playback test.
@@ -512,7 +514,8 @@ and 4 = menus (objects 2 and 3, interactive `playback_type`); length fields and 
 `u16`** (bit 15 = `resume_intention_flag`, the only bit set by `bdmvkit`: flags found = `0x8000` on the 9
 objects of the test disc; `menu_call_mask` and `title_search_mask` are the next two bits according to the
 structure of the format — level **C** — and are 0: the "Menu" button and title search are not masked);
-`number_of_navigation_commands` `u16`; 12-byte commands.
+`number_of_navigation_commands` `u16`; 12-byte commands. Since 2.11.0, on a disc with a button that resumes,
+BDStyler keeps `resume_intention_flag` on the objects that play a movie only (`bdmv/resume.py`).
 
 ### 10.3 HDMV navigation command (12 bytes = `insn` 4 bytes + `dst` 4 bytes + `src` 4 bytes)
 
@@ -879,7 +882,10 @@ the STN table of the PlayList that plays**, the registers keep its number on the
 that lists its tracks in another order needs a menu with other commands, hence a clip for each set of
 PlayLists whose buttons run the same. A button that starts another title with a sound, and says nothing of the
 subtitles, does not run the `MOVE GPR[5], 1` of `bdmvkit` (“the link chose the streams”): that title then sets its
-own subtitles, which it would else leave hidden.
+own subtitles, which it would else leave hidden. Since 2.11.0, some of these commands change on a disc with
+a button that plays titles in a row or one that resumes: each button that starts another movie also writes
+the list it plays, or 0, into `GPR[103]` (`bdmv/title_sequences.py`), and a button that opens a menu suspends
+the movie instead of jumping to it, `CALL_TITLE 0` for the main menu (`bdmv/resume.py`).
 
 *What judged it*: the judges of `diagnostics/` (`popup.py`, `semantics.py`), which share no code with the
 writer — 481 checks of that disc without a fault on 2026-12-23 —, and VLC 3.0.24 (libbluray 1.4.1): `_preload_m2ts():

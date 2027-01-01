@@ -23,7 +23,7 @@ Bearbeiten zurückzukehren.
 | **Pos1** | Top Menu | zurück zum Hauptmenü, von überall |
 | **Bild ab** | Weiter | nächstes Kapitel des laufenden Titels |
 | **Bild auf** | Zurück | vorheriges Kapitel des laufenden Titels |
-| **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt |
+| **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt (in einer [Titelreihe](07-buttons.md#titel-nacheinander-abspielen) der nächste) |
 | **P** | Pop-up | öffnet das Pop-up-Menü des laufenden Titels, über ihm, oder schließt es |
 
 ![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/de/simulation.webp)
@@ -33,16 +33,19 @@ Bearbeiten zurückzukehren.
 * **In einem Menü**: das Menü, so wie es gebrannt wird, mit der hervorgehobenen Schaltfläche in ihrem
   Aussehen **Ausgewählt**.
 * **Wenn ein Titel läuft**: sein Name, das laufende Kapitel und die Ton- und Untertitelspuren, die der
-  Player verwenden würde, über einer Leiste seiner Kapitel. Das Video selbst wird nicht gezeigt, und es
-  vergeht keine Zeit: Bewegen Sie sich mit **Bild ab**, **Bild auf** und **Ende** durch den Titel.
+  Player verwenden würde, über einer Leiste seiner Kapitel. In einer Titelreihe sagt die Kapitelzeile auch,
+  welcher gerade läuft („nacheinander: Titel 2 von 6“). Das Video selbst wird nicht gezeigt (auch nicht die
+  Fotos einer Diashow), und es vergeht keine Zeit: Bewegen Sie sich mit **Bild ab**, **Bild auf** und **Ende**
+  durch den Titel.
 * **Wenn sein Pop-up-Menü geöffnet ist**: das Menü, über demselben Bild. Die Pfeiltasten, die
   **Eingabetaste** und die Maus wirken auf seine Schaltflächen, und jede von ihnen schließt es. Während eines
   Titels ohne Pop-up-Menü tut **P** nichts, und die Statusleiste sagt es.
 * **Die Statusleiste** sagt, was jede Taste bewirkt hat, zum Beispiel wohin das Ende eines Titels führt.
 
 Die Simulation folgt der Disc, wie BDStyler sie schreiben wird: Die von einer Schaltfläche gewählte
-Sprache bleibt für die folgenden Titel erhalten, das Ende eines Titels führt dorthin, wo seine Einstellung
-**Am Ende** es sagt, und die Taste **Top Menu** funktioniert überall.
+Sprache bleibt für die folgenden Titel erhalten, eine Titelreihe geht von einem zum nächsten weiter,
+**Wiedergabe fortsetzen** nimmt das verlassene Video wieder auf, das Ende eines Titels führt dorthin, wo seine
+Einstellung **Am Ende** es sagt, und die Taste **Top Menu** funktioniert überall.
 
 Lässt sich aus dem Projekt noch keine Disc machen (etwa wegen eines Platzhalters ohne Video), spielt die
 Simulation trotzdem die Menüs ab, und die Statusleiste sagt, was den Rest blockiert.

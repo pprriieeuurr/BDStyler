@@ -230,7 +230,7 @@ text = "In sechs Schritten von der Videodatei zur gebrannten Disc."
 
 [[home.steps.list]]
 title = "Videos hinzufügen"
-text = "MP4, MKV, MOV, AVI … BDStyler untersucht sie und wandelt sie ins Blu-ray-Format um, wenn es die Disc erstellt."
+text = "MP4, MKV, MOV, AVI … BDStyler untersucht sie und wandelt sie ins Blu-ray-Format um, wenn es die Disc erstellt. Ab 2.11.0 können auch Fotos eine Diashow ergeben (experimentell, nie auf einem Player ausprobiert)."
 
 [[home.steps.list]]
 title = "Menüs gestalten"
@@ -238,7 +238,7 @@ text = "Hintergrund, Texte, Bilder, Schaltflächen und fünfzehn Formen, mit der
 
 [[home.steps.list]]
 title = "Schaltflächen verknüpfen"
-text = "Einen Film abspielen, zu einem Kapitel springen, ein anderes Menü öffnen, eine Sprache oder Untertitel wählen."
+text = "Einen Film abspielen oder mehrere nacheinander, zu einem Kapitel springen, ein anderes Menü öffnen, eine Sprache oder Untertitel wählen."
 
 [[home.steps.list]]
 title = "Am Bildschirm ausprobieren"
@@ -290,7 +290,7 @@ points = [
     ["Ein einziges Fenster", "Es ersetzt die beiden Oberflächen von Version 1."],
     ["Dunkel oder hell", "Wie Ihr System oder wie Sie es möchten, in der Akzentfarbe Ihrer Wahl."],
     ["Effekte in den Menüs", "Konturen, Schatten, Farbverläufe, gedrehte Formen, durchscheinende Bilder."],
-    ["Ein Fenster für Android-Tablets", "Der Editor, neu gestaltet für die Bedienung mit dem Finger, ohne Simulation und ohne Brennen. Bisher kaum ausprobiert."],
+    ["Ein Fenster für Android-Tablets", "Der Editor, neu gestaltet für die Bedienung mit dem Finger, ohne Brennen. Bisher kaum ausprobiert."],
 ]
 
 [home.before]
@@ -443,7 +443,7 @@ schemes = ["Schwarz", "Weiß", "Schiefer"]
 
 [templates.list.series]
 name = "Serie"
-text = "Sechs Folgen und „Alle abspielen“: Nach jeder Folge startet die nächste."
+text = "Sechs Folgen: Nach jeder kehrt die Disc zum Menü zurück, und „Alle abspielen“ spielt sie nacheinander ab."
 schemes = ["Petrol", "Bernstein", "Violett"]
 
 [templates.list.double-feature]
@@ -458,7 +458,7 @@ schemes = ["Graphit", "Ozean", "Papier"]
 
 [templates.list.wedding]
 name = "Hochzeit"
-text = "Trauung, Sektempfang, Essen und Feier, eins nach dem anderen."
+text = "Trauung, Sektempfang, Essen und Feier: einzeln oder mit „Alle abspielen“ nacheinander."
 schemes = ["Elfenbein", "Puderrosa", "Salbei"]
 
 [templates.list.birthday]
@@ -468,7 +468,7 @@ schemes = ["Konfetti", "Blau", "Partynacht"]
 
 [templates.list.travel]
 name = "Reise"
-text = "Eine Reise entlang einer Route: vier Etappen, eine nach der anderen."
+text = "Eine Reise entlang einer Route in vier Etappen: einzeln oder mit „Die ganze Reise“ nacheinander."
 schemes = ["Sand", "Ozean", "Wald"]
 
 [templates.list.christmas]
@@ -478,7 +478,7 @@ schemes = ["Tanne", "Schnee", "Rot und Gold"]
 
 [templates.list.baby]
 name = "Baby"
-text = "Ein erstes Jahr in vier Videos, eins nach dem anderen."
+text = "Ein erstes Jahr in vier Videos: einzeln oder mit „Alle abspielen“ nacheinander."
 schemes = ["Wolke", "Zartrosa", "Minze"]
 
 [templates.list.memories]
@@ -671,6 +671,12 @@ question = "Kann ich mehrere Filme auf eine Disc bringen?"
 answer = "Ja: Jeder Film ist ein Titel der Disc. Gestalten Sie ein Menü mit einer Schaltfläche für jeden, oder beginnen Sie mit der Vorlage **Film und Extras**."
 
 [[faq.groups.list]]
+id = "slideshow"
+question = "Kann ich aus meinen Fotos eine Diashow machen?"
+answer = "Ja, ab Version 2.11.0, als Experiment, das noch auf keinem Player ausprobiert wurde. Klicken Sie am Computer mit der rechten Maustaste auf die Liste der Titel links und wählen Sie **Diashow hinzufügen**, dann Ihre Fotos; Sie können Musik hinzufügen. Die Diashow ist ein Titel der Disc, mit einem Kapitel pro Foto. Die Android-App zeigt einen solchen Titel an, kann aber keinen anlegen."
+more = "guide:05-videos-and-titles#photo-slideshows-experimental"
+
+[[faq.groups.list]]
 id = "dvd"
 question = "Kann BDStyler eine DVD erstellen?"
 answer = "Keine DVD-Video: Ein DVD-Player spielt die Discs von BDStyler nicht ab. Ab Version 2.6.0 kann BDStyler eine AVCHD-Disc auf einer DVD erstellen (experimentell, nie auf einem Player ausprobiert): in HD, mit Menüs, für einen Blu-ray-Player, der AVCHD abspielt. Diese DVD kann es auch brennen; das wurde nur mit einem simulierten Brenner ausprobiert."
@@ -698,6 +704,12 @@ id = "without-menu"
 question = "Kann der Film sofort starten, ohne Menü?"
 answer = "Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**, oder setzen Sie bei Ihrem Film das Häkchen **Beim Start der Disc abspielen**. Das Menü erscheint dann, wenn man auf der Fernbedienung **Top Menu** drückt. Eine Disc, die so startet, wurde noch auf keinem Player ausprobiert."
 more = "guide:05-videos-and-titles#playback"
+
+[[faq.groups.list]]
+id = "resume"
+question = "Kann eine Schaltfläche im Menü den Film dort fortsetzen, wo man ihn verlassen hat?"
+answer = "Ja, ab Version 2.11.0, als Experiment: Geben Sie der Schaltfläche die Aktion **Wiedergabe fortsetzen**. Hat der Zuschauer ein Video mit der Taste **Top Menu** verlassen oder mit einer Schaltfläche seines Pop-up-Menüs, die zu einem Menü führt, kehrt die Schaltfläche genau an diese Stelle zurück, mit demselben Ton und denselben Untertiteln. Ausprobiert wurde das nur am Computer, noch nie auf einem Player."
+more = "guide:07-buttons#the-resume-button-experimental"
 
 [[faq.groups.list]]
 id = "change-template"
@@ -749,6 +761,12 @@ id = "version-1"
 open = true
 question = "Ich habe bisher Version 1 benutzt. Was wird aus meinen Projekten?"
 answer = "Version 2 öffnet sie. Ein damit gespeichertes Projekt lässt sich aber in Version 1 nicht mehr öffnen: Heben Sie von den Projekten, die Sie dort noch brauchen, eine Kopie auf."
+
+[[faq.groups.list]]
+id = "dvdstyler"
+question = "Kann ich mein DVDStyler-Projekt übernehmen?"
+answer = "Ab Version 2.11.0 können Sie es importieren, als Experiment: Klicken Sie auf **Datei**, dann auf **Öffnen**, dann auf **DVDStyler-Projekt importieren**. Übernommen werden die Videos und ihre Kapitel, die Menüs und ihre Schaltflächen; was nicht unverändert übernommen werden konnte, wird aufgelistet: Prüfen Sie alles, bevor Sie brennen. Mit einem Projekt, das DVDStyler selbst erstellt hat, wurde das noch nicht ausprobiert."
+more = "guide:04-the-window#importing-a-dvdstyler-project-experimental"
 
 [[faq.groups.list]]
 id = "crash"

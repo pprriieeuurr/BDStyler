@@ -30,7 +30,7 @@ En las imágenes de este tutorial, el menú ya tiene sus textos y una foto: [Tu 
 Haz clic en **Película**, en la lista de la izquierda, y baja por la pestaña **Título** hasta **Pistas de audio**: cada línea es una pista del archivo. Fíjate en dos columnas:
 
 - **Idioma** es un código de tres letras: `spa` para el español, `eng` para el inglés. Si una línea pone `und`, haz doble clic en ella y corrígela: los reproductores muestran ese idioma.
-- **Disco** es el número que tiene la pista en el disco. Apunta esos números: los botones los van a necesitar.
+- **Disco** es el número que tiene la pista en el disco. Apunta esos números: los botones los van a necesitar, salvo si eligen por idioma (paso 8).
 
 La primera pista es la que suena cuando no se elige nada. Las flechas que hay debajo de la tabla cambian el orden.
 
@@ -76,6 +76,9 @@ Los otros dos botones llevan las mismas tres acciones, con otros números:
 > [!TIP]
 > Un botón solo da un salto, y el salto va al final: primero lo que se elige y después el menú o la película.
 
+> [!NOTE]
+> A partir de BDStyler 2.11.0, también puedes elegir una pista por su idioma: pon **Elegir por** en **Idioma** y elige el **Idioma**. El paso 8 explica cuándo ayuda.
+
 ## 6. Pon un botón que lleve a este menú
 
 1. Vuelve al menú principal. Haz clic en el botón **Capítulos** y pulsa **Ctrl+D** para copiarlo.
@@ -93,11 +96,11 @@ Abre el menú «Idiomas» y pulsa **F5**. Elige «Inglés con subtítulos» con 
 
 La simulación muestra las pistas con las que se reproduciría la película: la segunda pista de audio y los primeros subtítulos. Prueba los otros dos botones de la misma manera.
 
-## 8. Mantén el mismo orden en todo el disco
+## 8. Cuidado con el orden de las pistas
 
-El disco recuerda la elección para todos los vídeos que vienen después. Pero recuerda un *número*, no un idioma. Si el inglés es la segunda pista de la película y la primera de un extra, el extra se oirá en español.
+El disco recuerda la elección para todos los vídeos que vienen después. Con un número de pista, recuerda un *número*, no un idioma. Si el inglés es la segunda pista de la película y la primera de un extra, el extra se oirá en español.
 
-Por eso, pon las pistas en el mismo orden en todos los vídeos del disco, con las flechas que hay debajo de las tablas.
+Por eso, pon las pistas en el mismo orden en todos los vídeos del disco, con las flechas que hay debajo de las tablas. O elige por idioma: en **Elegir la pista de audio** y **Elegir los subtítulos**, pon **Elegir por** en **Idioma**. Cada vídeo toma entonces su primera pista en ese idioma, esté en el orden que esté. Un vídeo sin ese idioma reproduce su primera pista de audio y conserva sus propios subtítulos, y las **Comprobaciones** te avisan. Para desactivar los subtítulos, deja **Número de pista** con **Desactivados**. Elegir por idioma es nuevo en BDStyler 2.11.0 y todavía no se ha probado en ningún reproductor de salón.
 
 ## ¿Y ahora qué?
 

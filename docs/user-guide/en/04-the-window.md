@@ -67,11 +67,13 @@ more room.
   be converted, copied by force or unusable, its length and its number of chapters; the title that starts
   the disc also says **starts the disc** ([Playback](05-videos-and-titles.md#playback)), and one that has a
   [pop-up menu](05-videos-and-titles.md#pop-up-menu) says **pop-up menu**, with a small menu sign at the
-  end of its line; a slot without a video says **(to choose)**. A line too narrow for all of its words
+  end of its line; a slot without a video says **(to choose)**, and a title that shows photos says
+  **slideshow**. A line too narrow for all of its words
   leaves out those that the signs at its end or the shape of its dot already say. Click a title to see the **Title** tab on the right; double-click a slot to choose
-  its video; right-click a title for its commands (choose its video, analyze it again, rename it, delete
-  it, play it when the disc starts, create, edit or remove its pop-up menu). The button above the list adds
-  videos.
+  its video; right-click a title for its commands (choose its video, or photos for a slot, analyze it again,
+  rename it, delete it, play it when the disc starts, create, edit or remove its pop-up menu). The button above
+  the list adds videos; a right-click on the heading of the list adds a
+  [slideshow of photos](05-videos-and-titles.md#photo-slideshows-experimental) (experimental).
 * **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
   and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the
   rows. The [Layers section of Menus](06-menus.md#layers) tells everything about it.
@@ -186,7 +188,8 @@ open. The list on the left holds:
   **Create the project**. The box at the top searches the templates. **Import a template…** adds a template
   that someone gave you (a `.bdtemplate` file); your own templates can be exported, renamed and deleted
   here.
-* **Open**: **Open a project…** and your recent projects (ten at most).
+* **Open**: **Open a project…**, **Import a DVDStyler project…** (experimental,
+  [below](#importing-a-dvdstyler-project-experimental)) and your recent projects (ten at most).
 * under **Project & disc**: **Info** (the open project and the disc it will make: location, status, disc
   type, volume name, what the disc plays first (**When the disc starts**: the main menu, or a title),
   menus, titles…, and **Open the project folder**), **Save**, **Save as** and **Save as
@@ -197,5 +200,25 @@ open. The list on the left holds:
 
 The [reference of commands](../../reference/commands.md) lists every command with its place and its
 shortcut.
+
+## Importing a DVDStyler project (experimental)
+
+If you made a DVD with **DVDStyler**, BDStyler can start a Blu-ray disc from its project, a `.dvds` file (new
+in 2.11.0, on a computer only). It is **experimental: never tried with a project made by DVDStyler itself**,
+and no disc made this way has been tried on a set-top player.
+
+1. Click **File**, then **Open**, then **Import a DVDStyler project…** (also in the command search and, on a
+   Mac, in the **File** menu). BDStyler first asks what to do with the changes of the open project.
+2. Choose the `.dvds` file. BDStyler looks for each file where the project says it is, then next to the
+   `.dvds` file; for those it cannot find, it offers **Search a folder…** or **Open without them**.
+3. It analyzes the videos, then opens the result as a new project. **Save it**: the `.dvds` file is never
+   changed.
+4. A window lists what could not be converted as it was. Read it, then check the menus, the buttons and the
+   [arrows between them](07-buttons.md#moving-between-buttons-navigation) before you burn.
+
+The videos and their chapters, the subtitle files (SRT, ASS, SSA, WebVTT), the menus with their background,
+music, texts, shapes, pictures and buttons, and what the buttons do are converted. Among what is not:
+slideshows, cuts and fades of videos, scripts, and the settings of the DVD encoding. Details:
+[files and settings](../../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental).
 
 Next: [Videos and titles](05-videos-and-titles.md).

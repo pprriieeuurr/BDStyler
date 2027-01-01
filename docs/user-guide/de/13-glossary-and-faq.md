@@ -40,6 +40,8 @@
   Niedriger ist feiner und größer.
 * **Diagnose**: die Prüfung einer fertigen Disc durch Prüfungen, die nicht davon abhängen, wie sie
   geschrieben wurde.
+* **Diashow**: ein Titel, der Fotos nacheinander zeigt, auf Wunsch mit Musik (experimentell). Siehe
+  [Videos und Titel](05-videos-and-titles.md#foto-diashows-experimentell).
 * **Disc überprüfen**: eine früher gebrannte Disc lesen und mit ihrem Abbild vergleichen, ohne etwas zu
   schreiben (siehe [Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen)).
 * **Disc-Ordner**: der Ordner, in den die Kompilierung die Disc schreibt (`BDMV` und `CERTIFICATE`).
@@ -51,6 +53,9 @@
 * **DVD-5**, **DVD-9**: die zwei Größen von DVDs, für die BDStyler AVCHD-Discs erstellt, 4,7 GB (eine
   Schicht) und 8,5 GB (zwei Schichten). Beschreibbare DVDs werden einmal beschrieben (**DVD+R**, **DVD-R**,
   **DVD+R DL**) oder lassen sich löschen und neu beschreiben (**DVD+RW**, **DVD-RW**).
+* **DVDStyler**: ein anderes freies Programm, das DVDs erstellt. BDStyler kann aus einem seiner Projekte,
+  einer `.dvds`-Datei, eine Disc beginnen (experimentell): siehe [Ein DVDStyler-Projekt
+  importieren](04-the-window.md#ein-dvdstyler-projekt-importieren-experimentell).
 * **Entwurfsmodus**: eine schnelle Kompilierung, die nicht den Blu-ray-Regeln folgt, nur für Versuche.
 * **Erzwungener Untertitel**: ein Untertitel, der auch dann gezeigt werden soll, wenn der Zuschauer die
   Untertitel ausgeschaltet hat (zum Beispiel die Zeilen in einer Fremdsprache in einem Film). BDStyler kann
@@ -117,6 +122,8 @@
   deckend, und der Text kommt den Rändern nie näher als die Ränder der Disc. Siehe [Videos und
   Titel](05-videos-and-titles.md#untertitel).
 * **Titel**: ein Video der Disc.
+* **Titelreihe**: mehrere Titel, die eine Schaltfläche nacheinander abspielt. Siehe
+  [Schaltflächen](07-buttons.md#titel-nacheinander-abspielen).
 * **Tonspur**: eine der Tonfassungen eines Titels (eine Sprache, ein Kommentar).
 * **Top Menu**: die Taste der Fernbedienung, die das Hauptmenü zurückholt.
 * **UDF**: das Dateisystem von Blu-ray- und AVCHD-Discs (Version 2.50), das im ISO-Abbild steckt.
@@ -135,6 +142,9 @@
   Platzhaltern verknüpft sind.
 * **WebVTT**: das Format der Untertiteldateien für Webvideos, eine Textdatei mit Zeitangaben; BDStyler
   behält den Text, kursiv, fett und unterstrichen.
+* **Wiedergabe fortsetzen**: eine Aktion einer Schaltfläche, die das Video wieder aufnimmt, das der
+  Zuschauer verlassen hat, um in die Menüs zu gehen (experimentell). Siehe
+  [Schaltflächen](07-buttons.md#die-fortsetzen-schaltfläche-experimentell).
 
 ## Fragen
 
@@ -145,6 +155,14 @@ Disc in hoher Auflösung auf eine DVD bringen, im Format **AVCHD** (experimentel
 **DVD-5 AVCHD** oder **DVD-9 AVCHD** bei **Disc** und brennen Sie dann das Abbild auf eine DVD. Eine solche
 Disc braucht einen Blu-ray-Player, der AVCHD-Discs liest, und noch keiner wurde ausprobiert. Siehe
 [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell).
+
+### Kann ich mein DVDStyler-Projekt übernehmen?
+
+Ja, seit 2.11.0, als Experiment: **Datei › Öffnen › DVDStyler-Projekt importieren…** macht aus einer
+`.dvds`-Datei ein BDStyler-Projekt und listet auf, was nicht unverändert übernommen werden konnte. Es wurde
+noch nie mit einem Projekt ausprobiert, das DVDStyler selbst erstellt hat, prüfen Sie also alles, bevor Sie
+brennen. Siehe [Ein DVDStyler-Projekt
+importieren](04-the-window.md#ein-dvdstyler-projekt-importieren-experimentell).
 
 ### Ist BDStyler kostenlos?
 
@@ -205,6 +223,18 @@ Disc lässt sich später nicht überprüfen. Siehe [Eine Disc überprüfen](10-b
 
 Ja: Jeder Film ist ein Titel. Erstellen Sie ein Menü mit einer Schaltfläche für jeden, oder beginnen Sie
 mit der Vorlage **Film und Extras**.
+
+### Kann eine Schaltfläche alle Folgen nacheinander abspielen?
+
+Ja, seit 2.11.0: Geben Sie ihr die Aktion [**Titel nacheinander
+abspielen**](07-buttons.md#titel-nacheinander-abspielen). Die Vorlagen **Serie**, **Hochzeit**, **Reise** und
+**Baby** haben eine solche Schaltfläche. Sie wurde noch auf keinem Player ausprobiert.
+
+### Kann ich eine Disc mit Fotos erstellen?
+
+Ja, seit 2.11.0: Eine [Diashow](05-videos-and-titles.md#foto-diashows-experimentell) ist ein Titel, der Ihre
+Fotos nacheinander zeigt, auf Wunsch mit Musik. Sie ist experimentell: noch nie auf einem Player
+ausprobiert.
 
 ### Kann ich eine Disc erstellen, die den Film sofort startet, ohne Menü?
 

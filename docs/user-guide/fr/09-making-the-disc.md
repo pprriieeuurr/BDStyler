@@ -178,9 +178,9 @@ par ligne :
   corrigée. La ligne dit quoi et où.
 * **⚠** : un **avertissement**. Le disque peut être fabriqué, mais quelque chose ne sera pas comme vous
   pourriez l'attendre : une vidéo dont la cadence est convertie, une bande-son qui perd en qualité, un
-  bouton caché, un menu avec une musique ou une vidéo derrière lui, ou un menu pop-up (tous expérimentaux),
-  une taille de plus de 90 % du disque choisi (aucun disque rempli près de sa capacité n'a encore été
-  gravé)…
+  bouton caché, un menu avec une musique ou une vidéo derrière lui, un menu pop-up, un diaporama de photos ou
+  un bouton **Reprendre la lecture** (tous expérimentaux), une taille de plus de 90 % du disque choisi (aucun
+  disque rempli près de sa capacité n'a encore été gravé)…
 * **✓** : une bonne nouvelle, comme la taille qui tient sur le disque choisi avec de la marge.
 
 La liste dit aussi comment les vidéos seront converties, et combien de place le disque peut prendre, par
@@ -196,7 +196,7 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 | Un menu n'est pas à la taille du disque | cliquez sur une partie vide du menu, puis sur **Convertir au format du disque** dans l'onglet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
 | Deux boutons d'un menu pop-up se chevauchent | écartez-les : le format des disques ne le permet pas |
 | La zone d'un bouton, avec son [texte séparé](07-buttons.md#le-texte-séparé-de-limage), chevauche un autre bouton | écartez-les |
-| Un fichier manque (vidéo, sous-titres, musique, vidéo derrière un menu) | remettez-le en place, ou choisissez-le à nouveau |
+| Un fichier manque (vidéo, sous-titres, musique, vidéo derrière un menu, photo d'un diaporama) | remettez-le en place, ou choisissez-le à nouveau |
 | ffmpeg est introuvable | voir [Installer ffmpeg](02-installing.md#installer-ffmpeg) |
 
 La [référence des vérifications](../../reference/checks.md) (en anglais) liste chaque message.
@@ -214,6 +214,10 @@ la progression, le journal et les boutons restent visibles.
   ordinateur modeste ou en haute qualité. Chaque menu qui a une
   [vidéo derrière lui](06-menus.md#une-vidéo-derrière-un-menu) est aussi converti, en quelques minutes : le
   journal dit *Encodage du menu à fond vidéo « … » (quelques minutes)…*.
+* Un [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) (expérimental, depuis
+  la 2.11.0) devient d'abord une vidéo (*Diaporama « … » : photo 3 sur 40*, puis sa musique), qui est ensuite
+  convertie comme les autres. Cela prend de la place pour un fichier temporaire dans le dossier du disque.
+  **Pas essayé sur une platine.**
 * Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile. Si une
   autre fenêtre est au premier plan quand la compilation se termine, BDStyler attire votre attention (sous
   Windows, son bouton clignote dans la barre des tâches), sauf si la gravure démarre d'elle-même.

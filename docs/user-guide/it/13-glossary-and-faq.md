@@ -46,6 +46,9 @@
 * **DVD-5**, **DVD-9**: le due dimensioni di DVD per cui BDStyler crea dischi AVCHD, 4,7 GB (uno strato) e
   8,5 GB (due strati). I DVD registrabili si scrivono una volta (**DVD+R**, **DVD-R**, **DVD+R DL**) oppure
   si possono cancellare e riscrivere (**DVD+RW**, **DVD-RW**).
+* **DVDStyler**: un altro programma libero, che crea DVD. BDStyler può avviare un disco a partire da uno dei
+  suoi progetti, un file `.dvds` (sperimentale): vedi [Importare un progetto di
+  DVDStyler](04-the-window.md#importare-un-progetto-di-dvdstyler-sperimentale).
 * **ffmpeg**, **ffprobe**: i programmi liberi che BDStyler usa per leggere e convertire i video.
 * **Formato video**: la dimensione delle immagini del disco, dei suoi film e dei suoi menu: 1080 (Full HD,
   il valore predefinito) o 720p (sperimentale). Si sceglie nella finestra **Compila il disco**, e viene
@@ -101,10 +104,16 @@
   dalla 1.3.0. Vedi [il volume del disco](05-videos-and-titles.md#il-volume-del-disco).
 * **PGS**: il formato in immagini dei sottotitoli Blu-ray. BDStyler disegna i sottotitoli di testo in
   PGS, e vi converte i sottotitoli a immagini dei DVD e delle registrazioni televisive (sperimentale).
+* **Presentazione (di foto)**: un titolo che mostra delle foto una dopo l'altra, con la musica se vuoi
+  (sperimentale). Vedi [Video e titoli](05-videos-and-titles.md#presentazioni-di-foto-sperimentale).
 * **Progetto**: il tuo lavoro in BDStyler, salvato in un file `.bdstyler`.
 * **Pulsante**: un elemento di un menu che lo spettatore può evidenziare e confermare.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare un menu.
+* **Riprendi la riproduzione**: l'azione di un pulsante che riprende il video che lo spettatore ha lasciato
+  per andare nei menu (sperimentale). Vedi [I pulsanti](07-buttons.md#il-pulsante-riprendi-sperimentale).
 * **Selezionato**: l'aspetto del pulsante evidenziato dalle frecce.
+* **Sequenza di titoli**: più titoli che un pulsante riproduce uno dopo l'altro. Vedi
+  [I pulsanti](07-buttons.md#riprodurre-titoli-di-seguito).
 * **Sfasamento (di una traccia di sottotitoli)**: uno spostamento nel tempo di tutta la traccia, in
   millisecondi, dalla 1.5.0: un numero positivo mostra i sottotitoli più tardi, uno negativo prima. Vale
   per ogni tipo di traccia di sottotitoli. Ciò che sposta fuori dal video non viene masterizzato, e il
@@ -142,6 +151,13 @@ disco in alta definizione su un DVD, nel formato **AVCHD** (sperimentale): scegl
 AVCHD** in **Disco**, poi masterizza l'immagine su un DVD. Un disco così richiede un lettore Blu-ray che
 legga i dischi AVCHD, e nessun lettore è ancora stato provato. Vedi
 [Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale).
+
+### Posso usare il mio progetto di DVDStyler?
+
+Sì, dalla 2.11.0, come esperimento: **File › Apri › Importa un progetto di DVDStyler…** crea un progetto di
+BDStyler a partire da un file `.dvds`, ed elenca ciò che non ha potuto convertire così com'era. Non è mai
+stato provato con un progetto creato da DVDStyler stesso, quindi controlla tutto prima di masterizzare. Vedi
+[Importare un progetto di DVDStyler](04-the-window.md#importare-un-progetto-di-dvdstyler-sperimentale).
 
 ### BDStyler è gratuito?
 
@@ -201,6 +217,18 @@ disco](10-burning.md#verificare-un-disco).
 
 Sì: ogni film è un titolo. Fai un menu con un pulsante per ciascuno, oppure parti dal modello **Film ed
 extra**.
+
+### Un solo pulsante può riprodurre tutti gli episodi di seguito?
+
+Sì, dalla 2.11.0: dagli l'azione [**Riproduci titoli di seguito**](07-buttons.md#riprodurre-titoli-di-seguito).
+I modelli **Serie**, **Matrimonio**, **Viaggio** e **Neonato** hanno un pulsante così. Non è ancora stato
+provato su un lettore da salotto.
+
+### Posso fare un disco di foto?
+
+Sì, dalla 2.11.0: una [presentazione](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) è un titolo
+che mostra le tue foto una dopo l'altra, con la musica se vuoi. È sperimentale: mai provata su un lettore da
+salotto.
 
 ### Posso fare un disco che avvia subito il film, senza menu?
 

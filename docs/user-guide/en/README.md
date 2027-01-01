@@ -7,11 +7,20 @@ designed (since 2.6.0, such a disc can also be made on a DVD, as an experiment:
 Blu-ray works inside: the guide explains each word the first time it comes up, and the
 [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
-The guide follows **BDStyler 2.10**, whose window, new in 2.0, is the same on Windows, Linux and macOS
+The guide follows **BDStyler 2.11**, whose window, new in 2.0, is the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.1 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
 ([how to get it](02-installing.md#downloading-bdstyler)). The
 [pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.4.0 (experimental).
+
+New in 2.11.0: a button can [play titles in a row](07-buttons.md#playing-titles-in-a-row) and
+[choose sound and subtitles by their language](07-buttons.md#choosing-by-language). The
+[Resume button](07-buttons.md#the-resume-button-experimental),
+[photo slideshows](05-videos-and-titles.md#photo-slideshows-experimental) and the
+[import of a DVDStyler project](04-the-window.md#importing-a-dvdstyler-project-experimental) are new and
+experimental. Nothing new in 2.11.0 has been tried on a set-top player. The [Android editor](12-android.md)
+gains the selection of several elements, copy and paste, the simulation and your own templates, none of them
+tried on a phone or a tablet yet.
 
 > [!IMPORTANT]
 > BDStyler is young. Its discs are checked by independent software, but **only two set-top players have
@@ -24,9 +33,10 @@ for the effects of the menus (outlines, shadows, gradients, turned shapes, trans
 1. [What BDStyler does](01-what-bdstyler-does.md): a disc with menus, what you need, the words to know.
 2. [Installing BDStyler](02-installing.md): Windows, macOS, Linux, and ffmpeg, which BDStyler needs.
 3. [Your first disc, step by step](03-first-disc.md): from your videos to a burned disc in one sitting.
-4. [The window](04-the-window.md): the toolbar, the panes, the File view and every button.
+4. [The window](04-the-window.md): the toolbar, the panes, the File view, every button, and importing a
+   DVDStyler project.
 5. [Videos and titles](05-videos-and-titles.md): adding videos, the pop-up menu of a title, chapters,
-   audio tracks, subtitles.
+   audio tracks, subtitles, photo slideshows.
 6. [Menus](06-menus.md): backgrounds, texts, pictures, shapes, music, colors, arranging things.
 7. [Buttons](07-buttons.md): what a button does, how it looks, and how the remote moves between them.
 8. [Trying your disc on the screen](08-trying-the-disc.md): the simulation of the remote control.

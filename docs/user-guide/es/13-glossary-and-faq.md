@@ -58,6 +58,9 @@
 * **DVD-5**, **DVD-9**: las dos capacidades de DVD para las que BDStyler crea discos AVCHD, 4,7 GB (una
   capa) y 8,5 GB (dos capas). Los DVD grabables se escriben una vez (**DVD+R**, **DVD-R**, **DVD+R DL**) o se
   pueden borrar y volver a escribir (**DVD+RW**, **DVD-RW**).
+* **DVDStyler**: otro programa libre, que crea DVD. BDStyler puede empezar un disco a partir de uno de sus
+  proyectos, un archivo `.dvds` (experimental): consulta [Importar un proyecto de
+  DVDStyler](04-the-window.md#importar-un-proyecto-de-dvdstyler-experimental).
 * **Entrelazado**: una forma antigua de grabar, por medias imágenes, que usaban las videocámaras antiguas
   y la televisión. Los bordes en movimiento muestran finas rayas (un «peine») cuando las medias imágenes
   se muestran como imágenes completas. BDStyler **desentrelaza** un vídeo así cuando lo convierte:
@@ -103,6 +106,8 @@
 * **Normalizar el volumen**: llevar todo sonido que BDStyler codifica al mismo nivel (-23 LUFS), para que
   el volumen no salte de un título o de un menú al siguiente. Desactivado por defecto, desde la 1.3.0.
   Consulta [el volumen del disco](05-videos-and-titles.md#el-volumen-del-disco).
+* **Pase de fotos**: un título que muestra fotos una tras otra, con música si quieres (experimental). Consulta
+  [Vídeos y títulos](05-videos-and-titles.md#pases-de-fotos-experimental).
 * **PGS**: el formato en imágenes de los subtítulos Blu-ray. BDStyler dibuja los subtítulos de texto en
   PGS, y convierte a él los subtítulos de imágenes de los DVD y de las grabaciones de televisión
   (experimental).
@@ -110,6 +115,8 @@
 * **Pista de subtítulos**: uno de los juegos de subtítulos de un título.
 * **Plantilla**: un proyecto ya hecho: menús ya diseñados, botones ya enlazados a huecos.
 * **Proyecto**: tu trabajo en BDStyler, guardado en un archivo `.bdstyler`.
+* **Reanudar la reproducción**: una acción de botón que retoma el vídeo que el espectador dejó para ir a los
+  menús (experimental). Consulta [Los botones](07-buttons.md#el-botón-de-reanudar-experimental).
 * **Seleccionado**: el aspecto del botón que las flechas han resaltado.
 * **Simulación**: el modo del editor que se comporta como un reproductor, con el teclado como mando a
   distancia.
@@ -125,6 +132,8 @@
   segundo (kb/s). **Automática** es 192 kb/s en estéreo y 448 kb/s en 5.1; puedes elegir de 192 a
   640 kb/s en la ventana **Compilar el disco**. Consulta [Crear el disco](09-making-the-disc.md#codificación).
 * **Título**: un vídeo del disco.
+* **Títulos seguidos**: varios títulos que un botón reproduce uno tras otro. Consulta
+  [Los botones](07-buttons.md#reproducir-títulos-seguidos).
 * **Top Menu**: la tecla del mando a distancia que vuelve a mostrar el menú principal.
 * **UDF**: el sistema de archivos de los discos Blu-ray y AVCHD (versión 2.50), el que contiene la imagen
   ISO.
@@ -142,6 +151,13 @@ poner un disco en alta definición en un DVD, en el formato **AVCHD** (experimen
 **DVD-9 AVCHD** en **Disco** y graba la imagen en un DVD. Un disco así necesita un reproductor Blu-ray que
 lea discos AVCHD, y todavía no se ha probado en ninguno. Consulta
 [Discos AVCHD en DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental).
+
+### ¿Puedo traer mi proyecto de DVDStyler?
+
+Sí, desde la 2.11.0, como experimento: **Archivo › Abrir › Importar un proyecto de DVDStyler…** crea un proyecto
+de BDStyler a partir de un archivo `.dvds` y enumera lo que no ha podido convertir tal como era. Nunca se ha
+probado con un proyecto hecho por el propio DVDStyler, así que compruébalo todo antes de grabar. Consulta
+[Importar un proyecto de DVDStyler](04-the-window.md#importar-un-proyecto-de-dvdstyler-experimental).
 
 ### ¿BDStyler es gratuito?
 
@@ -200,6 +216,18 @@ comprobar más tarde. Consulta [Comprobar un disco](10-burning.md#comprobar-un-d
 
 Sí: cada película es un título. Haz un menú con un botón para cada una, o parte de la plantilla
 **Película y extras**.
+
+### ¿Puede un botón reproducir todos los episodios seguidos?
+
+Sí, desde la 2.11.0: dale la acción [**Reproducir títulos seguidos**](07-buttons.md#reproducir-títulos-seguidos).
+Las plantillas **Serie**, **Boda**, **Viaje** y **Bebé** tienen un botón así. Todavía no se ha probado en un
+reproductor de salón.
+
+### ¿Puedo hacer un disco de fotos?
+
+Sí, desde la 2.11.0: un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) es un título que
+muestra tus fotos una tras otra, con música si quieres. Es experimental: nunca se ha probado en un reproductor
+de salón.
 
 ### ¿Puedo hacer un disco que empiece la película enseguida, sin menú?
 

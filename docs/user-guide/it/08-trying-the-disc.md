@@ -23,7 +23,7 @@ per tornare alla modifica.
 | **Home** | Top Menu | torna al menu principale, da qualsiasi punto |
 | **Pag giù** | Successivo | capitolo successivo del titolo in riproduzione |
 | **Pag su** | Precedente | capitolo precedente del titolo in riproduzione |
-| **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo |
+| **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo (in una [sequenza di titoli](07-buttons.md#riprodurre-titoli-di-seguito), il successivo) |
 | **P** | Pop-up | apre il menu a comparsa del titolo in riproduzione, sopra di esso, o lo chiude |
 
 ![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/it/simulation.webp)
@@ -33,15 +33,18 @@ per tornare alla modifica.
 * **In un menu**: il menu come verrà masterizzato, con il pulsante evidenziato nel suo aspetto
   **Selezionato**.
 * **Quando viene riprodotto un titolo**: il suo nome, il capitolo in corso e le tracce audio e di
-  sottotitoli che il lettore userebbe, sopra una barra dei suoi capitoli. Il video in sé non viene
-  mostrato, e il tempo non scorre: usa **Pag giù**, **Pag su** e **Fine** per muoverti nel titolo.
+  sottotitoli che il lettore userebbe, sopra una barra dei suoi capitoli. In una sequenza di titoli, la riga
+  del capitolo dice anche quale è in riproduzione («di seguito: titolo 2 su 6»). Il video in sé non viene
+  mostrato (né le foto di una presentazione), e il tempo non scorre: usa **Pag giù**, **Pag su** e **Fine**
+  per muoverti nel titolo.
 * **Quando il suo menu a comparsa è aperto**: il menu, sopra quella stessa schermata. Le frecce, **Invio** e
   il mouse agiscono sui suoi pulsanti, e ciascuno di essi lo chiude. Durante un titolo che non ha un menu a
   comparsa, **P** non fa niente, e la barra di stato lo dice.
 * **La barra di stato** dice che cosa ha fatto ogni tasto, per esempio dove porta la fine di un titolo.
 
 La simulazione segue il disco come BDStyler lo scriverà: la lingua scelta con un pulsante resta nei
-titoli successivi, la fine di un titolo porta dove dice la sua impostazione **Alla fine**, e il tasto
+titoli successivi, una sequenza di titoli passa dall'uno al successivo, **Riprendi la riproduzione** riprende
+il video lasciato, la fine di un titolo porta dove dice la sua impostazione **Alla fine**, e il tasto
 **Top Menu** funziona ovunque.
 
 Se il progetto non può ancora diventare un disco (uno slot senza video, per esempio), la simulazione fa

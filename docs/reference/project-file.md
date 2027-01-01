@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 14). How the file is saved, read, brought up to date and moved is in
+(schema 15). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `14`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.7 and the releases before it refuse a schema 14 file, as they would drop the lengths, fades and label boxes of its menus when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `15`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.10.6 and the releases before it refuse a schema 15 file, as they would drop what 2.11.0 added when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -52,15 +52,16 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 11 | 2.4.0 to 2.5.0 | the pop-up menu of a title: `popup` (experimental) |
 | 12 | 2.6.0 and its fixes | the DVD discs: `"dvd5"` and `"dvd9"` for `disc_type` (AVCHD, experimental) |
 | 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
-| 14 | 2.8.0 and after | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
+| 14 | 2.8.0 to 2.10.6 | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
+| 15 | 2.11.0 and after | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
 standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
 [a turned shape](#a-turned-shape)). The others change nothing: what an earlier file lacks is read with
 its default, such as no pop-up menu, no picture on a button, rectangles for the buttons, no text that
-follows the name of a video, an automatic length and no fade for the menu clips, and the text of each button
-in it.
+follows the name of a video, an automatic length and no fade for the menu clips, the text of each button
+in it, and no slideshow.
 
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
 refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
@@ -98,6 +99,11 @@ it would lose the lengths and fades of the menu clips, and the texts apart from 
 into their buttons. 2.8.0 writes every project and every template at schema 14, whether or not a menu has any
 of them.
 
+A release that reads no further than schema 14, 2.10.6 included, refuses a schema 15 file: saving it again,
+it would lose the lists of titles, the languages and the slideshows, and it does not know the actions
+`"play_titles"` and `"resume"`. 2.11.0 writes every project and every template at schema 15, whether or not it
+uses any of them.
+
 ### The files of 2.2.0rc1
 
 That release candidate gave a title a pop-up menu and wrote schema 8: each title of its files has a `popup`
@@ -117,9 +123,10 @@ That release gave the number 6 to the effects of the elements before release 1.5
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
 * **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 9 from
-  2.2.0, 10 from 2.3.0, 11 from 2.4.0, 12 from 2.6.0). The migration leaves as they are the shapes that carry `gradient`
-  or `shadow` (2.0.0b3 wrote those fields in every shape, and turned its shapes about their center as
-  schema 7 does); the look of the subtitles is read with its defaults.
+  2.2.0, 10 from 2.3.0, 11 from 2.4.0, 12 from 2.6.0, 13 from 2.7.0, 14 from 2.8.0, 15 from 2.11.0). The
+  migration leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in
+  every shape, and turned its shapes about their center as schema 7 does); the look of the subtitles is read
+  with its defaults.
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
   none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
   `rect` there, as in schema 6 (so it is not the same picture unless its `rect` is a square), and a shape
@@ -167,9 +174,9 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 |---|---|---|---|
 | `id` | id | | |
 | `name` | text | `"Titre"` | its name in BDStyler; the disc does not show it |
-| `source_path` | path or `null` | `null` | the video; `null` for an empty slot of a template |
-| `media` | [media](#media) or `null` | `null` | what the analysis of the video found; `null` until the video is analyzed |
-| `chapters` | list of [chapters](#chapter) | `[]` | the chapters; the disc always has one at 0 |
+| `source_path` | path or `null` | `null` | the video; `null` for an empty slot of a template, and for a [slideshow](#slideshow) |
+| `media` | [media](#media) or `null` | `null` | what the analysis of the video found; `null` until the video is analyzed, and for a slideshow |
+| `chapters` | list of [chapters](#chapter) | `[]` | the chapters; the disc always has one at 0. Those of a slideshow [follow its photos](#slideshow) |
 | `audio_tracks` | list of [audio tracks](#audio-track) | `[]` | the audio tracks of the video, in their order on the disc |
 | `subtitle_tracks` | list of [subtitle tracks](#subtitle-track) | `[]` | the subtitle tracks, in their order on the disc |
 | `encoding` | `"auto"`, `"remux"`, `"transcode"` | `"auto"` | `auto`: the video encoded, a compliant AC-3 sound copied, the rest encoded; `remux`: the video copied as is when it can go onto the disc (experimental; since 1.3.0 a row of one table: 1080p at 23.976, in 1920×1080 or in 1440×1080 with 4:3 pixels, 1080i at 25 or 29.97 on a disc at that rate, 1280×720 at 23.976, 50 or 59.94 on a 720p disc at that rate; `title.copy_refused` says why a video is not copied and [the copy](../advanced-guide/02-video-and-audio.md#copy-without-re-encoding-experimental) lists the rules); `transcode`: the video always encoded, even when compliant |
@@ -177,6 +184,7 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 | `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, shown as **Native 1080i**: the fields kept from a source, at 25 frames per second, were played in part on one player, the checklist not run; native 1080i at 29.97 and the fields built from the pictures were not tried on a player): the video is written as 1080i, only on a disc at 25 or 29.97 frames per second, either with the fields kept, for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`, or with the fields built from the pictures, top field first, for a progressive video at twice the rate of the disc (50 on 25, 59.94 or 60 on 29.97); otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) goes through no filter: with `on` it is encoded instead (or the compilation stops, when the copy is forced); with `auto` or `off` an interlaced video that the copy accepts (1920×1080 at 25 or 29.97 on a disc at that rate) is copied with its fields as they are; with `fields` it is copied too when its video is interlaced (a copy keeps the fields, which is what `fields` asks for) and encoded when it is progressive and not coded as interlaced (a PsF video is copied). A copy that the examination of the clip refuses is encoded as the choice says |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
 | `popup` | [menu](#menu) or `null` | `null` | the **pop-up menu** of the title (experimental, since 2.4.0; schema 11, and schema 8 in the release candidate 2.2.0rc1; optional: a file without it has none): what the **Pop-up** key of the remote shows over the title while it plays. It is a menu like those of `menus`, with an `id` of its own, but it is not in that list, and no action can lead to it. What a menu does [in this place](#a-pop-up-menu) is not quite the same. Tried on one player |
+| `slideshow` | [slideshow](#slideshow) or `null` | `null` | the **photo slideshow** that the title plays instead of a video (experimental, since 2.11.0, schema 15): `source_path` and `media` are then `null`. A title with both a video and a slideshow blocks the compilation (`title.source_and_slideshow`). Never tried on a player |
 
 ### chapter
 
@@ -227,6 +235,34 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `audio` | for each audio stream: `index`, `codec`, `channels`, `sample_rate`, `bit_rate`, `language`, `title`, `profile`, `bit_depth` (the bits of a sample of the original sound, 16 or 24 for most; `null` when the file does not say, as for a compressed sound, or when analyzed before 1.3.0), `channel_layout` (ffprobe's name for the arrangement of the channels, such as `"stereo"`, `"5.1(side)"` or `"7.1"`; `null` when the file says none or analyzed before 1.3.0). The last two are optional (schema 5): a track whose sound cannot be kept for want of them says so, and **Analyze again** gives them |
 | `subtitles` | for each subtitle stream: `index`, `codec`, `language`, `title`, `forced` |
 | `chapters` | the chapters of the file: `time_ms`, `title` |
+
+### slideshow
+
+The photos that a [title](#title) shows one after the other, instead of a video (**experimental**, since
+2.11.0, schema 15; never tried on a player). The video is made from them when the disc is compiled
+([Photo slideshows](../advanced-guide/02-video-and-audio.md#photo-slideshows-experimental)).
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `slides` | list of slides (below) | `[]` | the photos, in the order shown; 999 at most |
+| `transition` | `"fade"`, `"cut"` | `"fade"` | how one photo gives way to the next: a cross-fade, or a hard cut |
+| `transition_ms` | integer | `1000` | how long a cross-fade lasts, from 200 to 5000; not used with `"cut"` |
+| `fit` | `"contain"`, `"cover"`, `"stretch"` | `"contain"` | how a photo fills the picture: whole, with black bands; filling it, cropped; or stretched to it |
+| `music` | path or `null` | `null` | a sound file, played again until the slideshow ends and faded out there; `null`: silence |
+
+Each slide:
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `path` | path | required | the photo: JPEG, PNG, WebP, BMP, TIFF or GIF |
+| `duration_ms` | integer | `5000` | how long it is on screen, the fades into it and out of it included: 1000 at least, and at least twice the fade |
+| `name` | text | `""` | the name of its chapter; empty: “Photo N” |
+
+A cross-fade of `T` overlaps two photos. Photo `k`, counted from 0, is alone on screen from the sum of the
+durations of the photos before it, less `(k − 1) × T` (photo 0 from 0), and the slideshow lasts the sum of all
+the durations less `(n − 1) × T`; with cuts, or with a single photo, `T` is 0. The title has one chapter for each
+photo, at the moment from which it is alone on screen. BDStyler writes these chapters with every change of the
+slideshow and again when a file that disagrees is opened, and only their names can be changed.
 
 ## menu
 
@@ -469,17 +505,34 @@ A file of schema 7 or before has none of the three fields: it opens with a butto
 | `"jump_title"` | plays a title from its start | `title_id` |
 | `"play_chapter"` | plays a title from a chapter | `title_id`, `chapter_number` (1 = the first) |
 | `"jump_menu"` | shows a menu | `menu_id`; `null`: the main menu |
-| `"set_audio"` | chooses the audio track, by its number on the disc | `stream_number` (1 = the first) |
-| `"set_subtitle"` | chooses the subtitles, by their number on the disc | `stream_number` (1 = the first); `null`: subtitles off |
+| `"set_audio"` | chooses the audio track, by its number on the disc or by its language | `stream_number` (1 = the first), or `language` |
+| `"set_subtitle"` | chooses the subtitles, by their number on the disc or by their language | `stream_number` (1 = the first), or `language`; both `null`: subtitles off |
+| `"play_titles"` | plays several titles one after the other (since 2.11.0); a button only | `title_ids`, in the order played |
+| `"resume"` | goes back to the video that was left for the menus (**experimental**, since 2.11.0, never tried on a player); a button of a menu of the disc only | none |
 
-Every action has the five fields; those its kind does not use keep their defaults: `title_id` and `menu_id`
-`null`, `chapter_number` `1`, `stream_number` `null`. A track choice alone makes sense only on a button:
-at the end of a title or at the start of the disc, an action must go somewhere.
+Every action has the seven fields; those its kind does not use keep their defaults: `title_id` and `menu_id`
+`null`, `chapter_number` `1`, `stream_number` `null`, `title_ids` `[]`, `language` `null`. A track choice alone
+makes sense only on a button: at the end of a title or at the start of the disc, an action must go somewhere.
+
+`language` is an ISO 639-2 code, such as `"fre"` or `"eng"` (`"fra"` and `"fr"` are read as `"fre"`; `"und"` and
+what is not a code are refused), with `stream_number` `null`: every movie started afterwards takes its first
+track of that language, whatever the order of its tracks. A movie without a sound track in it plays its first
+one; one without subtitles in it keeps its own “at start” setting. The disc keeps the choice until another one
+of the same kind, by number or by language, replaces it.
+
+`"play_titles"` names each title once, at least one; with a single title, it is the same as `"jump_title"`.
+Each title goes on to the next one, and the last one then does what its own `end_action` says; a title started
+any other way does what its own `end_action` says. `"resume"` leads back to where the video was left with the
+Top Menu key or a button of its pop-up menu that goes to a menu, with the sound and the subtitles that it had;
+with no video to resume, the button does nothing
+([Resume playback](../advanced-guide/04-menus-in-depth.md#resume-playback-experimental)).
 
 On a button of the [pop-up menu](#a-pop-up-menu) of a title, `"set_audio"` and `"set_subtitle"` change the
-track of the movie that is playing, at once; `"play_chapter"` with the `title_id` of that same title goes to
-the chapter without starting the movie again, and `"jump_title"` with it, to its start. The other
-destinations leave the movie, as from any menu.
+track of the movie that is playing, at once (by a language too: the movie's first track of it);
+`"play_chapter"` with the `title_id` of that same title goes to the chapter without starting the movie again,
+and `"jump_title"` with it, to its start. The other destinations leave the movie, as from any menu; a
+`"play_titles"` that begins with the title playing starts it again from its beginning. `"resume"` is refused
+there.
 
 ## coloring
 
@@ -501,7 +554,7 @@ shown; the other elements are left out:
 {
   "format": "bdstyler-project",
   "schema_version": 15,
-  "app_version": "2.10.6",
+  "app_version": "2.11.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -536,7 +589,7 @@ shown; the other elements are left out:
         "encoding": "auto",
         "copy_unchecked": false,
         "deinterlace": "auto",
-        "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null },
+        "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null, "title_ids": [], "language": null },
         "popup": {
           "id": "b1db1b0afaf946e99db11f6f271e4200",
           "name": "Pop-up menu",
@@ -571,7 +624,8 @@ shown; the other elements are left out:
           ],
           "default_button_id": "0a53bada688c4945b97cdb1f72a15cbe",
           "guides": []
-        }
+        },
+        "slideshow": null
       }
     ],
     "menus": [
@@ -603,7 +657,7 @@ shown; the other elements are left out:
             },
             "navigation": { "up": null, "down": null, "left": null, "right": null },
             "actions": [
-              { "kind": "jump_title", "title_id": "191a5292a5f94009b7af22173d5260e5", "menu_id": null, "chapter_number": 1, "stream_number": null }
+              { "kind": "jump_title", "title_id": "191a5292a5f94009b7af22173d5260e5", "menu_id": null, "chapter_number": 1, "stream_number": null, "title_ids": [], "language": null }
             ],
             "thumbnail_title_id": null,
             "thumbnail_time_ms": 0
@@ -617,7 +671,7 @@ shown; the other elements are left out:
       }
     ],
     "top_menu_id": "d0d357d87baa4b01b08f35175ff08c84",
-    "first_play": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null },
+    "first_play": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null, "title_ids": [], "language": null },
     "coloring": null
   }
 }

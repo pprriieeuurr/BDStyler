@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 15,
-  "app_version": "2.10.6",
+  "app_version": "2.11.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 14 is the current one, from 2.8.0 (2.7 writes 13, 2.6 writes 12, 2.4 and
-  2.5 write 11, 2.3 writes 10, 2.2 writes 9). An older project is brought up to date
+* **Versions**: `schema_version` 15 is the current one, from 2.11.0 (2.8 to 2.10 write 14, 2.7 writes 13,
+  2.6 writes 12, 2.4 and 2.5 write 11, 2.3 writes 10, 2.2 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -46,21 +46,24 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   rectangles), schema 10 to 11 adds the pop-up menu of each title (a project that had none has none),
   schema 11 to 12 changes nothing (schema 12 adds the DVD discs, which an older project does not have),
   schema 12 to 13 adds the links of the texts to the names of the videos (a project that had none has none),
-  and schema 13 to 14 adds the length of the menu clips, the fades of their music, the length of the videos
-  behind them and the boxes of the labels placed apart (a project that had none has none);
+  schema 13 to 14 adds the length of the menu clips, the fades of their music, the length of the videos
+  behind them and the boxes of the labels placed apart (a project that had none has none), and schema 14 to
+  15 changes nothing (schema 15 adds lists of titles played in a row, tracks chosen by language, **Resume
+  playback** and slideshows, which an older project does not have);
   the menus of an older project are drawn as they were, to the pixel. A project from a later
   version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
-  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 14
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 14 one, BDStyler 2.2, which
-  writes schema 9, a schema 10 to 14 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 14 one,
-  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 to 14 one, BDStyler 2.6, which writes schema 12,
-  a schema 13 or 14 one, and BDStyler 2.7, which writes schema 13, a schema 14 one, rather than open it and
-  drop its guides and groups, the deinterlacing of its titles, the look of its subtitles, the effects of its
-  elements, the pictures or the shapes of its buttons, the pop-up menus of its titles, the links of its texts
-  to the names of the videos, or the lengths, fades and label boxes of its menus when it saves it again, or
-  draw its turned shapes another way.
+  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 15
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 15 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 to 15 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 15 one,
+  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 to 15 one, BDStyler 2.6, which writes schema 12,
+  a schema 13 to 15 one, BDStyler 2.7, which writes schema 13, a schema 14 or 15 one, and BDStyler 2.8 to
+  2.10, which write schema 14, a schema 15 one, rather than open it and drop its guides and groups, the
+  deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
+  shapes of its buttons, the pop-up menus of its titles, the links of its texts to the names of the videos,
+  the lengths, fades and label boxes of its menus, or what 2.11.0 added when it saves it again, or draw its
+  turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
@@ -138,6 +141,10 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     (`label_rect`), optional fields that a project without them does not need
     ([the reference](../reference/project-file.md#menu)). Every file saved by 2.8.0 says schema 14, whatever
     the project uses, so that every earlier version refuses it rather than open it and drop them.
+  * **Schema 15** (release 2.11.0) holds the lists of titles played in a row (`title_ids`), the tracks chosen
+    by language (`language`), **Resume playback** and the photo slideshows (`titles[].slideshow`, experimental)
+    ([the reference](../reference/project-file.md#action)). Every file saved by 2.11.0 says schema 15,
+    whatever the project uses, so that every earlier version, 2.10.6 included, refuses it.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 
@@ -158,6 +165,54 @@ When a project opens:
 
 So keep the videos, pictures, subtitles and music of a project in its folder, or in folders inside it:
 the whole folder can then be moved, copied to another computer or to a phone, and opened there.
+
+## Importing a DVDStyler project (experimental)
+
+Since 2.11.0, BDStyler can make a project from a DVDStyler project (a `.dvds` file): on the desktop with
+**Import a DVDStyler project…** (the **Open** page of the **File** view, under **Open a project…**; the
+command search; the **File** menu on macOS), or with
+[`bdstyler-cli import-dvdstyler`](07-command-line.md#import-dvdstyler-a-project-from-a-dvdstyler-project-experimental).
+It was written from DVDStyler's file format and has **never been tried on a project made with DVDStyler
+itself**: check the menus, the buttons and the navigation before burning.
+
+In the window, after the question about unsaved changes, choose the `.dvds` file. BDStyler offers to search
+for the files that are missing, analyzes the videos and opens the result as a project not yet saved (the
+`.dvds` file is never written), then lists, in **DVDStyler project import**, everything that it did not
+convert as it was. Cancelling, or a file with neither a video nor a menu, keeps the open project.
+
+What comes out:
+
+* Each video file becomes a title named after it; a DVD title made of several videos becomes several titles,
+  each going on to the next. The chapters are those of DVDStyler, else the file's; a video whose start was
+  cut on the DVD (0.5 s or more) is burned whole, with a chapter there that the buttons jump to. SRT, ASS,
+  SSA and WebVTT subtitle files become tracks.
+* Each menu keeps its background (color, picture or video), its music, its texts, pictures, rectangles and
+  ellipses, and its buttons with their text or picture, colors, arrow keys and default button. A 4:3 menu sits
+  in the middle of the 16:9 picture, between black bands. The DVD's "highlighted" color becomes the selected
+  state and its "selected" color the activated one (a yellow border marks the selected button when the DVD
+  showed no difference); a text button grows when the text would not fit.
+* What the buttons and the ends of the videos do: play a title or a chapter, open a menu, play all (the titles
+  chained by their ends, not with the action **Play titles in a row**; only the first one is played when a
+  title that would then go on to the next also has a button of its own), choose a sound or subtitle track;
+  what the disc starts with. A menu without a button that only led elsewhere (an intro) is
+  left out; any other gets a **Back** button (**Play** on the main menu).
+* The disc takes 25 images per second for PAL, 29.97 for NTSC, else 23.976, then the rate that suits the
+  videos, as when they are added.
+
+Not converted, and listed: slideshows, still pictures used as videos, files joined together (only the first is
+taken), web addresses, an end cut, fades, crop and padding, video filters, "no transcoding", pauses, chapter
+commands, separate audio files, commands before a title or a menu, how long a menu shows and what it does when
+it ends, conditional scripts and registers, videos before or after a menu, menus over several video pages,
+"remember last button", menu-level actions, animations, cuts of menu videos, rotation (except of shapes), SVG
+drawings, scaling and skew, gradients (their first color stays), buttons that activate themselves, the
+underlines and frames of buttons (a border or a color change instead), other subtitle formats, DVDStyler's
+subtitle font and the DVD's encoding settings.
+
+Paths are read as written (relative to the `.dvds` folder), else a file of the same name next to the `.dvds`
+is taken. A background known only by its name is also looked for where DVDStyler is usually installed (these
+folders were not checked on a computer with DVDStyler), and the list then advises copying it next to the
+project. Nothing in the file is executed; a file larger than 10 MiB, too complex, or declaring a DOCTYPE or
+XML entities is refused. The Android app does not import DVDStyler projects.
 
 ## The configuration folder
 

@@ -134,13 +134,15 @@ the compilation ([the checks](../reference/checks.md#what-the-disc-cannot-hold))
 What the buttons and the titles do is written in `MovieObject.bdmv` as HDMV commands:
 
 * a button sets the sound and subtitle tracks that it chooses, then makes **one jump** — it plays a
-  title, from its start or from a chapter, or shows a menu — or stays in its menu. Only the first jump of
-  its list is kept, and the checks say so when there are more;
+  title, from its start or from a chapter, plays a list of titles, shows a menu or resumes playback — or
+  stays in its menu. Only the first jump of its list is kept, and the checks say so when there are more;
 * at the end of a movie, its object goes where **At the end** says: a menu, another title, or nowhere
   (the playback stops).
 
-`bdmvkit` writes these commands. BDStyler completes them while the disc is written, for two things that
-`bdmvkit` 0.8.0 does not do.
+`bdmvkit` writes these commands. BDStyler completes them while the disc is written, for things that
+`bdmvkit` 0.8.0 does not do: the tracks chosen in a menu and the button chosen in it are remembered and,
+since 2.11.0, titles are played in a row, tracks are chosen by their language and playback is resumed. A disc
+that uses none of these three is written as it was before them.
 
 **The tracks chosen in a menu are remembered.** `bdmvkit` alone starts every movie with its own **At
 start** subtitles, or none: a track chosen in a menu would be lost as soon as a movie starts, unless the
@@ -156,6 +158,11 @@ button that starts it chose it. BDStyler adds:
 
 The registers hold 0 when the disc is put in: until a button chooses, a movie starts with its own **At
 start** subtitles and the sound track that the player picks by itself (usually the first).
+
+Since 2.11.0 a button can choose a [language](04-menus-in-depth.md#sound-and-subtitles-chosen-by-language)
+instead of a number: a command cannot ask a player for a language, so the register then holds a value of the
+language (from `0x2000` up, which no track number takes), and each movie, as it starts, looks for its own
+first track of that language.
 
 Two details come from the trials on a set-top player, an LG BD350:
 
@@ -175,6 +182,30 @@ had been chosen. The page of such a menu therefore names no default button (`0xF
 the menu selects the default button once, as the menu opens; afterwards, the player keeps the button
 chosen last (PSR 10). This correction, made in 1.0.0, has not been played on that player yet. A menu with a
 video behind it (since 2.8.0, experimental) starts its clip again in the same way, and keeps the button too.
+
+**Titles played in a row** (since 2.11.0, [Menus in depth](04-menus-in-depth.md#titles-played-in-a-row)). A
+button that plays a list writes the number of its list into GPRM 103 (a button that plays one title writes 0).
+Each movie of a list, once it has played, looks at the register and, while it holds its list, goes on to the
+next movie; the last one clears it and does what its own **At the end** says. The First Play clears it (a
+player may keep its registers when it starts again).
+
+**Resume playback** (since 2.11.0, experimental,
+[Menus in depth](04-menus-in-depth.md#resume-playback-experimental)). A player can keep one movie object
+suspended, with its position, and give it back with the command `RESUME`; `bdmvkit` never uses it. On a disc
+with such a button:
+
+* only the objects that play a movie say that they may be suspended (`resume_intention_flag`), so that the
+  **Top Menu** key suspends a movie and not a menu;
+* menus are reached without leaving the title (`JUMP_OBJECT`), which keeps the suspended movie, and a button
+  of a pop-up menu that opens one suspends the movie (`CALL_TITLE 0` for the Top Menu, `CALL_OBJECT` for
+  another menu);
+* the numbers of the sound and subtitle tracks, which the player does not keep and a menu may change, are
+  saved in GPRM 105 and 106 as the movie is left, and set again by the button;
+* GPRM 104 says whether there is a movie to resume: the button compares it, then jumps to an object added
+  after all the others, which restores the tracks and resumes.
+
+A player has to suspend a movie for the **Top Menu** key, keep it while the menus are shown, and take a call
+from a pop-up menu. libbluray does, in BDStyler's tests; **no set-top player has been tried**.
 
 ### Pop-up menus (experimental)
 

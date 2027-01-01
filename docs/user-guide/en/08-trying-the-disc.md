@@ -21,7 +21,7 @@ menu open. Press **F5** again, or click **Edit**, to go back to editing.
 | **Home** | Top Menu | go back to the main menu, from anywhere |
 | **Page Down** | Next | next chapter of the title playing |
 | **Page Up** | Previous | previous chapter of the title playing |
-| **End** | | jump to the end of the title playing, to see what follows it |
+| **End** | | jump to the end of the title playing, to see what follows it (in a [row of titles](07-buttons.md#playing-titles-in-a-row), the next one) |
 | **P** | Pop-up | open the pop-up menu of the title playing, over it, or close it |
 
 ![The simulation: the first title started from the menu and stopped at its second chapter, with its chapters, the tracks chosen and the keys of the remote control](../../images/simulation.png)
@@ -30,16 +30,18 @@ menu open. Press **F5** again, or click **Edit**, to go back to editing.
 
 * **In a menu**: the menu as it will be burned, with the highlighted button in its **Selected** look.
 * **When a title plays**: its name, the chapter playing, and the audio and subtitle tracks that the player
-  would use, over a bar of its chapters. The video itself is not shown, and no time passes: use **Page
-  Down**, **Page Up** and **End** to move through the title.
+  would use, over a bar of its chapters. In a row of titles, the chapter line also says which one is playing
+  ("in a row: title 2 of 6"). The video itself is not shown (nor the photos of a slideshow), and no time
+  passes: use **Page Down**, **Page Up** and **End** to move through the title.
 * **When its pop-up menu is open**: the menu, over that same screen. The arrows, **Enter** and the mouse act
   on its buttons, and each of them closes it. During a title that has no pop-up menu, **P** does nothing, and
   the status bar says so.
 * **The status bar** says what each key did, for example where the end of a title leads.
 
 The simulation follows the disc as BDStyler will write it: the language chosen by a button is kept for
-the following titles, the end of a title leads where its **At the end** says, and the **Top Menu** key
-works everywhere.
+the following titles, a row of titles goes on from one to the next, **Resume playback** takes up the video
+that was left, the end of a title leads where its **At the end** says, and the **Top Menu** key works
+everywhere.
 
 If the project cannot be made into a disc yet (a slot without a video, for example), the simulation
 still runs the menus, and the status bar says what blocks the rest.

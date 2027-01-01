@@ -1,7 +1,7 @@
 +++
 title = "Il disco del matrimonio"
-summary = "Quattro video uno dopo l'altro, la vostra foto dietro al menu, i vostri nomi sopra."
-goal = "Tutta la giornata in quattro parti, una dopo l'altra, un menu con i vostri nomi e la vostra foto, e le copie per la famiglia."
+summary = "Quattro video da guardare uno alla volta o di seguito, la vostra foto dietro al menu, i vostri nomi sopra."
+goal = "Tutta la giornata in quattro parti, da guardare una alla volta o di seguito, un menu con i vostri nomi e la vostra foto, e le copie per la famiglia."
 minutes = 20
 needs = [
     "BDStyler, [installato](page:download) con ffmpeg",
@@ -49,13 +49,13 @@ La foto potrebbe fare da sfondo al menu, ma nasconderebbe i colori del modello. 
 
 ![La foto dietro ai nomi, con l'opacità al 30%](wedding-photo)
 
-## 6. Guarda come una parte porta all'altra
+## 6. Guarda come «Riproduci tutto» fa scorrere la giornata
 
-Fai clic sul primo video nell'elenco a sinistra. Nella scheda **Titolo**, **Alla fine** dice che cosa parte dopo: l'aperitivo. L'aperitivo porta al pranzo, il pranzo alla festa, e la festa riporta al menu. Ci ha già pensato il modello; se vuoi un altro ordine, lo cambi qui.
+Fai clic su **Riproduci tutto**, nel menu. Nella scheda **Proprietà**, in **Azioni alla conferma**, la sua azione è **Riproduci titoli di seguito**, e l'elenco **Titoli riprodotti di seguito** contiene le quattro parti, numerate nell'ordine in cui partono: la cerimonia, l'aperitivo, il pranzo e la festa. Ci ha già pensato il modello. Togli la spunta a una parte per lasciarla fuori, o cambia l'ordine con le frecce.
 
-![La scheda Titolo della cerimonia: alla fine parte l'aperitivo](wedding-end)
+Una parte scelta con il suo pulsante parte da sola, poi torna il menu: è quello che dice **Alla fine**, nella scheda **Titolo** di ogni video.
 
-Prova: premi **F5**, poi **Invio** su **Riproduci tutto**. Premi il tasto **Fine** per saltare alla fine di ogni parte, e guarda che cosa viene dopo. **F5** ferma la simulazione.
+Prova: premi **F5**, poi **Invio** su **Riproduci tutto**. Premi il tasto **Fine** per saltare alla fine di ogni parte, e guarda che cosa viene dopo. **F5** ferma la simulazione. Nessun lettore da salotto è ancora stato provato con questa azione: controllala sul tuo al passo 8.
 
 ## 7. Fai stare tutto su un disco
 
@@ -71,7 +71,7 @@ Fai clic sull'indicatore e scegli **Adattato al disco**. BDStyler calcola allora
 1. Fai clic su **Compila**, leggi le **Verifiche**, poi fai clic sul pulsante blu **Compila**. Ci vuole più o meno quanto durano i video, spesso di più.
 2. Alla fine, fai clic su **Diagnostica il disco**. Leggi il risultato, poi chiudi quella finestra.
 3. Fai clic su **Masterizza** in alto nella finestra, poi su **Masterizza un'immagine ISO**, e scegli l'immagine che BDStyler ha appena creato, accanto al tuo progetto.
-4. Masterizza un solo disco e provalo sul lettore del salotto: ogni pulsante, e il passaggio da una parte alla successiva.
+4. Masterizza un solo disco e provalo sul lettore del salotto: ogni pulsante, e **Riproduci tutto** da una parte alla successiva.
 
 > [!TIP]
 > Fai questo primo disco su un BD-RE, che si può cancellare. [Masterizzare senza sprechi](tutorial:test-disc) mostra come fare.

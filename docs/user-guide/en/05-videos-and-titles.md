@@ -1,7 +1,8 @@
 # 5. Videos and titles
 
 Each video of the disc is a **title**. This chapter shows how to add them, and how to set what the
-viewer will find in each one: chapters, soundtracks and subtitles.
+viewer will find in each one: chapters, soundtracks and subtitles. A title can also be a
+[slideshow of photos](#photo-slideshows-experimental).
 
 ## Adding videos
 
@@ -47,12 +48,72 @@ videos; an empty line keeps the name of that video.
   takes out every title still without a video, and the buttons that led to them, as well as a page of videos
   that has none left (unless a menu or a video could no longer be reached without it); a button that showed
   such a page and also chooses a sound or subtitle track stays, and shows the main menu. What came after them
-  is joined up: in a series of six episodes where you filled four, episode 4 then goes back to the menu
-  instead of going on to an empty episode 5.
+  is joined up: a title that went on to an empty slot goes on to the next video that stays, or back to the
+  menu, and a [row of titles](07-buttons.md#playing-titles-in-a-row) loses the empty slots. In a series of six
+  episodes where you filled four, **Play all** then plays those four.
 * **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
   led to it are left without a destination: their action reads **Play a title (not found)** in the
   **Properties** tab, and they would do nothing on the disc. Give them another action, or delete them too.
-  If the title started the disc ([below](#playback)), the disc starts on the main menu again.
+  A row of titles simply loses it. If the title started the disc ([below](#playback)), the disc starts on the
+  main menu again.
+
+## Photo slideshows (experimental)
+
+A title can also be a **slideshow**: your photos, one after the other, with music if you like. New in 2.11.0,
+**experimental: never tried on a set-top player**.
+
+### Making a slideshow
+
+* Right-click the **Titles & videos** heading, on the left (or an empty space of its list), choose
+  **Add a slideshow…**, then choose the photos. The command is also in the command search (**Alt+Q**, **⌥Q** on
+  a Mac) and in the **Titles** menu of a Mac; the toolbar has no button for it.
+* The title is added at the end of the list, under the name **Slideshow**. The photos are sorted by their file
+  names, `IMG_2` before `IMG_10`.
+* A slot of a template, a title still without a video, can hold a slideshow instead: **Choose photos…**, on its
+  **Title** tab or in its right-click menu. It keeps its name, what happens at its end and the buttons that lead
+  to it.
+
+BDStyler accepts JPEG, PNG, WebP, BMP, TIFF and GIF pictures (of an animated GIF or PNG, the first picture
+only; no animated WebP, no HEIC). A photo taken with the camera upright is turned the right way up. A slideshow
+holds 999 photos at most.
+
+### Its photos, times and music
+
+Select the title: the **Title** tab lists its photos in **Photos**, with a thumbnail and the time of each one.
+
+* **Add…** and **Remove** add and take away photos; the **Move up** and **Move down** arrows, or dragging a
+  row, change their order. Picture files dragged from your file manager go where you drop them. The keys
+  **Delete** (remove), **Ctrl+Up** and **Ctrl+Down** (move, **⌘** on a Mac) and **Ctrl+A** (select all) work in
+  the list.
+* **Duration**: how long each selected photo is shown, 5 seconds at first, its fades included. **Apply to all
+  photos** gives that time to all of them.
+* **Transition**: **Cross-fade** from one photo to the next (the default), over the **Fade duration** (1 second
+  at first, from 0.2 to 5), or **Hard cut**. A photo stays at least 1 second and at least twice the fade:
+  BDStyler lengthens shorter ones, and says so.
+* **Scaling**: **Fit inside** (the default: the whole photo, with black bands around it if it has another
+  shape), **Fill (crop)** or **Stretch**.
+* **Music**: **Choose…** picks a sound file, which repeats until the end of the slideshow and then fades out;
+  **Remove** takes it off. Without music, the slideshow is silent.
+
+Each change is one step for **Ctrl+Z**. A photo that is missing or cannot be read says so in its row.
+
+**Replace with a video…**, on the **Title** tab under **File**, turns the title back into a video: after a
+question, it removes the photos, their times and the music (**Ctrl+Z** brings them back). A slideshow needs no
+analysis, and has no video, deinterlacing or audio track settings. Subtitle files and the pop-up menu work as
+with a video.
+
+### On the disc
+
+* **Each photo is a chapter** (**Photo 1**, **Photo 2**…), so that the **Next** and **Previous** keys of the
+  remote go from photo to photo. You can rename these chapters, but not add, move or delete them.
+* When you compile, BDStyler first makes the video of the slideshow, then encodes it like any video. This takes
+  some extra room in the folder of the disc while it works ([Making the disc](09-making-the-disc.md#compiling)).
+* The checks warn that the slideshow is experimental, and stop the compilation if a photo or the music is
+  missing (open the project again to look for missing files in a folder). A photo or music that cannot be
+  read stops the compilation when BDStyler reaches it, with a message that says which.
+* The **Android** application shows a slideshow made on a computer and compiles it, but cannot make one or
+  change its photos ([on Android](12-android.md)). A [template](06-menus.md#saving-your-menus-as-a-template)
+  made from the project keeps an empty video slot in its place.
 
 ## The analysis of a video
 
@@ -110,7 +171,9 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
 * **At the end**: what the player does when the title ends:
   * **Back to main menu** (the usual choice);
   * **Menu "…"**: another menu, such as the chapters menu or the extras menu;
-  * **Play "…"**: another title, to chain episodes or the parts of a wedding;
+  * **Play "…"**: another title, to chain episodes or the parts of a wedding (a button can also play several
+    [titles in a row](07-buttons.md#playing-titles-in-a-row), without changing what each title does at its end
+    when it is played alone);
   * **Stop playback**.
 * **Video**: how the picture is handled.
   * **Automatic (convert if needed)**: the video is converted to the Blu-ray format. Keep this.
@@ -450,7 +513,8 @@ them all:
   (a Dolby Digital track that follows the rules), or **encoded** as Dolby Digital (AC-3), in 5.1 or in
   stereo.
 * The arrows move a track up or down: the first track is the one the player plays by default, and the
-  numbers are those that the buttons "Choose audio track 2" use.
+  numbers are those that the buttons "Choose audio track 2" use. A button can also choose a sound by its
+  [language](07-buttons.md#choosing-by-language): each title then plays its first track in that language.
 * **Sound of the selected track**, under the table: what the disc does with the sound of the track you
   selected (see below).
 

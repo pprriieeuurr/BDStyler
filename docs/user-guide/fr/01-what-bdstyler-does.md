@@ -10,7 +10,9 @@ télécommande ramène le menu principal.
 
 BDStyler fabrique des disques comme celui-là à partir de vos propres vidéos. Vous :
 
-1. **ajoutez vos vidéos** : chacune devient un **titre** du disque ;
+1. **ajoutez vos vidéos** : chacune devient un **titre** du disque (depuis la 2.11.0, un titre peut aussi
+   être un [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental),
+   expérimental) ;
 2. **dessinez les menus** à la souris : un fond, des textes, des images, des formes et des boutons, comme
    sur une diapositive de présentation ;
 3. **dites ce que fait chaque bouton** : lire un titre, le lire à partir d'un chapitre, afficher un autre
@@ -62,7 +64,7 @@ les rassemble tous.
   enregistré dans un fichier dont le nom finit par **.bdstyler**. Le fichier du projet ne contient pas les
   vidéos : il retient où elles sont.
 * **Titre** : une vidéo du disque. Un film est un titre ; chaque épisode d'une série est un titre ; chaque
-  bonus est un titre.
+  bonus est un titre. Un diaporama de photos est aussi un titre.
 * **Chapitre** : un point d'un titre où le spectateur peut sauter, avec les touches **Suivant** et
   **Précédent** de la télécommande ou avec un bouton de menu (« Chapitre 3 »).
 * **Menu** : un écran du disque, avec des boutons. Un disque peut avoir plusieurs menus : un **menu

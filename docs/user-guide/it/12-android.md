@@ -45,12 +45,18 @@ nel cloud) e poi, in BDStyler sul computer, **File › Masterizza un'immagine IS
 La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne crea di nuovi:
 
 * **Apri un progetto…** apre un progetto copiato sul telefono; **Nuovo progetto…** ne crea uno da un
-  modello; **Riprendi** restituisce le modifiche che non erano state salvate.
+  modello, [tuo](#i-tuoi-modelli) o di BDStyler; **Riprendi** restituisce le modifiche che non erano state
+  salvate.
 * Tre schede: **Menu**, **Titoli** e **Disco**.
-  * **Menu**: tocca un elemento per selezionarlo, trascinalo per spostarlo, trascina il suo angolo per
-    ridimensionarlo. Aggiungi testi, immagini, forme e pulsanti; regola i loro colori, le azioni dei
-    pulsanti e la loro navigazione; lo sfondo e la musica del menu; aggiungi, duplica o elimina menu, e
-    scegli il menu principale. Dalla 2.8.0, dietro un menu si può riprodurre un video (sperimentale, mai
+  * **Menu**: tocca un elemento per selezionarlo (tieni premuto per
+    [selezionarne più di uno](#selezionare-più-elementi-copiare-e-incollare)), trascina ciò che è selezionato
+    per spostarlo, trascina l'angolo di un singolo elemento per ridimensionarlo. Aggiungi testi, immagini,
+    forme e pulsanti; regola i loro colori, le azioni dei pulsanti e la loro navigazione; lo sfondo e la
+    musica del menu; aggiungi, duplica o elimina menu, e scegli il menu principale. Dalla 2.11.0, tra le
+    azioni ci sono **Riproduci titoli di seguito** ([come](07-buttons.md#riprodurre-titoli-di-seguito)),
+    **Riprendi la riproduzione** ([sperimentale](07-buttons.md#il-pulsante-riprendi-sperimentale)) e la scelta
+    di un audio o dei sottotitoli **in base alla lingua** ([come](07-buttons.md#scegliere-per-lingua)).
+    Dalla 2.8.0, dietro un menu si può riprodurre un video (sperimentale, mai
     provato su un lettore): **Video in loop** in **Sfondo**, poi **Video** per scegliere un file del
     telefono, e **Adattamento**. Il telefono misura il video e rifiuta un file che non riesce a leggere
     ([Un video dietro un menu](06-menus.md#un-video-dietro-un-menu)). Un menu con musica o con un video ha
@@ -114,6 +120,9 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3
     se serve** e **Audio originale (sperimentale)**, e dice che cosa diventa la traccia sul disco (vedi
     [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)).
+    Una [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) (sperimentale)
+    creata su un computer mostra il suo numero di foto: puoi rinominarne i capitoli, o mettere un video al suo
+    posto con **Sostituisci con un video…**, ma non crearne una, né cambiarne le foto, le durate o la musica.
   * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco (dalla
     2.6.0, anche DVD-5 e DVD-9: [Dischi AVCHD su DVD](09-making-the-disc.md#dischi-avchd-su-dvd-sperimentale),
     sperimentale), la qualità video, il **Formato video** (1080, oppure 720p, sperimentale: riprodotto in
@@ -141,10 +150,70 @@ Un progetto salvato sul telefono mantiene i percorsi usati dal computer. Se un v
 progetto non è sul telefono, l'app lo elenca in **File mancanti**: copiali sul telefono e poi **Cercali
 su questo telefono**; vengono ritrovati per nome.
 
-Ciò che il telefono non fa: selezionare più elementi insieme, copiare e incollare da un menu all'altro, la
-simulazione, i tuoi modelli e la masterizzazione. Una forma ruotata di un angolo diverso da un quarto di
-giro viene disegnata ruotata, ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella
-del suo riquadro prima che ruoti.
+Ciò che il telefono non fa: raggruppare o separare gli elementi (un gruppo creato su un computer viene
+selezionato e spostato come un solo elemento), creare o modificare una presentazione, importare un progetto di
+DVDStyler e masterizzare. Una forma ruotata di un angolo diverso da un quarto di giro viene disegnata
+ruotata, ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella del suo riquadro prima
+che ruoti.
+
+### Selezionare più elementi, copiare e incollare
+
+Dalla 2.11.0.
+
+* **Tocca** un elemento per selezionarlo; di un gruppo creato su un computer viene selezionato tutto, e un
+  secondo tocco tiene solo quell'elemento. **Tieni premuto** per aggiungere un elemento alla selezione, o per
+  toglierlo. Tocca un punto vuoto per non selezionare nulla. Nell'elenco degli elementi sotto il menu (su un
+  tablet, nei livelli del pannello laterale), un tocco seleziona un solo elemento, e un tocco prolungato lo
+  aggiunge alla selezione o lo toglie.
+* Trascina la selezione per spostarla tutta insieme; gli elementi bloccati restano dove sono.
+* Sopra il menu, dei pulsanti agiscono sulla selezione: **Duplica**, **Elimina**, **Ordine**, **Allinea**,
+  **Distribuisci** (con tre elementi o più), **Copia** e **Taglia**; dopo aver copiato qualcosa, **Incolla**.
+  Più elementi si allineano sul riquadro che li contiene tutti, un elemento solo sul menu. Su un tablet,
+  copia, taglia, incolla, allinea, distribuisci e ordine sono nella barra degli strumenti, e funziona anche
+  una tastiera: **Ctrl+C**, **Ctrl+X**, **Ctrl+V**, **Ctrl+A** (seleziona tutto), **Ctrl+D** (duplica),
+  **Canc**, **Esc**, e le frecce per spostare la selezione (di 10 pixel alla volta con **Maiusc**).
+* Ciò che copi si può incollare in un altro menu, o in un altro progetto, finché l'app resta aperta. Sono gli
+  appunti di BDStyler, non quelli del telefono: vengono persi quando Android chiude l'app, e nulla passa dal
+  telefono al computer. Ciò che si incolla mantiene il suo posto, o si sposta leggermente di lato quando
+  coprirebbe esattamente un elemento. I pulsanti incollati insieme conservano le frecce tra di loro.
+
+### Provare il disco sullo schermo
+
+Dalla 2.11.0, **▶ Simula** (sopra il menu; su un tablet, **Simula** nella barra degli strumenti, o **F5** con
+una tastiera) riproduce il disco sullo schermo, come [su un computer](08-trying-the-disc.md). Nel frattempo
+non si può cambiare nulla; **Torna alla modifica**, o il gesto Indietro, riporta all'editor, sull'ultimo menu
+visto.
+
+* Parte dal menu mostrato (da un menu a comparsa, con il suo film in riproduzione e il menu aperto). Non
+  riproduce ciò che il disco riproduce per primo.
+* Tocca un pulsante del menu per premerlo, o usa il telecomando disegnato sullo schermo: **Top Menu**,
+  **Menu a comparsa**, le frecce e **OK**, **Capitolo precedente**, **Capitolo successivo** e **Fine del
+  titolo**. Funziona anche una tastiera (le frecce, **Invio**, **Home** per Top Menu, **Pag su**,
+  **Pag giù**, **Fine** e **P**), e così le frecce e **OK** di un telecomando.
+* I video non vengono mostrati: uno schermo scuro indica il titolo, il capitolo e le tracce, sopra una barra
+  dei capitoli.
+* Se il disco non si può ancora creare, un messaggio dice perché, e si provano solo i menu: le frecce e i
+  pulsanti che portano a un menu funzionano, i video non partono.
+
+### I tuoi modelli
+
+Dalla 2.11.0, il telefono crea e conserva i tuoi modelli, come il computer.
+
+* Nell'editor, **⋮ › Salva come modello…** (su un tablet, **File › Salva come modello…**): dagli un **Nome**
+  (e, se vuoi, una **Descrizione**), poi **Salva il modello**. I menu vengono conservati, con le loro immagini
+  e la loro musica; i video, i sottotitoli, i capitoli e i menu a comparsa no: ogni titolo diventa uno slot
+  da riempire.
+* **Nuovo progetto…** li elenca sotto **I miei modelli**. Il **⋮** di un modello propone **Esporta…** (un
+  file `.bdtemplate`, come quelli di un computer), **Rinomina…** ed **Elimina**. **Importa un modello…** ne
+  aggiunge uno che ti hanno dato, o che hai esportato dal tuo computer. La parte **Disco di video** propone
+  solo i modelli di BDStyler.
+* I modelli sono conservati dentro l'app: disinstallarla, o cancellarne i dati, li elimina. Esporta quelli
+  che vuoi conservare. Un progetto creato da un tuo modello riceve una copia dei suoi file, in
+  `Download/BDStyler/Media/Templates`.
+
+> [!WARNING]
+> La selezione di più elementi, il copia e incolla, la simulazione e i tuoi modelli non sono ancora stati
+> provati su un telefono o su un tablet. Conserva una copia di un progetto prima di modificarlo.
 
 ### Il menu a comparsa di un titolo
 
@@ -167,13 +236,14 @@ telecomando apre sopra il film mentre viene riprodotto
   un'azione** comincia con un capitolo dello stesso titolo. Il numero di una traccia o di un capitolo si
   scrive, come per qualsiasi pulsante sul telefono: gli elenchi che il computer ha per questo menu non ci
   sono.
-* Il telefono non ha la simulazione: per vedere il menu aprirsi sopra il film prima di masterizzare, apri il
-  progetto su un computer ([Provare il disco sullo schermo](08-trying-the-disc.md)).
+* Per vedere il menu aprirsi sopra il film prima di masterizzare, premi
+  [**▶ Simula**](#provare-il-disco-sullo-schermo) da quel menu: il film viene mostrato come uno schermo scuro
+  con il suo nome.
 
 > [!WARNING]
 > Niente di tutto questo è ancora stato provato su un telefono o su un tablet, e un solo lettore ha mostrato
 > un menu a comparsa, fatto su un computer. E un progetto salvato da questa versione di BDStyler, con o senza
-> menu a comparsa, non può più essere aperto dalla versione 2.7 né dalle precedenti, né su un telefono né su
+> menu a comparsa, non può più essere aperto dalla versione 2.10 né dalle precedenti, né su un telefono né su
 > un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet
@@ -186,13 +256,14 @@ largo meno di 840 dp: mantengono le tre schede qui sopra, e lo schermo cambia qu
 ridimensionata, con il progetto com'era. Su un tablet l'intera app (l'elenco dei progetti, quello dei
 video, le licenze) prende i colori della finestra.
 
-* **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, compila,
-  chiudi), annulla, ripeti, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
+* **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, salva come
+  modello, compila, chiudi), annulla, ripeti, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
   comandi principali della finestra dal loro nome (File, Modifica, Aggiungi, Organizza, Menu e
   Visualizza, che include lo zoom e le modalità). A destra della barra, due pulsanti mostrano o nascondono il
   pannello laterale e l'ispettore.
 * **Barra degli strumenti**: aggiungere un testo, un'immagine, una forma o un pulsante; aggiungere video o
-  un menu; allineare l'elemento selezionato e portarlo avanti o indietro. A destra, l'**indicatore del
+  un menu; copiare, tagliare e incollare; allineare, distribuire e ordinare ciò che è selezionato;
+  **Simula**. A destra, l'**indicatore del
   disco** dice fin dove può crescere il disco rispetto allo spazio del suo tipo, in blu, ambra o
   rosso; apre **Compila**, con le impostazioni, i colori, i problemi e la compilazione.
 * **A sinistra**: i **menu**, come piccole immagini (tocca per aprirne uno, tieni premuto per duplicarlo,
@@ -205,7 +276,8 @@ video, le licenze) prende i colori della finestra.
   selezionato (l'elemento, altrimenti il menu, o il titolo scelto nel pannello laterale). Gli effetti di un
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
   testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
-  è nella sezione **Forma** della scheda **Proprietà**.
+  è nella sezione **Forma** della scheda **Proprietà**. Con più elementi selezionati, l'ispettore dice quanti
+  sono, con i pulsanti per duplicarli o eliminarli; **Navigazione** e **Stile** valgono per un solo elemento.
 * **Il menu a comparsa di un titolo** ([più sopra](#il-menu-a-comparsa-di-un-titolo)): i comandi che lo
   creano, lo aprono, lo rifanno e lo rimuovono sono nella scheda **Titolo** dell'ispettore; quelli del menu
   sullo schermo sono anche nella sua scheda **Proprietà**. La barra di stato dice allora **Menu a comparsa di
@@ -215,9 +287,8 @@ video, le licenze) prende i colori della finestra.
   **Scuro** o **Chiaro**.
 
 La finestra fa le stesse modifiche dell'editor del telefono. Non ancora presenti, rispetto al
-computer, tra l'altro: selezionare più elementi, copiare e incollare da un menu all'altro, i tuoi modelli, la griglia
-e le zone di sicurezza, i righelli e le guide, il raggruppamento e la distribuzione degli elementi, la
-simulazione, la masterizzazione e un colore principale diverso dal blu. I video che scegli per un menu
+computer, tra l'altro: la griglia e le zone di sicurezza, i righelli e le guide, il raggruppamento degli
+elementi, la masterizzazione e un colore principale diverso dal blu. I video che scegli per un menu
 o un titolo aprono ancora l'elenco del telefono, a schermo intero.
 
 Come sul telefono, una forma ruotata di un angolo diverso da un quarto di giro viene disegnata ruotata,

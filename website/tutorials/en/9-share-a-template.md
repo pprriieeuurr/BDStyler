@@ -23,7 +23,7 @@ Every year, the dance school films its gala. The menus were drawn once; from now
 
 ![The template is given its name, its description and the names of its slots](share-a-template-save)
 
-The template keeps the menus with their pictures and their music, the buttons and what they do, what follows each video, and the look of the subtitles. It does not keep the videos, their chapters, their subtitles, their pop-up menus or the other settings of the disc.
+The template keeps the menus with their pictures and their music, the buttons and what they do, what follows each video, and the look of the subtitles. It does not keep the videos, their chapters, their subtitles, their pop-up menus or the other settings of the disc. A slideshow of photos (new in 2.11.0) becomes an empty slot, like a video.
 
 > [!TIP]
 > Does a picture of the menus change with every disc, like the poster of each gala? From version 2.1 on, tick its box under **Pictures and music**, in the same window: each new project then reads the file itself, as it is when you make the disc. The template keeps a copy as well, in case the file is missing.
@@ -47,12 +47,12 @@ What you change in this new project does not change the template.
 
 ## 4. Open a friend's template
 
-On the **New** page, click **Import a template** and choose the file. You can also drop it on the BDStyler window.
+On the **New** page, click **Import a template** and choose the file. You can also drop it on the BDStyler window. From 2.11.0, the Android application saves, imports and exports the same files (never tried on a phone or a tablet).
 
 A template that comes from someone else is not a program: nothing in it is run. BDStyler checks each picture and each sound before it takes them, and refuses a file that does not follow the rules.
 
 > [!NOTE]
-> A template saved by version 2 of BDStyler cannot be opened by version 1.
+> A template saved by BDStyler 2.11.0 cannot be opened by an earlier version, and one saved by version 2 cannot be opened by version 1.
 
 ## 5. Keep your templates in order
 

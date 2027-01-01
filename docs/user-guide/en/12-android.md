@@ -43,12 +43,17 @@ BDStyler on the computer, **File › Burn an ISO image** (see [Burning](10-burni
 
 The **Projects** part opens the same `.bdstyler` projects as the computer, or makes new ones:
 
-* **Open a project…** opens a project copied to the phone; **New project…** makes one from a template;
-  **Resume** brings back changes that were not saved.
+* **Open a project…** opens a project copied to the phone; **New project…** makes one from a template,
+  [yours](#your-own-templates) or one of BDStyler's; **Resume** brings back changes that were not saved.
 * Three tabs: **Menus**, **Titles** and **Disc**.
-  * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
+  * **Menus**: touch an element to select it (touch and hold to
+    [select several](#selecting-several-elements-copy-and-paste)), drag what is selected to move it, drag the
+    corner of a single element to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
-    background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    background and the music of the menu; add, duplicate or delete menus, and choose the main menu. Since
+    2.11.0, the actions include **Play titles in a row** ([how](07-buttons.md#playing-titles-in-a-row)),
+    **Resume playback** ([experimental](07-buttons.md#the-resume-button-experimental)) and the choice of a sound
+    or subtitles **by their language** ([how](07-buttons.md#choosing-by-language)).
     Since 2.8.0, a video can play behind a menu (experimental, never tried on a player): **Looping video** in
     **Background**, then **Video** to choose a file of the phone, and **Scaling**. The phone measures the video
     and refuses a file that it cannot read ([A video behind a menu](06-menus.md#a-video-behind-a-menu)). A menu with
@@ -105,6 +110,9 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     **Sound on the disc** chooses, as on the computer, between **Converted to AC-3 if needed** and **Original
     sound (experimental)**, and says what the track becomes on the disc (see
     [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)).
+    A [photo slideshow](05-videos-and-titles.md#photo-slideshows-experimental) (experimental) made on a computer
+    shows its number of photos: you can rename its chapters, or put a video in its place with **Replace with a
+    video…**, but not make one, nor change its photos, their times or its music.
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type (since
     2.6.0, DVD-5 and DVD-9 too: [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental),
     experimental), the video
@@ -131,9 +139,66 @@ A project saved on the phone keeps the paths that the computer uses. If a video 
 project is not on the phone, the application lists the **Missing files**: copy them to the phone, then
 **Find them on this phone**; they are found by their names.
 
-What the phone does not do: select several items at once, copy and paste between menus, the simulation,
-your own templates, and burning. A shape turned by another angle than a quarter turn is drawn turned, but
-the frame around it, the one that you drag and resize, is that of its box before it turns.
+What the phone does not do: group or ungroup elements (a group made on a computer is selected and moved as
+one), make or change a slideshow, import a DVDStyler project, and burn discs. A shape turned by another angle
+than a quarter turn is drawn turned, but the frame around it, the one that you drag and resize, is that of its
+box before it turns.
+
+### Selecting several elements, copy and paste
+
+Since 2.11.0.
+
+* **Touch** an element to select it; the whole of a group made on a computer is selected, and a second touch
+  keeps that element alone. **Touch and hold** to add an element to the selection, or to take it out. Touch an
+  empty place to select nothing. In the list of elements under the menu (on a tablet, in the layers of the side
+  panel), a touch selects one element alone, and a touch and hold adds it to the selection or takes it out.
+* Drag the selection to move it as one; locked elements stay where they are.
+* Above the menu, buttons act on the selection: **Duplicate**, **Delete**, **Order**, **Align**, **Distribute**
+  (with three elements or more), **Copy** and **Cut**; once something was copied, **Paste**. Several elements
+  are aligned on the box that holds them all, one element alone on the menu. On a tablet, copy, cut, paste,
+  align, distribute and the order are in the toolbar, and a keyboard works too: **Ctrl+C**, **Ctrl+X**,
+  **Ctrl+V**, **Ctrl+A** (select all), **Ctrl+D** (duplicate), **Delete**, **Escape**, and the arrows to move
+  the selection (10 pixels at a time with **Shift**).
+* What you copy can be pasted into another menu, or another project, while the application stays open. It is
+  BDStyler's own clipboard, not the phone's: it is lost when Android closes the application, and nothing goes
+  from the phone to the computer. What is pasted keeps its place, or moves slightly aside when it would cover an
+  element exactly. Buttons pasted together keep the arrows between them.
+
+### Trying the disc on the screen
+
+Since 2.11.0, **▶ Simulate** (above the menu; on a tablet, **Simulate** in the toolbar, or **F5** on a
+keyboard) plays the disc on the screen, as [on a computer](08-trying-the-disc.md). Nothing can be changed
+meanwhile; **Back to editing**, or the Back gesture, returns to the editor, on the last menu seen.
+
+* It starts on the menu shown (from a pop-up menu, with its film playing and the menu open). It does not play
+  what the disc plays first.
+* Touch a button of the menu to press it, or use the remote control drawn on the screen: **Top Menu**,
+  **Pop-up menu**, the arrows and **OK**, **Previous chapter**, **Next chapter** and **End of the title**. A
+  keyboard works too (the arrows, **Enter**, **Home** for Top Menu, **Page up**, **Page down**, **End** and
+  **P**), and so do the arrows and **OK** of a remote control.
+* The videos are not shown: a dark screen gives the title, the chapter and the tracks, over a bar of the
+  chapters.
+* If the disc cannot be made yet, a message says why, and only the menus are tried: the arrows and the buttons
+  that lead to a menu work, the videos do not start.
+
+### Your own templates
+
+Since 2.11.0, the phone makes and keeps templates of yours, like the computer.
+
+* In the editor, **⋮ › Save as template…** (on a tablet, **File › Save as template…**): give it a **Name** (and,
+  if you like, a **Description**), then **Save template**. The menus are kept, with their pictures and music;
+  the videos, subtitles, chapters and pop-up menus are not: each title becomes a slot to fill.
+* **New project…** lists them under **My templates**. The **⋮** of one offers **Export…** (a `.bdtemplate`
+  file, the same as on a computer), **Rename…** and **Delete**. **Import a template…** adds one that you were
+  given, or that you exported from your computer. The **Disc of videos** part offers only the templates of
+  BDStyler.
+* The templates are kept inside the application: uninstalling it, or clearing its data, deletes them. Export
+  those that you want to keep. A project made from a template of yours gets a copy of its files, in
+  `Download/BDStyler/Media/Templates`.
+
+> [!WARNING]
+> Selecting several elements, copy and paste, the simulation and your own templates have not been tried on a
+> phone or a tablet yet. Keep a copy of a project before you change it.
 
 ### The pop-up menu of a title
 
@@ -155,13 +220,13 @@ phone makes the same one as the computer.
 * **Every button closes it.** One without an action does only that, and says **Close the menu**. **Add
   action** starts with a chapter of the same title. You type the number of a track or of a chapter, as for any
   button on the phone: the lists that the computer has for this menu are not there.
-* The phone has no simulation: to see the menu open over the film before you burn, open the project on a
-  computer ([Trying your disc on the screen](08-trying-the-disc.md)).
+* To see the menu open over the film before you burn, press [**▶ Simulate**](#trying-the-disc-on-the-screen)
+  from that menu: the film is shown as a dark screen with its name.
 
 > [!WARNING]
 > Nothing of this has been tried on a phone or on a tablet yet, and only one player has shown a pop-up menu,
 > one made on a computer. And a project saved by this version of BDStyler, with a pop-up menu or without one,
-> can no longer be opened by version 2.7 or older, on a phone or on a computer: update BDStyler on each of
+> can no longer be opened by version 2.10 or older, on a phone or on a computer: update BDStyler on each of
 > them.
 
 ## On a tablet
@@ -174,13 +239,13 @@ the three tabs above, and the screen changes when the window is resized, with th
 a tablet the whole application (the list of projects, the list of videos, the licenses) takes the
 colors of the window.
 
-* **Top**: the name of the project and whether it is saved, the **File** menu (save, save as, compile,
-  close), undo, redo, save, and the **search of commands** (on a keyboard: Alt+Q), which finds the
-  main commands of the window by their names (File, Edit, Add, Arrange, Menu and View, which holds the
-  zoom and the looks). At the right of the bar, two buttons show or hide the side panel
+* **Top**: the name of the project and whether it is saved, the **File** menu (save, save as, save as
+  template, compile, close), undo, redo, save, and the **search of commands** (on a keyboard: Alt+Q), which
+  finds the main commands of the window by their names (File, Edit, Add, Arrange, Menu and View, which holds
+  the zoom and the looks). At the right of the bar, two buttons show or hide the side panel
   and the inspector.
-* **Toolbar**: add a text, an image, a shape or a button; add videos or a menu; align the selected
-  element and move it forward or backward. At the right, the **gauge of the disc** says how big the
+* **Toolbar**: add a text, an image, a shape or a button; add videos or a menu; copy, cut and paste; align,
+  distribute and order what is selected; **Simulate**. At the right, the **gauge of the disc** says how big the
   disc may get against the room of its type, in blue, amber or red; it opens **Compile**, which has
   the settings, the colors, the problems and the compilation.
 * **Left**: the **menus**, as small pictures (touch one to open it, touch and hold to duplicate it,
@@ -193,7 +258,8 @@ colors of the window.
   selected (the element, else the menu, or the title chosen in the side panel). The effects of an
   element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
   **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
-  **Shape** section of the **Properties** tab.
+  **Shape** section of the **Properties** tab. With several elements selected, it says how many, with buttons to
+  duplicate or delete them; **Navigation** and **Style** are for one element only.
 * **The pop-up menu of a title** ([above](#the-pop-up-menu-of-a-title)): the commands that create it, open
   it, make it again and remove it are in the **Title** tab of the inspector; those for the menu on the screen
   are in its **Properties** tab too. The status bar then says **Pop-up menu of “Film”**, and the line of that
@@ -202,8 +268,7 @@ colors of the window.
   or **Light**.
 
 The window makes the same changes as the editor of the phone. Not there yet, compared with the
-computer, among other things: selecting several elements, copy and paste between menus, your own templates, the grid and
-the safe areas, the rulers and guides, grouping and distributing elements, the simulation, burning,
+computer, among other things: the grid and the safe areas, the rulers and guides, grouping elements, burning,
 and a main color other than blue. The videos that you choose for a menu or a title still open the list
 of the phone, full screen.
 

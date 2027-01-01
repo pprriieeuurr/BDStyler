@@ -38,7 +38,7 @@ Il modo più rapido è copiare un pulsante che ha già l'aspetto giusto.
 1. Fai clic su **Riproduci tutto**, poi premi **Ctrl+D**: compare una copia, un po' spostata.
 2. Nella scheda **Proprietà**, scrivi la sua posizione: **X** 640, e **Y** 290, come il primo. Ora i due pulsanti sono allineati.
 3. In **Etichetta** scrivi «Making of».
-4. In **Azioni alla conferma**, la copia riproduce ancora il primo episodio. Subito sotto, in **Titolo**, scegli «Making of».
+4. In **Azioni alla conferma**, la copia riproduce ancora gli episodi di seguito, come «Riproduci tutto». Subito sotto, metti **Azione** su **Riproduci un titolo**, poi, in **Titolo**, scegli «Making of».
 
 ![Il nuovo pulsante, con la sua posizione, la sua etichetta e il titolo che riproduce](series-button)
 
@@ -68,7 +68,7 @@ Fai clic sull'indicatore e scegli **Adattato al disco**: BDStyler calcolerà la 
 
 Premi **F5**, vai su **Riproduci tutto** e premi **Invio**. Parte il primo episodio. Premi il tasto **Fine** per saltare alla sua fine: arriva il secondo, poi il terzo, fino al sesto, che riporta al menu.
 
-Poi prova un episodio a metà stagione. Parte subito, e dopo vengono i successivi: questo modello funziona così. Se preferisci tornare al menu dopo ogni episodio, fai clic su ciascuno nell'elenco a sinistra e cambia **Alla fine** nella scheda **Titolo**. A quel punto, però, «Riproduci tutto» riprodurrebbe un solo episodio.
+Poi prova un episodio a metà stagione. Parte subito e, quando finisce, torna il menu: solo «Riproduci tutto» riproduce gli episodi di seguito. Fai clic su **Riproduci tutto** per vedere quali, in **Titoli riprodotti di seguito**: spunta lì «Making of» se vuoi che segua il sesto episodio. Nessun lettore da salotto è ancora stato provato con questa azione: controllala sul tuo dopo aver masterizzato il disco.
 
 Infine raggiungi il pulsante «Making of» con le frecce e premi **Invio**.
 

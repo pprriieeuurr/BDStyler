@@ -230,7 +230,7 @@ text = "En este orden, de un archivo de vídeo a un disco grabado."
 
 [[home.steps.list]]
 title = "Añade tus vídeos"
-text = "MP4, MKV, MOV, AVI… BDStyler los examina y, cuando crea el disco, los convierte al formato Blu-ray."
+text = "MP4, MKV, MOV, AVI… BDStyler los examina y, cuando crea el disco, los convierte al formato Blu-ray. A partir de la 2.11.0, también se puede hacer un pase de fotos (experimental, nunca probado en un reproductor)."
 
 [[home.steps.list]]
 title = "Diseña los menús"
@@ -238,7 +238,7 @@ text = "Un fondo, textos, imágenes, botones y quince formas, que colocas con el
 
 [[home.steps.list]]
 title = "Enlaza los botones"
-text = "Reproducir una película, ir a un capítulo, abrir otro menú, elegir un idioma o unos subtítulos."
+text = "Reproducir una película, o varias seguidas, ir a un capítulo, abrir otro menú, elegir un idioma o unos subtítulos."
 
 [[home.steps.list]]
 title = "Pruébalo en la pantalla"
@@ -290,7 +290,7 @@ points = [
     ["Una sola ventana", "Sustituye a las dos interfaces de la versión 1."],
     ["Oscura o clara", "Como tu sistema o como tú prefieras, con el color principal que más te guste."],
     ["Efectos en los menús", "Contornos, sombras, degradados, formas giradas, imágenes translúcidas."],
-    ["Una ventana para las tabletas Android", "El editor, rediseñado para usarlo con el dedo, sin la simulación ni la grabación. Hasta ahora apenas se ha probado."],
+    ["Una ventana para las tabletas Android", "El editor, rediseñado para usarlo con el dedo, sin la grabación. Hasta ahora apenas se ha probado."],
 ]
 
 [home.before]
@@ -443,7 +443,7 @@ schemes = ["Negro", "Blanco", "Pizarra"]
 
 [templates.list.series]
 name = "Serie"
-text = "Seis episodios y «Reproducir todo»: cada episodio da paso al siguiente."
+text = "Seis episodios: cada uno vuelve al menú, y «Reproducir todo» los reproduce seguidos."
 schemes = ["Verde azulado", "Ámbar", "Violeta"]
 
 [templates.list.double-feature]
@@ -458,7 +458,7 @@ schemes = ["Grafito", "Océano", "Papel"]
 
 [templates.list.wedding]
 name = "Boda"
-text = "La ceremonia, el cóctel, el banquete y la fiesta, uno tras otro."
+text = "La ceremonia, el cóctel, el banquete y la fiesta: de uno en uno, o seguidos con «Reproducir todo»."
 schemes = ["Marfil", "Rosa empolvado", "Salvia"]
 
 [templates.list.birthday]
@@ -468,7 +468,7 @@ schemes = ["Confeti", "Azul", "Noche de fiesta"]
 
 [templates.list.travel]
 name = "Viaje"
-text = "Un viaje en cuatro etapas, una tras otra, a lo largo de una ruta."
+text = "Un viaje en cuatro etapas a lo largo de una ruta: de una en una, o seguidas con «Todo el viaje»."
 schemes = ["Arena", "Océano", "Bosque"]
 
 [templates.list.christmas]
@@ -478,7 +478,7 @@ schemes = ["Abeto", "Nieve", "Rojo y oro"]
 
 [templates.list.baby]
 name = "Bebé"
-text = "Un primer año en cuatro vídeos, uno tras otro."
+text = "Un primer año en cuatro vídeos: de uno en uno, o seguidos con «Reproducir todo»."
 schemes = ["Nube", "Rosa suave", "Menta"]
 
 [templates.list.memories]
@@ -671,6 +671,12 @@ question = "¿Puedo poner varias películas en un disco?"
 answer = "Sí: cada película es un título del disco. Haz un menú con un botón para cada una, o parte de la plantilla **Película y extras**."
 
 [[faq.groups.list]]
+id = "slideshow"
+question = "¿Puedo hacer un pase de fotos?"
+answer = "Sí, a partir de la versión 2.11.0, de forma experimental y sin haberlo probado nunca en un reproductor. En un ordenador, haz clic derecho en la lista de títulos, a la izquierda, elige **Añadir un pase de fotos** y después tus fotos; puedes añadir música. El pase de fotos es un título del disco, con un capítulo por foto. La aplicación de Android muestra un título así, pero no sabe crearlo."
+more = "guide:05-videos-and-titles#photo-slideshows-experimental"
+
+[[faq.groups.list]]
 id = "dvd"
 question = "¿Puede BDStyler crear un DVD?"
 answer = "DVD-Video no: un reproductor de DVD no lee sus discos. A partir de la versión 2.6.0, puede crear un disco AVCHD en un DVD (experimental, nunca probado en un reproductor): en alta definición, con menús, para un reproductor de Blu-ray que lea AVCHD. También puede grabar ese DVD, algo que solo se ha probado en una grabadora simulada."
@@ -698,6 +704,12 @@ id = "without-menu"
 question = "¿Puede empezar la película directamente, sin menú?"
 answer = "Sí: parte de la plantilla **Reproducción directa**, o marca **Reproducir al iniciar el disco** en tu película. La tecla **Top Menu** del mando a distancia muestra entonces el menú. Ningún disco que empiece así se ha probado todavía en un reproductor."
 more = "guide:05-videos-and-titles#playback"
+
+[[faq.groups.list]]
+id = "resume"
+question = "¿Puede un botón de un menú reanudar la película donde se dejó?"
+answer = "Sí, a partir de la versión 2.11.0, de forma experimental: dale al botón la acción **Reanudar la reproducción**. Cuando el espectador ha salido de un vídeo con la tecla **Top Menu**, o con un botón de su menú emergente que lleva a un menú, ese botón vuelve a él, al punto donde estaba, con su sonido y sus subtítulos. Solo se ha probado en un ordenador, nunca en un reproductor."
+more = "guide:07-buttons#the-resume-button-experimental"
 
 [[faq.groups.list]]
 id = "change-template"
@@ -749,6 +761,12 @@ id = "version-1"
 open = true
 question = "Usaba la versión 1. ¿Qué pasa con mis proyectos?"
 answer = "La versión 2 los abre. Pero un proyecto guardado con ella ya no se abre en la versión 1: guarda una copia de los que todavía necesites allí."
+
+[[faq.groups.list]]
+id = "dvdstyler"
+question = "¿Puedo traer mi proyecto de DVDStyler?"
+answer = "A partir de la versión 2.11.0, puedes importarlo, de forma experimental: haz clic en **Archivo**, después en **Abrir** y en **Importar un proyecto de DVDStyler**. Recupera los vídeos y sus capítulos, los menús y sus botones, y enumera lo que no se ha podido convertir tal cual: revísalo todo antes de grabar. Todavía no se ha probado con un proyecto creado por el propio DVDStyler."
+more = "guide:04-the-window#importing-a-dvdstyler-project-experimental"
 
 [[faq.groups.list]]
 id = "crash"

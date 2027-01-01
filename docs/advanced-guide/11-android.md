@@ -164,14 +164,14 @@ alone, one operation each, and undone by going back to a copy made before.
     numbers of the tracks and of the chapters are typed, where the computer has lists. A button of a pop-up
     menu shows no video thumbnail (the play sign is burned in its place): the phone offers the thumbnail only
     for a button that has one already, to take it away.
-  * **There is no simulation on the phone**, so nothing there shows the menu opening over the movie: the
-    computer does, with the same project. The plan, the writer and the judges are those of the computer, and
-    the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
-    has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that this version saves says schema 14 (12 came with the DVD discs of 2.6,
+  * **The simulation** (below, since 2.11.0) shows the menu opening over the movie, as that of the computer
+    does. The plan, the writer and the judges are those of the computer, and the menu is drawn by the renderer
+    without Qt; a test compiles such a disc on a computer, without Qt, and has it judged
+    (`tests/integration/test_disc_without_qt.py`).
+  * **The file**: every project that this version saves says schema 15 (12 came with the DVD discs of 2.6,
     13 with the texts that follow the names of videos, 14 with the lengths and fades of menu clips and the
-    labels apart), whether or not it has them, and the applications up to 2.7 refuse it, as BDStyler does on a
-    computer ([Files and settings](06-files-and-settings.md#the-project-file)).
+    labels apart, 15 with what 2.11.0 adds), whether or not it has them, and the applications up to 2.10 refuse
+    it, as BDStyler does on a computer ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 * **Menus that move, and labels apart (since 2.8.0, experimental)**: the music of a menu has a **Fade-in (s)**
   and a **Fade-out (s)** (whole seconds, 0 to 60; a fraction set on the computer is shown rounded up), and a
@@ -183,20 +183,58 @@ alone, one operation each, and undone by going back to a copy made before.
   computer laid over the picture reads **Placed by hand**). On the canvas, a tap or a drag on the plate takes
   the button, which is moved and resized with its plate; the plate alone cannot be dragged. The plan and the
   writer of the disc are those of the computer ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)).
-  Selecting several elements, and resizing them together, is on the computer only. Nothing of this has been
-  run on a phone or a tablet.
+  Resizing several elements together is on the computer only. Nothing of this has been run on a phone or a
+  tablet.
+* **Several elements, copy and paste (#26, since 2.11.0)**: a touch on an element selects it, with its group,
+  and a second touch on a member of a wholly selected group keeps it alone; touching and holding adds an
+  element to the selection or takes it out. A drag moves the selected elements that are not locked as one
+  block, which stays inside the menu; the resize corner appears when one element is selected.
+  **Duplicate**, **Delete**, **Order**, **Align** and **Distribute** act on the selection with the rules of the
+  computer (`bdstyler.core.arrange`, shared by both editors). **Copy**, **Cut** and **Paste** work between the
+  menus of a project and from one project to another (`bdstyler.core.clipboard`, the format of the computer's
+  clipboard, in the memory of the application): the clipboard is not Android's, is lost when Android stops the
+  application and is not shared with the computer. A pasted element keeps its place, unless it would land
+  exactly on one already there: the block then moves 24 pixels. On a phone, these commands are a row of
+  buttons above the menu; on a tablet, the **Clipboard** and **Arrange** groups of the toolbar.
+* **The actions of 2.11.0**: a button's actions include **Play titles in a row** (its titles, ticked and put
+  in order), **Choose by** for the sound and the subtitles (track number or language) and **Resume playback**
+  (experimental), as on the computer ([Menus in depth](04-menus-in-depth.md#actions)).
+* **Photo slideshows (experimental)**: a project that holds one opens; its title says that it shows photos, only
+  the names of its chapters can be changed, and its missing photos and music are found with the other
+  files. The application makes its disc but cannot make or edit a slideshow
+  ([Photo slideshows](02-video-and-audio.md#photo-slideshows-experimental)); **Replace with a video…** asks
+  first.
+* **The simulation (#26, since 2.11.0)**: **Simulate** (above the menu on a phone; in the toolbar, the search
+  of commands and with F5 on a tablet) tries the disc with a remote control, as the
+  [simulation](../user-guide/en/08-trying-the-disc.md) of the computer does, with the same player
+  (`bdstyler.core.playback`) on the plan of the disc. It starts from the menu shown (from a pop-up menu: with
+  the movie playing and that menu open) and never plays the First Play; the movies are told in words, not
+  played. The remote has **Top Menu**, **Pop-up menu**, the arrows and **OK**, the chapter keys and **End of
+  the title**; a keyboard or a TV remote works too. Where the disc cannot be made yet, its menus alone are
+  simulated, with the reason: there, **Top Menu** goes to the main menu, which the computer does not do in
+  that mode.
+* **Templates of your own (#26, since 2.11.0)**: the [`.bdtemplate` files](05-templates.md#the-bdtemplate-file)
+  of the computer. **New project…** offers **My templates** before BDStyler's, each with **Export…**,
+  **Rename…** and **Delete**, and **Import a template…** (a file over 600 MiB is refused); **Save as
+  template…** (the menu of the editor on a phone, the **File** menu on a tablet) keeps the open project. The
+  application keeps them in its private storage: uninstalling it or clearing its data deletes them, so export
+  the ones to keep. A project made from one gets copies of its pictures and musics in
+  `Download/BDStyler/Media/Templates` (in the application's own folder where `Download` cannot be written).
+  There is no renaming of slots nor keeping of linked files, and the [quick disc](#the-quick-disc) uses
+  BDStyler's templates only.
 
-What the editor does not do, compared with the computer: select several items at once, copy and paste
-between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the
-full list of what neither has, compared with the computer, is in [its own section](#the-tablet-window-20)).
+Nothing of what 2.11.0 adds has been run on a phone or a tablet: it is compiled and checked by lint, and its
+Python side is tested on a computer.
+
+What neither editor does, compared with the computer: group elements, burn, make or edit a photo slideshow,
+or import a DVDStyler project; the tablet window's full list is in [its own section](#the-tablet-window-20).
 
 **Groups and guides** made on the computer ([Grouping](../user-guide/en/06-menus.md#grouping),
 [Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) are kept as they are when the editor
-saves a project, though it shows neither, and it has no ruler to make a guide with. Two things follow on the phone:
-**Duplicate** on one item of a group gives a copy that is in no group, and a duplicated menu gets groups
-of its own and the same guides; **Bring to front** and the other stacking commands move the one item they are given, which
-can take it out of the run of its group in the stack. The computer puts the group back together the next
-time you use a stacking command on it.
+saves a project, though it shows no guide and has no command to group, and it has no ruler to make a guide
+with. Since 2.11.0 a group is selected together, duplicating a whole group makes a new one, and the order
+commands move the whole group of a member, as on the computer; **Duplicate** on one member alone gives a copy
+that is in no group, and a duplicated menu gets groups of its own and the same guides.
 
 **The effects of the elements** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are
 set on the phone with the same fields and the same limits as on the computer: the outline and the shadow
@@ -384,17 +422,16 @@ same file whichever screen edited it. What the two screens share are the fields 
   arithmetic of the writer, as `disc_usage` does on the computer. It is asked again 250 ms after the
   last change. A touch opens the compilation, a window with the **Disc** tab and the same sentences as the
   **Compile disc** dialog of the computer.
-* **Keyboard**: Ctrl+S, Ctrl+Shift+S, Alt+Q (the search), Ctrl+0 (fit the menu) and Ctrl+1 (100 %); and,
-  while no field has the keyboard, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+D (duplicate), Delete and
-  Escape.
+* **Keyboard**: Ctrl+S, Ctrl+Shift+S, Alt+Q (the search), Ctrl+0 (fit the menu), Ctrl+1 (100 %) and F5
+  (the simulation); and, while no field has the keyboard, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+A, Ctrl+C,
+  Ctrl+X, Ctrl+V, Ctrl+D (duplicate), Delete, Escape and the arrows (1 pixel, 10 with Shift).
 
-Not in the tablet window, compared with the computer: the **Simulation** (so no **Edit** / **Simulation**
-switch), selecting several elements at once, copy and paste between menus, your own templates, the grid and
-the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color other
-than blue; and, of the **View** menu, snapping that can be switched off, the navigation links and the button
-numbers drawn on the menu (the tablet snaps to 10 pixels, always), nor can a layer be dragged to move it in
-the stack. The menus cannot be put in another order either. A video chosen for a menu or for a title opens
-the list of videos of the phone, full screen, as on the phone.
+Not in the tablet window, compared with the computer: the grid and the safe areas, the rulers and guides,
+grouping elements, burning, and a main color other than blue; and, of the **View** menu, snapping that can be
+switched off, the navigation links and the button numbers drawn on the menu (the tablet snaps to 10 pixels,
+always), nor can a layer be dragged to move it in the stack. The menus cannot be put in another order either.
+A video chosen for a menu or for a title opens the list of videos of the phone, full screen, as on the
+phone.
 
 As on the phone, a shape turned by another angle than a quarter turn is drawn turned, but its frame
 and its handle are those of its box before it turns: the canvas of the tablet is the one of the phone

@@ -193,9 +193,11 @@ erstellt hat, das, melden Sie es bitte.
 
 ### Die falsche Sprache oder die falschen Untertitel laufen
 
-Eine Menüschaltfläche wählt eine Spur über ihre **Nummer**: Prüfen Sie auf der Registerkarte **Titel**
-jedes Titels, ob die Spuren überall in derselben Reihenfolge stehen. Siehe
-[Schaltflächen](07-buttons.md#die-gewählte-sprache-bleibt-erhalten).
+Eine Menüschaltfläche wählt eine Spur über ihre **Nummer**, außer wenn sie [nach
+Sprache](07-buttons.md#nach-sprache-auswählen) wählt. Bei einer Nummer prüfen Sie auf der Registerkarte
+**Titel** jedes Titels, ob die Spuren überall in derselben Reihenfolge stehen
+([mehr dazu](07-buttons.md#die-gewählte-sprache-bleibt-erhalten)). Bei einer Sprache spielt jeder Titel seine
+erste Spur in dieser Sprache: Prüfen Sie die Sprache und die Reihenfolge seiner Spuren.
 
 ### Die Pop-up-Taste tut nichts
 

@@ -1,7 +1,7 @@
 +++
 title = "Die Hochzeit auf Blu-ray"
-summary = "Vier Videos, die nacheinander laufen, Ihr Foto hinter dem Menü, Ihre Namen darauf."
-goal = "Der ganze Tag in vier Teilen, die nacheinander laufen, ein Menü mit Ihren Namen und Ihrem Foto und Kopien für die Familie."
+summary = "Vier Videos, einzeln oder nacheinander anzusehen, Ihr Foto hinter dem Menü, Ihre Namen darauf."
+goal = "Der ganze Tag in vier Teilen, einzeln oder nacheinander anzusehen, ein Menü mit Ihren Namen und Ihrem Foto und Kopien für die Familie."
 minutes = 20
 needs = [
     "BDStyler und ffmpeg, beide [installiert](page:download)",
@@ -49,13 +49,13 @@ Das Foto könnte der Hintergrund des Menüs sein, aber dann wären die Farben de
 
 ![Das Foto hinter den Namen, mit 30 % Deckkraft](wedding-photo)
 
-## 6. Den Übergang von Teil zu Teil prüfen
+## 6. So spielt „Alle abspielen“ den ganzen Tag ab
 
-Klicken Sie in der Liste links auf das erste Video. Auf der Registerkarte **Titel** steht unter **Am Ende**, was danach läuft: der Sektempfang. Auf den Sektempfang folgt das Essen, auf das Essen die Feier, und nach der Feier kommt wieder das Menü. Die Vorlage hat das für Sie eingerichtet, und hier können Sie es ändern.
+Klicken Sie im Menü auf **Alle abspielen**. Auf der Registerkarte **Eigenschaften** steht unter **Aktionen beim Bestätigen** ihre Aktion: **Titel nacheinander abspielen**. Die Liste **Nacheinander abgespielte Titel** enthält die vier Teile, in der Reihenfolge nummeriert, in der sie laufen: Trauung, Sektempfang, Essen und Feier. Die Vorlage hat das für Sie eingerichtet. Entfernen Sie das Häkchen bei einem Teil, um ihn auszulassen, oder ändern Sie die Reihenfolge mit den Pfeilen.
 
-![Die Registerkarte Titel der Trauung: An ihrem Ende läuft der Sektempfang](wedding-end)
+Ein Teil, den Sie über seine eigene Schaltfläche wählen, läuft allein, und danach kommt wieder das Menü: Das steht auf der Registerkarte **Titel** jedes Videos unter **Am Ende**.
 
-Probieren Sie es aus: Drücken Sie **F5**, gehen Sie auf **Alle abspielen** und drücken Sie die **Eingabetaste**. Mit **Ende** springen Sie ans Ende jedes Teils und sehen, was danach kommt. **F5** beendet die Simulation.
+Probieren Sie es aus: Drücken Sie **F5**, gehen Sie auf **Alle abspielen** und drücken Sie die **Eingabetaste**. Mit **Ende** springen Sie ans Ende jedes Teils und sehen, was danach kommt. **F5** beendet die Simulation. Mit dieser Aktion wurde noch kein Player im Wohnzimmer ausprobiert: Prüfen Sie sie in Schritt 8 auf Ihrem.
 
 ## 7. Alles auf eine Disc bringen
 
@@ -71,7 +71,7 @@ Klicken Sie darauf und wählen Sie **An die Disc angepasst**. BDStyler berechnet
 1. Klicken Sie auf **Kompilieren**, lesen Sie die **Prüfungen** und klicken Sie dann auf die blaue Schaltfläche **Kompilieren**. Das dauert etwa so lange wie die Videos selbst, oft auch länger.
 2. Wenn die Disc fertig ist, klicken Sie auf **Disc diagnostizieren**. Lesen Sie das Ergebnis und schließen Sie dieses Fenster.
 3. Klicken Sie oben im Fenster auf **Brennen**, dann auf **ISO-Abbild brennen**, und wählen Sie das Abbild, das BDStyler gerade erstellt hat. Es liegt neben Ihrem Projekt.
-4. Brennen Sie nur eine Disc und probieren Sie auf dem Player im Wohnzimmer alles aus: jede Schaltfläche und den Übergang von einem Teil zum nächsten.
+4. Brennen Sie nur eine Disc und probieren Sie auf dem Player im Wohnzimmer alles aus: jede Schaltfläche und **Alle abspielen** von einem Teil zum nächsten.
 
 > [!TIP]
 > Nehmen Sie für diese erste Disc eine BD-RE, die sich löschen lässt. [Brennen ohne Ausschuss](tutorial:test-disc) zeigt, wie das geht.

@@ -1,8 +1,8 @@
 # 7. The command line
 
-`bdstyler-cli` makes a project from a template and videos, and does without a window what the **Compile
-disc**, **Diagnose a disc** and **Burn the disc** dialogs do: to make and compile discs in a row, check a
-disc from a script, or burn on a machine without a screen.
+`bdstyler-cli` makes a project from a template and videos, or from a DVDStyler project, and does without a
+window what the **Compile disc**, **Diagnose a disc** and **Burn the disc** dialogs do: to make and compile
+discs in a row, check a disc from a script, or burn on a machine without a screen.
 
 ## Where it is
 
@@ -24,8 +24,9 @@ In the examples below, `bdstyler-cli` stands for that full path.
 * **Messages** are in the language of the **Preferences** (`language` in `settings.json`), the language of
   the system if none is chosen. To get them in another language without changing your own preferences,
   point `BDSTYLER_CONFIG_DIR` to a folder whose `settings.json` says so
-  ([Files and settings](06-files-and-settings.md#the-configuration-folder)). `templates` and `new` also take
-  `--language` (`de`, `en`, `es`, `fr`, `it`), which sets the texts of BDStyler's templates too.
+  ([Files and settings](06-files-and-settings.md#the-configuration-folder)). `templates`, `new` and
+  `import-dvdstyler` also take `--language` (`de`, `en`, `es`, `fr`, `it`), which sets the texts of BDStyler's
+  templates and those that an import adds too.
 * **Results** go to the standard output; **progress** goes to the error output, so that a result can be
   redirected to a file while the progress stays on screen.
 * **Ctrl+C** stops a compilation, a reading or a burn cleanly.
@@ -44,8 +45,8 @@ In the examples below, `bdstyler-cli` stands for that full path.
 | Code | Meaning |
 |---|---|
 | 0 | success: the templates are listed, the project is written or can be compiled, the disc is compiled, the disc has no problem, the disc is burned |
-| 1 | the project cannot be compiled, its compilation failed, the disc has problems, the burn failed or cannot be done, or no burning tool could be opened |
-| 2 | wrong command line, project that cannot be read, template, video or file that `new` cannot take, image, folder or burner not found, disc of which nothing can be read |
+| 1 | the project cannot be compiled, its compilation failed, the disc has problems, the burn failed or cannot be done, no burning tool could be opened, or a DVDStyler project holds neither a video nor a menu |
+| 2 | wrong command line, project that cannot be read, template, video or file that `new` cannot take, DVDStyler file that cannot be read, image, folder or burner not found, disc of which nothing can be read |
 | 130 | interrupted (Ctrl+C) |
 
 ## `templates`: the templates and what `new` can change
@@ -66,7 +67,7 @@ movie  “Movie”: 1 video
     Variants: red, gold, midnight
   …
 series  “Series”: 6 videos
-    6 episodes and “Play all”: each episode goes on to the next one.
+    6 episodes: each one goes back to the menu, and “Play all” plays them in a row.
     Variants: teal, amber, violet
   …
 user:My series  “My series”: 6 videos
@@ -177,6 +178,32 @@ all the same and the command says why.
 With `--json`, the result is an object with `project`, `template` (`key`, `name`), `name`, `titles` (`name`,
 `video`), `removed_slots`, `removed_chapter_buttons`, `frame_rate`, `warnings` and `errors` (why it cannot be
 compiled yet: an empty list otherwise).
+
+## `import-dvdstyler`: a project from a DVDStyler project (experimental)
+
+```text
+bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT [--overwrite] [--language CODE] [--json]
+```
+
+Since 2.11.0. Writes the project `PROJECT` (a `.bdstyler` file) made from a DVDStyler project, as **Import a
+DVDStyler project…** does in the window
+([what is converted](06-files-and-settings.md#importing-a-dvdstyler-project-experimental)). The videos are
+analyzed; one that is missing or cannot be read is noted, and the project is still written. Missing files are
+not searched for. It has never been tried on a project made with DVDStyler itself.
+
+It prints the number of videos and menus, then a **Note:** line for each thing that was not converted as it
+was, a reminder to check the menus, the buttons and the navigation before burning, and **Project saved:**.
+
+| Option | Effect |
+|---|---|
+| `--out PROJECT` | the project to write, a `.bdstyler` file (required) |
+| `--overwrite` | replaces an existing BDStyler project |
+| `--language CODE` | the language of the texts that the import adds (menu names, buttons) and of the messages |
+| `--json` | the same as data: `project` (`null` when nothing is written), `source`, `titles` (`name`, `video`), `menus` (names) and `notes` |
+
+The exit code is 0 when the project is written, 1 when the DVDStyler project holds neither a video nor a menu
+(nothing is written), 2 when the file cannot be read or is not a DVDStyler project, or when the output cannot
+be written.
 
 ## `validate`: can the project be compiled?
 

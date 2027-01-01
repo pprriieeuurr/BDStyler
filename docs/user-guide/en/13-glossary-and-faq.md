@@ -46,6 +46,9 @@
 * **DVD-5**, **DVD-9**: the two sizes of DVD that BDStyler makes AVCHD discs for, 4.7 GB (one layer) and
   8.5 GB (two layers). Recordable DVDs are written once (**DVD+R**, **DVD-R**, **DVD+R DL**) or can be erased
   and written again (**DVD+RW**, **DVD-RW**).
+* **DVDStyler**: another free program, which makes DVDs. BDStyler can start a disc from one of its projects, a
+  `.dvds` file (experimental): see [Importing a DVDStyler
+  project](04-the-window.md#importing-a-dvdstyler-project-experimental).
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
 * **Forced subtitle**: a subtitle meant to be shown even when the viewer has switched the subtitles off (the
   lines of a foreign language in a film, for example). BDStyler can mark a track as forced (experimental): every
@@ -97,11 +100,17 @@
   the language, the subtitles, the chapter or the video (experimental). See
   [Videos and titles](05-videos-and-titles.md#pop-up-menu).
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
+* **Resume playback**: a button action that takes up the video that the viewer left to go to the menus
+  (experimental). See [Buttons](07-buttons.md#the-resume-button-experimental).
+* **Row of titles**: several titles that a button plays one after the other. See
+  [Buttons](07-buttons.md#playing-titles-in-a-row).
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
 * **Simulation**: the mode of the editor that behaves like a player, the keyboard being the remote.
 * **Size gauge**: the text and bar, in the toolbar, that tell how full the disc may get. See
   [The size gauge](04-the-window.md#the-size-gauge).
+* **Slideshow**: a title that shows photos one after the other, with music if you like (experimental). See
+  [Videos and titles](05-videos-and-titles.md#photo-slideshows-experimental).
 * **Slot**: a title of a template that waits for its video.
 * **SRT**: the most common subtitle file format, a text file with times.
 * **ASS, SSA** (SubStation Alpha): a subtitle file format with styles, colors and positions; BDStyler keeps the
@@ -128,6 +137,13 @@ disc in high definition on a DVD, in the **AVCHD** format (experimental): choose
 AVCHD** in **Disc**, then burn the image on a DVD. Such a disc takes a Blu-ray player that reads AVCHD
 discs, and none has been tried yet. See
 [AVCHD discs on DVD](09-making-the-disc.md#avchd-discs-on-dvd-experimental).
+
+### Can I bring my DVDStyler project?
+
+Yes, since 2.11.0, as an experiment: **File › Open › Import a DVDStyler project…** makes a BDStyler project
+from a `.dvds` file, and lists what it could not convert as it was. It has never been tried with a project made
+by DVDStyler itself, so check everything before you burn. See [Importing a DVDStyler
+project](04-the-window.md#importing-a-dvdstyler-project-experimental).
 
 ### Is BDStyler free?
 
@@ -184,6 +200,17 @@ disc](10-burning.md#checking-a-disc).
 
 Yes: each film is a title. Make a menu with a button for each one, or start from the **Movie and extras**
 template.
+
+### Can one button play all the episodes in a row?
+
+Yes, since 2.11.0: give it the action [**Play titles in a row**](07-buttons.md#playing-titles-in-a-row). The
+templates **Series**, **Wedding**, **Travel** and **Baby** have such a button. It has not been tried on a
+set-top player yet.
+
+### Can I make a disc of photos?
+
+Yes, since 2.11.0: a [slideshow](05-videos-and-titles.md#photo-slideshows-experimental) is a title that shows
+your photos one after the other, with music if you like. It is experimental: never tried on a set-top player.
 
 ### Can I make a disc that starts the film at once, without a menu?
 

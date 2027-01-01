@@ -73,8 +73,10 @@ BDStyler reads the disc back at the end, and compares it with the image.
 
 The **Projects** part of the application opens whole projects, with their menus, their titles and the settings of the disc. On a large tablet held sideways, you even get a window like the one on a computer.
 
+From BDStyler 2.11.0, you can also select several elements at once, copy and paste them, try the menus with a remote control on the screen and make your own templates.
+
 > [!WARNING]
-> This editor has not been used on a real phone yet, and it has only been seen running on a tablet. Keep a copy of a project before you change it there.
+> This editor has not been used on a real phone yet, and it has only been seen running on a tablet. What 2.11.0 adds to it has not been tried on a phone or a tablet at all. Keep a copy of a project before you change it there.
 
 ## What's next
 

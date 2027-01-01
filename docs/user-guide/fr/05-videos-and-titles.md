@@ -1,7 +1,8 @@
 # 5. Vidéos et titres
 
 Chaque vidéo du disque est un **titre**. Ce chapitre montre comment les ajouter, et comment régler ce que
-le spectateur trouvera dans chacun : chapitres, bandes-son et sous-titres.
+le spectateur trouvera dans chacun : chapitres, bandes-son et sous-titres. Un titre peut aussi être un
+[diaporama de photos](#les-diaporamas-de-photos-expérimental).
 
 ## Ajouter des vidéos
 
@@ -50,13 +51,78 @@ l'ordre des vidéos ; une ligne vide garde le nom de cette vidéo.
   page de vidéos qui n'en a plus aucune (sauf si, sans elle, un menu ou une vidéo ne serait plus
   accessible) ; un bouton qui menait à une telle page et qui choisit aussi une piste audio ou de
   sous-titres reste, et mène au menu principal. Ce qui venait
-  après est raccordé : dans une série de six épisodes dont vous avez rempli quatre, l'épisode 4 revient
-  alors au menu au lieu d'enchaîner sur un épisode 5 vide.
+  après est raccordé : un titre qui enchaînait sur un emplacement vide enchaîne sur la vidéo suivante qui
+  reste, ou revient au menu, et une [suite de titres](07-buttons.md#lire-des-titres-à-la-suite) perd les
+  emplacements vides. Dans une série de six épisodes dont vous avez rempli quatre, **Tout lire** lit alors
+  ces quatre-là.
 * **Supprimer**, dans le menu d'un clic droit sur un titre (ou la touche **Suppr**), supprime ce titre.
   Les boutons qui y menaient restent sans destination : leur action se lit **Lire un titre
   (introuvable)** dans l'onglet **Propriétés**, et ils ne feraient rien sur le disque. Donnez-leur une
-  autre action, ou supprimez-les aussi. Si le titre démarrait le disque ([plus bas](#lecture)), le disque
-  démarre de nouveau sur le menu principal.
+  autre action, ou supprimez-les aussi. Une suite de titres le perd simplement. Si le titre démarrait le
+  disque ([plus bas](#lecture)), le disque démarre de nouveau sur le menu principal.
+
+## Les diaporamas de photos (expérimental)
+
+Un titre peut aussi être un **diaporama** : vos photos, l'une après l'autre, avec de la musique si vous le
+souhaitez. Nouveau dans la 2.11.0, **expérimental : jamais essayé sur une platine**.
+
+### Faire un diaporama
+
+* Faites un clic droit sur l'en-tête **Titres & vidéos**, à gauche (ou sur un endroit vide de sa liste),
+  choisissez **Ajouter un diaporama…**, puis choisissez les photos. La commande est aussi dans la recherche de
+  commande (**Alt+Q**, **⌥Q** sur un Mac) et, sur un Mac, dans le menu **Titres** ; la barre d'outils n'a pas
+  de bouton pour elle.
+* Le titre s'ajoute à la fin de la liste, sous le nom **Diaporama**. Les photos sont rangées selon le nom de
+  leurs fichiers, `IMG_2` avant `IMG_10`.
+* Un emplacement d'un modèle, un titre encore sans vidéo, peut à la place recevoir un diaporama : **Choisir des
+  photos…**, dans son onglet **Titre** ou dans son menu du clic droit. Il garde son nom, ce qui se passe à sa
+  fin et les boutons qui y mènent.
+
+BDStyler accepte les images JPEG, PNG, WebP, BMP, TIFF et GIF (d'un GIF ou d'un PNG animé, la première image
+seulement ; ni WebP animé, ni HEIC). Une photo prise avec l'appareil tenu debout est remise à l'endroit. Un
+diaporama compte 999 photos au plus.
+
+### Ses photos, leurs durées et sa musique
+
+Sélectionnez le titre : l'onglet **Titre** liste ses photos dans **Photos**, avec leur vignette et la durée de
+chacune.
+
+* **Ajouter…** et **Retirer** ajoutent et retirent des photos ; les flèches **Monter** et **Descendre**, ou
+  faire glisser une ligne, changent leur ordre. Les images que vous faites glisser depuis votre gestionnaire de
+  fichiers se placent là où vous les déposez. Les touches **Suppr** (retirer), **Ctrl+↑** et **Ctrl+↓**
+  (déplacer, **⌘** sur un Mac) et **Ctrl+A** (tout sélectionner) agissent dans la liste.
+* **Durée** : le temps d'affichage de chaque photo sélectionnée, 5 secondes au départ, ses fondus compris.
+  **Appliquer à toutes les photos** donne cette durée à toutes.
+* **Transition** : **Fondu enchaîné** d'une photo à la suivante (par défaut), sur la **Durée du fondu**
+  (1 seconde au départ, de 0,2 à 5), ou **Coupe franche**. Une photo reste au moins 1 seconde et au moins deux
+  fois le fondu : BDStyler allonge les plus courtes, et le dit.
+* **Ajustement** : **Contenir** (par défaut : la photo entière, avec des bandes noires autour si elle a une autre
+  forme), **Remplir (rogner)** ou **Étirer**.
+* **Musique** : **Choisir…** prend un fichier de son, répété jusqu'à la fin du diaporama puis éteint en fondu ;
+  **Retirer** l'enlève. Sans musique, le diaporama est silencieux.
+
+Chaque changement est une étape pour **Ctrl+Z**. Une photo introuvable ou illisible le dit dans sa ligne.
+
+**Remplacer par une vidéo…**, dans l'onglet **Titre**, sous **Fichier**, refait du titre une vidéo : après
+confirmation, cela retire les photos, leurs durées et la musique (**Ctrl+Z** les ramène). Un diaporama n'a pas
+besoin d'analyse, et n'a ni réglage de vidéo, ni désentrelacement, ni pistes audio. Les fichiers de sous-titres
+et le menu pop-up s'utilisent comme avec une vidéo.
+
+### Sur le disque
+
+* **Chaque photo est un chapitre** (**Photo 1**, **Photo 2**…) : les touches **Suivant** et **Précédent** de la
+  télécommande passent ainsi d'une photo à l'autre. Vous pouvez renommer ces chapitres, mais pas en ajouter, en
+  déplacer ni en supprimer.
+* À la compilation, BDStyler fabrique d'abord la vidéo du diaporama, puis l'encode comme toute vidéo. Cela
+  demande un peu de place en plus dans le dossier du disque pendant ce temps
+  ([Fabriquer le disque](09-making-the-disc.md#compiler)).
+* Les vérifications préviennent que le diaporama est expérimental, et arrêtent la compilation si une photo ou
+  la musique est introuvable (rouvrez le projet pour chercher des fichiers introuvables dans un dossier). Une
+  photo ou une musique illisible arrête la compilation quand BDStyler y arrive, avec un message qui dit
+  laquelle.
+* L'application **Android** montre un diaporama fait sur un ordinateur et le compile, mais ne peut ni en faire
+  un ni changer ses photos ([sur Android](12-android.md)). Un [modèle](06-menus.md#enregistrer-vos-menus-comme-modèle)
+  fait à partir du projet garde à sa place un emplacement vide pour une vidéo.
 
 ## L'analyse d'une vidéo
 
@@ -120,7 +186,9 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
 * **À la fin** : ce que fait le lecteur quand le titre se termine :
   * **Retour au menu principal** (le choix habituel) ;
   * **Menu « … »** : un autre menu, comme le menu des chapitres ou celui des bonus ;
-  * **Lire « … »** : un autre titre, pour enchaîner les épisodes ou les moments d'un mariage ;
+  * **Lire « … »** : un autre titre, pour enchaîner les épisodes ou les moments d'un mariage (un bouton peut
+    aussi lire plusieurs [titres à la suite](07-buttons.md#lire-des-titres-à-la-suite), sans changer ce que
+    chaque titre fait à sa fin quand il est lu seul) ;
   * **Arrêter la lecture**.
 * **Vidéo** : comment l'image est traitée.
   * **Automatique (convertir si nécessaire)** : la vidéo est convertie au format Blu-ray. Gardez ce choix.
@@ -486,7 +554,9 @@ tableau les liste toutes :
   quelle (une piste Dolby Digital qui suit les règles), ou **encodée** en Dolby Digital (AC-3), en 5.1
   ou en stéréo.
 * Les flèches montent ou descendent une piste : la première piste est celle que le lecteur joue par
-  défaut, et les numéros sont ceux qu'utilisent les boutons « Choisir la piste audio 2 ».
+  défaut, et les numéros sont ceux qu'utilisent les boutons « Choisir la piste audio 2 ». Un bouton peut aussi
+  choisir un son par sa [langue](07-buttons.md#choisir-par-la-langue) : chaque titre joue alors sa première
+  piste dans cette langue.
 * **Son de la piste sélectionnée**, sous le tableau : ce que le disque fait du son de la piste que vous
   avez sélectionnée (voir ci-dessous).
 

@@ -23,7 +23,7 @@ l'édition.
 | **Début** (↖) | Top Menu | revient au menu principal, de n'importe où |
 | **Pg Suiv** | Suivant | chapitre suivant du titre en lecture |
 | **Pg Préc** | Précédent | chapitre précédent du titre en lecture |
-| **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit |
+| **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit (dans une [suite de titres](07-buttons.md#lire-des-titres-à-la-suite), le suivant) |
 | **P** | Pop-up | ouvre le menu pop-up du titre en lecture, par-dessus lui, ou le referme |
 
 ![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/fr/simulation.webp)
@@ -33,17 +33,19 @@ l'édition.
 * **Dans un menu** : le menu tel qu'il sera gravé, avec le bouton en surbrillance dans son allure
   **Sélectionné**.
 * **Pendant la lecture d'un titre** : son nom, le chapitre en cours, et les pistes audio et de sous-titres
-  qu'utiliserait le lecteur, au-dessus d'une barre de ses chapitres. La vidéo elle-même n'est pas
-  montrée, et le temps ne s'écoule pas : servez-vous de **Pg Suiv**, **Pg Préc** et **Fin** pour avancer
-  dans le titre.
+  qu'utiliserait le lecteur, au-dessus d'une barre de ses chapitres. Dans une suite de titres, la ligne du
+  chapitre dit aussi lequel est en lecture (« à la suite : titre 2 sur 6 »). La vidéo elle-même n'est pas
+  montrée (ni les photos d'un diaporama), et le temps ne s'écoule pas : servez-vous de **Pg Suiv**,
+  **Pg Préc** et **Fin** pour avancer dans le titre.
 * **Quand son menu pop-up est ouvert** : le menu, par-dessus ce même écran. Les flèches, **Entrée** et la
   souris agissent sur ses boutons, et chacun d'eux le referme. Pendant un titre qui n'a pas de menu pop-up,
   **P** ne fait rien, et la barre d'état le dit.
 * **La barre d'état** dit ce qu'a fait chaque touche, par exemple où mène la fin d'un titre.
 
 La simulation suit le disque tel que BDStyler l'écrira : la langue choisie par un bouton est gardée pour
-les titres suivants, la fin d'un titre mène là où le dit son réglage **À la fin**, et la touche **Top
-Menu** fonctionne partout.
+les titres suivants, une suite de titres passe de l'un au suivant, **Reprendre la lecture** reprend la vidéo
+quittée, la fin d'un titre mène là où le dit son réglage **À la fin**, et la touche **Top Menu** fonctionne
+partout.
 
 Si le projet ne peut pas encore devenir un disque (un emplacement sans vidéo, par exemple), la simulation
 fait quand même marcher les menus, et la barre d'état dit ce qui bloque le reste.

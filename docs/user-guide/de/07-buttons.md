@@ -132,17 +132,19 @@ jede Aktion ihre Art:
 |---|---|---|
 | **Keine Aktion** | nichts | |
 | **Titel abspielen** | spielt einen Titel von Anfang an ab | **Titel** |
+| **Titel nacheinander abspielen** | spielt mehrere Titel, einen nach dem anderen ([weiter unten](#titel-nacheinander-abspielen)) | **Nacheinander abgespielte Titel** |
 | **Zu einem Menü wechseln** | zeigt ein Menü | **Menü**; **(Hauptmenü)** folgt dem Hauptmenü, auch wenn Sie es später ändern |
 | **Ab einem Kapitel abspielen** | spielt einen Titel ab einem seiner Kapitel ab | **Titel**, **Kapitel** |
-| **Tonspur wählen** | wechselt die Tonspur | **Tonspur**: ihre Nummer auf der Disc |
-| **Untertitel wählen** | zeigt eine Untertitelspur oder keine | **Untertitel**: ihre Nummer oder **Aus** |
+| **Wiedergabe fortsetzen** (experimentell) | kehrt zu dem verlassenen Video zurück, an die Stelle, an der es war ([weiter unten](#die-fortsetzen-schaltfläche-experimentell)) | keine |
+| **Tonspur wählen** | wechselt die Tonspur | **Auswahl nach**: ihre Nummer auf der Disc oder ihre [Sprache](#nach-sprache-auswählen) |
+| **Untertitel wählen** | zeigt eine Untertitelspur oder keine | **Auswahl nach**: ihre Nummer (oder **Aus**) oder ihre [Sprache](#nach-sprache-auswählen) |
 
 Eine Schaltfläche kann Aktionen kombinieren: **Tonspur wählen** 2, dann **Untertitel wählen** 1, dann
 **Titel abspielen**: Der Zuschauer bekommt den Film in der zweiten Sprache mit den ersten Untertiteln.
 Die Reihenfolge der Liste spielt für die Einstellungen keine Rolle, aber:
 
-* eine Schaltfläche macht **einen einzigen Sprung**: Nur das erste **Abspielen** oder **Wechseln** wird
-  behalten, und die Prüfungen sagen es, wenn es mehr gibt;
+* eine Schaltfläche macht **einen einzigen Sprung**: Nur das erste **Abspielen**, **Wechseln** oder
+  **Wiedergabe fortsetzen** wird behalten, und die Prüfungen sagen es, wenn es mehr gibt;
 * die Spurnummern sind die der Spalte **Disc** auf der
   [Registerkarte Titel](05-videos-and-titles.md#tonspuren).
 
@@ -150,17 +152,86 @@ Die Reihenfolge der Liste spielt für die Einstellungen keine Rolle, aber:
 die Aktionen einer Schaltfläche in einem Satz zusammen, etwa „Tonspur 2 wählen dann Titel „Film“
 abspielen“.
 
+### Titel nacheinander abspielen
+
+Neu in 2.11.0. Eine Schaltfläche kann mehrere Titel nacheinander abspielen, ohne dazwischen zum Menü
+zurückzukehren: die Folgen eines Abends oder die Momente einer Hochzeit.
+
+1. Wählen Sie die Schaltfläche aus. Klicken Sie bei **Aktionen beim Bestätigen** auf **+** und wählen Sie bei
+   **Aktion** den Eintrag **Titel nacheinander abspielen**.
+2. Die Liste **Nacheinander abgespielte Titel** zeigt alle Titel des Projekts, jeden mit einem Kästchen. Bei
+   einer neuen Aktion sind alle angehakt, in der Reihenfolge des Projekts; die angehakten sind in der
+   Reihenfolge nummeriert, in der sie abgespielt werden.
+3. Entfernen Sie das Häkchen bei den Titeln, die Sie nicht möchten. Um die Reihenfolge zu ändern, verwenden
+   Sie die Pfeile **Titel nach oben verschieben** und **Titel nach unten verschieben**.
+
+Auf der Disc:
+
+* Der erste Titel der Reihe startet sofort, und auf jeden Titel folgt der nächste;
+* nach dem letzten tut die Disc, was dieser Titel bei **Am Ende** sagt (meist zurück zum Menü). Das **Am
+  Ende** der Titel davor wird während der Reihe nicht befolgt;
+* ein Titel, den seine eigene Schaltfläche startet, folgt weiterhin seinem eigenen **Am Ende**: Wählen Sie
+  dort das Menü, wenn „Folge 3“ allein nicht mit Folge 4 weitermachen soll;
+* die Wahl von Ton und Untertiteln derselben Schaltfläche gilt für alle Titel der Reihe;
+* im [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü) setzt eine Schaltfläche, die im laufenden Titel
+  bleibt (ein Kapitel oder sein Anfang), die Reihe fort; eine Schaltfläche, die ein anderes Video startet,
+  beendet sie.
+
+Nur eine Schaltfläche kann eine Reihe starten (weder das Ende eines Titels noch der Start der Disc). Eine
+Reihe enthält mindestens einen Titel und jeden Titel nur einmal. **Noch auf keinem Player ausprobiert.**
+
+Die Vorlagen **Serie**, **Hochzeit**, **Reise** und **Baby** verwenden das: Jeder Titel kehrt an seinem Ende
+zum Menü zurück, und eine Schaltfläche **Alle abspielen** (**Die ganze Reise** bei Reise) spielt sie
+nacheinander. Bei einem Projekt, das vor 2.11.0 aus einer dieser Vorlagen erstellt wurde, sind die Titel
+weiterhin durch **Am Ende** aneinandergereiht: Um das zu ändern, wählen Sie bei jedem **Am Ende** das Menü und
+geben Sie der Schaltfläche diese Aktion.
+
 ### Die gewählte Sprache bleibt erhalten
 
 Wählt eine Schaltfläche eine Tonspur oder Untertitel, merkt sich die Disc das: **Jeder danach gestartete
-Titel** spielt diese Spur, wenn er eine Spur mit dieser Nummer hat. Ein Titel ohne sie spielt seine erste
-Tonspur und seine eigenen Untertitel **Beim Start**. So funktioniert ein Menü „Sprachen“: Der Zuschauer
-wählt einmal, und die ganze Disc folgt.
+Titel** spielt diese Spur, wenn er eine hat (mit dieser Nummer oder in dieser Sprache). Ein Titel ohne sie
+spielt seine erste Tonspur und seine eigenen Untertitel **Beim Start**. So funktioniert ein Menü „Sprachen“:
+Der Zuschauer wählt einmal, und die ganze Disc folgt.
 
 > [!NOTE]
-> Die Disc merkt sich eine **Nummer**, keine Sprache. Ist „Spur 2“ in einem Titel Englisch und in einem
-> anderen ein Kommentar, bekommt der Zuschauer dort den Kommentar. Geben Sie den Spuren aller Titel
-> dieselbe Reihenfolge.
+> Mit **Spurnummer** merkt sich die Disc eine **Nummer**, keine Sprache. Ist „Spur 2“ in einem Titel Englisch
+> und in einem anderen ein Kommentar, bekommt der Zuschauer dort den Kommentar. Geben Sie den Spuren aller
+> Titel dieselbe Reihenfolge, oder [wählen Sie nach Sprache](#nach-sprache-auswählen).
+
+### Nach Sprache auswählen
+
+Neu in 2.11.0. Bei einer Schaltfläche eines Disc-Menüs haben **Tonspur wählen** und **Untertitel wählen** die
+Einstellung **Auswahl nach**:
+
+* **Spurnummer** (die Voreinstellung): die Spur mit dieser Nummer in der Spalte **Disc**, wie oben;
+* **Sprache**: Die Liste **Sprache** bietet die Sprachen der Tonspuren oder Untertitel an, die Ihre Titel auf
+  die Disc bringen, jede in ihrer eigenen Sprache geschrieben („Français“, „English“, „Deutsch“; eine in
+  einem anderen Alphabet geschriebene Sprache wird in der Sprache des Fensters benannt). **Auswahl nach** ist
+  ausgegraut, wenn keine Spur eine bekannte Sprache hat.
+
+Jeder Titel spielt dann seine **erste** Spur in dieser Sprache, wo auch immer sie in der Liste steht: Hat ein
+Titel mehrere, etwa eine Tonfassung und einen Kommentar, prüfen Sie ihre Reihenfolge. Ein Titel ohne Spur in
+dieser Sprache spielt seine erste Tonspur oder behält seine eigenen Untertitel **Beim Start**. Die Prüfungen
+des Fensters **Disc kompilieren** nennen solche Titel. Die Wahl gilt, bis eine andere Schaltfläche eine
+Nummer, **Aus** oder eine andere Sprache wählt. **Noch auf keinem Player ausprobiert.**
+
+### Die Fortsetzen-Schaltfläche (experimentell)
+
+Neu in 2.11.0, **experimentell: noch nie auf einem Player ausprobiert**. **Wiedergabe fortsetzen** bringt den
+Zuschauer zu dem Video zurück, das er verlassen hat, um in die Menüs zu gehen: Legen Sie die Aktion zum
+Beispiel auf eine Schaltfläche des Hauptmenüs.
+
+* Ein Video gilt als „verlassen“, wenn der Zuschauer während seiner Wiedergabe **Top Menu** drückt oder eine
+  Schaltfläche seines Pop-up-Menüs, die zu einem Menü führt. Das Blättern durch die Menüs oder ein erneutes
+  **Top Menu** ändert daran nichts.
+* Die Schaltfläche setzt das Video dort fort, wo es war (ein Player beginnt vielleicht wieder bei einem nahen
+  Bild), mit dem Ton und den Untertiteln, die es hatte. Gehörte es zu einer Titelreihe, geht die Reihe weiter.
+* Nur das zuletzt verlassene Video wird gemerkt: Ein anderes zu starten ersetzt es. Gibt es kein Video zum
+  Fortsetzen (wenn die Disc gerade gestartet ist oder nach dem Ende des Videos), tut die Schaltfläche nichts.
+* Eine Tonspur oder Untertitel, die der Zuschauer inzwischen in den Menüs wählt, gelten für die danach
+  gestarteten Videos: Das fortgesetzte Video behält seine eigenen.
+* Nur die Schaltflächen der Disc-Menüs haben diese Aktion, nicht die eines Pop-up-Menüs. Machen Sie sie nicht
+  zur Standardschaltfläche des ersten Menüs, denn beim Start der Disc gibt es nichts fortzusetzen.
 
 ### Im Pop-up-Menü eines Titels
 
@@ -170,15 +241,17 @@ einigen Unterschieden:
 * **Jede Schaltfläche schließt das Menü.** Eine Schaltfläche ohne Aktion tut nur das: Wo die anderen Menüs
   **Keine Aktion** sagen, steht hier **Menü schließen**.
 * **Tonspur wählen** und **Untertitel wählen** wirken sofort auf den Film, der weiterläuft. Die Spuren sind
-  die des Titels, in einer Liste mit ihren Nummern und ihren Sprachen. Die Wahl bleibt für die danach
-  gestarteten Titel erhalten, wie oben. Hat der Titel diese Spur nicht mehr, lässt die Schaltfläche den Ton
-  oder die Untertitel, wie sie sind, und die Prüfungen sagen es.
+  die des Titels, in einer Liste mit ihren Nummern und ihren Sprachen (eine Auswahl nach Sprache gibt es hier
+  nicht). Die Wahl bleibt für die danach gestarteten Titel erhalten, wie oben. Hat der Titel diese Spur nicht
+  mehr, lässt die Schaltfläche den Ton oder die Untertitel, wie sie sind, und die Prüfungen sagen es.
 * **Ab einem Kapitel abspielen** geht bei demselben Titel dorthin, ohne den Film neu zu starten. Auch die
   Kapitel stehen in einer Liste, mit ihren Namen und ihren Zeitpunkten. **Titel abspielen** bei demselben
   Titel kehrt an seinen Anfang zurück, ebenfalls ohne den Film zu verlassen (**Von Anfang an** im fertigen
   Menü).
 * **Zu einem Menü wechseln** sowie **Titel abspielen** oder **Ab einem Kapitel abspielen** bei einem anderen
-  Titel verlassen den Film, wie es die Schaltflächen eines jeden Menüs tun.
+  Titel verlassen den Film, wie es die Schaltflächen eines jeden Menüs tun. **Titel nacheinander abspielen**
+  beginnt seine Reihe beim ersten Titel.
+* **Wiedergabe fortsetzen** wird nicht angeboten: Unter dem Menü läuft der Film noch.
 * **Kein Bild eines Videos.** Eine [Video-Miniatur](#video-miniaturen) wird in den Hintergrund eines Menüs
   gebrannt, und ein Pop-up-Menü hat keinen Hintergrund: Seine Schaltflächen haben keinen Abschnitt
   **Video-Miniatur**. Eine Schaltfläche, die schon eine Miniatur hat (etwa aus einem anderen Menü kopiert),

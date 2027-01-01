@@ -122,6 +122,24 @@ for, as libbluray takes it, and by the first track that the PlayList lists, whic
 the LG BD350 plays or shows whatever the number
 ([How a disc is built](01-how-a-disc-is-built.md#commands)).
 
+### Titles in a row, languages and Resume
+
+Since 2.11.0, when the disc is compared with a project that uses them, the judges also run:
+
+* a button that plays [titles in a row](04-menus-in-depth.md#titles-played-in-a-row) to the end of the last
+  movie; a movie that another button starts afterwards (or that the disc or **Top Menu** starts) must then
+  end as it does alone (`the movie ends as alone, after a list`);
+* a button that chooses a [language](04-menus-in-depth.md#sound-and-subtitles-chosen-by-language) as one that
+  chooses a number: the movies that it starts and those started afterwards must play the first track of that
+  language (`sound in fre`, `subtitles in eng`);
+* on a disc that [resumes](04-menus-in-depth.md#resume-playback-experimental) (experimental): only the
+  objects that play a movie may ask to be suspended, the jumps to a menu must keep the movie that is left, and
+  **Resume playback** must go back to it with its tracks, and do nothing when there is none (the lines start
+  with `resume:`).
+
+A disc that uses none of them gets the report it always did. As everywhere, this is what the commands ask of
+a player, not what a given player does.
+
 ### The pop-up menus
 
 When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.4.0) and the disc

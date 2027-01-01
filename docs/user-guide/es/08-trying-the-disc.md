@@ -22,7 +22,7 @@ principio, con su menú abierto. Pulsa **F5** otra vez, o haz clic en **Edición
 | **Inicio** | Top Menu | vuelve al menú principal, desde cualquier sitio |
 | **AvPág** | Siguiente | capítulo siguiente del título en reproducción |
 | **RePág** | Anterior | capítulo anterior del título en reproducción |
-| **Fin** | | salta al final del título en reproducción, para ver qué viene después |
+| **Fin** | | salta al final del título en reproducción, para ver qué viene después (en una [serie de títulos seguidos](07-buttons.md#reproducir-títulos-seguidos), el siguiente) |
 | **P** | Pop-up | abre el menú emergente del título en reproducción, sobre él, o lo cierra |
 
 ![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/es/simulation.webp)
@@ -31,15 +31,17 @@ principio, con su menú abierto. Pulsa **F5** otra vez, o haz clic en **Edición
 
 * **En un menú**: el menú tal como se grabará, con el botón resaltado en su aspecto **Seleccionado**.
 * **Cuando se reproduce un título**: su nombre, el capítulo en curso y las pistas de audio y de subtítulos
-  que usaría el reproductor, sobre una barra de sus capítulos. El vídeo en sí no se muestra, y el tiempo
-  no pasa: usa **AvPág**, **RePág** y **Fin** para moverte por el título.
+  que usaría el reproductor, sobre una barra de sus capítulos. En una serie de títulos seguidos, la línea del
+  capítulo dice además cuál se está reproduciendo («seguidos: título 2 de 6»). El vídeo en sí no se muestra (ni
+  las fotos de un pase), y el tiempo no pasa: usa **AvPág**, **RePág** y **Fin** para moverte por el título.
 * **Cuando su menú emergente está abierto**: el menú, sobre esa misma pantalla. Las flechas, **Intro** y el
   ratón actúan sobre sus botones, y cada uno de ellos lo cierra. Durante un título que no tiene menú
   emergente, **P** no hace nada, y la barra de estado lo dice.
 * **La barra de estado** dice lo que ha hecho cada tecla, por ejemplo adónde lleva el final de un título.
 
 La simulación sigue el disco tal como BDStyler lo escribirá: el idioma elegido con un botón se mantiene
-en los títulos siguientes, el final de un título lleva adonde dice su ajuste **Al final**, y la tecla
+en los títulos siguientes, una serie de títulos seguidos pasa de uno a otro, **Reanudar la reproducción**
+retoma el vídeo que se dejó, el final de un título lleva adonde dice su ajuste **Al final**, y la tecla
 **Top Menu** funciona en todas partes.
 
 Si el proyecto todavía no puede convertirse en un disco (un hueco sin vídeo, por ejemplo), la simulación

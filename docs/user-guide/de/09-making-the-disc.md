@@ -183,9 +183,10 @@ gefunden hat:
   was und wo.
 * **⚠**: eine **Warnung**. Die Disc kann erstellt werden, aber etwas wird nicht so sein, wie Sie es
   vielleicht erwarten: ein Video, dessen Bildrate umgewandelt wird, eine Tonspur, die an Qualität
-  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik oder mit einem Video dahinter oder ein
-  Pop-up-Menü (alle experimentell), eine Größe über 90 % der gewählten Disc (bisher wurde noch keine bis
-  zur Kapazitätsgrenze gefüllte Disc gebrannt) …
+  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik oder mit einem Video dahinter, ein
+  Pop-up-Menü, eine Foto-Diashow oder eine Schaltfläche **Wiedergabe fortsetzen** (alle experimentell), eine
+  Größe über 90 % der gewählten Disc (bisher wurde noch keine bis zur Kapazitätsgrenze gefüllte Disc
+  gebrannt) …
 * **✓**: eine gute Nachricht, etwa dass die Größe mit Spielraum auf die gewählte Disc passt.
 
 Die Liste sagt auch, wie die Videos umgewandelt werden und wie viel Platz die Disc im Vergleich zum
@@ -201,7 +202,7 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 | Ein Menü hat nicht die Größe der Disc | auf einen leeren Teil des Menüs klicken, dann auf der Registerkarte **Eigenschaften** auf **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
 | Zwei Schaltflächen eines Pop-up-Menüs überlappen sich | sie auseinanderrücken: Das Format der Discs erlaubt es nicht |
 | Der Bereich einer Schaltfläche mit [getrenntem Text](07-buttons.md#text-getrennt-vom-bild) überlappt eine andere Schaltfläche | sie auseinanderrücken |
-| Eine Datei fehlt (Video, Untertitel, Musik, Video hinter einem Menü) | sie zurücklegen oder erneut auswählen |
+| Eine Datei fehlt (Video, Untertitel, Musik, Video hinter einem Menü, Foto einer Diashow) | sie zurücklegen oder erneut auswählen |
 | ffmpeg wird nicht gefunden | siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren) |
 
 Die [Referenz der Prüfungen](../../reference/checks.md) (auf Englisch) listet jede Meldung.
@@ -220,6 +221,10 @@ das Protokoll und die Schaltflächen sichtbar bleiben.
   einem bescheidenen Computer oder in hoher Qualität. Auch jedes Menü mit einem
   [Video dahinter](06-menus.md#ein-video-hinter-einem-menü) wird umgewandelt, in ein paar Minuten: Das
   Protokoll sagt *Kodierung des Menüs „…“ mit Hintergrundvideo (einige Minuten)…*.
+* Aus einer [Foto-Diashow](05-videos-and-titles.md#foto-diashows-experimentell) (experimentell, seit 2.11.0)
+  wird zuerst ein Video gemacht (*Diashow „…“: Foto 3 von 40*, dann ihre Musik), das dann wie die anderen
+  umgewandelt wird. Das braucht etwas Platz für eine temporäre Datei im Ordner der Disc. **Noch auf keinem
+  Player ausprobiert.**
 * Sie können an anderen Dingen weiterarbeiten. BDStyler lässt sich während des Kompilierens nicht
   beenden. Ist beim Ende der Kompilierung ein anderes Fenster im Vordergrund, macht BDStyler auf sich
   aufmerksam (unter Windows blinkt seine Schaltfläche in der Taskleiste), außer wenn das Brennen dann

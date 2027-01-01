@@ -38,7 +38,7 @@ Lo más rápido es copiar un botón que ya tenga el aspecto que buscas.
 1. Haz clic en **Reproducir todo** y pulsa **Ctrl+D**: aparece una copia, un poco desplazada.
 2. En la pestaña **Propiedades**, escribe su posición: **X** 640 y la misma **Y** que el primero, 290. Los dos botones quedan alineados.
 3. En **Etiqueta**, escribe «Tras las cámaras».
-4. En **Acciones al validar**, la copia todavía reproduce el primer episodio. Justo debajo, en **Título**, elige «Tras las cámaras».
+4. En **Acciones al validar**, la copia todavía reproduce los episodios seguidos, como «Reproducir todo». Justo debajo, pon **Acción** en **Reproducir un título** y después, en **Título**, elige «Tras las cámaras».
 
 ![El botón nuevo, con su posición, su etiqueta y el título que reproduce](series-button)
 
@@ -68,7 +68,7 @@ Haz clic en el medidor y elige **Ajustado al disco**: BDStyler calculará la cal
 
 Pulsa **F5**, ve hasta **Reproducir todo** y pulsa **Intro**. Empieza el primer episodio. Pulsa **Fin** para saltar a su final: le sigue el segundo, luego el tercero, y así hasta el sexto, que vuelve al menú.
 
-Prueba después con un episodio de en medio. Empieza enseguida, y los siguientes van detrás: así funciona esta plantilla. Si prefieres volver al menú después de cada episodio, haz clic en cada uno en la lista de la izquierda y cambia **Al final** en la pestaña **Título**. «Reproducir todo» reproduciría entonces un solo episodio.
+Prueba después con un episodio de en medio. Empieza enseguida y, cuando termina, vuelve el menú: solo «Reproducir todo» reproduce los episodios seguidos. Haz clic en **Reproducir todo** para ver cuáles, en **Títulos que se reproducen seguidos**: marca ahí «Tras las cámaras» si quieres que siga al sexto episodio. Todavía no se ha probado esta acción en ningún reproductor de salón: compruébala en el tuyo cuando grabes el disco.
 
 Por último, llega con las flechas hasta el botón «Tras las cámaras» y pulsa **Intro**.
 

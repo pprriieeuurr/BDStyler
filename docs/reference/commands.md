@@ -31,6 +31,7 @@ the [user guide](../user-guide/en/12-android.md).
 | **Import a template…**: add a `.bdtemplate` file to your templates | File view › **New** | |
 | **Export…**, **Rename…**, **Delete…** a template of yours | File view › **New**, under the templates, once one of yours is chosen | |
 | **Open…** a project | File view › **Open** or **Home** › **Open a project…** | Ctrl+O |
+| **Import a DVDStyler project…** (**experimental**, since 2.11.0): a new, unsaved project made from a `.dvds` file, with its videos, their chapters, its menus and their buttons; a window then lists what was not imported as it was ([importing a DVDStyler project](../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental)) | File view › **Open**, under **Open a project…**; the search; on a Mac, the **File** menu of the menu bar | |
 | **Recent projects** (ten at most), **Clear list** | File view › **Home** and **Open**; **Clear list** on **Open** | |
 | **Save** | the disk of the title bar; File view | Ctrl+S |
 | **Save as…** | File view | Ctrl+Shift+S |
@@ -130,11 +131,13 @@ reordered or renamed, and cannot be the main menu.
 | Command | Where | Shortcut |
 |---|---|---|
 | **Add videos…**: they fill the empty slots first, in the order of their names; the others become new titles | **Add videos** in the toolbar; the button of the **TITLES & VIDEOS** heading; right-click beside the titles; drop the files on the window | |
+| **Add a slideshow…** (**experimental**, since 2.11.0): a new title that shows the photos you choose, sorted by name, one chapter a photo, with the music of your choice ([photo slideshows](../advanced-guide/02-video-and-audio.md#photo-slideshows-experimental)); not in the toolbar | right-click on the **TITLES & VIDEOS** heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Name the videos from a list…**: a plain text file, one name per line, in the order of the videos; the texts and buttons that show a name follow ([names of the videos](../user-guide/en/05-videos-and-titles.md#the-names-of-the-videos)) | the list button of the **TITLES & VIDEOS** heading, shown when there are titles; right-click on the heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Remove the empty slots**, and the buttons that lead to them | the button of the **TITLES & VIDEOS** heading, shown when there are empty slots; right-click beside the titles | |
-| **Choose the video…** of a slot, **Replace the video…** of a title | the button of the **Title** tab; right-click on the title; a double-click on an empty slot | |
-| **Analyze again** | the **Title** tab; right-click on the title | |
-| **Analysis report…**: what ffprobe found in the file | **Report…** in the **Title** tab; right-click on the title | |
+| **Choose the video…** of a slot, **Replace the video…** of a title, **Replace with a video…** of a slideshow (which asks first, then removes the photos, their durations, the transition and the music; **Undo** brings them back) | the button of the **Title** tab; right-click on the title; a double-click on an empty slot | |
+| **Choose photos…** (since 2.11.0): an empty slot becomes a slideshow, keeping its name, its end of playback and the buttons that lead to it | the button of the **Title** tab; right-click on the title | |
+| **Analyze again** (not for a slideshow) | the **Title** tab; right-click on the title | |
+| **Analysis report…**: what ffprobe found in the file; for a slideshow, its photos, transition and music | **Report…** in the **Title** tab; right-click on the title | |
 | **Rename the title…** | the **Name** field of the **Title** tab; right-click (**Rename…**) | F2 on the title |
 | **Delete title** | right-click (**Delete**) | Delete or Backspace on the title |
 | **Generate the chapter menu…** (since 2.2.0, not tried on a player yet): the pages of a menu with one button per chapter of the title, in a grid of 3 columns by 2 rows by default (up to 5 by 4), with **Previous**, **Next** and **Back** buttons between the pages; the dialog also sets the menu that **Back** leads to (or **None: the pages are the disc's menu**, [chapter pages as the disc's menu](../advanced-guide/04-menus-in-depth.md#chapter-pages-as-the-discs-menu)) and, as an experiment, a picture of the video on each button, with its name inside the button or on a plate apart from the picture, below, right, left or above it (the **Button text** list; a plate since 2.8.0, where the grid leaves room for it). All the pages are added in one undo step; with a **Back** button, nothing leads to them yet: a button with the action **Go to a menu** toward the first page is still to be placed. Once the pages exist, the same command reads **Update the chapter menu**: it adds, removes and renames the chapter buttons, and adds or removes pages, as the chapters changed, in one undo step, without asking anything. The command cannot be used on an empty slot or on a title with fewer than two chapters; the button and the entry say why | the button under the chapters in the **Title** tab; right-click on the title; the command search; on a Mac, the **Titles** menu of the menu bar | |
@@ -152,6 +155,12 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 While the keyboard is on a control of the **Title** tab, **Delete**, **T** and **B** leave the menu as it
 is: to remove or add an item with them, click on the menu first. The shortcuts with Ctrl or Alt and the
 function keys are not affected.
+
+A slideshow (since 2.11.0) has a **Photos** section in the **Title** tab: **Add…**, **Remove**, **Move up**,
+**Move down**, the **Duration** of the selected photos (**Apply to all photos**), the **Transition** and its
+**Fade duration**, the **Scaling** of the photos and the **Music**. In its list, **Delete** or **Backspace**
+removes the selected photos, **Ctrl+↑** and **Ctrl+↓** move them, **Ctrl+A** selects them all; photos can be
+dragged to reorder them, and picture files dragged from a folder are added where they are dropped.
 
 ## View
 
@@ -196,10 +205,18 @@ function keys are not affected.
 | Home | **Top Menu** |
 | P | **Pop-up**: opens the pop-up menu of the title that is playing, or closes it (since 2.4.0) |
 | Page Down, Page Up | next chapter, previous chapter |
-| End | the end of the title: what the disc does when it ends |
+| End | the end of the title: what the disc does when it ends (in a list of titles played in a row, the next one of the list) |
 | F5 | leave the simulation |
 
 The simulation starts from the menu that is in the editor; from the pop-up menu of a title, it starts that
 title, with the menu open.
+
+## From the command line
+
+Since 2.11.0, `bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT.bdstyler` (**experimental**) makes a
+project from a DVDStyler project without the window; `--overwrite` replaces a BDStyler project already
+there, `--language` sets the language of the texts that it adds, and `--json` writes the result as JSON. See
+[the command line](../advanced-guide/07-command-line.md#import-dvdstyler-a-project-from-a-dvdstyler-project-experimental),
+which describes all the other commands too.
 
 See also: [the window](../user-guide/en/04-the-window.md), [the command line](../advanced-guide/07-command-line.md).

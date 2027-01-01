@@ -30,7 +30,7 @@ Sur les images de ce tutoriel, le menu a déjà ses textes et une photo : [Votre
 Cliquez sur **Film** dans la liste de gauche, et descendez dans l'onglet **Titre** jusqu'à **Pistes audio** : chaque ligne est une bande-son du fichier. Regardez deux colonnes :
 
 - **Langue** est un code de trois lettres : `fre` pour le français, `eng` pour l'anglais. Si une ligne indique `und`, double-cliquez dessus et corrigez-la : les lecteurs affichent cette langue.
-- **Disque** est le numéro de la piste sur le disque. Notez ces numéros : les boutons en auront besoin.
+- **Disque** est le numéro de la piste sur le disque. Notez ces numéros : les boutons en auront besoin, sauf s'ils choisissent par langue (étape 8).
 
 La première piste est celle que l'on entend quand rien n'est choisi. Les flèches sous le tableau changent l'ordre.
 
@@ -76,6 +76,9 @@ Les deux autres boutons ont les trois mêmes actions, avec d'autres numéros :
 > [!TIP]
 > Un bouton ne fait qu'un saut, et ce saut vient en dernier : d'abord les choix, ensuite le menu ou le film.
 
+> [!NOTE]
+> À partir de BDStyler 2.11.0, vous pouvez aussi choisir une piste par sa langue : mettez **Choisir par** sur **Langue**, puis choisissez la **Langue**. L'étape 8 dit quand cela aide.
+
 ## 6. Ajoutez un bouton vers ce menu
 
 1. Revenez au menu principal. Cliquez sur le bouton **Chapitres** et appuyez sur **Ctrl+D** pour le copier.
@@ -93,11 +96,11 @@ Ouvrez le menu « Langues » et appuyez sur **F5**. Choisissez « Anglais sous-t
 
 La simulation montre les pistes avec lesquelles le film serait lu : la deuxième bande-son et les premiers sous-titres. Essayez les deux autres boutons de la même façon.
 
-## 8. Gardez le même ordre partout
+## 8. Attention à l'ordre des pistes
 
-Le disque retient le choix pour toutes les vidéos qui suivent. Mais il retient un *numéro*, pas une langue. Si l'anglais est la deuxième piste du film et la première d'un bonus, le bonus parlera français.
+Le disque retient le choix pour toutes les vidéos qui suivent. Avec un numéro de piste, il retient un *numéro*, pas une langue. Si l'anglais est la deuxième piste du film et la première d'un bonus, le bonus parlera français.
 
-Donnez donc le même ordre aux pistes de toutes les vidéos du disque, avec les flèches sous les tableaux.
+Donnez donc le même ordre aux pistes de toutes les vidéos du disque, avec les flèches sous les tableaux. Ou choisissez par langue : dans **Choisir la piste audio** et **Choisir les sous-titres**, mettez **Choisir par** sur **Langue**. Chaque vidéo prend alors sa première piste dans cette langue, quel que soit son ordre. Une vidéo sans cette langue lit sa première bande-son et garde ses propres sous-titres, et les **Vérifications** vous le signalent. Pour désactiver les sous-titres, gardez **Numéro de piste** avec **Désactivés**. Le choix par langue est nouveau dans BDStyler 2.11.0 et n'a encore été essayé sur aucun lecteur de salon.
 
 ## Et ensuite
 

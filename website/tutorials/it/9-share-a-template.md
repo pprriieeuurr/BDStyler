@@ -23,7 +23,7 @@ Ogni anno la scuola di danza filma il suo saggio. I menu sono stati disegnati un
 
 ![Il modello riceve il suo nome, la sua descrizione e i nomi dei suoi slot](share-a-template-save)
 
-Il modello conserva i menu con le loro immagini e la loro musica, i pulsanti e quello che fanno, ciò che segue ogni video, e l'aspetto dei sottotitoli. Non conserva i video, i loro capitoli, i loro sottotitoli, i loro menu a comparsa, né le altre impostazioni del disco.
+Il modello conserva i menu con le loro immagini e la loro musica, i pulsanti e quello che fanno, ciò che segue ogni video, e l'aspetto dei sottotitoli. Non conserva i video, i loro capitoli, i loro sottotitoli, i loro menu a comparsa, né le altre impostazioni del disco. Una presentazione di foto (novità della 2.11.0) diventa uno slot vuoto, come un video.
 
 > [!TIP]
 > C'è un'immagine dei menu che cambia a ogni disco, come la locandina di ogni saggio? A partire dalla versione 2.1, puoi spuntare la sua casella in **Immagini e musica**, nella stessa finestra: così ogni nuovo progetto legge il file originale, com'è nel momento in cui crei il disco. Il modello ne conserva comunque una copia, nel caso in cui il file non si trovi più.
@@ -47,12 +47,12 @@ Quello che cambi in questo nuovo progetto non cambia il modello.
 
 ## 4. Apri il modello di un amico
 
-Nella pagina **Nuovo**, fai clic su **Importa un modello** e scegli il file. Puoi anche trascinarlo sulla finestra di BDStyler.
+Nella pagina **Nuovo**, fai clic su **Importa un modello** e scegli il file. Puoi anche trascinarlo sulla finestra di BDStyler. Dalla 2.11.0, l'app Android salva, importa ed esporta gli stessi file (mai provato su un telefono né su un tablet).
 
 Un modello che viene da qualcun altro non è un programma: niente di quello che contiene viene eseguito. BDStyler controlla ogni immagine e ogni suono prima di accettarli, e rifiuta un file che non rispetta le regole.
 
 > [!NOTE]
-> Un modello salvato con la versione 2 di BDStyler non si apre con la versione 1.
+> Un modello salvato con BDStyler 2.11.0 non si apre con una versione precedente, e uno salvato con la versione 2 non si apre con la versione 1.
 
 ## 5. Tieni in ordine i tuoi modelli
 

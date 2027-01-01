@@ -23,7 +23,7 @@ Jedes Jahr filmt die Tanzschule ihre Gala. Die Menüs wurden einmal gestaltet, s
 
 ![Die Vorlage bekommt ihren Namen, ihre Beschreibung und die Namen ihrer Platzhalter](share-a-template-save)
 
-Die Vorlage behält die Menüs mit ihren Bildern und ihrer Musik, die Schaltflächen und was sie tun, was nach jedem Video kommt und das Aussehen der Untertitel. Nicht dazu gehören die Videos, ihre Kapitel, ihre Untertitel, ihre Pop-up-Menüs und die übrigen Einstellungen der Disc.
+Die Vorlage behält die Menüs mit ihren Bildern und ihrer Musik, die Schaltflächen und was sie tun, was nach jedem Video kommt und das Aussehen der Untertitel. Nicht dazu gehören die Videos, ihre Kapitel, ihre Untertitel, ihre Pop-up-Menüs und die übrigen Einstellungen der Disc. Eine Diashow (neu in 2.11.0) wird zu einem leeren Platzhalter wie ein Video.
 
 > [!TIP]
 > Ändert sich ein Bild der Menüs mit jeder Disc, etwa das Plakat jeder Gala? Ab Version 2.1 setzen Sie dafür im selben Fenster unter **Bilder und Musik** das Häkchen bei diesem Bild: Jedes neue Projekt liest dann die Datei selbst, so wie sie ist, wenn Sie die Disc erstellen. Die Vorlage behält trotzdem eine Kopie, falls die Datei einmal fehlt.
@@ -47,12 +47,12 @@ Was Sie in diesem neuen Projekt ändern, ändert die Vorlage nicht.
 
 ## 4. Eine Vorlage von Freunden öffnen
 
-Klicken Sie auf der Seite **Neu** auf **Vorlage importieren** und wählen Sie die Datei. Sie können sie auch auf das Fenster von BDStyler ziehen.
+Klicken Sie auf der Seite **Neu** auf **Vorlage importieren** und wählen Sie die Datei. Sie können sie auch auf das Fenster von BDStyler ziehen. Ab 2.11.0 speichert, importiert und exportiert die Android-App dieselben Dateien (auf einem Telefon oder Tablet nie ausprobiert).
 
 Eine Vorlage von jemand anderem ist kein Programm: Nichts darin wird ausgeführt. BDStyler prüft jedes Bild und jeden Ton, bevor es sie übernimmt, und lehnt eine Datei ab, die sich nicht an die Regeln hält.
 
 > [!NOTE]
-> Eine Vorlage, die mit Version 2 von BDStyler gespeichert wurde, lässt sich in Version 1 nicht öffnen.
+> Eine Vorlage, die mit BDStyler 2.11.0 gespeichert wurde, lässt sich in einer älteren Version nicht öffnen, und eine mit Version 2 gespeicherte nicht in Version 1.
 
 ## 5. Die eigenen Vorlagen ordnen
 

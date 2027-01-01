@@ -38,7 +38,7 @@ The quickest way is to copy a button that looks right.
 1. Click **Play all**, then press **Ctrl+D**: a copy appears, slightly to the side.
 2. On the **Properties** tab, type its position: **X** 640, and the same **Y** as the first one, 290. The two buttons are now in line.
 3. In **Label**, type “Making of”.
-4. Under **Actions on activation**, the copy still plays the first episode. Just below, in **Title**, choose “Making of”.
+4. Under **Actions on activation**, the copy still plays the episodes in a row, like “Play all”. Just below, set **Action** to **Play a title**, then, in **Title**, choose “Making of”.
 
 ![The new button, with its position, its label and the title that it plays](series-button)
 
@@ -68,7 +68,7 @@ Click the gauge and choose **Fitted to the disc**: BDStyler will compute the qua
 
 Press **F5**, go to **Play all** and press **Enter**. The first episode starts. Press **End** to jump to its end: the second one follows, then the third, up to the sixth, which goes back to the menu.
 
-Then try an episode in the middle. It starts at once, and the next ones follow: that is how this template works. If you prefer to come back to the menu after each episode, click each one in the list on the left and change **At the end** on the **Title** tab. “Play all” would then play one episode only.
+Then try an episode in the middle. It starts at once, and when it ends, the menu comes back: only “Play all” plays the episodes in a row. Click **Play all** to see which ones, in **Titles played in a row**: tick “Making of” there if you want it to follow the sixth episode. No set-top player has been tried with this action yet: check it on yours once the disc is burned.
 
 Finally, reach the “Making of” button with the arrows, and press **Enter**.
 

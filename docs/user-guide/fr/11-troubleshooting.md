@@ -189,9 +189,11 @@ une version plus récente fait cela, merci de le signaler.
 
 ### Ce n'est pas la bonne langue ou les bons sous-titres
 
-Un bouton de menu choisit une piste par son **numéro** : vérifiez, dans l'onglet **Titre** de chaque
-titre, que les pistes sont partout dans le même ordre. Voir
-[Les boutons](07-buttons.md#la-langue-choisie-est-retenue).
+Un bouton de menu choisit une piste par son **numéro**, sauf s'il est réglé pour la choisir [par la
+langue](07-buttons.md#choisir-par-la-langue). Avec un numéro, vérifiez dans l'onglet **Titre** de chaque titre
+que les pistes sont partout dans le même ordre ([en savoir plus](07-buttons.md#la-langue-choisie-est-retenue)).
+Avec une langue, chaque titre joue sa première piste dans cette langue : vérifiez la langue et l'ordre de ses
+pistes.
 
 ### La touche Pop-up ne fait rien
 

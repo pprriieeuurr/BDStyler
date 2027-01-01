@@ -38,7 +38,7 @@ Am schnellsten geht es, wenn Sie eine Schaltfläche kopieren, die schon richtig 
 1. Klicken Sie auf **Alle abspielen** und drücken Sie **Strg+D**: Eine Kopie erscheint, leicht versetzt.
 2. Geben Sie auf der Registerkarte **Eigenschaften** ihre Position ein: **X** 640 und dasselbe **Y** wie bei der ersten, 290. Jetzt stehen beide Schaltflächen auf einer Linie.
 3. Geben Sie unter **Beschriftung** „Making-of“ ein.
-4. Unter **Aktionen beim Bestätigen** spielt die Kopie noch die erste Folge ab. Wählen Sie direkt darunter bei **Titel** das „Making-of“.
+4. Unter **Aktionen beim Bestätigen** spielt die Kopie noch die Folgen nacheinander ab, wie „Alle abspielen“. Stellen Sie direkt darunter **Aktion** auf **Titel abspielen** und wählen Sie dann bei **Titel** das „Making-of“.
 
 ![Die neue Schaltfläche mit ihrer Position, ihrer Beschriftung und dem Titel, den sie abspielt](series-button)
 
@@ -68,7 +68,7 @@ Klicken Sie auf die Größenanzeige und wählen Sie **An die Disc angepasst**: B
 
 Drücken Sie **F5**, gehen Sie auf **Alle abspielen** und drücken Sie die **Eingabetaste**. Die erste Folge startet. Mit **Ende** springen Sie an ihr Ende: Die zweite folgt, dann die dritte und so weiter bis zur sechsten. Danach kommt wieder das Menü.
 
-Starten Sie dann eine Folge aus der Mitte. Sie läuft sofort los, und die nächsten schließen sich an: So ist diese Vorlage gemacht. Möchten Sie lieber nach jeder Folge zum Menü zurück, klicken Sie die Folgen in der Liste links nacheinander an und ändern Sie auf der Registerkarte **Titel** jeweils **Am Ende**. „Alle abspielen“ würde dann allerdings nur noch eine einzige Folge abspielen.
+Starten Sie dann eine Folge aus der Mitte. Sie läuft sofort los, und wenn sie zu Ende ist, kommt wieder das Menü: Nur „Alle abspielen“ spielt die Folgen nacheinander ab. Klicken Sie auf **Alle abspielen**, um unter **Nacheinander abgespielte Titel** zu sehen, welche das sind: Setzen Sie dort das Häkchen beim „Making-of“, wenn es nach der sechsten Folge laufen soll. Mit dieser Aktion wurde noch kein Player im Wohnzimmer ausprobiert: Prüfen Sie sie auf Ihrem, wenn die Disc gebrannt ist.
 
 Gehen Sie zum Schluss mit den Pfeiltasten auf die Schaltfläche „Making-of“ und drücken Sie die **Eingabetaste**.
 

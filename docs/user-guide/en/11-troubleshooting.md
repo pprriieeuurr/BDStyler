@@ -177,8 +177,10 @@ with a current version. If a disc made by BDStyler 1.0 or later does this, pleas
 
 ### The wrong language or subtitles play
 
-A menu button chooses a track by its **number**: check, on the **Title** tab of each title, that the
-tracks are in the same order everywhere. See [Buttons](07-buttons.md#the-language-you-choose-is-remembered).
+A menu button chooses a track by its **number**, unless it is set to choose [by
+language](07-buttons.md#choosing-by-language). With a number, check on the **Title** tab of each title that the
+tracks are in the same order everywhere ([more](07-buttons.md#the-language-you-choose-is-remembered)). With a
+language, each title plays its first track in that language: check the language and the order of its tracks.
 
 ### The Pop-up key does nothing
 

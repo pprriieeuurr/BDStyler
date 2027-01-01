@@ -121,34 +121,102 @@ pulsa **OK**. El botón **+** (**Añadir una acción**) añade una; para cada ac
 |---|---|---|
 | **Ninguna acción** | nada | |
 | **Reproducir un título** | reproduce un título desde el principio | **Título** |
+| **Reproducir títulos seguidos** | reproduce varios títulos, uno tras otro ([más abajo](#reproducir-títulos-seguidos)) | **Títulos que se reproducen seguidos** |
 | **Ir a un menú** | muestra un menú | **Menú**; **(menú principal)** sigue al menú principal aunque lo cambies más tarde |
 | **Reproducir desde un capítulo** | reproduce un título desde uno de sus capítulos | **Título**, **Capítulo** |
-| **Elegir la pista de audio** | cambia la pista de sonido | **Pista de audio**: su número en el disco |
-| **Elegir los subtítulos** | muestra una pista de subtítulos, o ninguna | **Subtítulos**: su número, o **Desactivados** |
+| **Reanudar la reproducción** (experimental) | vuelve al vídeo que se dejó, donde estaba ([más abajo](#el-botón-de-reanudar-experimental)) | ninguno |
+| **Elegir la pista de audio** | cambia la pista de sonido | **Elegir por**: su número en el disco, o su [idioma](#elegir-por-el-idioma) |
+| **Elegir los subtítulos** | muestra una pista de subtítulos, o ninguna | **Elegir por**: su número (o **Desactivados**), o su [idioma](#elegir-por-el-idioma) |
 
 Un botón puede combinar acciones: **Elegir la pista de audio** 2, luego **Elegir los subtítulos** 1, luego
 **Reproducir un título**: el espectador obtiene la película en el segundo idioma con los primeros
 subtítulos. El orden de la lista no importa para los ajustes, pero:
 
-* un botón hace **un solo salto**: solo se conserva el primer **Reproducir** o **Ir a**, y las
-  comprobaciones lo dicen si hay más;
+* un botón hace **un solo salto**: solo se conserva el primer **Reproducir**, **Ir a** o **Reanudar la
+  reproducción**, y las comprobaciones lo dicen si hay más;
 * los números de las pistas son los de la columna **Disco** de la [pestaña
   Título](05-videos-and-titles.md#pistas-de-audio).
 
 **Subir**, **Bajar** y **Eliminar la acción** reordenan y quitan acciones. BDStyler resume las acciones de
 un botón en una frase, como «Elegir la pista de audio 2 y luego Reproducir el título «Película»».
 
+### Reproducir títulos seguidos
+
+Nuevo en la 2.11.0. Un solo botón puede reproducir varios títulos uno tras otro, sin volver al menú entre
+ellos: los episodios de una velada, o los momentos de una boda.
+
+1. Selecciona el botón. En **Acciones al validar**, haz clic en **+** y elige **Reproducir títulos seguidos**
+   en **Acción**.
+2. La lista **Títulos que se reproducen seguidos** muestra todos los títulos del proyecto, cada uno con una
+   casilla que marcar. Una acción nueva los tiene todos marcados, en el orden del proyecto; los marcados se
+   numeran en el orden en que se reproducirán.
+3. Desmarca los títulos que no quieras. Para cambiar el orden, usa las flechas **Subir el título** y
+   **Bajar el título**.
+
+En el disco:
+
+* el primer título de la serie empieza enseguida, y a cada título le sigue el siguiente;
+* después del último, el disco hace lo que ese título dice en **Al final** (normalmente, volver al menú). El
+  **Al final** de los títulos anteriores no se sigue durante la serie;
+* un título iniciado con su propio botón sigue su propio **Al final**: elige ahí el menú si el «episodio 3»,
+  solo, no debe continuar con el episodio 4;
+* las elecciones de sonido y de subtítulos del mismo botón valen para todos los títulos de la serie;
+* en el [menú emergente](05-videos-and-titles.md#menú-emergente), un botón que se queda en el título en
+  reproducción (un capítulo, o su principio) mantiene la serie; un botón que inicia otro vídeo la termina.
+
+Solo un botón puede iniciar una serie así (ni el final de un título ni el inicio del disco). Una serie tiene al
+menos un título, y cada título una sola vez. **No se ha probado en un reproductor de salón.**
+
+Las plantillas **Serie**, **Boda**, **Viaje** y **Bebé** lo usan: cada título vuelve al menú al terminar, y un
+botón **Reproducir todo** (**Todo el viaje** en Viaje) los reproduce seguidos. Un proyecto creado a partir de
+una de estas plantillas antes de la 2.11.0 mantiene sus títulos encadenados uno tras otro con **Al final**: para
+cambiarlo, elige el menú en cada **Al final** y da al botón esta acción.
+
 ### El idioma elegido se recuerda
 
 Cuando un botón elige una pista de audio o unos subtítulos, el disco lo recuerda: **cada título que se
-inicie después** reproduce esa pista, si tiene una pista con ese número. Un título que no la tiene
+inicie después** reproduce esa pista, si tiene una (de ese número, o en ese idioma). Un título que no la tiene
 reproduce su primera pista de audio, y sus propios subtítulos **Al inicio**. Así funciona un menú
 «Idiomas»: el espectador elige una vez, y todo el disco lo sigue.
 
 > [!NOTE]
-> El disco recuerda un **número**, no un idioma. Si la «pista 2» es el inglés en un título y un
-> comentario en otro, el espectador obtendrá el comentario en ese. Da el mismo orden a las pistas de todos
-> los títulos.
+> Con **Número de pista**, el disco recuerda un **número**, no un idioma. Si la «pista 2» es el inglés en un
+> título y un comentario en otro, el espectador obtendrá el comentario en ese. Da el mismo orden a las pistas de
+> todos los títulos, o [elige por el idioma](#elegir-por-el-idioma).
+
+### Elegir por el idioma
+
+Nuevo en la 2.11.0. En un botón de un menú del disco, **Elegir la pista de audio** y **Elegir los subtítulos**
+tienen un ajuste **Elegir por**:
+
+* **Número de pista** (por defecto): la pista con ese número en la columna **Disco**, como más arriba;
+* **Idioma**: la lista **Idioma** ofrece los idiomas de las pistas de audio, o de subtítulos, que tus títulos
+  ponen en el disco, cada uno escrito en sí mismo («Français», «English», «Deutsch»; un idioma escrito con otro
+  alfabeto se nombra en el idioma de la ventana). **Elegir por** aparece atenuado cuando ninguna pista tiene un
+  idioma conocido.
+
+Cada título reproduce entonces su **primera** pista en ese idioma, esté donde esté en la lista: cuando un título
+tiene varias, como una banda sonora y un comentario, comprueba su orden. Un título sin ninguna pista en ese
+idioma reproduce su primera pista de audio, o mantiene sus propios subtítulos **Al inicio**. Las comprobaciones
+de la ventana **Compilar el disco** nombran esos títulos. La elección dura hasta que otro botón elige un número,
+**Desactivados** u otro idioma. **No se ha probado en un reproductor de salón.**
+
+### El botón de reanudar (experimental)
+
+Nuevo en la 2.11.0, **experimental: nunca probado en un reproductor de salón**. **Reanudar la reproducción**
+devuelve al espectador al vídeo que dejó para ir a los menús: ponlo en un botón del menú principal, por
+ejemplo.
+
+* Un vídeo queda «dejado» cuando el espectador pulsa **Top Menu** mientras se reproduce, o un botón de su menú
+  emergente que lleva a un menú. Moverse por los menús, o volver a pulsar **Top Menu**, no cambia nada de eso.
+* El botón retoma el vídeo donde estaba (un reproductor puede volver a empezar en una imagen cercana), con el
+  sonido y los subtítulos que tenía. Si formaba parte de una serie de títulos seguidos, la serie continúa.
+* Solo se recuerda el último vídeo dejado: iniciar otro lo sustituye. Sin ningún vídeo que reanudar (cuando el
+  disco acaba de arrancar, o después de que el vídeo haya terminado), el botón no hace nada.
+* Una pista de sonido o unos subtítulos que el espectador elija mientras tanto en los menús valen para los
+  vídeos que se inicien después: el vídeo reanudado conserva los suyos.
+* Solo los botones de los menús del disco tienen esta acción: no los de un menú emergente. No lo hagas el botón
+  predeterminado del primer menú, ya que no hay nada que reanudar cuando arranca el disco.
 
 ### En el menú emergente de un título
 
@@ -158,14 +226,16 @@ algunas diferencias:
 * **Cada botón cierra el menú.** Un botón sin acción solo hace eso: donde los demás menús dicen **Ninguna
   acción**, aquí pone **Cerrar el menú**.
 * **Elegir la pista de audio** y **Elegir los subtítulos** actúan enseguida sobre la película, que sigue. Las
-  pistas son las del título, en una lista que da sus números y sus idiomas. La elección se recuerda para los
-  títulos que se inicien después, como más arriba. Si el título ya no tiene esa pista, el botón deja el
-  sonido o los subtítulos como están, y las comprobaciones lo dicen.
+  pistas son las del título, en una lista que da sus números y sus idiomas (aquí no se elige por el idioma).
+  La elección se recuerda para los títulos que se inicien después, como más arriba. Si el título ya no tiene
+  esa pista, el botón deja el sonido o los subtítulos como están, y las comprobaciones lo dicen.
 * **Reproducir desde un capítulo** del mismo título va a él sin volver a iniciar la película. Los capítulos
   también están en una lista, con sus nombres y sus instantes. **Reproducir un título** del mismo título
   vuelve a su principio, también sin salir de la película (**Desde el principio** en el menú ya preparado).
 * **Ir a un menú**, y **Reproducir un título** o **Reproducir desde un capítulo** cuando se trata de otro
-  título, salen de la película, como hacen los botones de cualquier menú.
+  título, salen de la película, como hacen los botones de cualquier menú. **Reproducir títulos seguidos**
+  empieza su serie por el primer título.
+* **Reanudar la reproducción** no se ofrece: la película sigue reproduciéndose bajo el menú.
 * **Sin imagen de un vídeo.** Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se graba en el fondo de un
   menú, y un menú emergente no tiene fondo: sus botones no tienen la sección **Miniatura de vídeo**. Un botón
   que ya tiene una miniatura (copiado de otro menú, por ejemplo) muestra el símbolo de reproducción, también

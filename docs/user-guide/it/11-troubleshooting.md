@@ -188,9 +188,11 @@ questo, per favore segnalalo.
 
 ### La lingua o i sottotitoli sono sbagliati
 
-Un pulsante di menu sceglie una traccia in base al suo **numero**: verifica, nella scheda **Titolo** di
-ogni titolo, che le tracce siano nello stesso ordine in tutti. Vedi
-[I pulsanti](07-buttons.md#la-lingua-scelta-viene-ricordata).
+Un pulsante di menu sceglie una traccia in base al suo **numero**, a meno che non sia impostato per scegliere
+[per lingua](07-buttons.md#scegliere-per-lingua). Con un numero, verifica nella scheda **Titolo** di ogni
+titolo che le tracce siano nello stesso ordine in tutti
+([di più](07-buttons.md#la-lingua-scelta-viene-ricordata)). Con una lingua, ogni titolo riproduce la sua prima
+traccia in quella lingua: controlla la lingua e l'ordine delle sue tracce.
 
 ### Il tasto Pop-up non fa niente
 

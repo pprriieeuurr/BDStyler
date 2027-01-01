@@ -1,7 +1,7 @@
 +++
 title = "Un disco de boda"
-summary = "Cuatro vídeos que se reproducen uno tras otro, vuestra foto detrás del menú y vuestros nombres en él."
-goal = "El día entero en cuatro partes que se reproducen una tras otra, un menú con vuestros nombres y vuestra foto, y copias para la familia."
+summary = "Cuatro vídeos para ver de uno en uno o seguidos, vuestra foto detrás del menú y vuestros nombres en él."
+goal = "El día entero en cuatro partes, para ver de una en una o seguidas, un menú con vuestros nombres y vuestra foto, y copias para la familia."
 minutes = 20
 needs = [
     "BDStyler, [instalado](page:download) con ffmpeg",
@@ -49,13 +49,13 @@ La foto podría ser el fondo del menú, pero taparía los colores de la plantill
 
 ![La foto detrás de los nombres, con una opacidad del 30 %](wedding-photo)
 
-## 6. Mira cómo una parte lleva a la siguiente
+## 6. Mira cómo «Reproducir todo» enlaza el día
 
-Haz clic en el primer vídeo, en la lista de la izquierda. En la pestaña **Título**, **Al final** dice qué se reproduce después: el cóctel. Del cóctel se pasa al banquete, del banquete a la fiesta, y de la fiesta se vuelve al menú. La plantilla ya lo ha preparado así, y aquí puedes cambiarlo.
+Haz clic en **Reproducir todo**, en el menú. En la pestaña **Propiedades**, en **Acciones al validar**, su acción es **Reproducir títulos seguidos**, y la lista **Títulos que se reproducen seguidos** contiene las cuatro partes, numeradas en el orden en que se reproducen: la ceremonia, el cóctel, el banquete y la fiesta. La plantilla ya lo ha preparado así. Desmarca una parte para dejarla fuera, o cambia el orden con las flechas.
 
-![La pestaña Título de la ceremonia: cuando termina, se reproduce el cóctel](wedding-end)
+Una parte elegida con su propio botón se reproduce sola, y después vuelve el menú: es lo que dice **Al final**, en la pestaña **Título** de cada vídeo.
 
-Pruébalo: pulsa **F5** y luego **Intro**, con **Reproducir todo** resaltado. Pulsa **Fin** para saltar al final de cada parte y mira qué viene después. **F5** detiene la simulación.
+Pruébalo: pulsa **F5** y luego **Intro**, con **Reproducir todo** resaltado. Pulsa **Fin** para saltar al final de cada parte y mira qué viene después. **F5** detiene la simulación. Todavía no se ha probado esta acción en ningún reproductor de salón: compruébala en el tuyo en el paso 8.
 
 ## 7. Haz que quepa en un disco
 
@@ -71,7 +71,7 @@ Haz clic en él y elige **Ajustado al disco**. BDStyler calcula entonces la cali
 1. Haz clic en **Compilar**, lee las **Comprobaciones** y haz clic en el botón azul **Compilar**. Tardará más o menos lo que duran los vídeos, a menudo más.
 2. Cuando termine, haz clic en **Diagnosticar el disco**. Lee el resultado y cierra esa ventana.
 3. Haz clic en **Grabar**, arriba en la ventana, luego en **Grabar una imagen ISO**, y elige la imagen que BDStyler acaba de crear, junto a tu proyecto.
-4. Graba un solo disco y pruébalo en el reproductor del salón: cada botón, y el paso de una parte a la siguiente.
+4. Graba un solo disco y pruébalo en el reproductor del salón: cada botón, y **Reproducir todo** de una parte a la siguiente.
 
 > [!TIP]
 > Graba ese primer disco en un BD-RE, que se puede borrar. [Grabar sin tirar discos](tutorial:test-disc) enseña cómo.

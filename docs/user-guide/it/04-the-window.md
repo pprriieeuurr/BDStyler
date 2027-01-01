@@ -71,12 +71,15 @@ spazio a una.
   convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che
   avvia il disco dice anche **avvia il disco** ([Riproduzione](05-videos-and-titles.md#riproduzione)), e
   quello che ha un [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) dice **menu a comparsa**, con
-  un piccolo segno di menu a fine riga; in uno slot senza video c'è scritto **(da scegliere)**. Una riga
+  un piccolo segno di menu a fine riga; in uno slot senza video c'è scritto **(da scegliere)**, e un titolo
+  che mostra delle foto dice **presentazione**. Una riga
   troppo stretta per tutte le sue parole tralascia quelle che già dicono i segni alla fine o la forma del suo
   punto. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
-  comandi (scegliere il video, analizzarlo di nuovo, rinominarlo, eliminarlo, riprodurlo all'avvio del
-  disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra l'elenco aggiunge video.
+  comandi (scegliere il video, o le foto per uno slot, analizzarlo di nuovo, rinominarlo, eliminarlo,
+  riprodurlo all'avvio del disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra
+  l'elenco aggiunge video; un clic destro sull'intestazione dell'elenco permette di aggiungere una
+  [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) (sperimentale).
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma
   di imbuto filtra le righe. La [sezione Livelli dei menu](06-menus.md#livelli) dice tutto in proposito.
@@ -203,7 +206,9 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
   uno, poi fai clic su **Crea il progetto**. La casella in alto cerca tra i modelli. **Importa un
   modello…** aggiunge un modello che qualcuno ti ha dato (un file `.bdtemplate`); qui si possono anche
   esportare, rinominare ed eliminare i tuoi modelli.
-* **Apri**: **Apri un progetto…** e i tuoi progetti recenti (dieci al massimo).
+* **Apri**: **Apri un progetto…**, **Importa un progetto di DVDStyler…** (sperimentale,
+  [più sotto](#importare-un-progetto-di-dvdstyler-sperimentale)) e i tuoi progetti recenti (dieci al
+  massimo).
 * sotto **Progetto & disco**: **Informazioni** (il progetto aperto e il disco che produrrà: percorso,
   stato, tipo di disco, nome del volume, ciò che il disco riproduce per primo (**All'avvio del disco**: il
   menu principale, o un titolo), menu, titoli…, e **Apri la cartella del progetto**), **Salva**,
@@ -215,5 +220,29 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
 
 Il [riferimento dei comandi](../../reference/commands.md) (in inglese) elenca ogni comando con la sua
 posizione e la sua scorciatoia.
+
+## Importare un progetto di DVDStyler (sperimentale)
+
+Se hai creato un DVD con **DVDStyler**, BDStyler può avviare un disco Blu-ray a partire dal suo progetto, un
+file `.dvds` (una novità della 2.11.0, solo su computer). È **sperimentale: mai provato con un progetto creato
+da DVDStyler stesso**, e nessun disco creato in questo modo è stato provato su un lettore da salotto.
+
+1. Fai clic su **File**, poi **Apri**, poi **Importa un progetto di DVDStyler…** (anche nella ricerca dei
+   comandi e, su un Mac, nel menu **File**). BDStyler chiede prima che cosa fare delle modifiche del progetto
+   aperto.
+2. Scegli il file `.dvds`. BDStyler cerca ogni file dove dice il progetto, poi accanto al file `.dvds`; per
+   quelli che non trova, propone **Cerca in una cartella…** o **Apri senza di essi**.
+3. Analizza i video, poi apre il risultato come un nuovo progetto. **Salvalo**: il file `.dvds` non viene
+   mai modificato.
+4. Una finestra elenca ciò che non è stato possibile convertire così com'era. Leggila, poi controlla i menu,
+   i pulsanti e le [frecce tra di essi](07-buttons.md#passare-da-un-pulsante-allaltro-la-navigazione) prima
+   di masterizzare.
+
+Vengono convertiti i video e i loro capitoli, i file di sottotitoli (SRT, ASS, SSA, WebVTT), i menu con lo
+sfondo, la musica, i testi, le forme, le immagini e i pulsanti, e ciò che fanno i pulsanti. Tra ciò che non
+viene convertito: le presentazioni di foto, i tagli e le dissolvenze dei video, gli script e le impostazioni
+di codifica del DVD. Dettagli:
+[files and settings](../../advanced-guide/06-files-and-settings.md#importing-a-dvdstyler-project-experimental)
+(in inglese).
 
 Avanti: [Video e titoli](05-videos-and-titles.md).

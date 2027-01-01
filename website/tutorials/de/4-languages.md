@@ -30,7 +30,7 @@ Auf den Bildern dieses Tutorials hat das Menü schon seine Texte und ein Foto. W
 Klicken Sie in der Liste links auf **Film** und scrollen Sie auf der Registerkarte **Titel** nach unten bis **Tonspuren**: Jede Zeile ist eine Tonspur der Datei. Zwei Spalten sind wichtig:
 
 - **Sprache** ist ein Code aus drei Buchstaben: `ger` für Deutsch, `eng` für Englisch. Steht dort `und` für „unbestimmt“, doppelklicken Sie darauf und berichtigen Sie den Eintrag: Player zeigen diese Sprache an.
-- **Disc** zeigt die Nummer, unter der die Spur auf der Disc liegt. Notieren Sie sich diese Nummern: Sie brauchen sie später für die Schaltflächen.
+- **Disc** zeigt die Nummer, unter der die Spur auf der Disc liegt. Notieren Sie sich diese Nummern: Sie brauchen sie später für die Schaltflächen, außer wenn diese nach Sprache wählen (Schritt 8).
 
 Die erste Spur läuft, wenn nichts ausgewählt wird. Mit den Pfeilen unter der Tabelle ändern Sie die Reihenfolge.
 
@@ -76,6 +76,9 @@ Die anderen beiden Schaltflächen haben dieselben drei Aktionen, nur mit anderen
 > [!TIP]
 > Eine Schaltfläche macht nur einen einzigen Sprung. Setzen Sie ihn ans Ende: erst die Auswahl, dann das Menü oder der Film.
 
+> [!NOTE]
+> Ab BDStyler 2.11.0 können Sie eine Spur auch nach ihrer Sprache wählen: Stellen Sie **Auswahl nach** auf **Sprache** und wählen Sie dann die **Sprache**. Schritt 8 sagt, wann das hilft.
+
 ## 6. Das neue Menü erreichbar machen
 
 1. Gehen Sie zurück zum Hauptmenü. Klicken Sie auf die Schaltfläche **Kapitel** und drücken Sie **Strg+D**, um sie zu kopieren.
@@ -93,11 +96,11 @@ Die anderen beiden Schaltflächen haben dieselben drei Aktionen, nur mit anderen
 
 Die Simulation zeigt, mit welchen Spuren der Film laufen würde: mit der zweiten Tonspur und den ersten Untertiteln. Probieren Sie die anderen beiden Schaltflächen genauso aus.
 
-## 8. Überall dieselbe Reihenfolge einhalten
+## 8. Auf die Reihenfolge der Spuren achten
 
-Die Disc merkt sich die Auswahl für alle Videos, die danach laufen. Sie merkt sich aber eine *Nummer*, keine Sprache. Ist Englisch die zweite Spur des Films, aber die erste eines Extras, dann spricht das Extra Deutsch.
+Die Disc merkt sich die Auswahl für alle Videos, die danach laufen. Bei einer Spurnummer merkt sie sich eine *Nummer*, keine Sprache. Ist Englisch die zweite Spur des Films, aber die erste eines Extras, dann spricht das Extra Deutsch.
 
-Geben Sie den Spuren deshalb in jedem Video der Disc dieselbe Reihenfolge, mit den Pfeilen unter den Tabellen.
+Geben Sie den Spuren deshalb in jedem Video der Disc dieselbe Reihenfolge, mit den Pfeilen unter den Tabellen. Oder wählen Sie nach Sprache: Stellen Sie dazu bei den Aktionen **Tonspur wählen** und **Untertitel wählen** das Feld **Auswahl nach** auf **Sprache**. Jedes Video nimmt dann seine erste Spur in dieser Sprache, egal in welcher Reihenfolge die Spuren liegen. Ein Video ohne diese Sprache spielt seine erste Tonspur und behält seine eigenen Untertitel, und die **Prüfungen** weisen darauf hin. Um die Untertitel auszuschalten, behalten Sie **Spurnummer** mit **Aus**. Die Auswahl nach Sprache ist neu in BDStyler 2.11.0 und wurde noch auf keinem Player im Wohnzimmer ausprobiert.
 
 ## Wie es weitergeht
 

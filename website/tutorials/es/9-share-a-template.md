@@ -23,7 +23,7 @@ Todos los años, la escuela de danza filma su gala. Los menús se dibujaron una 
 
 ![La plantilla recibe su nombre, su descripción y los nombres de sus huecos](share-a-template-save)
 
-La plantilla conserva los menús con sus imágenes y su música, los botones y lo que hacen, lo que sigue a cada vídeo y el aspecto de los subtítulos. No conserva los vídeos, ni sus capítulos, ni sus subtítulos, ni sus menús emergentes, ni los demás ajustes del disco.
+La plantilla conserva los menús con sus imágenes y su música, los botones y lo que hacen, lo que sigue a cada vídeo y el aspecto de los subtítulos. No conserva los vídeos, ni sus capítulos, ni sus subtítulos, ni sus menús emergentes, ni los demás ajustes del disco. Un pase de fotos (nuevo en la versión 2.11.0) se convierte en un hueco vacío, como un vídeo.
 
 > [!TIP]
 > ¿Hay una imagen de los menús que cambia con cada disco, como el cartel de cada gala? A partir de la versión 2.1, marca su casilla en **Imágenes y música**, en la misma ventana: cada proyecto nuevo lee entonces el propio archivo, tal como esté cuando crees el disco. La plantilla guarda también una copia, por si falta el archivo.
@@ -47,12 +47,12 @@ Lo que cambies en ese proyecto nuevo no cambia la plantilla.
 
 ## 4. Abre la plantilla de un amigo
 
-En la página **Nuevo**, haz clic en **Importar una plantilla** y elige el archivo. También puedes soltarlo en la ventana de BDStyler.
+En la página **Nuevo**, haz clic en **Importar una plantilla** y elige el archivo. También puedes soltarlo en la ventana de BDStyler. A partir de la 2.11.0, la aplicación de Android guarda, importa y exporta los mismos archivos (nunca probado en un teléfono ni en una tableta).
 
 Una plantilla que viene de otra persona no es un programa: no se ejecuta nada de lo que contiene. BDStyler comprueba cada imagen y cada sonido antes de aceptarlos, y rechaza los archivos que no siguen las reglas.
 
 > [!NOTE]
-> Una plantilla guardada con la versión 2 de BDStyler no se puede abrir con la versión 1.
+> Una plantilla guardada con BDStyler 2.11.0 no se puede abrir con una versión anterior, y una guardada con la versión 2 no se puede abrir con la versión 1.
 
 ## 5. Mantén en orden tus plantillas
 

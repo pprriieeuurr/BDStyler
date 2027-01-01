@@ -47,12 +47,18 @@ ligne), puis, dans BDStyler sur l'ordinateur, **Fichier › Graver une image ISO
 La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou en crée de nouveaux :
 
 * **Ouvrir un projet…** ouvre un projet copié sur le téléphone ; **Nouveau projet…** en crée un à partir
-  d'un modèle ; **Reprendre** ramène des modifications qui n'avaient pas été enregistrées.
+  d'un modèle, [des vôtres](#vos-propres-modèles) ou de BDStyler ; **Reprendre** ramène des modifications qui
+  n'avaient pas été enregistrées.
 * Trois onglets : **Menus**, **Titres** et **Disque**.
-  * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
-    glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
+  * **Menus** : touchez un élément pour le sélectionner (appuyez longuement pour en
+    [sélectionner plusieurs](#sélectionner-plusieurs-éléments-copier-et-coller)), faites glisser la sélection
+    pour la déplacer, faites glisser le coin d'un élément seul pour le redimensionner. Ajoutez des textes, des
+    images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
-    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Depuis la 2.11.0, les actions
+    comptent **Lire des titres à la suite** ([comment](07-buttons.md#lire-des-titres-à-la-suite)), **Reprendre la
+    lecture** ([expérimental](07-buttons.md#le-bouton-reprendre-expérimental)) et le choix d'un son ou de
+    sous-titres **par leur langue** ([comment](07-buttons.md#choisir-par-la-langue)).
     Depuis la 2.8.0, une vidéo peut jouer derrière un menu (expérimental, jamais essayé sur un lecteur) :
     **Vidéo en boucle** dans **Fond**, puis **Vidéo** pour choisir un fichier du téléphone, et **Ajustement**.
     Le téléphone mesure la vidéo et refuse un fichier qu'il ne peut pas lire ([Une vidéo derrière un
@@ -116,6 +122,10 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     **Convertie en AC-3 si besoin** et **Son d'origine (expérimental)**, et dit ce que la piste devient sur
     le disque (voir
     [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)).
+    Un [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) (expérimental) fait
+    sur un ordinateur montre son nombre de photos : vous pouvez renommer ses chapitres, ou mettre une vidéo à sa
+    place avec **Remplacer par une vidéo…**, mais ni en faire un, ni changer ses photos, leurs durées ou sa
+    musique.
   * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque (depuis la
     2.6.0, DVD-5 et DVD-9 aussi : [les disques AVCHD sur
     DVD](09-making-the-disc.md#disques-avchd-sur-dvd-expérimental), expérimental), la qualité
@@ -142,10 +152,70 @@ Un projet enregistré sur le téléphone garde les chemins qu'utilise l'ordinate
 image du projet n'est pas sur le téléphone, l'application liste les **Fichiers introuvables** : copiez-les
 sur le téléphone, puis **Les retrouver sur ce téléphone** ; ils sont retrouvés par leur nom.
 
-Ce que le téléphone ne fait pas : sélectionner plusieurs éléments à la fois, copier et coller d'un menu à
-l'autre, la simulation, vos propres modèles, et la gravure. Une forme tournée d'un autre angle qu'un quart
-de tour est dessinée tournée, mais le cadre autour d'elle, celui que vous faites glisser et que vous
-redimensionnez, est celui de sa boîte avant qu'elle tourne.
+Ce que le téléphone ne fait pas : grouper ou dissocier des éléments (un groupe fait sur un ordinateur se
+sélectionne et se déplace d'un seul tenant), faire ou modifier un diaporama, importer un projet DVDStyler, et
+graver. Une forme tournée d'un autre angle qu'un quart de tour est dessinée tournée, mais le cadre autour
+d'elle, celui que vous faites glisser et que vous redimensionnez, est celui de sa boîte avant qu'elle tourne.
+
+### Sélectionner plusieurs éléments, copier et coller
+
+Depuis la 2.11.0.
+
+* **Touchez** un élément pour le sélectionner ; un groupe fait sur un ordinateur se sélectionne en entier, et
+  un second toucher ne garde que cet élément. **Appuyez longuement** pour ajouter un élément à la sélection, ou
+  l'en retirer. Touchez un endroit vide pour ne rien sélectionner. Dans la liste des éléments sous le menu (sur
+  une tablette, dans les calques du panneau latéral), un toucher sélectionne un élément seul, et un appui long
+  l'ajoute à la sélection ou l'en retire.
+* Faites glisser la sélection pour la déplacer d'un bloc ; les éléments verrouillés restent où ils sont.
+* Au-dessus du menu, des boutons agissent sur la sélection : **Dupliquer**, **Supprimer**, **Disposition**,
+  **Aligner**, **Répartir** (à partir de trois éléments), **Copier** et **Couper** ; une fois quelque chose
+  copié, **Coller**. Plusieurs éléments s'alignent sur la boîte qui les contient tous, un élément seul sur le
+  menu. Sur une tablette, copier, couper, coller, aligner, répartir et l'ordre sont dans la barre d'outils, et un
+  clavier marche aussi : **Ctrl+C**, **Ctrl+X**, **Ctrl+V**, **Ctrl+A** (tout sélectionner), **Ctrl+D**
+  (dupliquer), **Suppr**, **Échap**, et les flèches pour déplacer la sélection (de 10 pixels à la fois avec
+  **Maj**).
+* Ce que vous copiez peut être collé dans un autre menu, ou un autre projet, tant que l'application reste
+  ouverte. C'est le presse-papiers de BDStyler, pas celui du téléphone : il est perdu quand Android ferme
+  l'application, et rien ne passe du téléphone à l'ordinateur. Ce qui est collé garde sa place, ou se décale un
+  peu quand il couvrirait exactement un élément. Des boutons collés ensemble gardent les flèches entre eux.
+
+### Essayer le disque à l'écran
+
+Depuis la 2.11.0, **▶ Simuler** (au-dessus du menu ; sur une tablette, **Simuler** dans la barre d'outils, ou
+**F5** au clavier) joue le disque à l'écran, comme [sur un ordinateur](08-trying-the-disc.md). Rien ne peut
+être modifié pendant ce temps ; **Revenir à l’édition**, ou le geste Retour, ramène à l'éditeur, sur le dernier
+menu vu.
+
+* La simulation part du menu affiché (d'un menu pop-up, son film en lecture, le menu ouvert). Elle ne joue pas
+  ce que le disque joue d'abord.
+* Touchez un bouton du menu pour l'actionner, ou servez-vous de la télécommande dessinée à l'écran : **Top
+  Menu**, **Menu pop-up**, les flèches et **OK**, **Chapitre précédent**, **Chapitre suivant** et **Fin du
+  titre**. Un clavier marche aussi (les flèches, **Entrée**, **Début** pour Top Menu, **Pg Préc**, **Pg Suiv**,
+  **Fin** et **P**), de même que les flèches et **OK** d'une télécommande.
+* Les vidéos ne sont pas montrées : un écran sombre donne le titre, le chapitre et les pistes, au-dessus d'une
+  barre des chapitres.
+* Si le disque ne peut pas encore être fait, un message dit pourquoi, et seuls les menus s'essaient : les
+  flèches et les boutons qui mènent à un menu fonctionnent, les vidéos ne démarrent pas.
+
+### Vos propres modèles
+
+Depuis la 2.11.0, le téléphone fait et garde des modèles à vous, comme l'ordinateur.
+
+* Dans l'éditeur, **⋮ › Enregistrer comme modèle…** (sur une tablette, **Fichier › Enregistrer comme
+  modèle…**) : donnez-lui un **Nom** (et, si vous voulez, une **Description**), puis **Enregistrer le modèle**.
+  Les menus sont gardés, avec leurs images et leur musique ; les vidéos, les sous-titres, les chapitres et les
+  menus pop-up ne le sont pas : chaque titre devient un emplacement à remplir.
+* **Nouveau projet…** les liste sous **Mes modèles**. Le **⋮** de l'un d'eux propose **Exporter…** (un fichier
+  `.bdtemplate`, le même que sur un ordinateur), **Renommer…** et **Supprimer**. **Importer un modèle…** en
+  ajoute un qu'on vous a donné, ou que vous avez exporté de votre ordinateur. La partie **Disque de vidéos** ne
+  propose que les modèles de BDStyler.
+* Les modèles sont gardés dans l'application : la désinstaller, ou effacer ses données, les supprime. Exportez
+  ceux que vous voulez garder. Un projet fait à partir d'un de vos modèles reçoit une copie de ses fichiers,
+  dans `Download/BDStyler/Media/Templates`.
+
+> [!WARNING]
+> La sélection de plusieurs éléments, le copier-coller, la simulation et vos propres modèles n'ont pas encore été
+> essayés sur un téléphone ni sur une tablette. Gardez une copie d'un projet avant de le modifier.
 
 ### Le menu pop-up d'un titre
 
@@ -167,13 +237,14 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 * **Chaque bouton le referme.** Un bouton sans action ne fait que cela, et dit **Fermer le menu**. **Ajouter
   une action** commence par un chapitre du même titre. Vous tapez le numéro d'une piste ou d'un chapitre,
   comme pour tout bouton sur le téléphone : les listes que l'ordinateur a pour ce menu n'y sont pas.
-* Le téléphone n'a pas de simulation : pour voir le menu s'ouvrir par-dessus le film avant de graver, ouvrez
-  le projet sur un ordinateur ([Essayer le disque à l'écran](08-trying-the-disc.md)).
+* Pour voir le menu s'ouvrir par-dessus le film avant de graver, appuyez sur
+  [**▶ Simuler**](#essayer-le-disque-à-lécran) depuis ce menu : le film est montré comme un écran sombre avec
+  son nom.
 
 > [!WARNING]
 > Rien de tout cela n'a encore été essayé sur un téléphone ni sur une tablette, et un seul lecteur a montré un
 > menu pop-up, fait sur un ordinateur. Et un projet enregistré par cette version de BDStyler, avec ou sans
-> menu pop-up, ne peut plus être ouvert par la version 2.7 ni par les précédentes, sur un téléphone comme sur
+> menu pop-up, ne peut plus être ouvert par la version 2.10 ni par les précédentes, sur un téléphone comme sur
 > un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette
@@ -188,14 +259,15 @@ toute l'application (la liste des projets, celle des vidéos, les licences) pren
 fenêtre.
 
 * **En haut** : le nom du projet et s'il est enregistré, le menu **Fichier** (enregistrer, enregistrer
-  sous, compiler, fermer), annuler, rétablir, enregistrer, et la **recherche de commandes** (au clavier :
-  Alt+Q), qui trouve les principales commandes de la fenêtre par leur nom (Fichier, Édition,
-  Ajouter, Organiser, Menu et Affichage, qui contient le zoom et les modes). À droite de la barre, deux boutons montrent
-  ou masquent le panneau latéral et l'inspecteur.
+  sous, enregistrer comme modèle, compiler, fermer), annuler, rétablir, enregistrer, et la **recherche de
+  commandes** (au clavier : Alt+Q), qui trouve les principales commandes de la fenêtre par leur nom (Fichier,
+  Édition, Ajouter, Organiser, Menu et Affichage, qui contient le zoom et les modes). À droite de la barre, deux
+  boutons montrent ou masquent le panneau latéral et l'inspecteur.
 * **Barre d'outils** : ajouter un texte, une image, une forme ou un bouton ; ajouter des vidéos ou un
-  menu ; aligner l'élément sélectionné et le mettre devant ou derrière. À droite, la **jauge du disque**
-  dit jusqu'où le disque peut grossir par rapport à la place de son type, en bleu, ambre ou rouge ; elle
-  ouvre **Compiler**, qui contient les réglages, les couleurs, les problèmes et la compilation.
+  menu ; copier, couper et coller ; aligner, répartir et ordonner la sélection ; **Simuler**. À droite, la
+  **jauge du disque** dit jusqu'où le disque peut grossir par rapport à la place de son type, en bleu, ambre ou
+  rouge ; elle ouvre **Compiler**, qui contient les réglages, les couleurs, les problèmes et la
+  compilation.
 * **À gauche** : les **menus**, en petites images (touchez-en un pour l'ouvrir, touchez longuement pour le
   dupliquer, le supprimer, en faire le menu principal ou régler sa navigation automatique), les **titres
   et vidéos**, et les **calques** du menu : celui de devant en premier, avec un œil (afficher ou masquer)
@@ -206,7 +278,9 @@ fenêtre.
   sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral). Les effets d'un
   élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
   d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
-  est dans la section **Forme** de l'onglet **Propriétés**.
+  est dans la section **Forme** de l'onglet **Propriétés**. Quand plusieurs éléments sont sélectionnés, il dit
+  combien, avec des boutons pour les dupliquer ou les supprimer ; **Navigation** et **Style** ne valent que
+  pour un seul élément.
 * **Le menu pop-up d'un titre** ([plus haut](#le-menu-pop-up-dun-titre)) : les commandes qui le créent,
   l'ouvrent, le refont et le retirent sont dans l'onglet **Titre** de l'inspecteur ; celles du menu affiché
   sont aussi dans son onglet **Propriétés**. La barre d'état dit alors **Menu pop-up de « Film »**, et la
@@ -215,9 +289,8 @@ fenêtre.
   **Sombre** ou **Clair**.
 
 La fenêtre fait les mêmes modifications que l'éditeur du téléphone. Pas encore là, par rapport à
-l'ordinateur, entre autres : sélectionner plusieurs éléments, copier et coller d'un menu à l'autre, vos propres
-modèles, la grille et les zones de sécurité, les règles et les repères, le groupement et la répartition
-des éléments, la simulation, la gravure, et une couleur principale autre que le bleu. Les vidéos que
+l'ordinateur, entre autres : la grille et les zones de sécurité, les règles et les repères, le groupement des
+éléments, la gravure, et une couleur principale autre que le bleu. Les vidéos que
 vous choisissez pour un menu ou un titre ouvrent toujours la liste du téléphone, en plein écran.
 
 Comme sur le téléphone, une forme tournée d'un autre angle qu'un quart de tour est dessinée tournée,

@@ -10,7 +10,8 @@ wechseln. Während des Films holt die Taste **Top Menu** der Fernbedienung das H
 
 BDStyler erstellt solche Discs aus Ihren eigenen Videos. Sie:
 
-1. **fügen Ihre Videos hinzu**: Jedes wird zu einem **Titel** der Disc;
+1. **fügen Ihre Videos hinzu**: Jedes wird zu einem **Titel** der Disc (seit 2.11.0 kann ein Titel auch eine
+   [Diashow aus Fotos](05-videos-and-titles.md#foto-diashows-experimentell) sein, experimentell);
 2. **gestalten die Menüs** mit der Maus: einen Hintergrund, Texte, Bilder, Formen und Schaltflächen, wie
    auf einer Präsentationsfolie;
 3. **legen fest, was jede Schaltfläche tut**: einen Titel abspielen, ihn ab einem Kapitel abspielen, ein
@@ -62,7 +63,7 @@ Diese Wörter begegnen Ihnen in BDStyler und in diesem Handbuch. Das
   einer Datei mit der Endung **.bdstyler** gespeichert. Die Projektdatei enthält die Videos nicht: Sie
   merkt sich, wo sie liegen.
 * **Titel**: ein Video der Disc. Ein Film ist ein Titel; jede Folge einer Serie ist ein Titel; jedes
-  Extra ist ein Titel.
+  Extra ist ein Titel. Auch eine Diashow aus Fotos ist ein Titel.
 * **Kapitel**: eine Stelle in einem Titel, zu der der Zuschauer springen kann, mit den Tasten **Weiter**
   und **Zurück** der Fernbedienung oder mit einer Menüschaltfläche („Kapitel 3“).
 * **Menü**: ein Bildschirm der Disc mit Schaltflächen. Eine Disc kann mehrere Menüs haben: ein

@@ -122,34 +122,104 @@ preme **OK**. Il pulsante **+** (**Aggiungi un'azione**) ne aggiunge una; per og
 |---|---|---|
 | **Nessuna azione** | niente | |
 | **Riproduci un titolo** | riproduce un titolo dall'inizio | **Titolo** |
+| **Riproduci titoli di seguito** | riproduce più titoli, uno dopo l'altro ([più sotto](#riprodurre-titoli-di-seguito)) | **Titoli riprodotti di seguito** |
 | **Vai a un menu** | mostra un menu | **Menu**; **(menu principale)** segue il menu principale anche se lo cambi in seguito |
 | **Riproduci da un capitolo** | riproduce un titolo da uno dei suoi capitoli | **Titolo**, **Capitolo** |
-| **Scegli la traccia audio** | cambia la traccia audio | **Traccia audio**: il suo numero sul disco |
-| **Scegli i sottotitoli** | mostra una traccia di sottotitoli, o nessuna | **Sottotitoli**: il suo numero, o **Disattivati** |
+| **Riprendi la riproduzione** (sperimentale) | torna al video che è stato lasciato, dov'era ([più sotto](#il-pulsante-riprendi-sperimentale)) | nessuna |
+| **Scegli la traccia audio** | cambia la traccia audio | **Scegli per**: il suo numero sul disco, o la sua [lingua](#scegliere-per-lingua) |
+| **Scegli i sottotitoli** | mostra una traccia di sottotitoli, o nessuna | **Scegli per**: il suo numero (o **Disattivati**), o la sua [lingua](#scegliere-per-lingua) |
 
 Un pulsante può combinare più azioni: **Scegli la traccia audio** 2, poi **Scegli i sottotitoli** 1, poi
 **Riproduci un titolo**: lo spettatore ottiene il film nella seconda lingua con i primi sottotitoli.
 L'ordine dell'elenco non conta per le impostazioni, ma:
 
-* un pulsante fa **un solo salto**: viene tenuto solo il primo **Riproduci** o **Vai a**, e le verifiche
-  lo segnalano se ce ne sono altri;
+* un pulsante fa **un solo salto**: viene tenuto solo il primo **Riproduci**, **Vai a** o **Riprendi la
+  riproduzione**, e le verifiche lo segnalano se ce ne sono altri;
 * i numeri delle tracce sono quelli della colonna **Disco** della [scheda
   Titolo](05-videos-and-titles.md#tracce-audio).
 
 **Sposta su**, **Sposta giù** ed **Elimina l'azione** riordinano e tolgono le azioni. BDStyler riassume le
 azioni di un pulsante in una frase, come «Scegli la traccia audio 2 poi Riproduci il titolo «Film»».
 
+### Riprodurre titoli di seguito
+
+Novità della 2.11.0. Un solo pulsante può riprodurre più titoli uno dopo l'altro, senza tornare al menu tra
+l'uno e l'altro: gli episodi di una serata, o i momenti di un matrimonio.
+
+1. Seleziona il pulsante. In **Azioni alla conferma**, fai clic su **+**, e scegli **Riproduci titoli di
+   seguito** in **Azione**.
+2. L'elenco **Titoli riprodotti di seguito** mostra tutti i titoli del progetto, ciascuno con una casella da
+   spuntare. Una nuova azione li ha tutti spuntati, nell'ordine del progetto; quelli spuntati sono numerati
+   nell'ordine in cui verranno riprodotti.
+3. Togli la spunta ai titoli che non vuoi. Per cambiare l'ordine, usa le frecce **Sposta su il titolo** e
+   **Sposta giù il titolo**.
+
+Sul disco:
+
+* il primo titolo della sequenza parte subito, e ogni titolo è seguito dal successivo;
+* dopo l'ultimo, il disco fa ciò che quel titolo dice in **Alla fine** (di solito, tornare al menu).
+  L'impostazione **Alla fine** dei titoli precedenti non viene seguita durante la sequenza;
+* un titolo avviato dal suo pulsante segue comunque il proprio **Alla fine**: scegli lì il menu se
+  l'«episodio 3» da solo non deve continuare con l'episodio 4;
+* le scelte di audio e sottotitoli dello stesso pulsante valgono per tutti i titoli della sequenza;
+* nel [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa), un pulsante che resta nel titolo in
+  riproduzione (un capitolo, o il suo inizio) fa proseguire la sequenza; un pulsante che avvia un altro video
+  la interrompe.
+
+Solo un pulsante può avviare una sequenza (non la fine di un titolo, né l'avvio del disco). Una sequenza
+contiene almeno un titolo, e ogni titolo una volta sola. **Non provato su un lettore da salotto.**
+
+I modelli **Serie**, **Matrimonio**, **Viaggio** e **Neonato** usano questa azione: ogni titolo torna al menu
+alla sua fine, e un pulsante **Riproduci tutto** (**Tutto il viaggio** in Viaggio) li riproduce di seguito. Un
+progetto creato da uno di questi modelli prima della 2.11.0 mantiene i titoli concatenati l'uno al successivo
+con **Alla fine**: per cambiarlo, scegli il menu in ogni **Alla fine** e dai al pulsante questa azione.
+
 ### La lingua scelta viene ricordata
 
 Quando un pulsante sceglie una traccia audio o dei sottotitoli, il disco lo ricorda: **ogni titolo
-avviato in seguito** riproduce quella traccia, se ha una traccia con quel numero. Un titolo che non ce
-l'ha riproduce la sua prima traccia audio, e i suoi sottotitoli **All'avvio**. Così funziona un menu
-«Lingue»: lo spettatore sceglie una volta, e tutto il disco segue.
+avviato in seguito** riproduce quella traccia, se ne ha una (con quel numero, o in quella lingua). Un
+titolo che non ce l'ha riproduce la sua prima traccia audio, e i suoi sottotitoli **All'avvio**. Così
+funziona un menu «Lingue»: lo spettatore sceglie una volta, e tutto il disco segue.
 
 > [!NOTE]
-> Il disco ricorda un **numero**, non una lingua. Se la «traccia 2» è l'inglese in un titolo e un
-> commento in un altro, lo spettatore otterrà il commento in quest'ultimo. Dai lo stesso ordine alle
-> tracce di tutti i titoli.
+> Con **Numero di traccia**, il disco ricorda un **numero**, non una lingua. Se la «traccia 2» è l'inglese
+> in un titolo e un commento in un altro, lo spettatore otterrà il commento in quest'ultimo. Dai lo stesso
+> ordine alle tracce di tutti i titoli, oppure [scegli per lingua](#scegliere-per-lingua).
+
+### Scegliere per lingua
+
+Novità della 2.11.0. Su un pulsante di un menu del disco, **Scegli la traccia audio** e **Scegli i
+sottotitoli** hanno un'impostazione **Scegli per**:
+
+* **Numero di traccia** (predefinito): la traccia con quel numero nella colonna **Disco**, come sopra;
+* **Lingua**: l'elenco **Lingua** propone le lingue delle tracce audio, o dei sottotitoli, che i tuoi titoli
+  mettono sul disco, ciascuna scritta nella propria lingua («Français», «English», «Deutsch»; una lingua
+  scritta con un altro alfabeto è indicata nella lingua della finestra). **Scegli per** è disattivato quando
+  nessuna traccia ha una lingua nota.
+
+Ogni titolo riproduce allora la sua **prima** traccia in quella lingua, ovunque sia nell'elenco: quando un
+titolo ne ha più di una, come un audio e un commento, controllane l'ordine. Un titolo senza tracce in quella
+lingua riproduce la sua prima traccia audio, o mantiene i propri sottotitoli **All'avvio**. Le verifiche della
+finestra **Compila il disco** nominano questi titoli. La scelta dura finché un altro pulsante non sceglie un
+numero, **Disattivati** o un'altra lingua. **Non provato su un lettore da salotto.**
+
+### Il pulsante Riprendi (sperimentale)
+
+Novità della 2.11.0, **sperimentale: mai provato su un lettore da salotto**. **Riprendi la riproduzione**
+riporta lo spettatore al video che ha lasciato per andare nei menu: mettilo per esempio su un pulsante del
+menu principale.
+
+* Un video è «lasciato» quando lo spettatore preme **Top Menu** mentre viene riprodotto, o un pulsante del
+  suo menu a comparsa che porta a un menu. Muoversi tra i menu, o premere di nuovo **Top Menu**, non cambia
+  nulla.
+* Il pulsante riprende il video dov'era (un lettore può ripartire da un'immagine vicina), con l'audio e i
+  sottotitoli che aveva. Se faceva parte di una sequenza di titoli, la sequenza continua.
+* Viene ricordato solo l'ultimo video lasciato: avviarne un altro lo sostituisce. Senza un video da
+  riprendere (quando il disco è appena partito, o dopo che il video è finito), il pulsante non fa nulla.
+* L'audio o i sottotitoli che lo spettatore sceglie nel frattempo nei menu valgono per i video avviati in
+  seguito: il video ripreso mantiene i propri.
+* Solo i pulsanti dei menu del disco hanno questa azione: non quelli di un menu a comparsa. Non farne il
+  pulsante predefinito del primo menu, perché all'avvio del disco non c'è niente da riprendere.
 
 ### Nel menu a comparsa di un titolo
 
@@ -159,14 +229,16 @@ qualche differenza:
 * **Ogni pulsante chiude il menu.** Un pulsante senza azione fa solo questo: dove gli altri menu dicono
   **Nessuna azione**, qui c'è scritto **Chiudi il menu**.
 * **Scegli la traccia audio** e **Scegli i sottotitoli** agiscono subito sul film, che continua. Le tracce
-  sono quelle del titolo, in un elenco che ne dà i numeri e le lingue. La scelta viene ricordata per i titoli
-  avviati in seguito, come sopra. Se il titolo non ha più quella traccia, il pulsante lascia l'audio o i
-  sottotitoli come sono, e le verifiche lo dicono.
+  sono quelle del titolo, in un elenco che ne dà i numeri e le lingue (qui non c'è la scelta per lingua). La
+  scelta viene ricordata per i titoli avviati in seguito, come sopra. Se il titolo non ha più quella traccia,
+  il pulsante lascia l'audio o i sottotitoli come sono, e le verifiche lo dicono.
 * **Riproduci da un capitolo** dello stesso titolo ci va senza riavviare il film. Anche i capitoli sono in un
   elenco, con i loro nomi e i loro istanti. **Riproduci un titolo** dello stesso titolo torna al suo inizio,
   anche in questo caso senza uscire dal film (**Dall'inizio** nel menu già pronto).
 * **Vai a un menu**, e **Riproduci un titolo** o **Riproduci da un capitolo** quando si tratta di un altro
-  titolo, escono dal film, come fanno i pulsanti di qualsiasi menu.
+  titolo, escono dal film, come fanno i pulsanti di qualsiasi menu. **Riproduci titoli di seguito** avvia la
+  sua sequenza dal primo titolo.
+* **Riprendi la riproduzione** non viene proposta: il film è ancora in riproduzione sotto il menu.
 * **Niente immagine di un video.** Una [miniatura video](#le-miniature-video) viene masterizzata nello sfondo
   di un menu, e un menu a comparsa non ha sfondo: i suoi pulsanti non hanno la sezione **Miniatura video**. Un
   pulsante che ha già una miniatura (copiato da un altro menu, per esempio) mostra il simbolo di riproduzione,

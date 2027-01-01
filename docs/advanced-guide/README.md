@@ -6,9 +6,11 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 2.10**, whose discs are those of 1.6.0, but for the effects of the menus,
+Everything here describes **BDStyler 2.11**, whose discs are those of 1.6.0, but for the effects of the menus,
 the pictures, frames and shapes of the buttons, since 2.4.0, the pop-up menus, since 2.5.0, what Kodi needs
-(the menu clips, large button pictures, the first milliseconds of a sound) and, since 2.6.0, the discs on DVD. When a behavior comes from
+(the menu clips, large button pictures, the first milliseconds of a sound), since 2.6.0, the discs on DVD and,
+since 2.11.0, for the projects that use them, titles played in a row, sound and subtitles chosen by their
+language, resuming playback (experimental) and photo slideshows (experimental). When a behavior comes from
 a trial on real hardware, the guide says so and names the hardware; when nothing was tried, it says that
 too.
 
@@ -18,14 +20,15 @@ too.
    image; the files of the disc; menus, buttons and remembered tracks as HDMV commands.
 2. [Video and audio](02-video-and-audio.md): the encoding, the three qualities, the frame rate of the
    disc, the copy without re-encoding, chapters found in the picture and the sound, what becomes of each
-   sound track.
+   sound track, and the video of a photo slideshow.
 3. [Subtitles](03-subtitles.md): the sources, how text is drawn, the PGS stream, the tracks shown at
    start and those chosen in a menu.
 4. [Menus in depth](04-menus-in-depth.md): what a menu becomes on the disc, the palette of the buttons,
    navigation, actions, music, a video behind a menu, and the pop-up menu of a title.
 5. [Templates](05-templates.md): the built-in templates, slots, `.bdtemplate` files.
-6. [Files and settings](06-files-and-settings.md): the project file, the preferences, the configuration
-   folder, the recovery copies, the journal, and the settings that the interface does not show yet.
+6. [Files and settings](06-files-and-settings.md): the project file, the import of a DVDStyler project
+   (experimental), the preferences, the configuration folder, the recovery copies, the journal, and the
+   settings that the interface does not show yet.
 7. [The command line](07-command-line.md): `bdstyler-cli`, for scripts.
 8. [Checks and diagnosis](08-checks-and-diagnosis.md): what is checked before, during and after a
    compilation, and what no check can prove.

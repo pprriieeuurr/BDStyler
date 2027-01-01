@@ -73,8 +73,10 @@ Alla fine BDStyler rilegge il disco e lo confronta con l'immagine.
 
 La parte **Progetti** dell'app apre progetti interi, con i loro menu, i loro titoli e le impostazioni del disco. Su un tablet grande, tenuto in orizzontale, trovi perfino una finestra come quella del computer.
 
+Da BDStyler 2.11.0 puoi anche selezionare più elementi insieme, copiarli e incollarli, provare i menu con un telecomando sullo schermo e creare i tuoi modelli.
+
 > [!WARNING]
-> Questo editor non è ancora stato usato su un vero telefono, e su un tablet lo si è solo visto aprirsi. Conserva una copia di un progetto prima di modificarlo lì.
+> Questo editor non è ancora stato usato su un vero telefono, e su un tablet lo si è solo visto aprirsi. Niente di quello che aggiunge la versione 2.11.0 è stato provato su un telefono o su un tablet. Conserva una copia di un progetto prima di modificarlo lì.
 
 ## E adesso?
 

@@ -163,8 +163,8 @@ Before you click **Compile**, the **Checks** list says what BDStyler found, line
 * **✗**, in red: an **error**. The disc cannot be made until you fix it. The line says what and where.
 * **⚠**: a **warning**. The disc can be made, but something will not be as you might expect: a video
   whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music or a
-  video behind it, or a pop-up menu (all experimental), a size above 90 % of the disc chosen (no disc filled
-  close to its capacity has been burned yet)…
+  video behind it, a pop-up menu, a photo slideshow or a **Resume playback** button (all experimental), a size
+  above 90 % of the disc chosen (no disc filled close to its capacity has been burned yet)…
 * **✓**: good news, such as the size fitting on the disc chosen with room to spare.
 
 The list also says how the videos will be converted, and how much room the disc may take compared with
@@ -180,7 +180,7 @@ The errors you are most likely to meet, and what to do:
 | A menu is not the size of the disc | click an empty part of the menu, then **Convert to the disc format** on the **Properties** tab (or change the video format in the Compile window, which converts every menu) |
 | Two buttons of a pop-up menu overlap | move them apart: the format of the discs does not allow it |
 | The area of a button, with its [separate text](07-buttons.md#text-apart-from-the-picture), overlaps another button | move them apart |
-| A file is missing (video, subtitles, music, video behind a menu) | put it back, or choose it again |
+| A file is missing (video, subtitles, music, video behind a menu, photo of a slideshow) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 
 The [reference of checks](../../reference/checks.md) lists every message.
@@ -196,6 +196,9 @@ hidden once the compilation starts, so that the progress, the log and the button
 * Converting the videos is the long part: allow roughly as long as the videos last, more on a modest
   computer or in high quality. Each menu with a [video behind it](06-menus.md#a-video-behind-a-menu) is also
   converted, in a few minutes: the log says *Encoding menu “…” with its video background (a few minutes)…*.
+* A [photo slideshow](05-videos-and-titles.md#photo-slideshows-experimental) (experimental, since 2.11.0) is first
+  made into a video (*Slideshow “…”: photo 3 of 40*, then its music), which is then converted like the others.
+  This takes some room for a temporary file in the folder of the disc. **Not tried on a set-top player.**
 * You can keep working on other things. BDStyler refuses to quit while it compiles. If another window is
   in front when the compilation ends, BDStyler asks for your attention (on Windows, its button in the
   taskbar flashes), unless the burn starts by itself.

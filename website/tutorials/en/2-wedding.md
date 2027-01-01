@@ -1,7 +1,7 @@
 +++
 title = "A wedding disc"
-summary = "Four videos that play one after another, your photo behind the menu, your names on it."
-goal = "The whole day in four parts that play one after the other, a menu with your names and your photo, and copies for the family."
+summary = "Four videos to watch one by one or all in a row, your photo behind the menu, your names on it."
+goal = "The whole day in four parts, to watch one by one or all in a row, a menu with your names and your photo, and copies for the family."
 minutes = 20
 needs = [
     "BDStyler, [installed](page:download) with ffmpeg",
@@ -49,13 +49,13 @@ The photo could be the background of the menu, but it would hide the colors of t
 
 ![The photo behind the names, at 30% opacity](wedding-photo)
 
-## 6. See how one part leads to the next
+## 6. See how “Play all” plays the day
 
-Click the first video in the list on the left. On the **Title** tab, **At the end** says what plays next: the reception. The reception leads to the dinner, the dinner to the party, and the party back to the menu. The template did this for you, and you can change it here.
+Click **Play all** on the menu. On the **Properties** tab, under **Actions on activation**, its action is **Play titles in a row**, and the list **Titles played in a row** holds the four parts, numbered in the order they play: the ceremony, the reception, the dinner and the party. The template did this for you. Untick a part to leave it out, or change the order with the arrows.
 
-![The Title tab of the ceremony: at its end, the reception plays](wedding-end)
+A part chosen with its own button plays alone, and then the menu comes back: that is what **At the end** says, on the **Title** tab of each video.
 
-Try it: press **F5**, then **Enter** on **Play all**. Press **End** to jump to the end of each part, and watch what comes next. **F5** stops the simulation.
+Try it: press **F5**, then **Enter** on **Play all**. Press **End** to jump to the end of each part, and watch what comes next. **F5** stops the simulation. No set-top player has been tried with this action yet: check it on yours in step 8.
 
 ## 7. Make it fit on one disc
 
@@ -71,7 +71,7 @@ Click it, and choose **Fitted to the disc**. BDStyler then computes the quality 
 1. Click **Compile**, read the **Checks**, then click the blue **Compile** button. Allow about as long as the videos last, and often longer.
 2. When it is done, click **Diagnose the disc**. Read the result, then close that window.
 3. Click **Burn** at the top of the window, then **Burn an ISO image**, and choose the image that BDStyler has just made, next to your project.
-4. Burn one disc only, and try it on your living room player: every button, and the change from one part to the next.
+4. Burn one disc only, and try it on your living room player: every button, and **Play all** from one part to the next.
 
 > [!TIP]
 > Make that first disc on a BD-RE, which can be erased. [Burn without waste](tutorial:test-disc) shows how.

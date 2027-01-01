@@ -123,33 +123,102 @@ sorte :
 |---|---|---|
 | **Aucune action** | rien | |
 | **Lire un titre** | lit un titre depuis son début | **Titre** |
+| **Lire des titres à la suite** | lit plusieurs titres, l'un après l'autre ([ci-dessous](#lire-des-titres-à-la-suite)) | **Titres lus à la suite** |
 | **Aller à un menu** | affiche un menu | **Menu** ; **(menu principal)** suit le menu principal, même si vous le changez plus tard |
 | **Lire à partir d'un chapitre** | lit un titre à partir de l'un de ses chapitres | **Titre**, **Chapitre** |
-| **Choisir la piste audio** | change de bande-son | **Piste audio** : son numéro sur le disque |
-| **Choisir les sous-titres** | affiche une piste de sous-titres, ou aucune | **Sous-titres** : son numéro, ou **Désactivés** |
+| **Reprendre la lecture** (expérimental) | revient à la vidéo quittée, là où elle en était ([ci-dessous](#le-bouton-reprendre-expérimental)) | aucun |
+| **Choisir la piste audio** | change de bande-son | **Choisir par** : son numéro sur le disque, ou sa [langue](#choisir-par-la-langue) |
+| **Choisir les sous-titres** | affiche une piste de sous-titres, ou aucune | **Choisir par** : son numéro (ou **Désactivés**), ou sa [langue](#choisir-par-la-langue) |
 
 Un bouton peut combiner des actions : **Choisir la piste audio 2**, puis **Choisir les sous-titres 1**,
 puis **Lire un titre** : le spectateur a le film dans la deuxième langue avec les premiers sous-titres.
 L'ordre de la liste ne compte pas pour les réglages, mais :
 
-* un bouton fait **un seul saut** : seul le premier **Lire** ou **Aller à** est gardé, et les
-  vérifications le disent s'il y en a d'autres ;
+* un bouton fait **un seul saut** : seul le premier **Lire**, **Aller à** ou **Reprendre la lecture** est
+  gardé, et les vérifications le disent s'il y en a d'autres ;
 * les numéros des pistes sont ceux de la colonne **Disque** de l'[onglet Titre](05-videos-and-titles.md#pistes-audio).
 
 **Monter**, **Descendre** et **Supprimer l'action** réordonnent et retirent les actions. BDStyler résume
 les actions d'un bouton en une phrase, comme « Choisir la piste audio 2 puis Lire le titre « Film » ».
 
+### Lire des titres à la suite
+
+Nouveau dans la 2.11.0. Un bouton peut lire plusieurs titres l'un après l'autre, sans revenir au menu entre
+eux : les épisodes d'une soirée, ou les moments d'un mariage.
+
+1. Sélectionnez le bouton. Dans **Actions à la validation**, cliquez sur **+**, et choisissez **Lire des
+   titres à la suite** dans **Action**.
+2. La liste **Titres lus à la suite** montre chaque titre du projet, avec une case à cocher. Une nouvelle
+   action les a tous cochés, dans l'ordre du projet ; les titres cochés sont numérotés dans l'ordre où ils
+   seront lus.
+3. Décochez les titres dont vous ne voulez pas. Pour changer l'ordre, utilisez les flèches **Monter le titre**
+   et **Descendre le titre**.
+
+Sur le disque :
+
+* le premier titre de la suite démarre tout de suite, et chaque titre est suivi du suivant ;
+* après le dernier, le disque fait ce que ce titre dit dans **À la fin** (en général, le retour au menu). Le
+  réglage **À la fin** des titres qui le précèdent n'est pas suivi pendant la suite ;
+* un titre lancé par son propre bouton suit toujours son réglage **À la fin** : choisissez-y le menu si
+  « l'épisode 3 » seul ne doit pas enchaîner sur l'épisode 4 ;
+* les choix de son et de sous-titres du même bouton valent pour tous les titres de la suite ;
+* dans le [menu pop-up](05-videos-and-titles.md#menu-pop-up), un bouton qui reste dans le titre en lecture (un
+  chapitre, ou son début) laisse la suite continuer ; un bouton qui lance une autre vidéo y met fin.
+
+Seul un bouton peut lancer une suite (ni la fin d'un titre, ni le démarrage du disque). Une suite compte au
+moins un titre, et chaque titre une seule fois. **Pas essayé sur une platine.**
+
+Les modèles **Série**, **Mariage**, **Voyage** et **Bébé** s'en servent : chaque titre revient au menu à sa
+fin, et un bouton **Tout lire** (**Tout le voyage** dans Voyage) les enchaîne. Un projet fait avec l'un de ces
+modèles avant la 2.11.0 garde ses titres enchaînés l'un à l'autre par **À la fin** : pour le changer,
+choisissez le menu dans chaque **À la fin** et donnez au bouton cette action.
+
 ### La langue choisie est retenue
 
 Quand un bouton choisit une piste audio ou des sous-titres, le disque s'en souvient : **chaque titre lancé
-ensuite** joue cette piste, s'il a une piste de ce numéro. Un titre qui ne l'a pas joue sa première piste
-audio, et ses propres sous-titres **Au lancement**. C'est ainsi que fonctionne un menu « Langues » : le
-spectateur choisit une fois, et tout le disque suit.
+ensuite** joue cette piste, s'il en a une (de ce numéro, ou dans cette langue). Un titre qui ne l'a pas joue
+sa première piste audio, et ses propres sous-titres **Au lancement**. C'est ainsi que fonctionne un menu
+« Langues » : le spectateur choisit une fois, et tout le disque suit.
 
 > [!NOTE]
-> Le disque retient un **numéro**, pas une langue. Si la « piste 2 » est l'anglais dans un titre et un
-> commentaire dans un autre, le spectateur aura le commentaire dans celui-là. Donnez le même ordre aux
-> pistes de tous les titres.
+> Avec **Numéro de piste**, le disque retient un **numéro**, pas une langue. Si la « piste 2 » est l'anglais
+> dans un titre et un commentaire dans un autre, le spectateur aura le commentaire dans celui-là. Donnez le
+> même ordre aux pistes de tous les titres, ou [choisissez par la langue](#choisir-par-la-langue).
+
+### Choisir par la langue
+
+Nouveau dans la 2.11.0. Sur un bouton d'un menu du disque, **Choisir la piste audio** et **Choisir les
+sous-titres** ont un réglage **Choisir par** :
+
+* **Numéro de piste** (par défaut) : la piste de ce numéro dans la colonne **Disque**, comme ci-dessus ;
+* **Langue** : la liste **Langue** propose les langues des pistes audio, ou des sous-titres, que vos titres
+  mettent sur le disque, chacune écrite dans sa propre langue (« Français », « English », « Deutsch » ; une
+  langue écrite dans un autre alphabet est nommée dans la langue de la fenêtre). **Choisir par** est grisé
+  quand aucune piste n'a de langue connue.
+
+Chaque titre joue alors sa **première** piste dans cette langue, quelle que soit sa place : quand un titre en a
+plusieurs, comme une bande-son et un commentaire, vérifiez leur ordre. Un titre qui n'a pas de piste dans cette
+langue joue sa première piste audio, ou garde ses propres sous-titres **Au lancement**. Les vérifications de la
+boîte **Compiler le disque** nomment ces titres. Le choix dure jusqu'à ce qu'un autre bouton choisisse un
+numéro, **Désactivés** ou une autre langue. **Pas essayé sur une platine.**
+
+### Le bouton Reprendre (expérimental)
+
+Nouveau dans la 2.11.0, **expérimental : jamais essayé sur une platine**. **Reprendre la lecture** ramène le
+spectateur à la vidéo qu'il a quittée pour aller dans les menus : mettez cette action sur un bouton du menu
+principal, par exemple.
+
+* Une vidéo est « quittée » quand le spectateur appuie sur **Top Menu** pendant qu'elle joue, ou sur un bouton
+  de son menu pop-up qui mène à un menu. Parcourir les menus, ou appuyer de nouveau sur **Top Menu**, n'y
+  change rien.
+* Le bouton reprend la vidéo là où elle en était (un lecteur peut repartir d'une image voisine), avec le son et
+  les sous-titres qu'elle avait. Si elle faisait partie d'une suite de titres, la suite continue.
+* Seule la dernière vidéo quittée est retenue : en lancer une autre la remplace. Sans vidéo à reprendre (quand
+  le disque vient de démarrer, ou après la fin de la vidéo), le bouton ne fait rien.
+* Un son ou des sous-titres que le spectateur choisit entre-temps dans les menus valent pour les vidéos lancées
+  ensuite : la vidéo reprise garde les siens.
+* Seuls les boutons des menus du disque ont cette action : pas ceux d'un menu pop-up. N'en faites pas le
+  bouton par défaut du premier menu, puisqu'il n'y a rien à reprendre quand le disque démarre.
 
 ### Dans le menu pop-up d'un titre
 
@@ -159,14 +228,16 @@ différences près :
 * **Chaque bouton referme le menu.** Un bouton sans action ne fait que cela : **Fermer le menu** est écrit là
   où les autres menus disent **Aucune action**.
 * **Choisir la piste audio** et **Choisir les sous-titres** agissent tout de suite sur le film, qui continue.
-  Les pistes sont celles du titre, dans une liste qui donne leurs numéros et leurs langues. Le choix est
-  retenu pour les titres lancés ensuite, comme plus haut. Si le titre n'a plus cette piste, le bouton laisse
-  le son ou les sous-titres comme ils sont, et les vérifications le disent.
+  Les pistes sont celles du titre, dans une liste qui donne leurs numéros et leurs langues (il n'y a pas ici de
+  choix par la langue). Le choix est retenu pour les titres lancés ensuite, comme plus haut. Si le titre n'a
+  plus cette piste, le bouton laisse le son ou les sous-titres comme ils sont, et les vérifications le disent.
 * **Lire à partir d'un chapitre** du même titre y va sans relancer le film. Les chapitres sont eux aussi dans
   une liste, avec leurs noms et leurs instants. **Lire un titre** du même titre revient à son début, sans
   quitter le film non plus (**Depuis le début** dans le menu tout prêt).
 * **Aller à un menu**, et **Lire un titre** ou **Lire à partir d'un chapitre** quand il s'agit d'un autre
-  titre, quittent le film, comme le font les boutons de n'importe quel menu.
+  titre, quittent le film, comme le font les boutons de n'importe quel menu. **Lire des titres à la suite**
+  commence sa suite par son premier titre.
+* **Reprendre la lecture** n'est pas proposé : le film joue encore sous le menu.
 * **Pas d'image d'une vidéo.** Une [vignette vidéo](#les-vignettes-vidéo) est gravée dans le fond d'un menu,
   et un menu pop-up n'a pas de fond : ses boutons n'ont pas de section **Vignette vidéo**. Un bouton qui a
   déjà une vignette (copié d'un autre menu, par exemple) montre le signe de lecture, sur le disque aussi, et

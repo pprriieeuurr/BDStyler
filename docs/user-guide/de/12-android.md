@@ -46,13 +46,19 @@ einem Cloud-Ordner) und wählen Sie dann in BDStyler auf dem Computer **Datei �
 Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer oder legt neue an:
 
 * **Projekt öffnen…** öffnet ein auf das Telefon kopiertes Projekt; **Neues Projekt…** legt eines aus
-  einer Vorlage an; **Fortsetzen** holt Änderungen zurück, die nicht gespeichert wurden.
+  einer Vorlage an, aus [einer eigenen](#eigene-vorlagen) oder einer von BDStyler; **Fortsetzen** holt
+  Änderungen zurück, die nicht gespeichert wurden.
 * Drei Registerkarten: **Menüs**, **Titel** und **Disc**.
-  * **Menüs**: Tippen Sie ein Element an, um es auszuwählen, ziehen Sie es, um es zu verschieben, ziehen
-    Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
+  * **Menüs**: Tippen Sie ein Element an, um es auszuwählen (halten Sie es gedrückt, um
+    [mehrere auszuwählen](#mehrere-elemente-auswählen-kopieren-und-einfügen)), ziehen Sie die Auswahl, um sie
+    zu verschieben, ziehen Sie die Ecke eines einzelnen Elements, um seine Größe zu ändern. Fügen Sie Texte,
+    Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü.
+    Hauptmenü. Seit 2.11.0 gehören zu den Aktionen **Titel nacheinander abspielen**
+    ([wie](07-buttons.md#titel-nacheinander-abspielen)), **Wiedergabe fortsetzen**
+    ([experimentell](07-buttons.md#die-fortsetzen-schaltfläche-experimentell)) und die Wahl eines Tons oder von
+    Untertiteln **nach ihrer Sprache** ([wie](07-buttons.md#nach-sprache-auswählen)).
     Seit 2.8.0 kann hinter einem Menü ein Video laufen (experimentell, noch nie auf einem Player
     ausprobiert): Wählen Sie **Video in Schleife** bei **Hintergrund**, dann unter **Video** eine Datei des
     Telefons; **Skalierung** passt es an. Das Telefon misst das Video und lehnt eine Datei ab, die es nicht
@@ -119,6 +125,10 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     wie auf dem Computer zwischen **Bei Bedarf in AC-3 umgewandelt** und **Originalton (experimentell)** und
     sagt, was die Spur auf der Disc wird (siehe
     [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)).
+    Eine am Computer erstellte [Foto-Diashow](05-videos-and-titles.md#foto-diashows-experimentell)
+    (experimentell) zeigt die Zahl ihrer Fotos: Sie können ihre Kapitel umbenennen oder mit **Durch ein Video
+    ersetzen…** ein Video an ihre Stelle setzen, aber keine erstellen und weder ihre Fotos noch deren Dauern
+    oder ihre Musik ändern.
   * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ (seit
     2.6.0 auch DVD-5 und DVD-9: [AVCHD-Discs auf DVD](09-making-the-disc.md#avchd-discs-auf-dvd-experimentell),
     experimentell), die Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: teilweise auf einem
@@ -147,10 +157,74 @@ Ein auf dem Telefon gespeichertes Projekt behält die Pfade, die der Computer ve
 oder ein Bild des Projekts nicht auf dem Telefon, listet die App es unter **Fehlende Dateien** auf: Kopieren
 Sie sie auf das Telefon, dann **Auf diesem Telefon suchen**; sie werden anhand ihrer Namen gefunden.
 
-Was das Telefon nicht kann: mehrere Elemente gleichzeitig auswählen, zwischen Menüs kopieren und
-einfügen, die Simulation, eigene Vorlagen und das Brennen. Eine Form, die um einen anderen Winkel als
-eine Vierteldrehung gedreht ist, wird gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in
-der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
+Was das Telefon nicht kann: Elemente gruppieren oder die Gruppierung aufheben (eine am Computer erstellte
+Gruppe wird als Ganzes ausgewählt und verschoben), eine Diashow erstellen oder ändern, ein DVDStyler-Projekt
+importieren und brennen. Eine Form, die um einen anderen Winkel als eine Vierteldrehung gedreht ist, wird
+gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in der Größe ändern, ist der ihres Kastens,
+bevor sie gedreht wird.
+
+### Mehrere Elemente auswählen, kopieren und einfügen
+
+Seit 2.11.0.
+
+* **Tippen** Sie ein Element an, um es auszuwählen; eine am Computer erstellte Gruppe wird als Ganzes
+  ausgewählt, und ein zweites Antippen behält nur dieses Element. **Halten Sie ein Element gedrückt**, um es
+  zur Auswahl hinzuzufügen oder daraus zu entfernen. Tippen Sie auf eine freie Stelle, um nichts auszuwählen.
+  In der Liste der Elemente unter dem Menü (auf einem Tablet in den Ebenen des Seitenbereichs) wählt ein
+  Antippen ein Element allein aus, und ein langes Drücken fügt es zur Auswahl hinzu oder entfernt es daraus.
+* Ziehen Sie die Auswahl, um sie als Ganzes zu verschieben; gesperrte Elemente bleiben, wo sie sind.
+* Über dem Menü wirken Schaltflächen auf die Auswahl: **Duplizieren**, **Löschen**, **Anordnung**,
+  **Ausrichten**, **Verteilen** (ab drei Elementen), **Kopieren** und **Ausschneiden**; sobald etwas kopiert
+  wurde, **Einfügen**. Mehrere Elemente werden an dem Kasten ausgerichtet, der sie alle umschließt, ein
+  einzelnes Element am Menü. Auf einem Tablet stehen Kopieren, Ausschneiden, Einfügen, Ausrichten, Verteilen
+  und die Reihenfolge in der Werkzeugleiste, und auch eine Tastatur funktioniert: **Strg+C**, **Strg+X**,
+  **Strg+V**, **Strg+A** (alles markieren), **Strg+D** (duplizieren), **Entf**, **Esc** und die Pfeiltasten,
+  um die Auswahl zu verschieben (mit **Umschalt** um je 10 Pixel).
+* Was Sie kopieren, lässt sich in ein anderes Menü oder ein anderes Projekt einfügen, solange die App geöffnet
+  bleibt. Es ist die eigene Zwischenablage von BDStyler, nicht die des Telefons: Sie geht verloren, wenn
+  Android die App schließt, und nichts gelangt vom Telefon auf den Computer. Das Eingefügte behält seine
+  Stelle oder rückt etwas zur Seite, wenn es ein Element genau verdecken würde. Zusammen eingefügte
+  Schaltflächen behalten die Pfeiltasten zwischen sich.
+
+### Die Disc am Bildschirm ausprobieren
+
+Seit 2.11.0 spielt **▶ Simulieren** (über dem Menü; auf einem Tablet **Simulieren** in der Werkzeugleiste oder
+**F5** auf einer Tastatur) die Disc auf dem Bildschirm ab, wie [auf einem Computer](08-trying-the-disc.md).
+Währenddessen lässt sich nichts ändern; **Zurück zur Bearbeitung** oder die Zurück-Geste führt zum Editor
+zurück, auf das zuletzt gesehene Menü.
+
+* Die Simulation beginnt mit dem gezeigten Menü (bei einem Pop-up-Menü mit laufendem Film und geöffnetem
+  Menü). Sie spielt nicht ab, was die Disc zuerst abspielt.
+* Tippen Sie eine Schaltfläche des Menüs an, um sie zu betätigen, oder verwenden Sie die auf dem Bildschirm
+  gezeichnete Fernbedienung: **Top Menu**, **Pop-up-Menü**, die Pfeiltasten und **OK**,
+  **Vorheriges Kapitel**, **Nächstes Kapitel** und **Ende des Titels**. Auch eine Tastatur funktioniert (die
+  Pfeiltasten, die **Eingabetaste**, **Pos1** für Top Menu, **Bild auf**, **Bild ab**, **Ende** und **P**),
+  ebenso die Pfeiltasten und **OK** einer Fernbedienung.
+* Die Videos werden nicht gezeigt: Ein dunkler Bildschirm nennt den Titel, das Kapitel und die Spuren, über
+  einer Leiste der Kapitel.
+* Lässt sich die Disc noch nicht erstellen, sagt eine Meldung, warum, und nur die Menüs werden ausprobiert:
+  Die Pfeiltasten und die Schaltflächen, die zu einem Menü führen, funktionieren, die Videos starten nicht.
+
+### Eigene Vorlagen
+
+Seit 2.11.0 erstellt und bewahrt das Telefon eigene Vorlagen, wie der Computer.
+
+* Im Editor **⋮ › Als Vorlage speichern…** (auf einem Tablet **Datei › Als Vorlage speichern…**): Füllen Sie
+  das Feld **Name** aus (und wenn Sie möchten **Beschreibung**), dann **Vorlage speichern**. Die Menüs
+  bleiben erhalten, mit ihren Bildern und ihrer Musik; die Videos, Untertitel, Kapitel und Pop-up-Menüs nicht:
+  Jeder Titel wird zu einem Platzhalter, den Sie füllen.
+* **Neues Projekt…** listet sie unter **Meine Vorlagen**. Das **⋮** einer Vorlage bietet **Exportieren…**
+  (eine `.bdtemplate`-Datei, dieselbe wie auf einem Computer), **Umbenennen…** und **Löschen**.
+  **Vorlage importieren…** fügt eine hinzu, die Ihnen jemand gegeben hat oder die Sie auf Ihrem Computer
+  exportiert haben. Der Teil **Disc aus Videos** bietet nur die Vorlagen von BDStyler an.
+* Die Vorlagen werden in der App aufbewahrt: Sie zu deinstallieren oder ihre Daten zu löschen, löscht sie.
+  Exportieren Sie die, die Sie behalten möchten. Ein Projekt aus einer eigenen Vorlage bekommt eine Kopie
+  ihrer Dateien, in `Download/BDStyler/Media/Templates`.
+
+> [!WARNING]
+> Die Auswahl mehrerer Elemente, Kopieren und Einfügen, die Simulation und eigene Vorlagen wurden noch nicht
+> auf einem Telefon oder einem Tablet ausprobiert. Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es
+> ändern.
 
 ### Das Pop-up-Menü eines Titels
 
@@ -173,13 +247,14 @@ Telefon macht dasselbe wie der Computer.
   hinzufügen** beginnt mit einem Kapitel desselben Titels. Die Nummer einer Spur oder eines Kapitels tippen
   Sie ein, wie bei jeder Schaltfläche auf dem Telefon: Die Listen, die der Computer für dieses Menü hat, gibt
   es hier nicht.
-* Das Telefon hat keine Simulation: Um das Menü vor dem Brennen über dem Film zu sehen, öffnen Sie das Projekt
-  auf einem Computer ([Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md)).
+* Um das Menü vor dem Brennen über dem Film zu sehen, drücken Sie in diesem Menü
+  [**▶ Simulieren**](#die-disc-am-bildschirm-ausprobieren): Der Film erscheint als dunkler Bildschirm mit
+  seinem Namen.
 
 > [!WARNING]
 > Nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert; erst ein Player hat ein
 > Pop-up-Menü gezeigt, und zwar eines, das auf einem Computer erstellt wurde. Und ein Projekt, das diese
-> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.7 oder älter nicht
+> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.10 oder älter nicht
 > mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie BDStyler auf jedem davon.
 
 ## Auf einem Tablet
@@ -193,12 +268,13 @@ wenn die Fenstergröße sich ändert, mit dem Projekt, wie es war. Auf einem Tab
 Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des Fensters.
 
 * **Oben**: der Name des Projekts und ob es gespeichert ist, das Menü **Datei** (Speichern, Speichern
-  unter, Kompilieren, Schließen), Rückgängig, Wiederholen, Speichern und die **Befehlssuche** (mit der
-  Tastatur: Alt+Q), die die wichtigsten Befehle des Fensters über ihren Namen findet (Datei,
-  Bearbeiten, Hinzufügen, Anordnen, Menü und Ansicht, die Zoom und Darstellung enthält). Rechts in der Leiste blenden
-  zwei Schaltflächen den Seitenbereich und den Inspektor ein oder aus.
+  unter, Als Vorlage speichern, Kompilieren, Schließen), Rückgängig, Wiederholen, Speichern und die
+  **Befehlssuche** (mit der Tastatur: Alt+Q), die die wichtigsten Befehle des Fensters über ihren Namen findet
+  (Datei, Bearbeiten, Hinzufügen, Anordnen, Menü und Ansicht, die Zoom und Darstellung enthält). Rechts in der
+  Leiste blenden zwei Schaltflächen den Seitenbereich und den Inspektor ein oder aus.
 * **Werkzeugleiste**: einen Text, ein Bild, eine Form oder eine Schaltfläche hinzufügen; Videos oder ein
-  Menü hinzufügen; das ausgewählte Element ausrichten und nach vorn oder hinten stellen. Rechts zeigt die
+  Menü hinzufügen; kopieren, ausschneiden und einfügen; die Auswahl ausrichten, verteilen und anordnen;
+  **Simulieren**. Rechts zeigt die
   **Anzeige der Disc** in Blau, Bernstein oder Rot, wie groß die Disc im Verhältnis zum Platz ihres Typs
   werden darf; sie öffnet **Kompilieren** mit den Einstellungen, den Farben, den Problemen und der
   Kompilierung.
@@ -212,7 +288,9 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel). Die Effekte
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
   **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
-  **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**.
+  **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**. Sind mehrere
+  Elemente ausgewählt, sagt er, wie viele, mit Schaltflächen zum Duplizieren oder Löschen; **Navigation** und
+  **Stil** gelten nur für ein einzelnes Element.
 * **Das Pop-up-Menü eines Titels** ([weiter oben](#das-pop-up-menü-eines-titels)): Die Befehle, die es
   erstellen, öffnen, neu erstellen und entfernen, stehen auf der Registerkarte **Titel** des Inspektors, die
   für das gezeigte Menü auch auf seiner Registerkarte **Eigenschaften**. Die Statusleiste sagt dann
@@ -222,9 +300,8 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   **Dunkel** oder **Hell**.
 
 Das Fenster macht dieselben Änderungen wie der Editor des Telefons. Noch nicht dabei, verglichen mit
-dem Computer, unter anderem: mehrere Elemente auswählen, zwischen Menüs kopieren und einfügen, eigene Vorlagen, das
-Raster und die Sicherheitsbereiche, die Lineale und Hilfslinien, das Gruppieren und Verteilen von
-Elementen, die Simulation, das Brennen und eine andere Akzentfarbe als Blau. Die Videos, die Sie für ein
+dem Computer, unter anderem: das Raster und die Sicherheitsbereiche, die Lineale und Hilfslinien, das
+Gruppieren von Elementen, das Brennen und eine andere Akzentfarbe als Blau. Die Videos, die Sie für ein
 Menü oder einen Titel wählen, öffnen weiterhin die Liste des Telefons im Vollbild.
 
 Wie auf dem Telefon wird eine Form, die um einen anderen Winkel als eine Vierteldrehung gedreht ist,

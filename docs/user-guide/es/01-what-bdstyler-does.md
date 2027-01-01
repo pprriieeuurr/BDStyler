@@ -10,7 +10,8 @@ vuelve a mostrar el menú principal.
 
 BDStyler crea discos así a partir de tus propios vídeos. Tú:
 
-1. **añades tus vídeos**: cada uno se convierte en un **título** del disco;
+1. **añades tus vídeos**: cada uno se convierte en un **título** del disco (desde la 2.11.0, un título
+   también puede ser un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental), experimental);
 2. **diseñas los menús** con el ratón: un fondo, textos, imágenes, formas y botones, como en una
    diapositiva de una presentación;
 3. **dices qué hace cada botón**: reproducir un título, reproducirlo desde un capítulo, mostrar otro
@@ -61,7 +62,7 @@ las reúne todas.
   archivo cuyo nombre termina en **.bdstyler**. El archivo del proyecto no contiene los vídeos: recuerda
   dónde están.
 * **Título**: un vídeo del disco. Una película es un título; cada episodio de una serie es un título;
-  cada extra es un título.
+  cada extra es un título. Un pase de fotos es también un título.
 * **Capítulo**: un punto de un título al que el espectador puede saltar, con las teclas **Siguiente** y
   **Anterior** del mando o con un botón de menú («Capítulo 3»).
 * **Menú**: una pantalla del disco, con botones. Un disco puede tener varios menús: un **menú

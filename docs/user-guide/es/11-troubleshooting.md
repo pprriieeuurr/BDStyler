@@ -187,9 +187,10 @@ esto, por favor, comunícalo.
 
 ### Suena el idioma o salen los subtítulos equivocados
 
-Un botón de menú elige una pista por su **número**: comprueba, en la pestaña **Título** de cada título, que
-las pistas están en el mismo orden en todos. Consulta
-[Los botones](07-buttons.md#el-idioma-elegido-se-recuerda).
+Un botón de menú elige una pista por su **número**, salvo que esté configurado para elegir [por el
+idioma](07-buttons.md#elegir-por-el-idioma). Con un número, comprueba en la pestaña **Título** de cada título que
+las pistas están en el mismo orden en todos ([más](07-buttons.md#el-idioma-elegido-se-recuerda)). Con un
+idioma, cada título reproduce su primera pista en ese idioma: comprueba el idioma y el orden de sus pistas.
 
 ### La tecla Pop-up no hace nada
 

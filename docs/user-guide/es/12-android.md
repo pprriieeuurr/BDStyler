@@ -46,13 +46,19 @@ la nube) y luego, en BDStyler en el ordenador, **Archivo › Grabar una imagen I
 La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o crea otros nuevos:
 
 * **Abrir un proyecto…** abre un proyecto copiado en el teléfono; **Nuevo proyecto…** crea uno a partir
-  de una plantilla; **Recuperar** devuelve los cambios que no se habían guardado.
+  de una plantilla, [tuya](#tus-propias-plantillas) o de BDStyler; **Recuperar** devuelve los cambios que no se
+  habían guardado.
 * Tres pestañas: **Menús**, **Títulos** y **Disco**.
-  * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
-    cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
-    botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal. Desde la 2.8.0, un vídeo puede reproducirse detrás de un menú (experimental, nunca probado en
-    un reproductor): **Vídeo en bucle** en **Fondo**, luego **Vídeo** para elegir un archivo del teléfono, y
+  * **Menús**: toca un elemento para seleccionarlo (mantén pulsado para
+    [seleccionar varios](#seleccionar-varios-elementos-copiar-y-pegar)), arrastra la selección para moverla,
+    arrastra la esquina de un elemento suelto para cambiar su tamaño. Añade textos, imágenes, formas y botones;
+    ajusta sus colores, las acciones de los botones y su navegación; el fondo y la música del menú; añade,
+    duplica o elimina menús, y elige el menú principal. Desde la 2.11.0, las acciones incluyen **Reproducir
+    títulos seguidos** ([cómo](07-buttons.md#reproducir-títulos-seguidos)), **Reanudar la reproducción**
+    ([experimental](07-buttons.md#el-botón-de-reanudar-experimental)) y la elección de un sonido o unos
+    subtítulos **por su idioma** ([cómo](07-buttons.md#elegir-por-el-idioma)). Desde la 2.8.0, un vídeo puede
+    reproducirse detrás de un menú (experimental, nunca probado en un reproductor): **Vídeo en bucle** en
+    **Fondo**, luego **Vídeo** para elegir un archivo del teléfono, y
     **Ajuste**. El teléfono mide el vídeo y rechaza un archivo que no puede leer
     ([Un vídeo de fondo](06-menus.md#un-vídeo-de-fondo)). Un menú con música o con un vídeo tiene
     **Duración del menú (s, 0 = automática)**, y su música tiene **Fundido de entrada (s)** y
@@ -113,6 +119,9 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y
     **Sonido original (experimental)**, y dice en qué se convierte la pista en el disco (consulta [Vídeos y
     títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)).
+    Un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) (experimental) creado en un
+    ordenador muestra su número de fotos: puedes cambiar el nombre de sus capítulos, o poner un vídeo en su lugar
+    con **Sustituir por un vídeo…**, pero no crear uno ni cambiar sus fotos, sus duraciones o su música.
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco
     (desde la 2.6.0, también DVD-5 y DVD-9: [Discos AVCHD en
     DVD](09-making-the-disc.md#discos-avchd-en-dvd-experimental), experimental),
@@ -140,10 +149,69 @@ Un proyecto guardado en el teléfono conserva las rutas que usa el ordenador. Si
 proyecto no está en el teléfono, la aplicación lo enumera en **Archivos no encontrados**: cópialos al
 teléfono y luego **Buscarlos en este teléfono**; se encuentran por su nombre.
 
-Lo que el teléfono no hace: seleccionar varios elementos a la vez, copiar y pegar de un menú a otro, la
-simulación, tus propias plantillas y la grabación. Una forma girada con otro ángulo que un cuarto de
-vuelta se dibuja girada, pero el marco que la rodea, el que arrastras y cambias de tamaño, es el de su
-caja antes de girar.
+Lo que el teléfono no hace: agrupar o desagrupar elementos (un grupo hecho en un ordenador se selecciona y
+se mueve como uno solo), crear o cambiar un pase de fotos, importar un proyecto de DVDStyler y grabar. Una forma
+girada con otro ángulo que un cuarto de vuelta se dibuja girada, pero el marco que la rodea, el que arrastras y
+cambias de tamaño, es el de su caja antes de girar.
+
+### Seleccionar varios elementos, copiar y pegar
+
+Desde la 2.11.0.
+
+* **Toca** un elemento para seleccionarlo; un grupo hecho en un ordenador se selecciona entero, y un segundo
+  toque se queda solo con ese elemento. **Mantén pulsado** para añadir un elemento a la selección, o para
+  quitarlo de ella. Toca un espacio vacío para no seleccionar nada. En la lista de elementos bajo el menú (en
+  una tableta, en las capas del panel lateral), un toque selecciona un solo elemento, y una pulsación larga lo
+  añade a la selección o lo quita.
+* Arrastra la selección para moverla como una sola; los elementos bloqueados se quedan donde están.
+* Encima del menú, unos botones actúan sobre la selección: **Duplicar**, **Eliminar**, **Orden**, **Alinear**,
+  **Distribuir** (con tres elementos o más), **Copiar** y **Cortar**; una vez copiado algo, **Pegar**. Varios
+  elementos se alinean respecto a la caja que los contiene a todos, un elemento solo respecto al menú. En una
+  tableta, copiar, cortar, pegar, alinear, distribuir y el orden están en la barra de herramientas, y un teclado
+  también funciona: **Ctrl+C**, **Ctrl+X**, **Ctrl+V**, **Ctrl+A** (seleccionar todo), **Ctrl+D** (duplicar),
+  **Supr**, **Esc** y las flechas para mover la selección (de 10 píxeles en 10 con **Mayús**).
+* Lo que copias se puede pegar en otro menú, o en otro proyecto, mientras la aplicación siga abierta. Es el
+  portapapeles propio de BDStyler, no el del teléfono: se pierde cuando Android cierra la aplicación, y nada
+  pasa del teléfono al ordenador. Lo que se pega conserva su sitio, o se desplaza un poco cuando taparía
+  exactamente un elemento. Los botones pegados juntos conservan las flechas entre ellos.
+
+### Probar el disco en la pantalla
+
+Desde la 2.11.0, **▶ Simular** (encima del menú; en una tableta, **Simular** en la barra de herramientas, o
+**F5** en un teclado) reproduce el disco en la pantalla, como [en un ordenador](08-trying-the-disc.md).
+Mientras tanto no se puede cambiar nada; **Volver a editar**, o el gesto Atrás, devuelve al editor, en el último
+menú visto.
+
+* Empieza en el menú mostrado (desde un menú emergente, con su película en reproducción y el menú abierto). No
+  reproduce lo que el disco reproduce primero.
+* Toca un botón del menú para pulsarlo, o usa el mando a distancia dibujado en la pantalla: **Top Menu**,
+  **Menú emergente**, las flechas y **OK**, **Capítulo anterior**, **Capítulo siguiente** y **Final del
+  título**. Un teclado también funciona (las flechas, **Intro**, **Inicio** para Top Menu, **RePág**, **AvPág**,
+  **Fin** y **P**), igual que las flechas y el **OK** de un mando a distancia.
+* Los vídeos no se muestran: una pantalla oscura da el título, el capítulo y las pistas, sobre una barra de los
+  capítulos.
+* Si el disco todavía no se puede crear, un mensaje dice por qué, y solo se prueban los menús: las flechas y los
+  botones que llevan a un menú funcionan, los vídeos no empiezan.
+
+### Tus propias plantillas
+
+Desde la 2.11.0, el teléfono crea y guarda plantillas tuyas, como el ordenador.
+
+* En el editor, **⋮ › Guardar como plantilla…** (en una tableta, **Archivo › Guardar como plantilla…**): dale un
+  **Nombre** (y, si quieres, una **Descripción**) y después **Guardar la plantilla**. Se conservan los menús,
+  con sus imágenes y su música; los vídeos, los subtítulos, los capítulos y los menús emergentes no: cada título
+  pasa a ser un hueco que llenar.
+* **Nuevo proyecto…** las enumera en **Mis plantillas**. El **⋮** de una ofrece **Exportar…** (un archivo
+  `.bdtemplate`, el mismo que en un ordenador), **Renombrar…** y **Eliminar**. **Importar una plantilla…** añade
+  una que te han dado, o que has exportado de tu ordenador. La parte **Disco de vídeos** solo ofrece las
+  plantillas de BDStyler.
+* Las plantillas se guardan dentro de la aplicación: desinstalarla, o borrar sus datos, las elimina. Exporta las
+  que quieras conservar. Un proyecto creado a partir de una plantilla tuya recibe una copia de sus archivos, en
+  `Download/BDStyler/Media/Templates`.
+
+> [!WARNING]
+> Seleccionar varios elementos, copiar y pegar, la simulación y tus propias plantillas todavía no se han probado
+> en un teléfono ni en una tableta. Guarda una copia de un proyecto antes de cambiarlo.
 
 ### El menú emergente de un título
 
@@ -165,13 +233,14 @@ del mando a distancia abre sobre la película mientras se reproduce
 * **Cada botón lo cierra.** Uno sin acción solo hace eso, y dice **Cerrar el menú**. **Añadir una acción**
   empieza por un capítulo del mismo título. El número de una pista o de un capítulo se escribe, como para
   cualquier botón en el teléfono: las listas que el ordenador tiene para este menú no están aquí.
-* El teléfono no tiene simulación: para ver el menú abrirse sobre la película antes de grabar, abre el
-  proyecto en un ordenador ([Probar el disco en la pantalla](08-trying-the-disc.md)).
+* Para ver el menú abrirse sobre la película antes de grabar, pulsa
+  [**▶ Simular**](#probar-el-disco-en-la-pantalla) desde ese menú: la película se muestra como una pantalla
+  oscura con su nombre.
 
 > [!WARNING]
 > Nada de esto se ha probado todavía en un teléfono ni en una tableta, y solo un reproductor ha mostrado un
 > menú emergente, hecho en un ordenador. Y un proyecto guardado por esta versión de BDStyler, con menú
-> emergente o sin él, ya no se puede abrir con la versión 2.7 ni con las anteriores, ni en un teléfono ni en
+> emergente o sin él, ya no se puede abrir con la versión 2.10 ni con las anteriores, ni en un teléfono ni en
 > un ordenador: actualiza BDStyler en cada uno.
 
 ## En una tableta
@@ -185,13 +254,13 @@ cambia cuando se cambia el tamaño de la ventana, con el proyecto como estaba. E
 aplicación (la lista de proyectos, la de vídeos, las licencias) toma los colores de la ventana.
 
 * **Arriba**: el nombre del proyecto y si está guardado, el menú **Archivo** (guardar, guardar como,
-  compilar, cerrar), deshacer, rehacer, guardar y la **búsqueda de comandos** (con teclado: Alt+Q), que
-  encuentra los comandos principales de la ventana por su nombre (Archivo, Edición, Añadir,
+  guardar como plantilla, compilar, cerrar), deshacer, rehacer, guardar y la **búsqueda de comandos** (con
+  teclado: Alt+Q), que encuentra los comandos principales de la ventana por su nombre (Archivo, Edición, Añadir,
   Organizar, Menú y Ver, que incluye el zoom y los modos). A la derecha de la barra, dos botones muestran
   u ocultan el panel lateral y el inspector.
 * **Barra de herramientas**: añadir un texto, una imagen, una forma o un botón; añadir vídeos o un menú;
-  alinear el elemento seleccionado y traerlo adelante o enviarlo atrás. A la derecha, el **indicador del
-  disco** dice hasta dónde puede crecer el disco respecto al espacio de su tipo, en azul, ámbar o rojo;
+  copiar, cortar y pegar; alinear, distribuir y ordenar lo seleccionado; **Simular**. A la derecha, el
+  **indicador del disco** dice hasta dónde puede crecer el disco respecto al espacio de su tipo, en azul, ámbar o rojo;
   abre **Compilar**, con los ajustes, los colores, los problemas y la compilación.
 * **A la izquierda**: los **menús**, como imágenes pequeñas (toca uno para abrirlo, mantén pulsado para
   duplicarlo, eliminarlo, hacerlo el menú principal o ajustar su navegación automática), los **títulos y
@@ -203,7 +272,8 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral). Los efectos de un
   elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
   de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
-  forma está en la sección **Forma** de la pestaña **Propiedades**.
+  forma está en la sección **Forma** de la pestaña **Propiedades**. Con varios elementos seleccionados, dice
+  cuántos, con botones para duplicarlos o eliminarlos; **Navegación** y **Estilo** son para un solo elemento.
 * **El menú emergente de un título** ([más arriba](#el-menú-emergente-de-un-título)): los comandos que lo
   crean, lo abren, lo vuelven a crear y lo quitan están en la pestaña **Título** del inspector; los del menú
   que está en la pantalla están también en su pestaña **Propiedades**. La barra de estado dice entonces
@@ -213,8 +283,7 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   **Oscuro** o **Claro**.
 
 La ventana hace los mismos cambios que el editor del teléfono. Todavía no están, respecto al ordenador, entre otras cosas:
-seleccionar varios elementos, copiar y pegar de un menú a otro, tus propias plantillas, la cuadrícula y
-las zonas seguras, las reglas y las guías, agrupar y distribuir elementos, la simulación, la grabación
+la cuadrícula y las zonas seguras, las reglas y las guías, agrupar elementos, la grabación
 y un color principal distinto del azul. Los vídeos que elijas para un menú o un título siguen abriendo
 la lista del teléfono, a pantalla completa.
 

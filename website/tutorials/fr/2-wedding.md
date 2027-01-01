@@ -1,7 +1,7 @@
 +++
 title = "Un disque de mariage"
-summary = "Quatre vidéos qui s'enchaînent, votre photo derrière le menu, vos prénoms dessus."
-goal = "Toute la journée en quatre parties qui s'enchaînent, un menu avec vos prénoms et votre photo, et des copies pour la famille."
+summary = "Quatre vidéos à regarder une par une ou à la suite, votre photo derrière le menu, vos prénoms dessus."
+goal = "Toute la journée en quatre parties, à regarder une par une ou à la suite, un menu avec vos prénoms et votre photo, et des copies pour la famille."
 minutes = 20
 needs = [
     "BDStyler, [installé](page:download) avec ffmpeg",
@@ -49,13 +49,13 @@ La photo pourrait être le fond du menu, mais elle cacherait les couleurs du mod
 
 ![La photo derrière les prénoms, à 30 % d'opacité](wedding-photo)
 
-## 6. Voyez comment les parties s'enchaînent
+## 6. Voyez comment « Tout lire » enchaîne la journée
 
-Cliquez sur la première vidéo dans la liste de gauche. Dans l'onglet **Titre**, **À la fin** dit ce qui est lu ensuite : le vin d'honneur. Le vin d'honneur mène au repas, le repas à la soirée, et la soirée ramène au menu. Le modèle l'a fait pour vous, et vous pouvez le changer ici.
+Cliquez sur **Tout lire**, sur le menu. Dans l'onglet **Propriétés**, sous **Actions à la validation**, son action est **Lire des titres à la suite**, et la liste **Titres lus à la suite** contient les quatre parties, numérotées dans l'ordre de lecture : la cérémonie, le vin d'honneur, le repas et la soirée. Le modèle l'a fait pour vous. Décochez une partie pour l'écarter, ou changez l'ordre avec les flèches.
 
-![L'onglet Titre de la cérémonie : à sa fin, le vin d'honneur est lu](wedding-end)
+Une partie choisie avec son propre bouton est lue seule, puis le menu revient : c'est ce que dit **À la fin**, dans l'onglet **Titre** de chaque vidéo.
 
-Essayez : appuyez sur **F5**, puis sur **Entrée** quand **Tout lire** est sélectionné. Appuyez sur **Fin** pour sauter à la fin de chaque partie, et regardez ce qui vient après. **F5** arrête la simulation.
+Essayez : appuyez sur **F5**, puis sur **Entrée** quand **Tout lire** est sélectionné. Appuyez sur **Fin** pour sauter à la fin de chaque partie, et regardez ce qui vient après. **F5** arrête la simulation. Aucun lecteur de salon n'a encore été essayé avec cette action : vérifiez-la sur le vôtre à l'étape 8.
 
 ## 7. Faites tenir le tout sur un disque
 
@@ -71,7 +71,7 @@ Cliquez dessus, et choisissez **Ajustée au disque**. BDStyler calcule alors la 
 1. Cliquez sur **Compiler**, lisez les **Vérifications**, puis cliquez sur le bouton bleu **Compiler**. Comptez à peu près le temps que durent les vidéos, et souvent plus.
 2. Quand c'est fini, cliquez sur **Diagnostiquer le disque**. Lisez le résultat, puis fermez cette fenêtre.
 3. Cliquez sur **Graver** en haut de la fenêtre, puis sur **Graver une image ISO**, et choisissez l'image que BDStyler vient de faire, à côté de votre projet.
-4. Gravez un seul disque, et essayez-le sur le lecteur du salon : chaque bouton, et le passage d'une partie à la suivante.
+4. Gravez un seul disque, et essayez-le sur le lecteur du salon : chaque bouton, et **Tout lire** d'une partie à la suivante.
 
 > [!TIP]
 > Faites ce premier disque sur un BD-RE, qui s'efface. [Graver sans gâcher](tutorial:test-disc) montre comment.

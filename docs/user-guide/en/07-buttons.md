@@ -119,32 +119,99 @@ The **Actions on activation** section of the **Properties** tab lists what happe
 |---|---|---|
 | **No action** | nothing | |
 | **Play a title** | plays a title from its beginning | **Title** |
+| **Play titles in a row** | plays several titles, one after the other ([below](#playing-titles-in-a-row)) | **Titles played in a row** |
 | **Go to a menu** | shows a menu | **Menu**; **(main menu)** follows the main menu even if you change it later |
 | **Play from a chapter** | plays a title from one of its chapters | **Title**, **Chapter** |
-| **Choose audio track** | switches the soundtrack | **Audio track**: its number on the disc |
-| **Choose subtitles** | shows a subtitle track, or none | **Subtitles**: its number, or **Off** |
+| **Resume playback** (experimental) | goes back to the video that was left, where it was ([below](#the-resume-button-experimental)) | none |
+| **Choose audio track** | switches the soundtrack | **Choose by**: its number on the disc, or its [language](#choosing-by-language) |
+| **Choose subtitles** | shows a subtitle track, or none | **Choose by**: its number (or **Off**), or its [language](#choosing-by-language) |
 
 A button can combine actions: **Choose audio track 2**, then **Choose subtitles 1**, then **Play a
 title**: the viewer gets the film in the second language with the first subtitles. The order of the list
 does not matter for the settings, but:
 
-* a button makes **one jump**: only the first **Play** or **Go to** is kept, and the checks say so if
-  there are more;
+* a button makes **one jump**: only the first **Play**, **Go to** or **Resume playback** is kept, and the
+  checks say so if there are more;
 * the track numbers are those of the **Disc** column of the [Title tab](05-videos-and-titles.md#audio-tracks).
 
 **Move up**, **Move down** and **Delete action** reorder and remove actions. BDStyler sums the actions
 of a button up in one sentence, such as "Choose audio track 2 then Play title "Film"".
 
+### Playing titles in a row
+
+New in 2.11.0. One button can play several titles one after the other, without coming back to the menu in
+between: the episodes of an evening, or the moments of a wedding.
+
+1. Select the button. In **Actions on activation**, click **+**, and choose **Play titles in a row** in
+   **Action**.
+2. The list **Titles played in a row** shows every title of the project, each with a box to tick. A new action
+   has them all ticked, in the order of the project; the ticked ones are numbered in the order they will play.
+3. Untick the titles that you do not want. To change the order, use the arrows **Move title up** and
+   **Move title down**.
+
+On the disc:
+
+* the first title of the row starts at once, and each title is followed by the next one;
+* after the last one, the disc does what that title says in **At the end** (usually, back to the menu). The
+  **At the end** of the titles before it is not followed during the row;
+* a title started by its own button still follows its own **At the end**: choose the menu there if "episode 3"
+  alone must not go on with episode 4;
+* the sound and subtitle choices of the same button apply to every title of the row;
+* in the [pop-up menu](05-videos-and-titles.md#pop-up-menu), a button that stays in the title playing (a chapter,
+  or its beginning) keeps the row going; a button that starts another video ends it.
+
+Only a button can start a row (not the end of a title, nor the start of the disc). A row holds at least one
+title, and each title only once. **Not tried on a set-top player.**
+
+The templates **Series**, **Wedding**, **Travel** and **Baby** use it: each title goes back to the menu at its
+end, and a **Play all** button (**The whole trip** in Travel) plays them in a row. A project made from one of
+these templates before 2.11.0 keeps its titles chained one to the next by **At the end**: to change it, choose
+the menu in each **At the end** and give the button this action.
+
 ### The language you choose is remembered
 
 When a button chooses an audio track or subtitles, the disc remembers it: **every title started
-afterwards** plays that track, if it has a track of that number. A title without it plays its first audio
-track, and its own subtitles **At start**. This is how a "Languages" menu works: the viewer chooses once,
-and the whole disc follows.
+afterwards** plays that track, if it has one (of that number, or in that language). A title without it plays
+its first audio track, and its own subtitles **At start**. This is how a "Languages" menu works: the viewer
+chooses once, and the whole disc follows.
 
 > [!NOTE]
-> The disc remembers a **number**, not a language. If "track 2" is English in one title and a commentary
-> in another, the viewer gets the commentary there. Give the same order to the tracks of every title.
+> With **Track number**, the disc remembers a **number**, not a language. If "track 2" is English in one title
+> and a commentary in another, the viewer gets the commentary there. Give the same order to the tracks of
+> every title, or [choose by language](#choosing-by-language).
+
+### Choosing by language
+
+New in 2.11.0. On a button of a disc menu, **Choose audio track** and **Choose subtitles** have a **Choose
+by** setting:
+
+* **Track number** (the default): the track with that number in the **Disc** column, as above;
+* **Language**: the **Language** list offers the languages of the audio tracks, or subtitles, that your titles
+  put on the disc, each written in itself ("Français", "English", "Deutsch"; a language written with another
+  alphabet is named in the language of the window). **Choose by** is dimmed when no track has a known
+  language.
+
+Each title then plays its **first** track in that language, wherever it is in the list: when a title has
+several, such as a soundtrack and a commentary, check their order. A title with no track in that language
+plays its first audio track, or keeps its own subtitles **At start**. The checks of the **Compile disc**
+dialog name such titles. The choice lasts until another button chooses a number, **Off** or another language.
+**Not tried on a set-top player.**
+
+### The Resume button (experimental)
+
+New in 2.11.0, **experimental: never tried on a set-top player**. **Resume playback** brings the viewer back
+to the video that they left to go to the menus: put it on a button of the main menu, for instance.
+
+* A video is "left" when the viewer presses **Top Menu** while it plays, or a button of its pop-up menu that
+  goes to a menu. Moving through the menus, or pressing **Top Menu** again, does not change that.
+* The button takes the video up where it was (a player may start again at a nearby picture), with the sound
+  and subtitles it had. If it was part of a row of titles, the row goes on.
+* Only the last video left is remembered: starting another one replaces it. With no video to resume (when the
+  disc has just started, or after the video has ended), the button does nothing.
+* A sound track or subtitles that the viewer chooses in the menus in the meantime are for the videos started
+  afterwards: the resumed video keeps its own.
+* Only the buttons of the disc menus have this action: not those of a pop-up menu. Do not make it the default
+  button of the first menu, since there is nothing to resume when the disc starts.
 
 ### In the pop-up menu of a title
 
@@ -154,14 +221,15 @@ differences:
 * **Every button closes the menu.** A button without an action does only that: **Close the menu** stands where
   the other menus say **No action**.
 * **Choose audio track** and **Choose subtitles** act at once on the film, which goes on. The tracks are those
-  of the title, in a list that gives their numbers and their languages. The choice is remembered for the
-  titles started afterwards, as above. If the title no longer has that track, the button leaves the sound or
-  the subtitles as they are, and the checks say so.
+  of the title, in a list that gives their numbers and their languages (there is no choice by language here).
+  The choice is remembered for the titles started afterwards, as above. If the title no longer has that track,
+  the button leaves the sound or the subtitles as they are, and the checks say so.
 * **Play from a chapter** of the same title goes there without starting the film again. The chapters are in a
   list too, with their names and their times. **Play a title** of the same title goes back to its beginning,
   without leaving the film either (**From the start** in the ready-made menu).
 * **Go to a menu**, and **Play a title** or **Play from a chapter** when it is another title, leave the film,
-  as the buttons of any menu do.
+  as the buttons of any menu do. **Play titles in a row** starts its row from the first title.
+* **Resume playback** is not offered: the film is still playing under the menu.
 * **No picture of a video.** A [video thumbnail](#video-thumbnails) is burned into the background of a menu,
   and a pop-up menu has no background: its buttons have no **Video thumbnail** section. A button that already
   has a thumbnail (copied from another menu, for instance) shows the play sign, on the disc too, and the

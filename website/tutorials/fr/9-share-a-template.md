@@ -23,7 +23,7 @@ Chaque année, l'école de danse filme son gala. Les menus ont été dessinés u
 
 ![Le modèle reçoit son nom, sa description et le nom de ses emplacements](share-a-template-save)
 
-Le modèle garde les menus avec leurs images et leur musique, les boutons et ce qu'ils font, ce qui suit chaque vidéo, et l'aspect des sous-titres. Il ne garde pas les vidéos, leurs chapitres, leurs sous-titres, leurs menus pop-up ni les autres réglages du disque.
+Le modèle garde les menus avec leurs images et leur musique, les boutons et ce qu'ils font, ce qui suit chaque vidéo, et l'aspect des sous-titres. Il ne garde pas les vidéos, leurs chapitres, leurs sous-titres, leurs menus pop-up ni les autres réglages du disque. Un diaporama de photos (nouveau dans la 2.11.0) devient un emplacement vide, comme une vidéo.
 
 > [!TIP]
 > Une image des menus change à chaque disque, comme l'affiche de chaque gala ? À partir de la version 2.1, cochez sa case sous **Images et musique**, dans la même fenêtre : chaque nouveau projet lit alors le fichier lui-même, tel qu'il est quand vous fabriquez le disque. Le modèle en garde aussi une copie, au cas où le fichier manquerait.
@@ -47,12 +47,12 @@ Ce que vous changez dans ce nouveau projet ne change pas le modèle.
 
 ## 4. Ouvrez le modèle d'un proche
 
-Sur la page **Nouveau**, cliquez sur **Importer un modèle** et choisissez le fichier. Vous pouvez aussi le déposer sur la fenêtre de BDStyler.
+Sur la page **Nouveau**, cliquez sur **Importer un modèle** et choisissez le fichier. Vous pouvez aussi le déposer sur la fenêtre de BDStyler. À partir de la 2.11.0, l'application Android enregistre, importe et exporte les mêmes fichiers (jamais essayé sur un téléphone ni une tablette).
 
 Un modèle qui vient de quelqu'un d'autre n'est pas un programme : rien n'y est exécuté. BDStyler vérifie chaque image et chaque son avant de les prendre, et refuse un fichier qui ne suit pas les règles.
 
 > [!NOTE]
-> Un modèle enregistré par la version 2 de BDStyler ne s'ouvre pas dans la version 1.
+> Un modèle enregistré par BDStyler 2.11.0 ne s'ouvre pas dans une version plus ancienne, et un modèle enregistré par la version 2 ne s'ouvre pas dans la version 1.
 
 ## 5. Rangez vos modèles
 
