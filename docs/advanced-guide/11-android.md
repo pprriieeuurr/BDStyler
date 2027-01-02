@@ -178,7 +178,7 @@ alone, one operation each, and undone by going back to a copy made before.
   menu with a music or a video behind it a **Menu length (s, 0 = automatic)** (0 to 3600, 1 to 4 becoming
   5). The **Background** of a menu can be a **Looping video**, chosen among the videos of the phone: it is
   measured when chosen or found again and refused if it cannot be read, and the canvas shows its first
-  picture. Since the versions after 2.11.0, a menu of the disc has **At the end of its duration**
+  picture. Since 2.13.0, a menu of the disc has **At the end of its duration**
   (`set_menu_end_action`, [The end of a menu](04-menus-in-depth.md#the-end-of-a-menu), experimental); a still menu
   with an end has a **Menu length (s)** too (5 to 3600, 60 when none was chosen), and the simulation offers **End of
   the menu duration**.

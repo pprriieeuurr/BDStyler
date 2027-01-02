@@ -18,10 +18,16 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.12.0.** It adds **Add an empty slot**: a title that waits for its video, added by hand, so
+> **Version 2.13.0.** It adds what was asked for on the forum: the **outline and shadow of the text of
+> buttons**, a **template applied to the project that is open** (**Apply to open project**), **chapters from a
+> file** (OGM and Matroska chapters, ffmpeg metadata, lists of times or of frame numbers) and **what follows a
+> menu after a set time** (**experimental**, never tried on a player); **Left** and **Right** now go from one
+> row of a grid of buttons to the next. **Nothing of it has been tried on a set-top player, a phone or a
+> tablet. The project file moves to schema 16** ([CHANGELOG](CHANGELOG.md)).
+> 2.12.0 added **Add an empty slot**: a title that waits for its video, added by hand, so
 > that a template can take more videos than you have yet
 > ([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The Android editor has it too (tried on
-> no phone or tablet). Discs and project files do not change ([CHANGELOG](CHANGELOG.md)).
+> no phone or tablet). Discs and project files did not change.
 > 2.11.0 added a real **Play all** (a button plays several videos in a row), the **choice of the sound and
 > subtitles by their language**, a **Resume** button and **slideshows of photos** (both **experimental**),
 > the **import of DVDStyler projects** (**experimental**, not tried on projects made with DVDStyler) and, in

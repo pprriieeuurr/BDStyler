@@ -695,7 +695,7 @@ as it should be:
   refuse a project of the candidate that has one. 2.4.0 opens those projects and keeps their menus
   ([the reference](../reference/project-file.md#the-files-of-220rc1)). Do not stay on the candidate: it
   receives no fix ([SECURITY](../../SECURITY.md#supported-versions)).
-* **A project saved with the outline and the shadow of button labels (schema 16) no longer opens in 2.11.0
+* **A project saved with the outline and the shadow of button labels (schema 16) no longer opens in 2.12.0
   and the releases before it**, which would drop them when they saved it again: every project saved by a version
   that has them is at schema 16, whether or not a label has any. Keep a copy of the projects that you still want
   to open in another version.

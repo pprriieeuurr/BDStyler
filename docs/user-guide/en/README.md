@@ -7,11 +7,17 @@ designed (since 2.6.0, such a disc can also be made on a DVD, as an experiment:
 Blu-ray works inside: the guide explains each word the first time it comes up, and the
 [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
-The guide follows **BDStyler 2.12**, whose window, new in 2.0, is the same on Windows, Linux and macOS
+The guide follows **BDStyler 2.13**, whose window, new in 2.0, is the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.1 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
 ([how to get it](02-installing.md#downloading-bdstyler)). The
 [pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.4.0 (experimental).
+
+New in 2.13.0: the label of a button can have an [outline and a shadow](07-buttons.md#the-outline-and-the-shadow-of-the-label),
+a template can be [applied to the project that is open](06-menus.md#giving-your-project-the-menus-of-a-template),
+chapters can be [read from a file](05-videos-and-titles.md#chapter-files) and a menu can
+[do something after a set time](06-menus.md#what-happens-after-a-menu) (experimental); **Left** and **Right**
+also go from one row of a grid of buttons to the next. Nothing new in 2.13.0 has been tried on a set-top player.
 
 New in 2.12.0: [**Add an empty slot**](05-videos-and-titles.md#adding-an-empty-slot) gives a project
 more video slots than it has videos, for a template of your own (tried by automated tests only).

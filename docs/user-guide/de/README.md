@@ -8,11 +8,18 @@ Experiment auch auf einer DVD erstellt werden:
 wie eine Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt,
 und das [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
-Das Handbuch beschreibt **BDStyler 2.12**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
+Das Handbuch beschreibt **BDStyler 2.13**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.1 erstellt dieselben Discs wie
 Version 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
 durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
 [Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.4.0 (experimentell).
+
+Neu in 2.13.0: Die Beschriftung einer Schaltfläche kann eine [Kontur und einen Schatten](07-buttons.md#kontur-und-schatten-der-beschriftung)
+haben, eine Vorlage lässt sich [auf das offene Projekt anwenden](06-menus.md#ihrem-projekt-die-menüs-einer-vorlage-geben),
+Kapitel lassen sich [aus einer Datei lesen](05-videos-and-titles.md#kapiteldateien), und ein Menü kann
+[nach einer gewählten Zeit etwas tun](06-menus.md#was-nach-einem-menü-geschieht) (experimentell); **Links** und
+**Rechts** führen in einem Schaltflächenraster auch von einer Zeile zur nächsten. Nichts davon wurde auf einem
+Player erprobt.
 
 Neu in 2.12.0: [**Leeren Platzhalter hinzufügen**](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen)
 gibt einem Projekt mehr Videoplatzhalter, als es Videos hat, für eine eigene Vorlage (nur mit

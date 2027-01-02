@@ -745,7 +745,7 @@ menu has neither.
 ### The end of a menu
 
 > [!WARNING]
-> **Experimental, never tried on a player** (the versions after 2.11.0).
+> **Experimental, never tried on a player** (since 2.13.0).
 
 **At the end of its duration**, in the **Menu** section of the properties of a menu of the disc, says what the
 player does once the menu has been shown for its length: stop the playback, play a title, or show another menu.

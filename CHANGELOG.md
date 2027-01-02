@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.13.0 — 2027-01-02
 
 **The outline and the shadow of button labels, a template applied to the open project, chapter files,
 arrows that go through a grid of buttons, and what follows a menu after a set time**, all asked for on the

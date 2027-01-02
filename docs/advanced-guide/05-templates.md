@@ -223,7 +223,7 @@ several places, by several buttons for instance, is stored once.
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.12.0",
+  "app_version": "2.13.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 16,
@@ -234,9 +234,9 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-the versions after 2.11.0, which give the label of a button an outline and a shadow, is schema 16, whether or
-not it uses them, and 2.11.0 and every release before it refuse it. One saved by 2.11.0 is schema 15, whether
-or not it uses anything that 2.11.0 added, and 2.10.6 and every release before it refuse it. One saved by
+2.13.0, which gives the label of a button an outline and a shadow, is schema 16, whether or
+not it uses them, and 2.12.0 and every release before it refuse it. One saved by 2.11.0 or 2.12.0 is schema 15,
+whether or not it uses anything that 2.11.0 added, and 2.10.6 and every release before it refuse it. One saved by
 2.8.0 to 2.10.6 is schema 14 (the lengths, the fades and the labels placed
 apart are in it, whether or not it has any), and 2.7 and every release before it refuse it. One saved by
 2.7.0 is schema 13 (it can link texts to the names of the videos, whether or not it does), and 2.6 and every

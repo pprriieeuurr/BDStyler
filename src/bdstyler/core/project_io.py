@@ -5,7 +5,7 @@ File format::
     {
       "format": "bdstyler-project",
       "schema_version": 16,
-      "app_version": "2.12.0",
+      "app_version": "2.13.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -172,7 +172,7 @@ Schema 16 adds the outline and the shadow of the label of a button, the same in 
 the disc does once a menu has been shown for its length (``menus[].end_action``, an action, with
 ``clip_duration_ms`` then holding that length for a still menu too). A project of schema 15 or
 before has none of them, so the migration changes nothing. Every version that reads no further
-than schema 15, release 2.11.0 included, refuses a schema 16 file, as it would drop these when it
+than schema 15, release 2.12.0 included, refuses a schema 16 file, as it would drop these when it
 saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a

@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `16`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.11.0 and the releases before it refuse a schema 16 file, as they would drop the outline and the shadow of the button labels when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `16`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.12.0 and the releases before it refuse a schema 16 file, as they would drop the outline and the shadow of the button labels when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -54,7 +54,7 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
 | 14 | 2.8.0 to 2.10.6 | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
 | 15 | 2.11.0 | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
-| 16 | the versions after 2.11.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style); and what follows a menu once it has been shown for its length (`end_action` of a [menu](#menu), experimental) |
+| 16 | 2.13.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style); and what follows a menu once it has been shown for its length (`end_action` of a [menu](#menu), experimental) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -105,7 +105,7 @@ it would lose the lists of titles, the languages and the slideshows, and it does
 `"play_titles"` and `"resume"`. 2.11.0 writes every project and every template at schema 15, whether or not it
 uses any of them.
 
-A release that reads no further than schema 15, 2.11.0 included, refuses a schema 16 file: saving it again, it
+A release that reads no further than schema 15, 2.12.0 included, refuses a schema 16 file: saving it again, it
 would lose the outline and the shadow of the button labels. The versions that have them write every project and
 every template at schema 16, whether or not a label has any.
 
@@ -574,7 +574,7 @@ shown; the other elements are left out:
 {
   "format": "bdstyler-project",
   "schema_version": 16,
-  "app_version": "2.12.0",
+  "app_version": "2.13.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
