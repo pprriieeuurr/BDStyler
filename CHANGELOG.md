@@ -11,6 +11,26 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.5.14 — 2027-01-02
+
+Three fixes from 2.14.0, after a report on [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52).
+The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **An ffmpeg built without libx264 is refused before anything is encoded.** Some builds of ffmpeg (the
+  “LGPL” ones, for example) leave this encoder out, and the compilation stopped in the middle, on an error
+  of `-x264-params` that said nothing of it. **Compile** now says so at once, with the path of the ffmpeg
+  in question and what to install.
+* **A TrueHD without an AC-3 core no longer comes with an empty second track**: in a Blu-ray stream
+  (`.m2ts`) whose TrueHD has no core, the analysis listed a stereo AC-3 that held nothing. Analyzing such
+  a file again removes it and keeps the choices made for the other tracks.
+* **The AC-3 core of a Blu-ray TrueHD is measured for the loudness normalization.** Read alone, ffmpeg
+  could give nothing of it: converted to AC-3 with the normalization on, such a track was written at its
+  original level, with a warning that it was silent, too faint or too short.
+
+Nothing was tried on a set-top player.
+
 ## 2.5.13 — 2027-01-01
 
 Two fixes for the panel of a title, from which **Delete** could erase the selected element of the menu,
