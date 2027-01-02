@@ -13,9 +13,10 @@ warning of the [README](README.md)).
 
 ## 2.14.0 — 2027-01-02
 
-**A TrueHD can now be copied, Dolby Atmos included**, and two defects of 2.13.0 are fixed, after a
-report on [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52). The copy is experimental:
-**no player has been tried**. The project file does not change (schema 16).
+**A TrueHD can now be copied, Dolby Atmos included**, as asked on
+[issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52). An ffmpeg built without libx264 is now
+refused with a clear message, and two defects of a TrueHD read from a Blu-ray stream are fixed. The copy is
+experimental: **no player has been tried**. The project file does not change (schema 16).
 
 ### Changed
 
@@ -29,7 +30,10 @@ report on [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52). The co
   another rate than 48, 96 or 192 kHz), and every TrueHD on a DVD (AVCHD), is treated as before. **No player has
   been tried**: the copy is checked bit for bit and the files of the disc are read back by software. A project
   that already asked for the original sound of a TrueHD changes with this version: write it to a rewritable disc
-  or a folder first.
+  or a folder first. As beside a DTS-HD or an LPCM, the picture has less room beside a TrueHD than beside
+  AC-3: a video copy whose announced peak rate does not fit is encoded again, and BDStyler says why. A
+  standard pop-up menu made earlier stays one: it follows its title as before, and says 7.1 for a 7.1 TrueHD
+  once it is made again.
 
 ### Fixed
 
@@ -42,8 +46,8 @@ report on [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52). The co
   whose TrueHD has no core, the analysis listed a stereo AC-3 that held nothing. Analyzing such a file again
   removes it and keeps the choices made for the other tracks.
 * **The AC-3 core of a Blu-ray TrueHD is measured for the loudness normalization**: in a Blu-ray stream
-  (`.m2ts`), the core of a TrueHD read alone could give nothing, so it was taken for silence and its volume
-  was not set.
+  (`.m2ts`), the core of a TrueHD read alone could give nothing. Converted to AC-3 with the normalization on,
+  it was taken for silence: its volume was not set, with a warning that it is silent, too faint or too short.
 
 ## 2.13.0 — 2027-01-02
 

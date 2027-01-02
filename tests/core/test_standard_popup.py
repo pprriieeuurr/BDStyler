@@ -1047,6 +1047,26 @@ class TestKeptUpToDate:
             assert popup is not None and labels(rows(popup)["Son"])[0] == first
             assert film_.id in standard_titles(project)
 
+    def test_a_menu_made_before_a_truehd_was_copied_still_follows(self) -> None:
+        """2.13.0 converted a 7.1 TrueHD of 24 bits set to Original sound to AC-3 5.1, and
+        the button of the menu that it made said so; it is copied since 2.14.0, in 7.1.
+        """
+        project = disc_of(film([("fre", 8), ("fre", 6)]))
+        film_ = project.titles[0]
+        assert film_.media is not None
+        film_.media.audio[0] = AudioStreamInfo(
+            index=1, codec="truehd", channels=8, language="fre", bit_depth=24, channel_layout="7.1"
+        )
+        popup_on(project, film_)  # the sound not kept yet: the menu that 2.13.0 made
+        popup = film_.popup
+        assert popup is not None
+        assert labels(rows(popup)["Son"]) == ["Français 5.1 (1)", "Français 5.1 (2)"]
+        film_.audio_tracks[0].audio_mode = AudioMode.KEEP  # as a project of 2.13.0 reads it
+        standard = standard_titles(project)
+        assert film_.id in standard
+        made = remade_popups(project, standard)[film_.id]
+        assert labels(rows(made)["Son"]) == ["Français 7.1", "Français 5.1"]
+
     def test_nothing_changed_leaves_the_very_same_menus(self) -> None:
         project = self.disc()
         kept = [title.popup for title in project.titles]

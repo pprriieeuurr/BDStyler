@@ -107,6 +107,7 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 | Message | What to do |
 |---|---|
 | Missing: “ffmpeg” (install ffmpeg, then set its folder in the Preferences or add it to the PATH). | See [Installing ffmpeg](../user-guide/en/02-installing.md#installing-ffmpeg). The same for “ffprobe”. |
+| Missing: an ffmpeg with the libx264 encoder (“*path*” is built without it: install a build that has it, then give its folder in the Preferences). | Since 2.14.0. Some builds of ffmpeg (the “LGPL” ones, for example) leave this encoder out, and every compilation needs it. [Install](../user-guide/en/02-installing.md#installing-ffmpeg) a build that has it, then choose its folder in the Preferences. |
 | Missing: the “bdmvkit” Python library (pip install "bdstyler[bdmvkit]"). | Only when BDStyler runs from its source code: install it as the message says. |
 | No ISO image: Missing: the “udfkit” Python library (pip install "bdstyler[udfkit]"). | The same; it stops only the ISO image, not the disc folder. |
 | This “ffmpeg” cannot measure loudness: it lacks the filter “*name*”. | Only when **Normalize the volume** is ticked (since 1.3.0): the compilation stops, before anything is encoded, when it starts to measure the sound. Use an ffmpeg that has the `ebur128` filter (a full build has it), or untick the box. See [Loudness normalization](../advanced-guide/02-video-and-audio.md#loudness-normalization). |

@@ -1083,13 +1083,13 @@ checks and in the import report, and the track says in the **Disc** column what 
   nor DTS-HD on a disc) or an unknown profile is not copied and is encoded.
 * **TrueHD** (Atmos included, which is inside the TrueHD) is copied bit for bit. A Blu-ray asks for an **AC-3
   core** in the same stream: BDStyler **encodes one from the TrueHD** (5.1 for six channels or more, stereo
-  otherwise; 640 kbit/s in 5.1 and 192 kbit/s in stereo, or the **AC-3 bit rate** of the disc when one is
-  chosen) and puts the two together, as on a commercial disc. A `.m2ts` of a Blu-ray already has a core: it
-  stays a track of its own in the list. A player or an amplifier that reads TrueHD plays it; another plays the
-  core. The loudness normalization does not touch either of them. The core is encoded with ffmpeg's AC-3
-  encoder and the disc is read back by the tests; **no player has been tried**. A TrueHD that the
-  format cannot take (mono, more than 8 channels, 44.1 kHz or another rate, 7.1 at 192 kHz) is judged as a
-  lossless sound below, which cannot take it either: it becomes AC-3.
+  otherwise; 640 kbit/s in 5.1 and 192 kbit/s in stereo, or the **AC-3 bit rate** of the disc when one is chosen)
+  and puts the two together, as on a commercial disc. A player or an amplifier that reads TrueHD plays it;
+  another plays the core. The loudness normalization touches neither the TrueHD nor this core. The core is
+  encoded with ffmpeg's AC-3 encoder and the disc is read back by the tests; **no player has been tried**. A
+  TrueHD that the format cannot take (mono, more than 8 channels, 44.1 kHz or another rate, 7.1 at 192 kHz) is
+  judged as a lossless sound below, which cannot take it either: it becomes AC-3. A `.m2ts` of a Blu-ray lists
+  the core of its own TrueHD as a separate AC-3 track, treated as any other.
 * **LPCM** is written by ffmpeg's `pcm_bluray` encoder with the channels, the rate and the depth of the
   source, with no remixing:
   * rates **48, 96 and 192 kHz**; other rates, such as 44.1 kHz, are refused;

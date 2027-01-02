@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
+from bdstyler.bdmv.audio_chain import Refusal, lpcm_decision
 from bdstyler.bdmv.plan import (
     MAX_AUDIO_TRACKS,
     MAX_SUBTITLE_TRACKS,
@@ -61,6 +62,7 @@ from bdstyler.i18n import available_languages, current_language, in_language, tr
 from bdstyler.models import (
     Action,
     ActionKind,
+    AudioMode,
     Button,
     ButtonStyle,
     FontStyle,
@@ -504,12 +506,40 @@ def standard_titles(project: Project) -> dict[str, str]:
         if title.popup is None:
             continue
         made = _made(title.popup)
+        seen = [title]
+        if (before := _before_truehd(project, title)) is not None:
+            seen.append(before)
         for language in languages.get(title.popup.name, ()):
             with in_language(language):
-                if any(made == form for form in _forms(project, title)):
+                if any(made == form for each in seen for form in _forms(project, each)):
                     found[title.id] = language
                     break
     return found
+
+
+def _before_truehd(project: Project, title: Title) -> Title | None:
+    """``title`` as BDStyler 2.13.0 and earlier saw it, when that differs, so that a standard
+    menu made then is still known as one: a TrueHD set to Original sound that they could not
+    write as LPCM (7.1 at 24 bits above all) was converted to AC-3, and its button said 5.1,
+    not the channels of the copy made now. ``None`` if no sound of the title is concerned, and
+    on a DVD, which still converts it.
+    """
+    if project.disc.disc_type.avchd or title.media is None:
+        return None
+    converted = {
+        stream.index
+        for stream in title.media.audio
+        if stream.codec == "truehd" and isinstance(lpcm_decision(stream), Refusal)
+    }
+    tracks = [
+        dataclasses.replace(track, audio_mode=AudioMode.AUTO)
+        if track.stream_index in converted and track.audio_mode is AudioMode.KEEP
+        else track
+        for track in title.audio_tracks
+    ]
+    if tracks == title.audio_tracks:
+        return None
+    return dataclasses.replace(title, audio_tracks=tracks)
 
 
 def _forms(project: Project, title: Title) -> Iterator[object]:
