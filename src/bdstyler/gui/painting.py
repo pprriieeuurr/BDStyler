@@ -199,7 +199,8 @@ def text_shows_whole(element: TextElement) -> bool:
     metrics = QFontMetricsF(font)
     width, height = element.rect.width, element.rect.height
     share = _SHARES[element.align]
-    top = widest = 0.0
+    # drawText: the first line at 0, the leading only between two lines, negative in some fonts
+    top, widest = -metrics.leading(), 0.0
     inside = True
     for line, text in _laid_out(element.text, font, width):
         top = math.ceil(top + metrics.leading())  # a line starts on a whole pixel, as in drawText

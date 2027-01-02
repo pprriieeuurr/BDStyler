@@ -5,11 +5,12 @@ one step that it makes (:mod:`bdstyler.gui.restyle_dialog`, :mod:`bdstyler.gui.r
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFontDatabase, QFontMetricsF, QImage, QPainter
+from PySide6.QtGui import QColor, QFontDatabase, QFontMetricsF, QImage, QKeySequence, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMessageBox
 
@@ -23,7 +24,7 @@ from bdstyler.core.templates import BLANK, build_template
 from bdstyler.gui.chapter_menu_ops import generate_chapter_menu
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.painting import make_font, paint_text, text_shows_whole, words_box
+from bdstyler.gui.painting import make_font, paint_text, text_shows_whole
 from bdstyler.gui.restyle_dialog import ApplyTemplateDialog
 from bdstyler.gui.shell.file_view import NEW, FileView
 from bdstyler.models import (
@@ -224,6 +225,9 @@ class TestApplying:
     ) -> None:
         project = films(1)
         written = "Nos vacances en Bretagne 2025"  # too long for the box of "series" as it is
+        template = build_template("series").main_menu()
+        assert template is not None
+        given = max(e.font.size for e in template.elements if isinstance(e, TextElement))
         main = project.main_menu()
         assert main is not None
         heading = main.elements[-1]
@@ -235,15 +239,19 @@ class TestApplying:
         menu = win.document.project.main_menu()
         assert menu is not None
         kept = next(e for e in menu.elements if isinstance(e, TextElement) and e.text == written)
-        box = words_box(kept)
-        assert box.width() <= kept.rect.width and box.height() <= kept.rect.height
+        # smaller letters, and nothing of them cut away, on one line or on two with the fonts of
+        # the system
+        assert kept.font.size < given
+        assert cut_away(kept) < FAINT
 
     def test_empty_places_can_stay(self, window: Callable[[Project], MainWindow]) -> None:
         win = window(films(2))
         win.ask_apply_template = accepts([], remove_empty=False)
         win.apply_template("series")
         assert len(win.document.project.titles) == 6
-        assert "Ctrl+Z" in win.statusBar().currentMessage()
+        keys = win.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        assert keys  # the message gives the shortcut of the system: Ctrl+Z, or ⌘Z on a Mac
+        assert keys in win.statusBar().currentMessage()
         win.document.undo_stack.undo()
         assert len(win.document.project.titles) == 2
 
@@ -313,6 +321,24 @@ def test_a_text_shows_whole_when_none_of_its_letters_are_cut(
     element = TextElement(text=text, font=font, rect=Rect(0, 0, width, height))
     assert text_shows_whole(element) is whole
     assert (cut_away(element) < FAINT) is whole
+
+
+def test_the_lines_are_where_draw_text_puts_them(liberation: str) -> None:
+    """The first line at the top of the box whatever the leading of the font, which is negative at
+    some sizes of Liberation Sans: a box a line of pixels too low was said to show a text whole.
+    """
+    for size in range(30, 100):
+        element = TextElement(text="HH\nHH", font=FontStyle(family=liberation, size=size))
+        low, high = size, 4 * size  # the least height at which nothing of the letters is cut
+        while low < high:
+            middle = (low + high) // 2
+            element.rect = Rect(0, 0, 900, middle)
+            if cut_away(element) < FAINT:
+                high = middle
+            else:
+                low = middle + 1
+        assert not text_shows_whole(replace(element, rect=Rect(0, 0, 900, low - 1))), size
+        assert text_shows_whole(replace(element, rect=Rect(0, 0, 900, low + 1))), size
 
 
 def test_what_is_said_whole_is_drawn_whole(liberation: str) -> None:
@@ -422,9 +448,10 @@ class TestBox:
         assert "…" in item.text() and "&lt;b&gt;" in item.toolTip()
         full = item.data(Qt.ItemDataRole.AccessibleTextRole)
         assert full == project.titles[0].name + " → Film" and "…" not in full
-        dialog.resize(900, dialog.height())  # more room: the names are cut less
+        shown = len(item.text())
+        dialog.resize(dialog.width() + 300, dialog.height())  # more room: the names are cut less
         qapp.processEvents()
-        assert len(dialog.videos.item(0).text()) > len(full) // 2
+        assert len(dialog.videos.item(0).text()) > shown
         dialog.close()
         dialog.deleteLater()
 
