@@ -289,6 +289,7 @@ def cut_away(element: TextElement) -> int:
             painter.setPen(QColor(Qt.GlobalColor.white))
             painter.setFont(make_font(element.font))
             flags = Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextDontClip
+            flags |= Qt.TextFlag.TextForceLeftToRight  # paint_text lays out left to right
             painter.drawText(QRectF(0, 0, width, height), int(flags), element.text)
         painter.end()
         pictures.append(image)
@@ -312,6 +313,8 @@ FAINT = 160
         ("Vacances à la mer", 500, 150, False),  # the second line is below the box
         ("Vacances à la mer", 500, 300, True),
         ("VACANCES\n\n\n", 900, 130, True),  # empty lines at the end have no letter to cut
+        ("ÉTÉ ру", 900, 100, False),  # the tails of the letters of a second alphabet
+        ("שלום abc", 900, 200, True),  # written from right to left
     ],
 )
 def test_a_text_shows_whole_when_none_of_its_letters_are_cut(
@@ -324,8 +327,9 @@ def test_a_text_shows_whole_when_none_of_its_letters_are_cut(
 
 
 def test_the_lines_are_where_draw_text_puts_them(liberation: str) -> None:
-    """The first line at the top of the box whatever the leading of the font, which is negative at
-    some sizes of Liberation Sans: a box a line of pixels too low was said to show a text whole.
+    """At every size, a text is said whole from the height at which nothing of it is cut, wherever
+    the system puts its lines: the leading of Liberation Sans is negative at some sizes, and the
+    metrics of Linux and macOS are not whole numbers of pixels.
     """
     for size in range(30, 100):
         element = TextElement(text="HH\nHH", font=FontStyle(family=liberation, size=size))
@@ -339,6 +343,12 @@ def test_the_lines_are_where_draw_text_puts_them(liberation: str) -> None:
                 low = middle + 1
         assert not text_shows_whole(replace(element, rect=Rect(0, 0, 900, low - 1))), size
         assert text_shows_whole(replace(element, rect=Rect(0, 0, 900, low + 1))), size
+
+
+def test_a_text_too_large_for_a_picture_is_not_said_whole(liberation: str) -> None:
+    font = FontStyle(family=liberation, size=100)
+    element = TextElement(text="a\n" * 400, font=font, rect=Rect(0, 0, 900, 200))
+    assert not text_shows_whole(element)
 
 
 def test_what_is_said_whole_is_drawn_whole(liberation: str) -> None:

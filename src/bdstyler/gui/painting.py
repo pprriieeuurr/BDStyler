@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections import OrderedDict
-from collections.abc import Callable, Hashable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -91,10 +91,13 @@ _ALIGNMENTS = {
     TextAlign.CENTER: Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
     TextAlign.RIGHT: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
 }
-#: The share of the room that a line leaves free which is at its left.
-_SHARES = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
-#: How far past an edge of its box the ink of a letter can go without showing as cut, in pixels.
-_INK_SLACK = 0.5
+#: How opaque a pixel cut from a letter has to be for its loss to show: below, it is the fringe
+#: that anti-aliasing leaves around the letter.
+_SEEN = 160
+#: The opacities that do not show, to take them out of those of a picture.
+_UNSEEN = bytes(range(_SEEN))
+#: Pixels: a text that takes a larger picture than this is cut, whatever its box.
+_MOST_CHECKED = 4096 * 4096
 
 
 def make_font(style: FontStyle) -> QFont:
@@ -173,50 +176,40 @@ def _paint_letters(painter: QPainter, element: TextElement, color: QColor) -> No
     painter.restore()
 
 
-def _laid_out(text: str, font: QFont, width: float) -> Iterator[tuple[QTextLine, str]]:
-    """The lines in which ``drawText`` lays out ``text`` in ``width`` pixels, each with what it
-    shows, without the spaces that end it.
-    """
-    layout = QTextLayout(text.replace("\n", "\u2028"), font)  # as drawText breaks it
-    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignLeft))
-    units = text.encode("utf-16-le", "surrogatepass")  # Qt counts in UTF-16 units
-    layout.beginLayout()
-    while (line := layout.createLine()).isValid():
-        line.setLineWidth(width)
-        start = 2 * line.textStart()
-        part = units[start : start + 2 * line.textLength()]
-        yield line, part.decode("utf-16-le", "surrogatepass").rstrip()
-    layout.endLayout()
-
-
 def text_shows_whole(element: TextElement) -> bool:
-    """Whether :func:`paint_text` shows the whole text of ``element``. Qt cuts what it draws at the
-    box of the element when a line is wider than it, its slant counted, or when the lines are
-    higher than it; the letters of every line then have to be inside the box. Else nothing is cut,
-    even what goes a little past an edge.
+    """Whether :func:`paint_text` shows the whole text of ``element``: Qt cuts what it draws at the
+    box of the element when a line is wider than it or the lines are higher than it, and nothing
+    that shows may be cut. The text is drawn as on the disc and with no cut, and the two pictures
+    are compared: what the metrics of a font tell of where its letters go differs from a font, a
+    script and a system to another.
     """
     font = make_font(element.font)
-    metrics = QFontMetricsF(font)
-    width, height = element.rect.width, element.rect.height
-    share = _SHARES[element.align]
-    # drawText: the first line at 0, the leading only between two lines, negative in some fonts
-    top, widest = -metrics.leading(), 0.0
-    inside = True
-    for line, text in _laid_out(element.text, font, width):
-        top = math.ceil(top + metrics.leading())  # a line starts on a whole pixel, as in drawText
-        if text:  # a line without a letter has nothing to cut
-            ink = metrics.tightBoundingRect(text)
-            left = (width - line.horizontalAdvance()) * share
-            baseline = top + line.ascent()
-            inside = inside and (
-                left + ink.left() >= -_INK_SLACK
-                and left + ink.right() <= width + _INK_SLACK
-                and baseline + ink.top() >= -_INK_SLACK
-                and baseline + ink.bottom() <= height + _INK_SLACK
-            )
-        top += line.height()
-        widest = max(widest, line.naturalTextWidth())
-    return inside or (widest <= width and top <= height)
+    area = QRectF(0, 0, element.rect.width, element.rect.height)
+    # what paint_text draws, with no cut: it lays out left to right, whatever the script
+    flags = int(
+        _ALIGNMENTS[element.align]
+        | Qt.TextFlag.TextWordWrap
+        | Qt.TextFlag.TextForceLeftToRight
+        | Qt.TextFlag.TextDontClip
+    )
+    em = element.font.size  # letters go past their lines by less
+    lines = QFontMetricsF(font).boundingRect(area, flags, element.text)
+    room = area.united(lines).toAlignedRect().adjusted(-em, -em, em, em)
+    if room.width() * room.height() > _MOST_CHECKED:
+        return False
+    disc, painter = _scratch(room.x(), room.y(), room.width(), room.height())
+    _paint_letters(painter, element, QColor(Qt.GlobalColor.white))
+    painter.end()
+    lost, painter = _scratch(room.x(), room.y(), room.width(), room.height())
+    painter.setPen(QColor(Qt.GlobalColor.white))
+    painter.setFont(font)
+    painter.drawText(area, flags, element.text)
+    # Takes out what the disc shows: what is left is cut. A partly opaque pixel that both
+    # pictures have keeps a quarter of its opacity at most, which does not show.
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+    painter.drawImage(room.topLeft(), disc)
+    painter.end()
+    return not _opacity(lost).translate(None, _UNSEEN)
 
 
 def words_box(element: TextElement) -> QRectF:
