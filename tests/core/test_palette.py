@@ -59,7 +59,13 @@ from .popup_support import WHITE_TEXT, contrast, popup_on
 TEMPLATES = [template for template in templates() if template.key != BLANK]
 COLOR = re.compile(r"#[0-9A-F]{8}")
 #: The fields that hold the color of an effect, which may be switched off.
-EFFECT_COLORS = ("outline_color", "shadow_color", "gradient_color")
+EFFECT_COLORS = (
+    "outline_color",
+    "shadow_color",
+    "gradient_color",
+    "style.text_outline_color",
+    "style.text_shadow_color",
+)
 #: A color that no template has, without its opacity.
 OWN = "#12FE56"
 
@@ -158,6 +164,21 @@ def test_a_change_is_written_in_the_field_it_names() -> None:
     assert [use.color for use in after] == colors
     assert [use.key for use in after] == [use.key for use in uses]
     assert sorted(found_colors(to_jsonable(project.menus[0]))) == colors
+
+
+def test_the_colors_of_the_effects_of_a_label_count_as_those_of_a_text() -> None:
+    def flags(button: Button) -> dict[str, tuple[bool, bool]]:
+        """Whether each color of the label effects is shown, and whether it is idle, by kind."""
+        uses = color_uses(Project(menus=[Menu(elements=[button])]))
+        return {u.kind: (u.shown, u.idle) for u in uses if u.kind.startswith("button.text.")}
+
+    effects = ("button.text.outline", "button.text.shadow")
+    on = ButtonStyle(text_outline_width=2, text_shadow=True)
+    assert flags(Button(style=on)) == dict.fromkeys(effects, (True, False))
+    assert flags(Button()) == dict.fromkeys(effects, (False, True))
+    # without a label, or hidden with its button, an effect that is on is not idle
+    assert flags(Button(style=on, label="")) == dict.fromkeys(effects, (False, False))
+    assert flags(Button(style=on, visible=False)) == dict.fromkeys(effects, (False, False))
 
 
 def test_the_color_of_an_effect_counts_only_while_the_effect_is_on() -> None:

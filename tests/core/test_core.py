@@ -25,6 +25,8 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.models import (
+    Action,
+    ActionKind,
     AudioStreamInfo,
     Button,
     Chapter,
@@ -32,6 +34,7 @@ from bdstyler.models import (
     DiscType,
     MediaInfo,
     MenuMusic,
+    Navigation,
     Project,
     Rect,
     SubtitleColor,
@@ -145,6 +148,23 @@ def _button(label: str, x: int, y: int, w: int = 200, h: int = 80) -> Button:
     return Button(id=label, label=label, rect=Rect(x, y, w, h))
 
 
+def _link_button(label: str, x: int, y: int, w: int = 300, h: int = 90) -> Button:
+    """A button that leads to a menu, as those of the pages do."""
+    button = _button(label, x, y, w, h)
+    button.actions = [Action(kind=ActionKind.JUMP_MENU)]
+    return button
+
+
+def _all_reached(navigation: dict[str, Navigation], start: str) -> set[str]:
+    """The buttons that the arrows lead to from ``start``, itself included."""
+    seen, todo = {start}, [start]
+    while todo:
+        new = [target for target in navigation[todo.pop()].targets() if target not in seen]
+        seen.update(new)
+        todo.extend(new)
+    return seen
+
+
 class TestAutoNavigation:
     def test_vertical_list(self) -> None:
         a, b, c = _button("a", 100, 100), _button("b", 100, 200), _button("c", 100, 300)
@@ -199,24 +219,197 @@ class TestAutoNavigation:
         assert auto_navigation([source, below])["s"].right == "below"
 
     def test_the_rows_leave_no_button_out_of_the_arrows(self) -> None:
-        # "chapters" between two rows of two buttons: on the rows, left and right would pass it
-        # by, and no other arrow leads there
+        # "a" between the rows: on the rows, left and right would pass it by, and no other arrow
+        # leads there from the buttons below it
         buttons = [
-            _button("a", 160, 350, 300, 96),
-            _button("b", 1460, 350, 300, 96),
-            _button("all", 160, 800, 300, 96),
-            _button("bonus", 1460, 800, 300, 96),
-            _button("chapters", 810, 650, 300, 96),
+            _button("a", 810, 350, 300, 96),
+            _button("b", 500, 650, 300, 96),
+            _button("c", 1100, 250, 300, 96),
+            _button("d", 1100, 800, 300, 96),
+            _button("e", 500, 250, 300, 96),
         ]
         nav = auto_navigation(buttons)
-        assert nav["all"].right == "chapters"  # geometry alone, for the whole menu
+        assert nav["c"].left == "a"  # geometry alone, for the whole menu
         for button in buttons:
-            seen, todo = {button.id}, [button.id]
-            while todo:
-                new = [target for target in nav[todo.pop()].targets() if target not in seen]
-                seen.update(new)
-                todo.extend(new)
-            assert seen == {"a", "b", "all", "bonus", "chapters"}
+            assert _all_reached(nav, button.id) == {"a", "b", "c", "d", "e"}
+
+    def test_the_end_of_a_row_leads_to_the_start_of_the_next_one(self) -> None:
+        # a chapter page: twelve chapters on three rows, "Back" centered below them
+        buttons = [
+            _button(str(n + 1), 120 + 440 * (n % 4), 200 + 260 * (n // 4), 400, 225)
+            for n in range(12)
+        ]
+        buttons.append(_link_button("back", 810, 980, 300, 70))
+        nav = auto_navigation(buttons)
+        order = [str(n + 1) for n in range(12)] + ["back"]
+        for button_id, after in zip(order, order[1:] + order[:1], strict=True):
+            assert nav[button_id].right == after
+            assert nav[after].left == button_id
+        # up and down stay in the column
+        assert (nav["5"].up, nav["5"].down) == ("1", "9")
+        assert (nav["10"].down, nav["back"].up) == ("back", "10")
+
+    def test_the_buttons_of_the_pages_are_still_where_they_were(self) -> None:
+        # a second page: six chapters on two rows, "Previous", "Back" and "Next" at the bottom
+        buttons = [
+            _button(str(n + 7), 160 + 560 * (n % 3), 200 + 260 * (n // 3), 480, 225)
+            for n in range(6)
+        ]
+        buttons += [
+            _link_button("previous", 160, 850),
+            _link_button("back", 810, 850),
+            _link_button("next", 1460, 850),
+        ]
+        nav = auto_navigation(buttons)
+        assert (nav["9"].right, nav["10"].left) == ("10", "9")  # from row to row
+        assert nav["7"].left == "previous" and nav["12"].right == "next"
+        # the buttons of the bottom row go on to the grid
+        assert (nav["previous"].left, nav["next"].right) == ("12", "7")
+
+    def test_a_single_row_of_buttons_does_not_go_round(self) -> None:
+        buttons = [_button("play", 100, 500), _button("chapters", 500, 500)]
+        buttons.append(_button("bonus", 900, 500))
+        nav = auto_navigation(buttons)
+        assert nav["play"].left is None and nav["bonus"].right is None
+        buttons.append(_link_button("back", 500, 900))  # nor with a link to a menu below
+        nav = auto_navigation(buttons)
+        assert nav["play"].left is None and nav["bonus"].right is None
+
+    def test_a_button_alone_on_its_row_is_part_of_the_reading_of_a_grid(self) -> None:
+        buttons = [_button("all", 810, 100)]
+        buttons += [
+            _button(f"e{n + 1}", 320 + 500 * (n % 3), 400 + 200 * (n // 3)) for n in range(6)
+        ]
+        nav = auto_navigation(buttons)
+        assert (nav["all"].right, nav["e1"].left) == ("e1", "all")
+        assert (nav["e3"].right, nav["e4"].left) == ("e4", "e3")
+        assert (nav["e6"].right, nav["all"].left) == ("all", "e6")
+
+    def test_previous_and_next_stay_at_the_ends_of_a_page_of_five_columns(self) -> None:
+        # "Previous" and "Next" are almost under the first and last chapters: left of the first
+        # one still goes to "Previous", right of the last one to "Next"
+        buttons = [
+            _button(str(n + 1), 160 + 328 * (n % 5), 320 + 260 * (n // 5), 288, 220)
+            for n in range(10)
+        ]
+        buttons += [_link_button("previous", 160, 830), _link_button("back", 810, 830)]
+        buttons.append(_link_button("next", 1460, 830))
+        nav = auto_navigation(buttons)
+        assert (nav["1"].left, nav["10"].right) == ("previous", "next")
+        assert (nav["previous"].left, nav["next"].right) == ("10", "1")
+        assert (nav["5"].right, nav["6"].left) == ("6", "5")
+
+    def test_rows_placed_by_hand_are_linked_too(self) -> None:
+        # the last button two pixels to the right of the one above it
+        buttons = [_button("1", 300, 200, 400, 225), _button("2", 1000, 200, 400, 225)]
+        buttons += [_button("3", 300, 600, 400, 225), _button("4", 1002, 600, 400, 225)]
+        nav = auto_navigation(buttons)
+        assert [nav[b].right for b in ("1", "2", "3", "4")] == ["2", "3", "4", "1"]
+        assert [nav[b].left for b in ("1", "2", "3", "4")] == ["4", "1", "2", "3"]
+
+    def test_a_second_row_of_one_button_is_linked(self) -> None:
+        # five chapters on four columns: 4 and 5 are linked, and "Back" is read after them
+        buttons = [
+            _button(str(n + 1), 160 + 400 * (n % 4), 320 + 170 * (n // 4), 360, 150)
+            for n in range(5)
+        ]
+        buttons.append(_link_button("back", 810, 830))
+        nav = auto_navigation(buttons)
+        assert (nav["4"].right, nav["5"].left) == ("5", "4")
+        assert (nav["5"].right, nav["1"].left) == ("back", "back")
+        assert (nav["back"].left, nav["back"].right) == ("5", "1")
+
+    @pytest.mark.parametrize("chapters", [4, 7])
+    def test_the_way_round_goes_straight_up_from_a_last_button_under_the_first(
+        self, chapters: int
+    ) -> None:
+        # rows of three, one button on the last one: with the neighbor of geometry, Right went
+        # round the last buttons and never came back to the first
+        buttons = [
+            _button(str(n + 1), 160 + 560 * (n % 3), 200 + 260 * (n // 3), 480, 225)
+            for n in range(chapters)
+        ]
+        nav = auto_navigation(buttons)
+        order = [str(n + 1) for n in range(chapters)]
+        for button_id, after in zip(order, order[1:] + order[:1], strict=True):
+            assert (nav[button_id].right, nav[after].left) == (after, button_id)
+
+    def test_back_under_the_last_chapter_does_not_make_a_round_of_the_others(self) -> None:
+        # five chapters on three columns, "Back" centered right under the last one: left from
+        # "Back" went to chapter 4, and round 4, 3, 2, 1 and "Back" without ever reaching 5
+        buttons = [
+            _button(str(n + 1), 160 + 560 * (n % 3), 320 + 260 * (n // 3), 480, 225)
+            for n in range(5)
+        ]
+        buttons.append(_link_button("back", 810, 850))
+        nav = auto_navigation(buttons)
+        order = ["1", "2", "3", "4", "5", "back"]
+        for button_id, after in zip(order, order[1:] + order[:1], strict=True):
+            assert (nav[button_id].right, nav[after].left) == (after, button_id)
+
+    def test_arrows_never_go_round_a_few_buttons_of_a_grid(self) -> None:
+        # seven films filled column after column on three columns, "Previous" under them: linked
+        # row after row, right went round two films and "Previous" alone
+        buttons = [
+            _button(str(n + 1), 100 + 420 * (n // 3), 250 + 220 * (n % 3), 300, 150)
+            for n in range(7)
+        ]
+        buttons.append(_link_button("previous", 100, 950, 200, 70))
+        nav = auto_navigation(buttons)
+        for direction in (Direction.LEFT, Direction.RIGHT):
+            for start in (str(n + 1) for n in range(7)):
+                path = [start]
+                while (target := nav[path[-1]].get(direction)) is not None and target not in path:
+                    path.append(target)
+                assert target is None or set(path[path.index(target) :]) >= {
+                    str(n + 1) for n in range(7)
+                }
+
+    def test_no_arrow_goes_to_a_hidden_button(self) -> None:
+        buttons = [_button(str(n + 1), 300 + 460 * (n % 3), 300 + 200 * (n // 3)) for n in range(6)]
+        buttons[2].visible = False  # the end of the first row
+        nav = auto_navigation(buttons)
+        assert (nav["2"].right, nav["4"].left) == ("4", "2")
+
+    def test_a_list_filled_by_columns_gets_no_arrow_straight_up(self) -> None:
+        # three buttons on the left, one on the right with "Back" under it
+        buttons = [_button(str(n + 1), 400, 300 + 120 * n, 500, 100) for n in range(3)]
+        buttons.append(_button("4", 1000, 300, 500, 100))
+        buttons.append(_link_button("back", 1000, 420, 500, 100))
+        nav = auto_navigation(buttons)
+        assert nav["3"].right == "back"  # as before: not back to "1", straight above it
+        assert nav["1"].left is None
+        assert (nav["4"].right, nav["2"].left) == ("2", "4")
+
+    def test_links_to_menus_under_the_titles_are_not_a_grid(self) -> None:
+        # two films, each with a button to its chapters under it: a single row of films
+        buttons = [_button("a", 300, 300, 500, 280), _button("b", 1100, 300, 500, 280)]
+        buttons += [_link_button("ca", 400, 640), _link_button("cb", 1200, 640)]
+        nav = auto_navigation(buttons)
+        assert nav["a"].left is None and nav["b"].right is None
+
+    def test_a_button_above_a_grid_is_read_before_it(self) -> None:
+        # "Play all" above six episodes: left of the first one goes to it, as before
+        buttons = [_button("all", 760, 100, 400, 90)]
+        buttons += [
+            _button(f"e{n + 1}", 320 + 500 * (n % 3), 300 + 200 * (n // 3)) for n in range(6)
+        ]
+        nav = auto_navigation(buttons)
+        assert (nav["e1"].left, nav["all"].right) == ("all", "e1")
+        assert (nav["e6"].right, nav["all"].left) == ("all", "e6")
+
+    def test_a_button_beside_a_row_keeps_its_arrow(self) -> None:
+        # a tall button to the right of both rows of a grid: the end of a row leads to it, not to
+        # the next row
+        buttons = [
+            _button("a", 100, 100, 300, 100),
+            _button("b", 500, 100, 300, 100),
+            _button("c", 100, 260, 300, 100),
+            _button("d", 500, 260, 300, 100),
+            _button("tall", 900, 120, 300, 220),
+        ]
+        nav = auto_navigation(buttons)
+        assert nav["b"].right == "tall" and nav["d"].right == "tall"
 
     def test_result_covers_every_button_and_is_deterministic(self) -> None:
         buttons = [_button(str(i), 100 * (i % 3), 150 * (i // 3)) for i in range(7)]

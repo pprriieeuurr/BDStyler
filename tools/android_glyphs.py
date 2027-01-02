@@ -39,8 +39,8 @@ NAMES = (
     "distribute_h", "distribute_v",
     "front", "forward", "backward", "back", "auto_nav", "simulation", "compile", "disc",
     # the sidebar and the inspector
-    "star", "video", "slots_remove", "filter", "chevron_down", "chevron_right", "close", "check",
-    "warning",
+    "star", "video", "slot", "slots_remove", "filter", "chevron_down", "chevron_right", "close",
+    "check", "warning",
     # the status bar and the choice of the panes and of the appearance
     "zoom_in", "zoom_out", "zoom_fit", "zoom_100", "state_normal", "state_selected",
     "state_activated", "view_options", "pane_menus", "pane_format",

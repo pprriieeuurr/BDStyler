@@ -77,8 +77,9 @@ spazio a una.
   punto. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
   comandi (scegliere il video, o le foto per uno slot, analizzarlo di nuovo, rinominarlo, eliminarlo,
-  riprodurlo all'avvio del disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra
-  l'elenco aggiunge video; un clic destro sull'intestazione dell'elenco permette di aggiungere una
+  riprodurlo all'avvio del disco, creare, modificare o rimuovere il suo menu a comparsa). Sopra l'elenco, un
+  pulsante aggiunge video e un altro [uno slot vuoto](05-videos-and-titles.md#aggiungere-uno-slot-vuoto); un
+  clic destro sull'intestazione dell'elenco permette di aggiungere una
   [presentazione di foto](05-videos-and-titles.md#presentazioni-di-foto-sperimentale) (sperimentale).
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma
@@ -203,9 +204,11 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
 
 * **Home**: i primi modelli, per iniziare un nuovo progetto con un clic, e i tuoi progetti recenti.
 * **Nuovo** (**Ctrl+N**): tutti i modelli, con ciò che contengono e le loro combinazioni di colori; scegline
-  uno, poi fai clic su **Crea il progetto**. La casella in alto cerca tra i modelli. **Importa un
-  modello…** aggiunge un modello che qualcuno ti ha dato (un file `.bdtemplate`); qui si possono anche
-  esportare, rinominare ed eliminare i tuoi modelli.
+  uno, poi fai clic su **Crea il progetto**. La casella in alto cerca tra i modelli. Se il progetto aperto
+  ha dei video (o slot da riempire), **Applica al progetto aperto** gli dà invece i menu del modello scelto
+  ([come](06-menus.md#dare-al-tuo-progetto-i-menu-di-un-modello)). **Importa un modello…** aggiunge un
+  modello che qualcuno ti ha dato (un file `.bdtemplate`); qui si possono anche esportare, rinominare ed
+  eliminare i tuoi modelli.
 * **Apri**: **Apri un progetto…**, **Importa un progetto di DVDStyler…** (sperimentale,
   [più sotto](#importare-un-progetto-di-dvdstyler-sperimentale)) e i tuoi progetti recenti (dieci al
   massimo).

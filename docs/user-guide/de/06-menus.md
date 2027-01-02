@@ -108,8 +108,11 @@ Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Re
   umgewandelt.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
-* **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik oder mit einem Video dahinter: wie lange sein
-  Clip auf der Disc dauert ([Die Dauer eines Menüs](#die-dauer-eines-menüs)).
+* **Am Ende seiner Dauer** (seit 2.13.0, experimentell): was der Player tut, wenn das Menü so lange angezeigt
+  wurde, wie es dauert ([Was nach einem Menü geschieht](#was-nach-einem-menü-geschieht)).
+* **Menüdauer** (seit 2.8.0), nur bei einem Menü mit Musik, mit einem Video dahinter oder mit etwas, das an
+  seinem Ende geschehen soll: wie lange sein Clip auf der Disc dauert oder wie lange das Menü stehen bleibt
+  ([Die Dauer eines Menüs](#die-dauer-eines-menüs)).
 * **Hintergrund** und **Musik**: siehe unten.
 * **Informationen**: wie viele Elemente und Schaltflächen das Menü enthält, die Vorlage des Projekts und die
   [Blu-ray-Prüfung](04-the-window.md#der-bereich-eigenschaften).
@@ -198,8 +201,38 @@ fest, wie lang dieser Film ist:
   um diese Zeit genau zu füllen.
 
 Eine kurze Dauer macht die Disc kleiner und schneller fertig, aber das Menü beginnt öfter von vorn. Ein Menü
-ohne Musik und ohne Video sowie ein Pop-up-Menü sind keine solchen Filme: Bei ihnen gibt es dieses Feld
-nicht.
+ohne Musik und ohne Video ist kein solcher Film: Bei ihm gibt es dieses Feld erst, wenn für
+[sein Ende](#was-nach-einem-menü-geschieht) etwas gewählt ist. Ein Pop-up-Menü hat es nie.
+
+## Was nach einem Menü geschieht
+
+Seit 2.13.0 legt **Am Ende seiner Dauer** im Abschnitt **Menü** der Eigenschaften eines Menüs fest, was der
+Player tut, wenn das Menü so lange angezeigt wurde, wie es dauert:
+
+* **Das Menü beginnt von vorn** (ein Menü mit Musik oder Video) oder **Das Menü bleibt stehen** (ein
+  unbewegtes Menü): die Vorgabe, so wie eine Disc es bisher tat;
+* **Wiedergabe beenden**: Es wird nichts mehr abgespielt;
+* **„…“ abspielen**: ein Titel der Disc, etwa der Film, der dann von selbst startet, wenn niemand wählt;
+* **Zurück zum Hauptmenü** oder **Menü „…“**: ein anderes Menü.
+
+**Menüdauer** sagt dann, nach welcher Zeit. Ein unbewegtes Menü zeigt dieses Feld, sobald ein Ende gewählt ist:
+zunächst 60 Sekunden, von 5 Sekunden bis zu 1 Stunde. Ein Menü mit Musik oder Video behält seine Dauer; bei
+**Automatisch (≥ 5 min)** kommt das Ende erst nach mindestens fünf Minuten.
+
+> [!WARNING]
+> **Experimentell: nie an einem Player erprobt.** Probieren Sie es zuerst mit einer wiederbeschreibbaren Disc.
+
+* Die Zeit zählt ab dem Erscheinen des Menüs. Der Wechsel von Schaltfläche zu Schaltfläche beginnt sie nicht
+  neu: Wer das Menü noch liest, wird herausgeführt, wenn sie abgelaufen ist. Wird das Menü erneut angezeigt,
+  beginnt sie neu.
+* Damit das Ende nicht von Hand erreicht wird, bittet die Disc den Player, nächstes Kapitel, schnellen Vorlauf
+  und den Sprung zu einer Zeit abzulehnen, solange ein solches Menü angezeigt wird. Ein Player kann ein
+  unbewegtes Menü dennoch vorzeitig beenden, zum Beispiel mit seiner **Wiedergabe**-Taste.
+* Ein Ende, das einen Titel abspielt, spielt ihn allein, auch nach **Alle abspielen**. Eine Schaltfläche
+  [**Wiedergabe fortsetzen**](07-buttons.md#die-fortsetzen-schaltfläche-experimentell) weiß dann nicht mehr, wo
+  der Film stand. Ein Ende, das ein anderes Menü zeigt, behält das.
+* Die [Simulation](08-trying-the-disc.md) zählt die Zeit nicht: Drücken Sie in einem Menü **Ende**, um zu sehen,
+  was danach kommt.
 
 ## Elemente hinzufügen
 
@@ -282,9 +315,11 @@ BDStyler merkt sich die beiden Kästchen nicht, wenn Sie das Fenster schließen.
 
 Seit 2.10.0 stellt die Registerkarte **Stil** mehrere ausgewählte Elemente gemeinsam ein. Sie enthält die
 Abschnitte jeder Art von Element in der Auswahl: **Schriftart** für Texte und Schaltflächen, **Aussehen
-(3 Zustände)** für Schaltflächen, **Kontur** für Texte, **Füllung und Kontur** und **Farbverlauf** für Formen,
-**Schatten** für Texte und Formen, **Deckkraft** für Bilder. Betrifft etwas nur einen Teil der Elemente, sagt
-eine Zeile **Gilt für:**, welche.
+(3 Zustände)** für Schaltflächen, **Kontur** für Texte und Schaltflächen, **Füllung und Kontur** und
+**Farbverlauf** für Formen, **Schatten** für Texte, Formen und Schaltflächen, **Deckkraft** für Bilder. Bei einer
+Schaltfläche sind **Kontur** und **Schatten** die [ihrer Beschriftung](07-buttons.md#kontur-und-schatten-der-beschriftung).
+Ein Abschnitt, der nur Schaltflächen betrifft, heißt **Textkontur** bzw. **Textschatten**. Betrifft etwas nur
+einen Teil der Elemente, sagt eine Zeile **Gilt für:**, welche.
 
 * Unterscheiden sich die Elemente, zeigt ein Feld **(verschieden)**, eine Farbe zeigt ihre Farben
   nebeneinander, und ein Kästchen ist halb angehakt. Nichts ändert sich, solange Sie selbst kein Feld ändern.
@@ -602,8 +637,8 @@ nicht drehten, hat wieder die Drehung 0.
 
 ## Schatten
 
-Ein Text oder eine Form kann einen Schatten werfen: den eigenen Umriss in einer einzigen Farbe, versetzt
-und unscharf, unter dem Element gezeichnet. Setzen Sie in seinen Eigenschaften das Häkchen bei
+Ein Text, eine Form oder die Beschriftung einer Schaltfläche kann einen Schatten werfen: den eigenen Umriss in
+einer einzigen Farbe, versetzt und unscharf, darunter gezeichnet. Setzen Sie in seinen Eigenschaften das Häkchen bei
 **Schatten**, und stellen Sie dann ein:
 
 * **Schattenfarbe**: die Farbe des Schattens, mit ihrer Deckkraft. Anfangs ist ein Schatten schwarz, mit
@@ -614,15 +649,17 @@ und unscharf, unter dem Element gezeichnet. Setzen Sie in seinen Eigenschaften d
 * **Unschärfe**: über wie viele Pixel der Rand des Schattens ausläuft, von 0 bis 50; bei 0 ist der Rand
   scharf.
 
-Der Schatten eines Textes folgt seinen Buchstaben, mit ihrer Kontur, wenn sie eine haben; der Schatten
-einer Form folgt der Form, so wie sie gedreht ist, mit ihrem Rand. Ein Schatten scheint durch ein Element
-hindurch, das nicht deckend ist.
+Der Schatten eines Textes oder einer Beschriftung folgt seinen Buchstaben, mit ihrer Kontur, wenn sie eine
+haben; der Schatten einer Form folgt der Form, so wie sie gedreht ist, mit ihrem Rand. Ein Schatten scheint
+durch ein Element hindurch, das nicht deckend ist.
 
-Ein Schatten und eine Kontur werden um ihr Element herum gezeichnet: Sie können über seinen Rahmen
-hinausragen, und über das Menü, wo sie abgeschnitten werden. Sie zählen nicht, wenn das Element
-verschoben, eingerastet oder ausgerichtet wird, und ein Klick auf sie wählt es nicht aus. Wie der Rest des
-Menüs gehören sie zu seinem Hintergrundbild, in voller Farbe; die Schaltflächen haben keine solchen
-Effekte ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englisch).
+Schatten und Kontur eines Textes oder einer Form werden um ihr Element herum gezeichnet: Sie können über
+seinen Rahmen hinausragen, und über das Menü, wo sie abgeschnitten werden. Sie zählen nicht, wenn das
+Element verschoben, eingerastet oder ausgerichtet wird, und ein Klick auf sie wählt es nicht aus. Wie der Rest
+des Menüs gehören sie zu seinem Hintergrundbild, in voller Farbe. Die der
+[Beschriftung einer Schaltfläche](07-buttons.md#kontur-und-schatten-der-beschriftung) gehören dagegen zu den
+Bildern der Schaltfläche: Sie werden an ihren Rändern abgeschnitten und teilen sich die Farben der
+Schaltflächen ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englisch).
 
 ## Das Pop-up-Menü eines Titels
 
@@ -678,6 +715,43 @@ Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-windo
 
 Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 
+## Ihrem Projekt die Menüs einer Vorlage geben
+
+Ein schon erstelltes Projekt kann die Menüs einer Vorlage übernehmen (einer von BDStyler oder einer
+eigenen), ohne dass Sie neu anfangen: Seine Videos bleiben, mit ihren Namen, Spuren, Kapiteln und
+Einstellungen.
+
+1. Öffnen Sie das Projekt und klicken Sie auf **Datei**, dann auf **Neu**.
+2. Wählen Sie eine Vorlage und eine ihrer Farbvarianten und klicken Sie auf **Auf offenes Projekt
+   anwenden** (neben **Projekt anlegen**).
+3. Ein Fenster zeigt, welches Video welchen Platzhalter der Vorlage einnimmt, in der Reihenfolge des
+   Projekts; **Nach oben** und **Nach unten** ändern sie. Es sagt auch, was die Änderung bewirkt: welche
+   Menüs ersetzt werden, für welche Videos die Vorlage keinen Platzhalter hat und was aus den Kapitelmenüs
+   wird.
+4. Klicken Sie auf **Anwenden**. **Strg+Z** stellt das Projekt von vorher wieder her.
+
+* **Alle Menüs der Disc werden ersetzt** durch die der Vorlage, mit ihren Bildern und Texten. Der Name des
+  Projekts und die Einstellungen der Disc bleiben.
+* Der **Titel** auf dem Hauptmenü und seine **Musik** bleiben, auch wenn die Vorlage eigene hat, sofern Sie
+  ihre Kästchen nicht abwählen. Ein Titel, der für den der Vorlage zu lang ist, wird kleiner geschrieben,
+  und das Fenster sagt es, wenn er trotzdem abgeschnitten würde. Ein Titel, der den Namen eines Videos
+  zeigt, wird nicht übernommen.
+* Was das **Hauptmenü** [an seinem Ende](#was-nach-einem-menü-geschieht) tut, und nach welcher Zeit, bleibt
+  ebenfalls erhalten. Die Enden der anderen Menüs verschwinden mit ihnen, und das Fenster nennt sie.
+* Ein **Platzhalter ohne Video** wird mit seinen Schaltflächen entfernt, sofern Sie **Platzhalter ohne Video
+  entfernen** nicht abwählen. Ein **Video ohne Platzhalter** bleibt auf der Disc, ohne Schaltfläche in den
+  Menüs (außer für eine Schaltfläche **Alle abspielen**, die es auch abspielt).
+* Ein [von BDStyler erzeugtes Kapitelmenü](05-videos-and-titles.md#kapitel) wird im Stil der Vorlage neu
+  erzeugt, wenn diese ein Kapitelmenü für das Video hat; sonst wird es entfernt, und das Fenster sagt es:
+  **Kapitelmenü erzeugen** erstellt es neu.
+* Ein **Video ohne Kapitel** bekommt welche, über seine Länge verteilt, wenn die Menüs der Vorlage
+  Kapitelschaltflächen dafür haben; das Fenster sagt es.
+* [Pop-up-Menüs](05-videos-and-titles.md#pop-up-menü), die Sie geändert haben, bleiben (eine Schaltfläche,
+  die ein entfallenes Menü zeigte, zeigt das gleichnamige Menü, sonst das Hauptmenü); die fertigen werden
+  in den Farben der neuen Menüs neu erstellt, mit der Kontur und dem Schatten, die ihre Schaltflächen hatten.
+  Ein Video ohne Pop-up-Menü bekommt ein fertiges, wenn die Vorlage welche hat (**Pop-up-Menü entfernen**
+  nimmt es wieder weg).
+
 ## Ihre Menüs als Vorlage speichern
 
 **Datei › Als Vorlage speichern** bewahrt die Menüs des Projekts mit ihren Bildern und ihrer Musik als
@@ -689,7 +763,9 @@ Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Ein
 seine einfarbige Hintergrundfarbe. Die Pop-up-Menüs der Titel gehören nicht zur Vorlage: Ihre Schaltflächen
 sind die Spuren und die Kapitel Ihrer Videos. Eine
 [Foto-Diashow](05-videos-and-titles.md#foto-diashows-experimentell) wird wie jedes Video zu einem leeren
-Platzhalter. Siehe [Templates](../../advanced-guide/05-templates.md) (auf
-Englisch), um eine Vorlage an jemand anderen weiterzugeben.
+Platzhalter. Für eine Vorlage mit mehr Titeln, als Sie Videos haben,
+[fügen Sie leere Platzhalter hinzu](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen). Siehe
+[Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an jemand anderen
+weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

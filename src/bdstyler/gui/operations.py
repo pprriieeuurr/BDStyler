@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
-from collections.abc import Collection, Hashable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ from bdstyler.core.arrange import (
     pasted,
     selected,
 )
+from bdstyler.core.chapter_files import ImportedChapters, import_chapters
 from bdstyler.core.chapter_series import SeriesRemoval, plan_series_removal
 from bdstyler.core.chapters import (
     ChapterError,
@@ -54,6 +55,7 @@ from bdstyler.core.slots import (
     empty_slots,
     lists_without,
     moments_following,
+    new_slot,
     plan_slot_removal,
     thumbnail_moments,
     video_fields,
@@ -667,6 +669,16 @@ def add_title(doc: ProjectDocument, path: Path, analysis: Analysis | None = None
     return title.id
 
 
+def add_slot(doc: ProjectDocument) -> str:
+    """Adds a title that waits for its video (:func:`bdstyler.core.slots.new_slot`), which the
+    videos added afterwards fill; returns its identifier.
+    """
+    command = AddTitleCommand(doc, new_slot(doc.project))
+    command.setText(tr("Ajouter un emplacement vide"))
+    doc.undo_stack.push(command)
+    return command.title_id
+
+
 def add_slideshow(doc: ProjectDocument, photos: Sequence[Path], name: str = "") -> str:
     """Adds a title that shows ``photos``, in this order (see :mod:`bdstyler.core.slideshow`);
     returns its identifier.
@@ -716,7 +728,8 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
 def delete_title(doc: ProjectDocument, title_id: str) -> None:
     """Removes the title, in one undo step. Its chapter pages go with it when they are part of a
     series (the disc's menu, :mod:`bdstyler.core.chapter_series`): the pages of the titles before
-    and after are joined, and the main menu and the start of the disc move to menus that stay.
+    and after are joined, and the main menu, with its end, and the start of the disc move to menus
+    that stay.
     Other chapter pages stay, with buttons that lead nowhere. The buttons that play several titles
     in turn no longer play this one.
     """
@@ -851,7 +864,11 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
     with doc.macro(text), following_popups(doc):
         push_series_removal(
             doc,
-            SeriesRemoval(edits=tuple(removal.relinks), top_menu_id=removal.top_menu_id),
+            SeriesRemoval(
+                edits=tuple(removal.relinks),
+                top_menu_id=removal.top_menu_id,
+                top_menu_end=removal.top_menu_end,
+            ),
             text,
         )
         for menu_id, button_ids in removal.buttons.items():
@@ -870,6 +887,8 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
             doc.undo_stack.push(
                 SetFieldCommand.for_title(doc, title_id, "end_action", action, text)
             )
+        for menu_id, ending in removal.menu_end_actions.items():
+            doc.undo_stack.push(SetFieldCommand.for_menu(doc, menu_id, "end_action", ending, text))
         if removal.first_play is not None:
             doc.undo_stack.push(
                 SetFieldCommand.for_project(doc, "first_play", removal.first_play, text)
@@ -1019,6 +1038,28 @@ def import_source_chapters(doc: ProjectDocument, title_id: str) -> int:
     chapters = chapters_for(title.media)
     _push_title(doc, title_id, "chapters", chapters, tr("Reprendre les chapitres du fichier"))
     return len(chapters)
+
+
+def import_chapter_file(
+    doc: ProjectDocument,
+    title_id: str,
+    path: Path,
+    *,
+    run_probe: Callable[[Callable[[], int]], int] | None = None,
+) -> ImportedChapters:
+    """Replaces the chapters with those of a file (frame numbers, OGM text, Matroska XML,
+    ffmetadata or a list of instants, see :mod:`bdstyler.core.chapter_files`), in one undo step;
+    nothing is pushed when they are the title's already. ``ChapterError`` (and nothing changed)
+    when the file gives no chapter to this video. ``run_probe``: see ``import_chapters``.
+    """
+    title = _editable_chapters(doc, title_id)
+    probing = {} if run_probe is None else {"run_probe": run_probe}
+    imported = import_chapters(path, title.media, title.name, **probing)
+    title = _editable_chapters(doc, title_id)  # (read again: the probe may have run the event loop)
+    chapters = validate_chapters(imported.chapters, _duration(title))
+    if chapters != title.sorted_chapters():
+        _push_title(doc, title_id, "chapters", chapters, tr("Importer des chapitres"))
+    return imported
 
 
 def detect_chapter_title(doc: ProjectDocument, title_id: str, chapters: Sequence[Chapter]) -> int:

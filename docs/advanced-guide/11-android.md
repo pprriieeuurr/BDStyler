@@ -178,7 +178,11 @@ alone, one operation each, and undone by going back to a copy made before.
   menu with a music or a video behind it a **Menu length (s, 0 = automatic)** (0 to 3600, 1 to 4 becoming
   5). The **Background** of a menu can be a **Looping video**, chosen among the videos of the phone: it is
   measured when chosen or found again and refused if it cannot be read, and the canvas shows its first
-  picture. A video button has a **Label** choice with the places of the computer (**In the button**, **Under
+  picture. Since 2.13.0, a menu of the disc has **At the end of its duration**
+  (`set_menu_end_action`, [The end of a menu](04-menus-in-depth.md#the-end-of-a-menu), experimental); a still menu
+  with an end has a **Menu length (s)** too (5 to 3600, 60 when none was chosen), and the simulation offers **End of
+  the menu duration**.
+  A video button has a **Label** choice with the places of the computer (**In the button**, **Under
   the picture**, **Right of the picture**, **Left of the picture**, **Above the picture**; a label that the
   computer laid over the picture reads **Placed by hand**). On the canvas, a tap or a drag on the plate takes
   the button, which is moved and resized with its plate; the plate alone cannot be dragged. The plan and the
@@ -220,11 +224,13 @@ alone, one operation each, and undone by going back to a copy made before.
   application keeps them in its private storage: uninstalling it or clearing its data deletes them, so export
   the ones to keep. A project made from one gets copies of its pictures and musics in
   `Download/BDStyler/Media/Templates` (in the application's own folder where `Download` cannot be written).
-  There is no renaming of slots nor keeping of linked files, and the [quick disc](#the-quick-disc) uses
+  **Add an empty slot** (`op_add_slot`, [`new_slot`](../../src/bdstyler/core/slots.py) of the core) gives a
+  project more titles than it has videos, for such a template, as on the computer. There is no renaming of
+  slots nor keeping of linked files, and the [quick disc](#the-quick-disc) uses
   BDStyler's templates only.
 
-Nothing of what 2.11.0 adds has been run on a phone or a tablet: it is compiled and checked by lint, and its
-Python side is tested on a computer.
+Nothing of what 2.11.0 adds, nor **Add an empty slot**, has been run on a phone or a tablet: they are compiled
+and checked by lint, and their Python side is tested on a computer.
 
 What neither editor does, compared with the computer: group elements, burn, make or edit a photo slideshow,
 or import a DVDStyler project; the tablet window's full list is in [its own section](#the-tablet-window-20).
@@ -238,9 +244,10 @@ that is in no group, and a duplicated menu gets groups of its own and the same g
 
 **The effects of the elements** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are
 set on the phone with the same fields and the same limits as on the computer: the outline and the shadow
-of a text, the opacity of an image, the rotation, the gradient and the shadow of a shape. They are worked
-out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt), so the editor of the
-phone and the menus of a disc made on it show them as the computer does, the font aside. In the editor:
+of a text and of the label of a button, the opacity of an image, the rotation, the gradient and the shadow of a
+shape. They are worked out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt),
+so the editor of the phone and the menus of a disc made on it show them as the computer does, the font aside.
+In the editor:
 
 * the picture of an element is as large as what it draws and no larger — the box that it fills, which is
   not its own once a shape is turned, and what goes beyond it: a shadow, an outline, a border too wide —,
@@ -407,9 +414,9 @@ same file whichever screen edited it. What the two screens share are the fields 
   `gui/shell/commands.py`, for the main commands only: File, Edit, Add, Arrange, Menu and View, which
   holds the zoom and the looks).
 * **The effects** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are on the **Style**
-  tab: `TextOutlineFields` and `ShadowFields` for a text, `PictureOpacityField` for an image,
-  `ShapeGradientFields` and `ShadowFields` for a shape (each in its own section, as on the computer); the
-  **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
+  tab: `TextOutlineFields` and `ShadowFields` for a text and for the label of a button (under the font of its
+  look), `PictureOpacityField` for an image, `ShapeGradientFields` and `ShadowFields` for a shape (each in its
+  own section, as on the computer); the **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
   are the functions of `Properties.kt` that the editor of the phone calls too, so the fields, the ranges
   and the changes (one `Editor.op_*` each) are the same on both screens.
 * **The pop-up menu of a title** (experimental): the **Title** tab has the section of the phone, and the

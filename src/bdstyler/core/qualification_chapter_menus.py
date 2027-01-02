@@ -95,14 +95,16 @@ FILM_NUMBER: Final = 1
 # The project
 # --------------------------------------------------------------------------- #
 def _actions(project: Project) -> Iterator[Action]:
-    """Every navigation action of the project: the start of the disc, the end of each title, the
-    buttons."""
+    """Every navigation action of the project: the start of the disc, the end of each title and
+    of each menu, the buttons."""
     yield project.first_play
     for title in project.titles:
         yield title.end_action
     for menu in project.menus:
         for button in menu.buttons():
             yield from button.actions
+        if menu.end_action is not None:
+            yield menu.end_action
 
 
 def configure(project: Project) -> None:

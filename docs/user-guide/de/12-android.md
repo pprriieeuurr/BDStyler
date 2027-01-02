@@ -64,7 +64,7 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Telefons; **Skalierung** passt es an. Das Telefon misst das Video und lehnt eine Datei ab, die es nicht
     lesen kann ([Ein Video hinter einem Menü](06-menus.md#ein-video-hinter-einem-menü)). Ein Menü mit Musik oder
     mit einem Video hat **Menüdauer (s, 0 = automatisch)**, und seine Musik hat **Einblenden (s)** und
-    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Eine
+    **Ausblenden (s)**, in ganzen Sekunden ([Die Dauer eines Menüs](06-menus.md#die-dauer-eines-menüs)). Seit 2.13.0 legt **Am Ende seiner Dauer** fest, was nach einem Menü geschieht (experimentell: [Was nach einem Menü geschieht](06-menus.md#was-nach-einem-menü-geschieht)). Eine
     Schaltfläche, die ein Video zeigt, hat eine Auswahl **Beschriftung**: **In der Schaltfläche**,
     **Unter dem Bild**, **Rechts vom Bild**, **Links vom Bild** oder **Über dem Bild**
     ([Text getrennt vom Bild](07-buttons.md#text-getrennt-vom-bild)). Wenn Sie am Feld mit dem Text ziehen,
@@ -80,8 +80,9 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     zeichnen kann, weil ffmpeg fehlt, wird nicht erstellt, wie bei jedem anderen Bild eines Menüs.
     Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
     denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
-    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
-    ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
+    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)), ebenso **Kontur** und
+    **Schatten** der [Beschriftung einer Schaltfläche](07-buttons.md#kontur-und-schatten-der-beschriftung),
+    unter ihrer Schriftart. Das Menü wird mit ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
     von 0 zurück auf 345. Die beiden Versätze eines Schattens können negativ sein: Ihre Felder öffnen
     deshalb die Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht (die Zifferntastatur
     mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null. **X** und **Y** öffnen die
@@ -97,10 +98,13 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
-  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels oder lassen Sie es neu einlesen
+  * **Titel**: Fügen Sie Videos oder [einen leeren Platzhalter](05-videos-and-titles.md#einen-leeren-platzhalter-hinzufügen)
+    hinzu, der auf ein Video wartet (**Leeren Platzhalter hinzufügen**); wählen Sie das Video eines Titels oder
+    lassen Sie es neu einlesen
     (**Erneut analysieren**: Ihre Spuren und deren Einstellungen bleiben erhalten, während die Wahl eines Videos
     sie neu anlegt; Versionen der App bis 2.10.5 haben die Schaltfläche nicht), legen Sie seine Kapitel fest (auch
-    automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
+    automatische Kapitel, die des Videos oder die einer [Kapiteldatei](05-videos-and-titles.md#kapiteldateien)),
+    die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
     **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
     zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe
     [Menüs](06-menus.md#menüs-verwalten), die Seiten wurden noch auf keinem Player ausprobiert, und nichts führt
@@ -197,7 +201,7 @@ zurück, auf das zuletzt gesehene Menü.
   Menü). Sie spielt nicht ab, was die Disc zuerst abspielt.
 * Tippen Sie eine Schaltfläche des Menüs an, um sie zu betätigen, oder verwenden Sie die auf dem Bildschirm
   gezeichnete Fernbedienung: **Top Menu**, **Pop-up-Menü**, die Pfeiltasten und **OK**,
-  **Vorheriges Kapitel**, **Nächstes Kapitel** und **Ende des Titels**. Auch eine Tastatur funktioniert (die
+  **Vorheriges Kapitel**, **Nächstes Kapitel** und **Ende des Titels** (in einem Menü mit einem Ende **Ende der Menüdauer**). Auch eine Tastatur funktioniert (die
   Pfeiltasten, die **Eingabetaste**, **Pos1** für Top Menu, **Bild auf**, **Bild ab**, **Ende** und **P**),
   ebenso die Pfeiltasten und **OK** einer Fernbedienung.
 * Die Videos werden nicht gezeigt: Ein dunkler Bildschirm nennt den Titel, das Kapitel und die Spuren, über
@@ -236,9 +240,10 @@ Telefon macht dasselbe wie der Computer.
   Spuren und den Kapiteln des Titels und aus den anderen Videos ein fertiges Menü und öffnet es auf der Registerkarte **Menüs**.
   **Pop-up-Menü bearbeiten** öffnet das, das der Titel schon hat.
 * **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
-  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst, wie am Computer. Was Sie sonst
-  daran geändert haben, geht beim Neuerstellen verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen
-  nicht nach: **Rückgängig** holt das Menü zurück.
+  Sie im Menü nur die Farben sowie Kontur und Schatten der Beschriftungen geändert haben, folgt es dem Titel
+  von selbst, wie am Computer. Alles, was Sie daran geändert haben, auch Farben, Kontur und Schatten, geht beim
+  Neuerstellen verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen nicht nach: **Rückgängig** holt
+  das Menü zurück.
 * Auf der Registerkarte **Menüs** steht es in der Liste der Menüs nach den anderen, als **Pop-up-Menü von
   „Film“**. Es wird bearbeitet wie sie, über einem Bild des Films oder einem dunklen Grau, wenn das Telefon
   keines zu zeigen hat; gebrannt wird das nie. Es bekommt keinen Namen, keinen Hintergrund und keine Musik. Es
@@ -287,7 +292,7 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
 * **Rechts**: der **Inspektor**: **Eigenschaften**, **Titel**, **Navigation** und **Stil** dessen, was
   ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel). Die Effekte
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
-  **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
+  **Schatten** eines Textes oder der Beschriftung einer Schaltfläche, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
   **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**. Sind mehrere
   Elemente ausgewählt, sagt er, wie viele, mit Schaltflächen zum Duplizieren oder Löschen; **Navigation** und
   **Stil** gelten nur für ein einzelnes Element.

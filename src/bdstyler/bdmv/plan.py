@@ -86,6 +86,7 @@ from bdstyler.bdmv.subtitle_notes import (
 from bdstyler.core.languages import language_code, language_label
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    DEFAULT_END_AFTER_MS,
     RGBA,
     TERMINOLOGIC_LANGUAGES,
     Action,
@@ -630,6 +631,13 @@ class MenuPlan:
     background_color: str = "#000000"
     #: Peak rate of the video of the clip (bit/s).
     video_max_bps: int = MENU_VIDEO_BPS
+    #: Where the disc goes once the menu has been shown for its length (``Menu.end_action``), the
+    #: clip of a menu that moves then playing once; ``None``: nowhere, a still menu stays and a
+    #: menu that moves starts over. Since 2.13.0, EXPERIMENTAL, tried on no player.
+    end: Destination | None = None
+    #: How long a still menu that has an ``end`` is shown (s); ``None`` for the other menus: the
+    #: clip of a menu that moves lasts ``length_s``.
+    hold_s: float | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -878,10 +886,17 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     menu_plans: list[MenuPlan] = []
     for menu in ordered:
         plan, notes = _menu_plan(
-            menu, menu_numbers[menu.id], numbering, voiced, subtitled, avchd=avchd
+            menu,
+            menu_numbers[menu.id],
+            numbering,
+            voiced,
+            subtitled,
+            ending=project.end_of_menu(menu),
+            avchd=avchd,
         )
         menu_plans.append(plan)
         warnings += notes
+    warnings += _end_notes(menu_plans)
     warnings += _music_notes(menu_plans)
     warnings += _video_notes(menu_plans)
     warnings += _resume_notes(menu_plans)
@@ -2082,8 +2097,12 @@ def _menu_plan(
     voiced: _PerMovie,
     subtitled: _PerMovie,
     *,
+    ending: Action | None = None,
     avchd: bool = False,
 ) -> tuple[MenuPlan, list[Issue]]:
+    """The plan of ``menu``, the disc going where ``ending`` leads once it has been shown for its
+    length (:meth:`Project.end_of_menu`).
+    """
     notes: list[Issue] = []
     slug = f"m{number}"
     background = menu.background
@@ -2122,6 +2141,12 @@ def _menu_plan(
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
     chosen_ms = menu.clip_duration_ms if menu.moves else None
+    end: Destination | None = None
+    if ending is not None:  # what _check_end_action reports leads nowhere: no end at all
+        end = STOP if ending.kind is ActionKind.NONE else numbering.destination(ending)
+    held_ms = None
+    if end is not None and not menu.moves:
+        held_ms = menu.clip_duration_ms or DEFAULT_END_AFTER_MS
     plan = MenuPlan(
         number=number,
         slug=slug,
@@ -2146,6 +2171,8 @@ def _menu_plan(
         video_fit=background.fit,
         background_color=_over_black(background.color),
         video_max_bps=AVCHD_MENU_VIDEO_BPS if avchd else MENU_VIDEO_BPS,
+        end=end,
+        hold_s=held_ms / 1000 if held_ms is not None else None,
     )
     return plan, notes
 
@@ -2375,6 +2402,15 @@ def _popup_notes(titles: Sequence[TitlePlan]) -> list[Issue]:
             title_id=first.source_id,
         )
     ]
+
+
+def _end_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
+    """What the menus that end put at risk; nothing on a disc whose menus only wait."""
+    ending = [menu for menu in menus if menu.end is not None]
+    if not ending:
+        return []
+    text = tr("Fin des menus : fonction expérimentale, jamais essayée sur une platine.")
+    return [Issue(Severity.WARNING, "menu.end_experimental", text, ending[0].source_id)]
 
 
 def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:

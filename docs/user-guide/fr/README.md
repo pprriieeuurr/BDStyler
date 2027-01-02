@@ -7,11 +7,22 @@ d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-
 Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
 fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
-Le guide suit **BDStyler 2.11**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.13**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
 [menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.4.0 (expérimental).
+
+Nouveau dans la 2.13.0 : le libellé d'un bouton peut avoir un [contour et une ombre](07-buttons.md#le-contour-et-lombre-du-libellé),
+un modèle peut être [appliqué au projet ouvert](06-menus.md#donner-à-votre-projet-les-menus-dun-modèle), les
+chapitres peuvent être [lus dans un fichier](05-videos-and-titles.md#fichiers-de-chapitres) et un menu peut
+[faire quelque chose après une durée choisie](06-menus.md#ce-qui-suit-un-menu) (expérimental) ; **Gauche** et
+**Droite** passent aussi d'une rangée d'une grille de boutons à la suivante. Rien de neuf dans la 2.13.0 n'a
+été essayé sur une platine.
+
+Nouveau dans la 2.12.0 : [**Ajouter un emplacement vide**](05-videos-and-titles.md#ajouter-un-emplacement-vide)
+donne à un projet plus d'emplacements vidéo qu'il n'a de vidéos, pour un modèle à vous (essayé par les
+seuls tests automatiques).
 
 Nouveau dans la 2.11.0 : un bouton peut [lire des titres à la suite](07-buttons.md#lire-des-titres-à-la-suite)
 et [choisir le son et les sous-titres par leur langue](07-buttons.md#choisir-par-la-langue). Le

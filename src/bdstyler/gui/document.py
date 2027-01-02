@@ -395,13 +395,16 @@ class ProjectDocument(QObject):
             self.replacing_elements = False
         self.menuChanged.emit(menu.id)
 
-    def apply_title_popup(self, title_id: str, popup: Menu | None) -> None:
-        """Gives the title this pop-up menu, in place of the one it had (``None``: no more)."""
+    def apply_title_popup(self, title_id: str, popup: Menu | None, *, shown: bool = True) -> None:
+        """Gives the title this pop-up menu, in place of the one it had (``None``: no more).
+        ``shown``: the editor opens it, as one made for a title (not one of those that a template
+        brings to every title).
+        """
         title = self.require_title(title_id)
         self.undo_stack.popup_changing = True
         replaced, title.popup = title.popup, popup
         if replaced is not None:
             self.menuRemoved.emit(replaced.id)
-        if popup is not None:
+        if popup is not None and shown:
             self.menuAdded.emit(popup.id)
         self.titleChanged.emit(title_id)

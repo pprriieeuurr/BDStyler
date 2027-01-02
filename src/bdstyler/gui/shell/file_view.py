@@ -113,6 +113,10 @@ _VARIANT = QSize(170, 96)
 _VARIANT_COMPACT = QSize(128, 72)
 #: From this width of the view on, what the chosen template holds is on one line.
 _WIDE_DOCK = 1600
+#: The least width that the "ready" line leaves to the text of the template, and what separates it
+#: from the colors.
+_TEXT_ROOM = 300
+_BESIDE_TEXT = 33
 #: Width of the rail: comfortable, compact, and at most (long translations).
 _RAIL_WIDE = 276
 _RAIL_NARROW = 232
@@ -577,6 +581,7 @@ class FileView(QWidget):
     backRequested = Signal()
     pageChanged = Signal(str)  # HOME, NEW, OPEN, INFO or HELP
     templateChosen = Signal(str, str)  # key of the template, of its variant ("": the usual one)
+    templateApplied = Signal(str, str)  # the same, for the menus of the project that is open
     importRequested = Signal()  # a template of the user from a file
     exportRequested = Signal(str)  # key of a template of the user
     renameRequested = Signal(str)
@@ -611,6 +616,11 @@ class FileView(QWidget):
         self._folder: Path | None = None
         self._page = HOME
         self._filter = ""
+        #: Whether the open project has videos or video slots, which a template can take.
+        self._has_titles = False
+        #: The template of the New page whose details are shown.
+        self._shown: Offered | None = None
+        self._view_width = 1280  # what _fit_width last laid the view out for
         # The previews of the templates are drawn when first needed, then again once the files
         # of the templates of the user have changed: what they were when the galleries were drawn.
         self._filled: tuple[tuple[str, int, int], ...] | None = None
@@ -848,7 +858,16 @@ class FileView(QWidget):
         self.create_button.setEnabled(False)
         self.create_button.clicked.connect(self._create)
         self._painted.append((self.create_button, "arrow_right", "accent_text"))
-        for widget in (self.ready_label, self.create_button):
+        #: The template for the project that is open, whose videos stay.
+        self.apply_button = QPushButton(tr("Appliquer au projet ouvert"))
+        self.apply_button.setProperty("variant", "secondary")
+        self.apply_button.setToolTip(
+            tr("Les menus du projet ouvert deviennent ceux du modèle ; ses vidéos restent.")
+        )
+        self.apply_button.setAutoDefault(False)  # Enter creates the project
+        self.apply_button.clicked.connect(self._apply)
+        self.apply_button.setVisible(False)
+        for widget in (self.ready_label, self.apply_button, self.create_button):
             self.details_panel.action_row.addWidget(
                 widget, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
@@ -987,12 +1006,14 @@ class FileView(QWidget):
             margin - glow, 12, max(0, margin - glow - bar - cards.gap), 0
         )
         self._dock_layout.setContentsMargins(margin, 14, margin, 14)
+        self._view_width = width
         self.details_panel.set_wide(width >= _WIDE_DOCK)
         self.variants.set_shown_size(_VARIANT_COMPACT if compact else _VARIANT)
         buttons = self._rail.findChildren(_RailButton)
         needed = max(button.sizeHint().width() for button in buttons) + 2 * _RAIL_MARGIN + 1
         base = _RAIL_NARROW if compact else _RAIL_WIDE
         self._rail.setFixedWidth(min(max(base, needed), _RAIL_MAX))
+        self._show_ready_line()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -1085,13 +1106,44 @@ class FileView(QWidget):
     def _show_details(self, item: QListWidgetItem | None, _previous: object = None) -> None:
         if item is not None and item.isHidden():
             item = None
-        template = self._templates.get(_value(item))
+        template = self._shown = self._templates.get(_value(item))
         self.details_panel.show_template(template)
         self.names_row.setVisible(template is not None and bool(empty_slots(template.build())))
         self.create_button.setEnabled(template is not None)
+        self._show_apply()
         self._show_ready()
 
+    def _show_apply(self) -> None:
+        """A template can be applied to the open project if it has videos to take and the
+        template has places for them.
+        """
+        template = self._shown
+        self.apply_button.setVisible(
+            self._has_titles and template is not None and bool(template.build().titles)
+        )
+        self._show_ready_line()
+
+    def _show_ready_line(self) -> None:
+        """The "ready" line gives way to the button for the open project where both would narrow
+        the text of the template too much.
+        """
+        shown = True
+        wide = self._view_width >= _WIDE_DOCK  # the buttons are then one above the other
+        if not self.apply_button.isHidden() and not wide:
+            widgets = (self.ready_label, self.apply_button, self.create_button)
+            row = sum(widget.sizeHint().width() for widget in widgets)
+            row += (len(widgets) - 1) * self.details_panel.action_row.spacing()
+            side = max(row, self.details_panel.side.sizeHint().width())
+            margin = self._dock_layout.contentsMargins().left()
+            used = self._rail.minimumWidth() + 2 * margin + _BESIDE_TEXT + side
+            shown = self._view_width - used >= _TEXT_ROOM
+        self.ready_label.setVisible(shown)
+
     def _show_ready(self, *_args: object) -> None:
+        self._show_ready_text()
+        self._show_ready_line()
+
+    def _show_ready_text(self) -> None:
         if not self.create_button.isEnabled():
             self.ready_label.setText("")
         elif self.variants.currentRow() < 0:  # no color chosen
@@ -1108,6 +1160,12 @@ class FileView(QWidget):
         key = self.gallery.current_value()
         if key and self.create_button.isEnabled():
             self.templateChosen.emit(key, self.variants.current_variant() or "")
+
+    def _apply(self, *_args: object) -> None:
+        """The template of the New page, in the colors chosen there, for the open project."""
+        key = self.gallery.current_value()
+        if key and not self.apply_button.isHidden():
+            self.templateApplied.emit(key, self.variants.current_variant() or "")
 
     def _create_usual(self, key: str) -> None:
         """A template of the Home page starts at once, in its usual colors."""
@@ -1128,8 +1186,12 @@ class FileView(QWidget):
         self.clear_button.setVisible(bool(paths))
 
     def set_info(self, doc: ProjectDocument) -> None:
-        """What the Information page says about the project."""
+        """What the Information page says about the project, and whether a template can be
+        applied to it.
+        """
         project = doc.project
+        self._has_titles = bool(project.titles)
+        self._show_apply()
         self._folder = doc.path.parent if doc.path is not None else None
         self.info_name.setText(doc.display_name())
         titles = str(len(project.titles))

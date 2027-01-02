@@ -27,8 +27,9 @@ first line to the last one ("main menu" is one key away from the button selected
 is a menu as any other: every button can be edited afterwards, and making it again starts from the
 title as it is then. A menu that was not edited is made again by itself when what it is made of
 changes, the tracks of its title, the names of the others, the format of the disc or whether it has
-a main menu (:func:`popups_follow`); its colors may have been changed, which it keeps, as it keeps
-its guides and the identifiers of its elements: a view of the menu goes on with the same buttons.
+a main menu (:func:`popups_follow`); its colors, and the outline and shadow of its labels, may
+have been changed, which it keeps, as it keeps its guides and the identifiers of its elements: a
+view of the menu goes on with the same buttons.
 
 No Qt here: the Android application makes the same.
 """
@@ -78,6 +79,7 @@ from bdstyler.models import (
 
 __all__ = [
     "MAX_CHAPTERS",
+    "keep_label_effects",
     "popups_follow",
     "remade_popups",
     "standard_popup",
@@ -119,14 +121,28 @@ _COLORS = frozenset(
         "stroke_color",
         "outline_color",
         "shadow_color",
+        "text_outline_color",
+        "text_shadow_color",
     }
+)
+#: The outline and the shadow of the label of a button: a taste, as the colors are, which a menu
+#: made again keeps. Skipped too, as a file of before them has them as a button made now does, in
+#: the 1920 × 1080 menu, whatever the size of the disc.
+_LABEL_EFFECTS = (
+    "text_outline_color",
+    "text_outline_width",
+    "text_shadow",
+    "text_shadow_color",
+    "text_shadow_dx",
+    "text_shadow_dy",
+    "text_shadow_blur",
 )
 #: Above and below the foot of its letters, a line of that font takes this much of its size.
 _ASCENT, _DESCENT = 0.905, 0.212
 _PANEL = "#0B1220D9"
 _MUTED = "#B8C4D6FF"
 #: What of a menu does not tell how it was made.
-_SKIPPED = _COLORS | {"id", "guides"}
+_SKIPPED = _COLORS | {"id", "guides", *_LABEL_EFFECTS}
 
 
 @dataclass(frozen=True, slots=True)
@@ -475,8 +491,9 @@ def _copy(style: StateStyle) -> StateStyle:
 # --------------------------------------------------------------------------- #
 def standard_titles(project: Project) -> dict[str, str]:
     """The titles whose pop-up menu is the standard one, as made from them now: nothing of it was
-    edited, its colors aside. With each, the language of its texts, in which it was made: that of
-    the interface, or another one (a project made in French and opened in English).
+    edited, its colors and the outline and shadow of its labels aside. With each, the language of
+    its texts, in which it was made: that of the interface, or another one (a project made in
+    French and opened in English).
     """
     languages: dict[str, list[str]] = {}  # by the name that a menu made in each of them has
     for language in dict.fromkeys((current_language(), *available_languages())):
@@ -681,7 +698,7 @@ def _role(element: object) -> object:
 def _keep_colors(menu: Menu, old: Menu) -> None:
     """Gives ``menu`` the colors of ``old``: of its bar, of its captions (that of the same row, else
     of its first one) and of its buttons, that of a button that asks the same, else of its first
-    one.
+    one, with the outline and the shadow of its label (:func:`keep_label_effects`).
     """
     bars = [each for each in old.elements if isinstance(each, ShapeElement)]
     captions = [each for each in old.elements if isinstance(each, TextElement)]
@@ -702,6 +719,27 @@ def _keep_colors(menu: Menu, old: Menu) -> None:
             ):
                 state.fill, state.border_color = kept.fill, kept.border_color
                 state.text_color = kept.text_color
+            # the colors of effects that are off too, not their lengths, which are those of a
+            # menu made now, not what a change of the format and back would leave of them
+            element.style.text_outline_color = style.text_outline_color
+            element.style.text_shadow_color = style.text_shadow_color
+    keep_label_effects(menu, old)
+
+
+def keep_label_effects(menu: Menu, old: Menu) -> None:
+    """Gives each button of ``menu`` the outline and the shadow that the label of ``old`` has on:
+    that of a button that asks the same, else of its first one. A label without one in ``old``
+    keeps what ``menu`` gives it.
+    """
+    buttons = old.buttons()
+    if not buttons:
+        return
+    styles = {_asks(button): button.style for button in reversed(buttons)}
+    for button in menu.buttons():
+        style = styles.get(_asks(button), buttons[0].style)
+        if style.text_outline_width or style.text_shadow:
+            for name in _LABEL_EFFECTS:
+                setattr(button.style, name, getattr(style, name))
 
 
 def _same(action: Action) -> Action:

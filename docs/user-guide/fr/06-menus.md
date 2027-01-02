@@ -100,8 +100,11 @@ montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Inf
   Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
-* **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui :
-  combien de temps dure son clip sur le disque ([La durée d'un menu](#la-durée-dun-menu)).
+* **À la fin de sa durée** (depuis la 2.13.0, expérimental) : ce que fait la platine quand le menu a été
+  affiché pendant sa durée ([Ce qui suit un menu](#ce-qui-suit-un-menu)).
+* **Durée du menu** (depuis la 2.8.0), seulement pour un menu qui a une musique ou une vidéo derrière lui, ou
+  quelque chose à faire à sa fin : combien de temps dure son clip sur le disque, ou combien de temps le menu
+  reste affiché ([La durée d'un menu](#la-durée-dun-menu)).
 * **Fond** et **Musique** : voir ci-dessous.
 * **Informations** : le nombre d'éléments et de boutons du menu, le modèle du projet, et la
   [vérification Blu-ray](04-the-window.md#le-volet-propriétés).
@@ -185,7 +188,37 @@ termine. Il peut alors y avoir un court moment de noir. Depuis la 2.8.0, **Duré
   remplir exactement.
 
 Une durée courte donne un disque plus petit et plus vite fait, mais le menu recommence plus souvent. Un menu fixe
-(sans musique ni vidéo) et un menu pop-up ne sont pas de tels films : ils n'ont pas ce champ.
+(sans musique ni vidéo) n'est pas un tel film : il n'a ce champ qu'une fois choisi quelque chose pour
+[sa fin](#ce-qui-suit-un-menu). Un menu pop-up ne l'a jamais.
+
+## Ce qui suit un menu
+
+Depuis la 2.13.0, **À la fin de sa durée**, dans la section **Menu** des propriétés d'un menu, dit ce que fait la
+platine quand le menu a été affiché pendant sa durée :
+
+* **Le menu recommence** (un menu avec une musique ou une vidéo) ou **Le menu reste affiché** (un menu fixe) : la
+  valeur de départ, ce que faisait un disque jusque-là ;
+* **Arrêter la lecture** : plus rien n'est lu ;
+* **Lire « … »** : un titre du disque, le film par exemple, qui démarre alors tout seul si personne ne choisit ;
+* **Retour au menu principal**, ou **Menu « … »** : un autre menu.
+
+**Durée du menu** dit alors au bout de combien de temps. Un menu fixe affiche ce champ une fois une fin choisie :
+60 secondes au départ, de 5 secondes à 1 heure. Un menu avec une musique ou une vidéo garde sa durée ; en
+**Automatique (≥ 5 min)**, la fin n'arrive qu'au bout d'au moins cinq minutes.
+
+> [!WARNING]
+> **Expérimental : jamais essayé sur une platine.** Essayez d'abord sur un disque réinscriptible.
+
+* Le temps est compté à partir de l'affichage du menu. Passer d'un bouton à l'autre ne le relance pas : quelqu'un
+  qui lit encore le menu en est sorti quand il est écoulé. Afficher de nouveau le menu le relance.
+* Pour que la fin ne soit pas atteinte à la main, le disque demande à la platine de refuser le chapitre suivant,
+  l'avance rapide et le saut à un instant tant qu'un tel menu est affiché. Une platine peut tout de même finir un
+  menu fixe avant l'heure, par sa touche **Lecture** par exemple.
+* Une fin qui lit un titre le lit seul, même après **Tout lire**. Un bouton
+  [**Reprendre la lecture**](07-buttons.md#le-bouton-reprendre-expérimental) ne sait alors plus où en était le
+  film. Une fin qui montre un autre menu le garde.
+* La [simulation](08-trying-the-disc.md) ne compte pas le temps : appuyez sur **Fin** dans un menu pour voir ce
+  qui le suit.
 
 ## Ajouter des éléments
 
@@ -263,9 +296,11 @@ BDStyler ne retient pas les deux cases une fois la fenêtre fermée.
 
 Depuis la 2.10.0, quand plusieurs éléments sont sélectionnés, l'onglet **Style** les règle ensemble. Il porte les sections de
 chaque sorte d'élément de la sélection : **Police** pour les textes et les boutons, **Apparence (3 états)** pour
-les boutons, **Contour** pour les textes, **Remplissage et contour** et **Dégradé** pour les formes, **Ombre**
-pour les textes et les formes, **Opacité** pour les images. Quand une partie seulement des éléments est
-concernée, une ligne **Appliqué à :** dit lesquels.
+les boutons, **Contour** pour les textes et les boutons, **Remplissage et contour** et **Dégradé** pour les
+formes, **Ombre** pour les textes, les formes et les boutons, **Opacité** pour les images. Sur un bouton,
+**Contour** et **Ombre** sont ceux de [son libellé](07-buttons.md#le-contour-et-lombre-du-libellé). Une section
+qui ne concerne que des boutons s'appelle **Contour du texte** ou **Ombre du texte**. Quand une partie
+seulement des éléments est concernée, une ligne **Appliqué à :** dit lesquels.
 
 * Là où les éléments diffèrent, un champ affiche **(plusieurs)**, une couleur montre les leurs côte à côte et
   une case est à moitié cochée. Rien ne change tant que vous ne changez pas vous-même un champ.
@@ -574,8 +609,8 @@ tour est à la même place, et un rectangle ou une ellipse, qui ne tournait pas 
 
 ## Les ombres
 
-Un texte ou une forme peut porter une ombre : son propre contour, d'une seule couleur, décalé et flouté,
-dessiné sous lui. Cochez **Ombre** dans ses propriétés, puis réglez :
+Un texte, une forme ou le libellé d'un bouton peut porter une ombre : son propre contour, d'une seule couleur,
+décalé et flouté, dessiné sous lui. Cochez **Ombre** dans ses propriétés, puis réglez :
 
 * **Couleur de l'ombre** : la couleur de l'ombre, avec son opacité. Au départ, une ombre est noire, à
   60 %.
@@ -584,14 +619,15 @@ dessiné sous lui. Cochez **Ombre** dans ses propriétés, puis réglez :
   la laissent juste sous l'élément, où un flou en fait un halo.
 * **Flou** : sur combien de pixels le bord de l'ombre s'estompe, de 0 à 50 ; à 0, le bord est net.
 
-L'ombre d'un texte suit ses lettres, avec leur contour si elles en ont un ; l'ombre d'une forme suit la
-forme telle qu'elle est tournée, bordure comprise. Une ombre se voit au travers d'un élément qui n'est pas
-opaque.
+L'ombre d'un texte ou d'un libellé suit ses lettres, avec leur contour si elles en ont un ; l'ombre d'une
+forme suit la forme telle qu'elle est tournée, bordure comprise. Une ombre se voit au travers d'un élément
+qui n'est pas opaque.
 
-Une ombre et un contour sont dessinés autour de leur élément : ils peuvent dépasser de son cadre, et du
-menu, où ils sont coupés. Ils ne comptent pas quand l'élément est déplacé, accroché ou aligné, et un clic
-sur eux ne le sélectionne pas. Comme le reste du menu, ils font partie de son image de fond, en pleines
-couleurs ; les boutons n'ont pas de tels effets
+L'ombre et le contour d'un texte ou d'une forme sont dessinés autour de leur élément : ils peuvent dépasser de
+son cadre, et du menu, où ils sont coupés. Ils ne comptent pas quand l'élément est déplacé, accroché ou aligné,
+et un clic sur eux ne le sélectionne pas. Comme le reste du menu, ils font partie de son image de fond, en
+pleines couleurs. Ceux du [libellé d'un bouton](07-buttons.md#le-contour-et-lombre-du-libellé) font au
+contraire partie des images du bouton : ils sont coupés à ses bords et partagent les couleurs des boutons
 ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en anglais).
 
 ## Le menu pop-up d'un titre
@@ -645,6 +681,39 @@ menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-ba
 
 Tout le changement s'annule d'un seul **Ctrl+Z**.
 
+## Donner à votre projet les menus d'un modèle
+
+Un projet déjà fait peut prendre les menus d'un modèle (de BDStyler ou à vous) sans tout recommencer : ses
+vidéos restent, avec leurs noms, leurs pistes, leurs chapitres et leurs réglages.
+
+1. Le projet étant ouvert, cliquez sur **Fichier**, puis **Nouveau**.
+2. Choisissez un modèle et un de ses coloris, puis cliquez sur **Appliquer au projet ouvert** (à côté de
+   **Créer le projet**).
+3. Une boîte montre quelle vidéo prend quel emplacement du modèle, dans l'ordre du projet ; **Monter** et
+   **Descendre** le changent. Elle dit aussi ce que fait le changement : les menus remplacés, les vidéos
+   que le modèle ne peut pas placer et ce que deviennent les menus de chapitres.
+4. Cliquez sur **Appliquer**. **Ctrl+Z** rend le projet d'avant.
+
+* **Tous les menus du disque sont remplacés** par ceux du modèle, avec leurs images et leurs textes. Le nom
+  du projet et les réglages du disque restent.
+* Le **titre** écrit sur le menu principal et sa **musique** sont gardés, même si le modèle a les siens, sauf
+  si vous décochez leurs cases. Un titre trop long pour celui du modèle est écrit en plus petits caractères,
+  et la boîte le signale s'il restait coupé. Un titre qui affiche le nom d'une vidéo n'est pas repris.
+* Ce que fait le **menu principal** [à sa fin](#ce-qui-suit-un-menu), et au bout de combien de temps, est gardé
+  aussi. Les fins des autres menus partent avec eux, et la boîte dit lesquelles.
+* Un **emplacement sans vidéo** est retiré avec ses boutons, sauf si vous décochez **Retirer les
+  emplacements sans vidéo**. Une **vidéo sans emplacement** reste sur le disque, sans bouton dans les menus
+  (sauf pour un bouton **Tout lire**, qui la lit aussi).
+* Un [menu de chapitres généré par BDStyler](05-videos-and-titles.md#chapitres) est refait dans le style du
+  modèle quand celui-ci a un menu de chapitres pour cette vidéo ; sinon il est retiré, et la boîte le dit :
+  **Générer le menu de chapitres** le refait.
+* Une **vidéo sans chapitres** en reçoit, répartis sur sa durée, si les menus du modèle ont des boutons de
+  chapitres pour elle ; la boîte le dit.
+* Les [menus pop-up](05-videos-and-titles.md#menu-pop-up) que vous avez retouchés sont gardés (un bouton
+  qui affichait un menu disparu affiche le menu du même nom, sinon le menu principal) ; les menus tout
+  faits sont refaits aux couleurs des nouveaux menus, avec le contour et l'ombre qu'avaient leurs boutons.
+  Une vidéo qui n'en avait pas en reçoit un tout prêt si le modèle en a (**Retirer le menu pop-up** l'enlève).
+
 ## Enregistrer vos menus comme modèle
 
 **Fichier › Enregistrer comme modèle** garde les menus du projet, avec leurs images et leurs musiques,
@@ -655,7 +724,8 @@ un fichier **lié** au lieu de le copier seulement : chaque nouveau projet lit a
 menu](#une-vidéo-derrière-un-menu) n'est pas gardée : le menu prend à la place sa couleur de fond unie. Les menus
 pop-up des titres ne font pas partie du modèle : leurs boutons sont les pistes et les chapitres de vos vidéos. Un
 [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) devient un emplacement vide,
-comme toute vidéo. Voir
+comme toute vidéo. Pour un modèle qui propose plus de titres que vous n'avez de vidéos, [ajoutez des
+emplacements vides](05-videos-and-titles.md#ajouter-un-emplacement-vide). Voir
 [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

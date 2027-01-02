@@ -13,6 +13,23 @@ flèches dans l'onglet **Navigation**.
 * **Libellé** (onglet **Propriétés**) : le texte écrit sur le bouton, comme « Lecture » ou « Chapitre 3 ».
 * **Police**, **Taille**, **Gras**, **Italique** (onglet **Style**) : comme pour un texte.
 
+### Le contour et l'ombre du libellé
+
+Les sections **Contour du texte** et **Ombre du texte** de l'onglet **Style**, sous la police, gardent un
+libellé lisible sur une photo ou une vidéo derrière le menu. Elles se règlent comme celles d'un texte
+([Les textes](06-menus.md#les-textes), [Les ombres](06-menus.md#les-ombres)) et valent pour les trois états.
+Les lettres gardent leur taille, leur place et leurs lignes.
+
+* Le contour et l'ombre font partie des trois images du bouton : ce qui dépasserait du bouton (sa boîte, avec
+  la plaque d'un [texte séparé de l'image](#le-texte-séparé-de-limage)) est coupé. Laissez de la place au
+  bouton autour de ses lettres pour un contour large ou une ombre éloignée.
+* Leurs couleurs comptent parmi les 254 que partagent les boutons d'un menu : une ombre douce ajoute des
+  nuances.
+* Les boutons neufs, les modèles et les menus pop-up tout prêts n'en ont pas tant que vous ne les activez pas ;
+  un menu de chapitres généré reprend ceux du bouton dont il prend l'allure. Un menu pop-up que BDStyler refait
+  de lui-même garde les vôtres ; **Refaire le menu pop-up** repart sans eux.
+* L'application **Android** les règle aussi. **Non essayé sur une platine de salon.**
+
 ## L'allure, en trois états
 
 Un bouton est dessiné trois fois, car le spectateur doit voir où est la surbrillance :
@@ -254,7 +271,10 @@ flèche, BDStyler enregistre le bouton où elle mène.
 
 * **Calculer la navigation du menu**, dans l'onglet **Navigation** d'un bouton (ou du menu, quand rien n'est
   sélectionné), les calcule toutes d'après la position des boutons : ↓ va au bouton le plus proche en
-  dessous, et ainsi de suite. Relancez-la après avoir déplacé des boutons.
+  dessous, et ainsi de suite. Relancez-la après avoir déplacé des boutons. Dans une grille de boutons,
+  comme une page de chapitres, ← et → passent aussi de la fin d'une ligne au début de la suivante, et du
+  dernier bouton au premier ; ← depuis le premier chapitre d'une page mène à **Précédent**, →
+  depuis le dernier à **Suivant**.
 * Pour en changer une à la main, l'onglet **Navigation** d'un bouton a une liste par direction (**Haut**,
   **Bas**, **Gauche**, **Droite**) ; **(aucun)** veut dire que cette flèche ne fait rien.
 * **Sélectionné à l'ouverture du menu** fait de ce bouton celui qui est en surbrillance quand le menu

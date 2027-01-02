@@ -353,7 +353,10 @@ start and when the size that it kept was made on a screen of another size; it wa
 
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
   second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu (the
-  pages of a generated chapter menu are menus of their own, see below); no time-out.
+  pages of a generated chapter menu are menus of their own, see below).
+* **What follows a menu after its duration** (since 2.13.0), **experimental and never tried on a player**
+  ([Menus in depth](04-menus-in-depth.md#the-end-of-a-menu)): stop the playback, play a title or show another menu.
+  Without it a menu has no time-out. A player may still end a still menu early, for instance on **Play**.
 * **A video behind a menu** (since 2.8.0), **experimental and never tried on a player**
   ([Menus in depth](04-menus-in-depth.md#a-video-behind-a-menu)): on 1080 and 720p discs, AVCHD ones
   included, with its own sound left out. Software checks read such clips back; each such menu takes a few
@@ -482,8 +485,8 @@ start and when the size that it kept was made on a screen of another size; it wa
 * Music is experimental.
 * **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): one player has
   shown one. A title has one at most, on one page, without a background, a music or a time-out. It does
-  not show which track is playing, and one that was changed by hand (beyond its colors) no longer follows
-  its title when the tracks or the chapters change.
+  not show which track is playing, and one that was changed by hand (beyond its colors and the outline and
+  shadow of its labels) no longer follows its title when the tracks or the chapters change.
   Its buttons may not overlap, and they share 254 colors with all that is drawn around them. They show no
   video thumbnail, and pictures and shapes on them have not been tried on a player.
 * On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu
@@ -492,8 +495,9 @@ start and when the size that it kept was made on a screen of another size; it wa
 * A movie that is **copied in another picture size** than the one of the disc (1440 × 1080) has not been
   tried with a pop-up menu, which has the size of the disc: the checks say that a player may not show it.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
-  and shape elements: a button has none of them, whatever its shape. A gradient is linear, between two colors; a shadow is one color, blurred;
-  an image does not turn, and neither does a text
+  and shape elements. Of a button, only the label has an outline and a shadow, cut to what the button covers
+  and drawn in the 254 colors of the buttons of its menu; its box has no effect, whatever its shape. A gradient
+  is linear, between two colors; a shadow is one color, blurred; an image does not turn, and neither does a text
   ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
 **The interface**
@@ -693,6 +697,10 @@ as it should be:
   refuse a project of the candidate that has one. 2.4.0 opens those projects and keeps their menus
   ([the reference](../reference/project-file.md#the-files-of-220rc1)). Do not stay on the candidate: it
   receives no fix ([SECURITY](../../SECURITY.md#supported-versions)).
+* **A project saved with the outline and the shadow of button labels (schema 16) no longer opens in 2.12.0
+  and the releases before it**, which would drop them when they saved it again: every project saved by a version
+  that has them is at schema 16, whether or not a label has any. Keep a copy of the projects that you still want
+  to open in another version.
 * **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
   them**, 2.2.1 included: they would drop the shapes when they saved it again.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,

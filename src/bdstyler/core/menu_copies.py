@@ -49,10 +49,11 @@ def copy_menu(menu: Menu, name: str) -> tuple[Menu, dict[str, str]]:
     elements (``old -> new``).
 
     The copy has all that the menu has (background, music, guides, elements where they are, the
-    navigation of its buttons and its default button), with identifiers of its own. The
-    navigation and the default button lead to the copies of their targets (cleared if the target
-    is not in the menu), the groups are new ones, and a button that jumps to the menu itself jumps
-    to the copy. A jump elsewhere, the main menu and the titles included, stays. A copy of a page
+    navigation of its buttons and its default button, its length and what follows it), with
+    identifiers of its own. The navigation and the default button lead to the copies of their
+    targets (cleared if the target is not in the menu), the groups are new ones, and a button or
+    an end that jumps to the menu itself jumps to the copy. A jump elsewhere, the main menu and
+    the titles included, stays. A copy of a page
     of a chapter menu is a menu of its own, not one more page: it has no mark
     (:attr:`~bdstyler.models.menu.Menu.chapter_pages`), and an update of the chapter menu leaves it
     as it is.
@@ -72,9 +73,12 @@ def copy_menu(menu: Menu, name: str) -> tuple[Menu, dict[str, str]]:
                 left=elements.get(old.left or ""),
                 right=elements.get(old.right or ""),
             )
-            for action in element.actions:
-                if action.kind is ActionKind.JUMP_MENU and action.menu_id == menu.id:
-                    action.menu_id = clone.id
+    actions = [action for button in clone.buttons() for action in button.actions]
+    if clone.end_action is not None:
+        actions.append(clone.end_action)
+    for action in actions:
+        if action.kind is ActionKind.JUMP_MENU and action.menu_id == menu.id:
+            action.menu_id = clone.id
     clone.default_button_id = elements.get(menu.default_button_id or "")
     fresh_group_ids(clone.elements)
     return clone, {menu.id: clone.id, **elements}

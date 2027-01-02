@@ -91,6 +91,13 @@ _ALIGNMENTS = {
     TextAlign.CENTER: Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
     TextAlign.RIGHT: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
 }
+#: How opaque a pixel cut from a letter has to be for its loss to show: below, it is the fringe
+#: that anti-aliasing leaves around the letter.
+_SEEN = 160
+#: The opacities that do not show, to take them out of those of a picture.
+_UNSEEN = bytes(range(_SEEN))
+#: Pixels: a text that takes a larger picture than this is cut, whatever its box.
+_MOST_CHECKED = 4096 * 4096
 
 
 def make_font(style: FontStyle) -> QFont:
@@ -149,12 +156,15 @@ def paint_element(
 def paint_text(painter: QPainter, element: TextElement) -> None:
     """The text, over its outline and its shadow."""
     if effects.has_underlay(element):
-        font = make_font(element.font)
         hints = painter.renderHints()
-        # The letters that Qt really draws: the font it finds for that family, and how smooth.
-        drawn = (font.key(), font.hintingPreference(), QFontInfo(font).family(), hints)
-        _paint_underlays(painter, element, partial(_text_mask, element, hints), drawn)
+        letters = partial(_text_mask, element, hints)
+        _paint_underlays(painter, element, letters, _drawn(make_font(element.font), hints))
     _paint_letters(painter, element, to_qcolor(element.color))
+
+
+def _drawn(font: QFont, hints: QPainter.RenderHint) -> Hashable:
+    """The letters that Qt really draws: the font it finds for that family, and how smooth."""
+    return font.key(), font.hintingPreference(), QFontInfo(font).family(), hints
 
 
 def _paint_letters(painter: QPainter, element: TextElement, color: QColor) -> None:
@@ -164,6 +174,42 @@ def _paint_letters(painter: QPainter, element: TextElement, color: QColor) -> No
     area = QRectF(0, 0, element.rect.width, element.rect.height)
     painter.drawText(area, element.text, _wrapped(_ALIGNMENTS[element.align]))
     painter.restore()
+
+
+def text_shows_whole(element: TextElement) -> bool:
+    """Whether :func:`paint_text` shows the whole text of ``element``: Qt cuts what it draws at the
+    box of the element when a line is wider than it or the lines are higher than it, and nothing
+    that shows may be cut. The text is drawn as on the disc and with no cut, and the two pictures
+    are compared: what the metrics of a font tell of where its letters go differs from a font, a
+    script and a system to another.
+    """
+    font = make_font(element.font)
+    area = QRectF(0, 0, element.rect.width, element.rect.height)
+    # what paint_text draws, with no cut: it lays out left to right, whatever the script
+    flags = int(
+        _ALIGNMENTS[element.align]
+        | Qt.TextFlag.TextWordWrap
+        | Qt.TextFlag.TextForceLeftToRight
+        | Qt.TextFlag.TextDontClip
+    )
+    em = element.font.size  # letters go past their lines by less
+    lines = QFontMetricsF(font).boundingRect(area, flags, element.text)
+    room = area.united(lines).toAlignedRect().adjusted(-em, -em, em, em)
+    if room.width() * room.height() > _MOST_CHECKED:
+        return False
+    disc, painter = _scratch(room.x(), room.y(), room.width(), room.height())
+    _paint_letters(painter, element, QColor(Qt.GlobalColor.white))
+    painter.end()
+    lost, painter = _scratch(room.x(), room.y(), room.width(), room.height())
+    painter.setPen(QColor(Qt.GlobalColor.white))
+    painter.setFont(font)
+    painter.drawText(area, flags, element.text)
+    # Takes out what the disc shows: what is left is cut. A partly opaque pixel that both
+    # pictures have keeps a quarter of its opacity at most, which does not show.
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+    painter.drawImage(room.topLeft(), disc)
+    painter.end()
+    return not _opacity(lost).translate(None, _UNSEEN)
 
 
 def words_box(element: TextElement) -> QRectF:
@@ -310,17 +356,56 @@ def _paint_underlays(
     ``mask`` gives the silhouette of the element as Qt draws it; ``drawn``: what that silhouette
     depends on and the model of the element does not tell.
     """
+    layers = partial(effects.underlays, element, mask)
+    _draw_layers(painter, ("under", effects.look(element), drawn), layers)
+
+
+def _paint_label_underlays(
+    painter: QPainter,
+    button: Button,
+    words: Callable[[QPainter, QColor], None],
+    font: FontStyle,
+    area: QRectF,
+    laid: Hashable,
+) -> None:
+    """The outline and the shadow of the label of ``button``, under its letters, which ``words``
+    draws with a painter in a color (:func:`bdstyler.core.effects.label_underlays`), cut to what
+    the button covers, which is all that the disc holds of it.
+
+    ``area``: the box that the letters are laid out in; ``laid``: what their places in it depend
+    on, the font apart.
+    """
+    hints = painter.renderHints()
+    box = area.left(), area.top(), area.right(), area.bottom()
+    key = ("label", effects.label_look(button.style), box, _drawn(make_font(font), hints), laid)
+    letters = partial(_words_mask, words, hints)
+    layers = partial(effects.label_underlays, button.style, box, font.size, letters)
+    covered, rect = button.footprint(), button.rect
+    painter.save()
+    painter.setClipRect(
+        QRectF(covered.x - rect.x, covered.y - rect.y, covered.width, covered.height),
+        Qt.ClipOperation.IntersectClip,
+    )
+    _draw_layers(painter, key, layers)
+    painter.restore()
+
+
+def _draw_layers(
+    painter: QPainter, key: Hashable, layers: Callable[[], list[effects.Layer]]
+) -> None:
+    """Draws the layers under what is drawn next, at whole pixels of the menu: made by
+    ``layers`` and kept under ``key``, which tells what they are made from.
+    """
 
     def made() -> list[_Placed]:
-        layers = effects.underlays(element, mask)
         return [
             (layer.x, layer.y, _picture(layer.pixels, layer.width, layer.height))
-            for layer in layers
+            for layer in layers()
         ]
 
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)  # in a zoomed editor
-    for x, y, picture in _RECENT.of(("under", effects.look(element), drawn), made):
+    for x, y, picture in _RECENT.of(key, made):
         painter.drawImage(QPoint(x, y), picture)
     painter.restore()
 
@@ -336,10 +421,28 @@ def _text_mask(
     """The silhouette of a text in a box (see :func:`bdstyler.core.effects.underlays`): its
     letters as a painter with these ``hints`` draws them.
     """
+
+    def words(painter: QPainter, color: QColor) -> None:
+        _paint_letters(painter, element, color)
+
+    return _words_mask(words, hints, left, top, width, height)
+
+
+def _words_mask(
+    words: Callable[[QPainter, QColor], None],
+    hints: QPainter.RenderHint,
+    left: int,
+    top: int,
+    width: int,
+    height: int,
+) -> bytes:
+    """How opaque each pixel of a box is once ``words`` has drawn letters on it in white, with a
+    painter that has these ``hints``.
+    """
     image, painter = _scratch(left, top, width, height)
     painter.setRenderHints(painter.renderHints(), False)
     painter.setRenderHints(hints, True)
-    _paint_letters(painter, element, QColor(Qt.GlobalColor.white))
+    words(painter, QColor(Qt.GlobalColor.white))
     painter.end()
     return _opacity(image)
 
@@ -700,13 +803,35 @@ def _paint_label_plate(painter: QPainter, button: Button, state: ButtonState) ->
     area = QRectF(plate.text.left, plate.text.top, plate.text.width, plate.text.height)
     font = _plate_letters(button, area, painter.device())
     higher = _label_size(button.label, font, area.width()).height() > area.height()
-    painter.setPen(to_qcolor(style.text_color))
+    words = partial(_plate_words, area=area, label=button.label, font=font, higher=higher, box=box)
+    if effects.label_has_underlay(button.style):
+        # lines set closer than drawText would may go a little above and below the text area
+        _paint_label_underlays(
+            painter, button, words, font, box, (button.label, higher, area.getRect())
+        )
+    words(painter, to_qcolor(style.text_color))
+
+
+def _plate_words(
+    painter: QPainter,
+    color: QColor,
+    *,
+    area: QRectF,
+    label: str,
+    font: FontStyle,
+    higher: bool,
+    box: QRectF,
+) -> None:
+    """The letters of a label on its plate ``box``, laid out in its text ``area``; ``higher``:
+    they do not fit there, and are written from its top.
+    """
+    painter.setPen(color)
     painter.setFont(make_font(font))
     pitch = LINE_HEIGHT * font.size
-    if higher and _paint_close_lines(painter, area, button.label, make_font(font), pitch, box):
+    if higher and _paint_close_lines(painter, area, label, make_font(font), pitch, box):
         return
     down = Qt.AlignmentFlag.AlignTop if higher else Qt.AlignmentFlag.AlignVCenter
-    painter.drawText(area, button.label, _wrapped(Qt.AlignmentFlag.AlignHCenter | down))
+    painter.drawText(area, label, _wrapped(Qt.AlignmentFlag.AlignHCenter | down))
 
 
 def _paint_close_lines(
@@ -848,7 +973,23 @@ def paint_button(
         size = _label_size(label, font, layout.label.width, one_line)
         area = label_for(button, layout, size.height(), size.width())
         label_area = QRectF(area.left, area.top, area.width, area.height)
-    painter.setPen(to_qcolor(style.text_color))
-    painter.setFont(make_font(font))
-    painter.drawText(label_area, label, option)
+    words = partial(_button_words, area=label_area, label=label, font=font, option=option)
+    if effects.label_has_underlay(button.style) and label:
+        _paint_label_underlays(painter, button, words, font, label_area, (label, option.wrapMode()))
+    words(painter, to_qcolor(style.text_color))
     painter.restore()
+
+
+def _button_words(
+    painter: QPainter,
+    color: QColor,
+    *,
+    area: QRectF,
+    label: str,
+    font: FontStyle,
+    option: QTextOption,
+) -> None:
+    """The letters of a label inside the box of its button."""
+    painter.setPen(color)
+    painter.setFont(make_font(font))
+    painter.drawText(area, label, option)

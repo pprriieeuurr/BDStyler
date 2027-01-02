@@ -12,6 +12,22 @@ actions on the **Properties** tab, its looks on the **Style** tab, the arrows on
 * **Label** (**Properties** tab): the text written on the button, such as "Play" or "Chapter 3".
 * **Font**, **Size**, **Bold**, **Italic** (**Style** tab): as for a text.
 
+### The outline and the shadow of the label
+
+The **Text outline** and **Text shadow** sections of the **Style** tab, under the font, keep a label readable
+over a photo or a video behind the menu. They are set as those of a text ([Texts](06-menus.md#texts),
+[Shadows](06-menus.md#shadows)) and are the same in the three states. The letters keep their size, their place
+and their lines.
+
+* They are part of the three pictures of the button: what would go beyond the button (its box, with the plate
+  of a [text apart from the picture](#text-apart-from-the-picture)) is cut. Give the button some room around
+  its letters for a wide outline or a far shadow.
+* Their colors are among the 254 that the buttons of a menu share: a soft shadow adds shades.
+* New buttons, the templates and the ready-made pop-up menus have none until you turn them on; a generated
+  chapter menu takes those of the button that it is styled from. A pop-up menu that BDStyler makes again by
+  itself keeps yours; **Make the pop-up menu again** starts without them.
+* The **Android** application edits them too. **Not tried on a set-top player.**
+
 ## The look, in three states
 
 A button is drawn three times, because the viewer must see where the highlight is:
@@ -246,7 +262,9 @@ BDStyler records the button it leads to.
 
 * **Compute the menu navigation**, on the **Navigation** tab of a button (or of the menu, with nothing
   selected), computes them all from the positions of the buttons: ↓ goes to the nearest button below, and
-  so on. Run it again after you move buttons.
+  so on. Run it again after you move buttons. In a grid of buttons, such as a page of chapters, ← and →
+  also go from the end of a row to the start of the next, and from the last button back to the first;
+  ← from the first chapter of a page goes to **Previous**, → from its last one to **Next**.
 * To change one by hand, the **Navigation** tab of a button has a list for each direction (**Up**, **Down**,
   **Left**, **Right**); **(none)** means that this arrow does nothing.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the

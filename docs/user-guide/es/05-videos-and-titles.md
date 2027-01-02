@@ -26,6 +26,16 @@ convierten en títulos nuevos, al final de la lista.
 * En un título que ya tiene vídeo, el botón pone **Sustituir el vídeo…**. El título conserva su nombre, lo
   que viene después y los botones que llevan a él.
 
+### Añadir un hueco vacío
+
+Para una [plantilla tuya](06-menus.md#guardar-tus-menús-como-plantilla) con más títulos que los vídeos que
+tienes, añade tú mismo **huecos vacíos**: haz clic en **Añadir un hueco vacío**, el botón del cuadrado
+discontinuo del encabezado **Títulos y vídeos** (o haz clic derecho en ese encabezado y elígelo). Aparece un
+título al final de la lista, con el nombre según su posición (**Vídeo 3** el tercero) y la indicación
+**(por elegir)**. Cámbiale el nombre en la pestaña **Título** y dale en tu menú un botón que lo reproduzca
+([Los botones](07-buttons.md)): hasta entonces ningún botón lleva a él. Los vídeos que añadas después
+llenan primero los huecos libres.
+
 ### Los nombres de los vídeos
 
 Un texto, o un botón, puede **mostrar el nombre de un vídeo**: al cambiar el nombre del título, se reescribe
@@ -347,10 +357,10 @@ que no lo tiene, la tecla no hace nada.
   cambia como los demás: [Los menús](06-menus.md#el-menú-emergente-de-un-título) dice qué tiene de diferente,
   y [Los botones](07-buttons.md#en-el-menú-emergente-de-un-título), lo que hacen sus botones.
 * **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Rara vez hace falta:
-  mientras en el menú no hayas cambiado más que los colores, sigue solo al título (sus pistas, sus
-  capítulos, su vídeo, y los demás vídeos del disco: añadidos, quitados o renombrados). Un menú que hayas
-  cambiado de otra manera se queda como lo dejaste: volver a crearlo lo pone al día, y lo que hayas cambiado
-  en él se pierde (**Ctrl+Z** lo recupera).
+  mientras en el menú no hayas cambiado más que los colores y el contorno y la sombra de las etiquetas,
+  sigue solo al título (sus pistas, sus capítulos, su vídeo, y los demás vídeos del disco: añadidos,
+  quitados o renombrados). Un menú que hayas cambiado de otra manera se queda como lo dejaste: volver a
+  crearlo lo pone al día, y lo que hayas cambiado en él se pierde (**Ctrl+Z** lo recupera).
 * **Quitar el menú emergente** se lo quita al título, una vez que lo has confirmado.
 
 El menú del clic derecho sobre un título, en el panel izquierdo, también crea, edita y quita su menú
@@ -380,6 +390,8 @@ Para crear los capítulos de una vez, despliega **Crear automáticamente**, bajo
 
 * **Crear capítulos** sustituye todos los capítulos por uno cada N minutos (elige N en **Cada**).
 * **Usar los del archivo** recupera los capítulos que contiene el archivo de vídeo, si los tiene.
+* **Importar un archivo de capítulos…** sustituye todos los capítulos por los de un archivo hecho aparte
+  ([más abajo](#archivos-de-capítulos)).
 * **Detectar** busca en el propio vídeo fotogramas negros, silencios o cambios de escena y sustituye todos
   los capítulos por los que encuentra
   ([más abajo](#detectar-los-capítulos-por-la-imagen-y-el-sonido)).
@@ -417,6 +429,25 @@ páginas de capítulos ofrece en su lugar **Actualizar el menú de capítulos**,
 esas páginas, genéralas de nuevo como arriba y solo después elimina tu antiguo menú principal, cuyo aspecto copian
 las páginas nuevas. Si el ajuste **Al final** de un título, o un botón de un menú conservado, llevaba a uno de los
 menús eliminados, elige de nuevo su destino: las comprobaciones de **Compilar el disco** lo señalan.
+
+#### Archivos de capítulos
+
+Un vídeo sin capítulos propios (la mayoría de los archivos `.ts`, por ejemplo) puede tomar los de un archivo que
+haya escrito otro programa, sin volver a empaquetarlo. BDStyler lee estas formas, se llame como se llame el
+archivo:
+
+* el texto sencillo de OGM, mkvmerge y mkvextract (`CHAPTER01=00:05:30.000`, después `CHAPTER01NAME=…`);
+* los capítulos XML de Matroska (MKVToolNix);
+* el texto de metadatos de ffmpeg (`;FFMETADATA1`, después `[CHAPTER]`);
+* un instante por línea, `HH:MM:SS.mmm` o `M:SS`, con un nombre detrás o sin él;
+* un **número de fotograma** por línea, contado desde 0, con un nombre detrás o sin él: se convierte en un
+  instante según la velocidad de imagen del vídeo, que por tanto debe ser constante.
+
+Los capítulos del archivo sustituyen a los del título, en un solo paso para **Ctrl+Z**. Un instante posterior al
+final del vídeo se omite, igual que un segundo capítulo en el mismo instante; el mensaje dice cuántos. Un archivo
+que no se puede usar no cambia nada, y el mensaje dice por qué, con el número de línea cuando no se entiende una
+línea de una lista, de un texto OGM o de los metadatos de ffmpeg, o cuando una línea de XML está mal formada. En
+la línea de órdenes, `bdstyler-cli new` tiene la opción `--chapters VÍDEO=ARCHIVO`.
 
 #### Colocar los capítulos en la imagen
 

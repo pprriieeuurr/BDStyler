@@ -64,7 +64,7 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     Le téléphone mesure la vidéo et refuse un fichier qu'il ne peut pas lire ([Une vidéo derrière un
     menu](06-menus.md#une-vidéo-derrière-un-menu)). Un menu avec une musique ou une vidéo a **Durée du menu (s,
     0 = automatique)**, et sa musique a **Fondu d’entrée (s)** et **Fondu de sortie (s)**, en secondes entières
-    ([La durée d'un menu](06-menus.md#la-durée-dun-menu)). Un bouton qui montre une vidéo a un choix
+    ([La durée d'un menu](06-menus.md#la-durée-dun-menu)). Depuis la 2.13.0, **À la fin de sa durée** dit ce qui suit un menu (expérimental : [Ce qui suit un menu](06-menus.md#ce-qui-suit-un-menu)). Un bouton qui montre une vidéo a un choix
     **Libellé** : **Dans le bouton**, **Sous l'image**, **À droite de l'image**, **À gauche de l'image** ou
     **Au-dessus de l'image** ([le texte séparé de l'image](07-buttons.md#le-texte-séparé-de-limage)). Faire
     glisser la plaque déplace tout le bouton ; le texte seul ne peut pas être déplacé sur le téléphone, et
@@ -79,7 +79,9 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     image d'un menu.
     Les effets d'un texte, d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les
     mêmes limites que sur un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
-    [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux. Les boutons **−** et **+** d'un
+    [Les menus](06-menus.md#les-textes)), tout comme le **Contour** et l'**Ombre** du
+    [libellé d'un bouton](07-buttons.md#le-contour-et-lombre-du-libellé), sous sa police. Le menu est dessiné
+    avec eux. Les boutons **−** et **+** d'un
     angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
     négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les
     symboles (le clavier des chiffres de certains téléphones n'en a pas) ; le bouton **−** descend lui
@@ -94,10 +96,12 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
     exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
     reprises à partir de l'endroit où se trouve alors l'élément.
-  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre ou relisez-la (**Analyser à nouveau** : vos
-    pistes et leurs réglages sont gardés, alors que choisir une vidéo les refait ; absent de l'application
-    jusqu'à la version 2.10.5), réglez ses chapitres (aussi des chapitres
-    automatiques, ou ceux du fichier), les pages de son menu de chapitres (**Générer le menu de chapitres**,
+  * **Titres** : ajoutez des vidéos ou [un emplacement vide](05-videos-and-titles.md#ajouter-un-emplacement-vide)
+    qui en attend une (**Ajouter un emplacement vide**) ; choisissez la vidéo d'un titre ou relisez-la
+    (**Analyser à nouveau** : vos pistes et leurs réglages sont gardés, alors que choisir une vidéo les refait ;
+    absent de l'application jusqu'à la version 2.10.5), réglez ses chapitres (aussi des chapitres
+    automatiques, ceux de la vidéo, ou ceux d'un [fichier de chapitres](05-videos-and-titles.md#fichiers-de-chapitres)),
+    les pages de son menu de chapitres (**Générer le menu de chapitres**,
     puis **Mettre à jour le menu de chapitres** quand les chapitres changent : des pages de 3 colonnes sur 2
     lignes, **Retour** au menu principal, l'aspect du menu principal, pas d'image de la vidéo ; voir [Les
     menus](06-menus.md#gérer-les-menus), les pages n'ont pas encore été essayées sur un lecteur, et rien ne mène
@@ -190,7 +194,7 @@ menu vu.
   ce que le disque joue d'abord.
 * Touchez un bouton du menu pour l'actionner, ou servez-vous de la télécommande dessinée à l'écran : **Top
   Menu**, **Menu pop-up**, les flèches et **OK**, **Chapitre précédent**, **Chapitre suivant** et **Fin du
-  titre**. Un clavier marche aussi (les flèches, **Entrée**, **Début** pour Top Menu, **Pg Préc**, **Pg Suiv**,
+  titre** (dans un menu qui a une fin, **Fin de la durée du menu**). Un clavier marche aussi (les flèches, **Entrée**, **Début** pour Top Menu, **Pg Préc**, **Pg Suiv**,
   **Fin** et **P**), de même que les flèches et **OK** d'une télécommande.
 * Les vidéos ne sont pas montrées : un écran sombre donne le titre, le chapitre et les pistes, au-dessus d'une
   barre des chapitres.
@@ -227,9 +231,10 @@ la télécommande ouvre par-dessus le film pendant sa lecture
   partir des pistes et des chapitres du titre et des autres vidéos, et l'ouvre dans l'onglet **Menus**. **Modifier le menu
   pop-up** ouvre celui que le titre a déjà.
 * **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
-  n'avez changé que les couleurs du menu, il suit le titre de lui-même, comme sur l'ordinateur. Ce que vous y
-  avez changé d'autre est perdu quand vous le refaites. **Retirer le menu pop-up** l'enlève. Aucun des deux ne
-  demande de confirmation : **Annuler** fait revenir le menu.
+  n'avez changé que les couleurs du menu, et le contour et l'ombre de ses libellés, il suit le titre de
+  lui-même, comme sur l'ordinateur. Tout ce que vous y avez changé, couleurs, contour et ombre compris, est
+  perdu quand vous le refaites. **Retirer le menu pop-up** l'enlève. Aucun des deux ne demande de
+  confirmation : **Annuler** fait revenir le menu.
 * Dans l'onglet **Menus**, la liste des menus le donne après les autres, sous le nom de **Menu pop-up de
   « Film »**. Il se modifie comme eux, par-dessus une image du film, ou un gris foncé quand le téléphone n'en
   a pas à montrer ; cela n'est jamais gravé. Il n'a pas de nom à donner, ni fond ni musique. Il ne peut être
@@ -277,7 +282,7 @@ fenêtre.
 * **À droite** : l'**inspecteur** : **Propriétés**, **Titre**, **Navigation** et **Style** de ce qui est
   sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral). Les effets d'un
   élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
-  d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
+  d'un texte ou du libellé d'un bouton, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
   est dans la section **Forme** de l'onglet **Propriétés**. Quand plusieurs éléments sont sélectionnés, il dit
   combien, avec des boutons pour les dupliquer ou les supprimer ; **Navigation** et **Style** ne valent que
   pour un seul élément.

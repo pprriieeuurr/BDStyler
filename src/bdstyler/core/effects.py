@@ -1,5 +1,6 @@
 """What the effects of a menu element need, for both renderers: the outline of a text, the shadow
-of a text or of a shape, the gradient of a shape, the opacity of an image.
+of a text or of a shape, the gradient of a shape, the opacity of an image, and the outline and the
+shadow of the label of a button.
 
 The menus are drawn twice: by Qt on the computer (:mod:`bdstyler.gui.painting`) and in pure Python
 in the Android application (:mod:`bdstyler.raster.menus`). Each draws an element with its own
@@ -17,8 +18,9 @@ cannot disagree:
   one color each, which both renderers fill alike, pixel for pixel;
 * a :class:`Layer` is a picture to draw under an element: its shadow, the outline of its text.
   :func:`underlays` makes them from the silhouette of the element, the one thing that each
-  renderer draws by its own means; :func:`reach` tells how far they go beyond its box, and
-  :func:`drawn_box` the box of all that the element draws.
+  renderer draws by its own means, and :func:`label_underlays` from that of the letters of a
+  label, which each renderer cuts to the picture of the button; :func:`reach` tells how far they
+  go beyond the box of an element, and :func:`drawn_box` the box of all that it draws.
 
 Nothing here needs Qt, nor anything but the standard library. The pixels are never taken one by
 one: a row of them is one very large integer, a pixel in each *lane* of a few bytes, or bytes that
@@ -33,6 +35,7 @@ from functools import lru_cache
 from typing import NamedTuple
 
 from ..models import shapes
+from ..models.button import ButtonStyle
 from ..models.color import RGBA
 from ..models.elements import ShapeElement, TextElement
 from ..models.enums import ShapeKind
@@ -48,6 +51,9 @@ __all__ = [
     "gradient",
     "gradient_of",
     "has_underlay",
+    "label_has_underlay",
+    "label_look",
+    "label_underlays",
     "look",
     "pixel_box",
     "reach",
@@ -470,6 +476,39 @@ def _shows(color: str) -> bool:
     return RGBA.from_hex(color).a > 0
 
 
+#: An outline: its width, and its color, ``None`` for one that does not show (it still widens the
+#: shadow).
+_Outline = tuple[int, str | None]
+#: A shadow: its color, its offset to the right and down, and its blur.
+_Shadow = tuple[str, int, int, int]
+
+
+def _outline(width: int, color: str) -> _Outline | None:
+    """An outline as :func:`_layers` takes it; ``None``: no outline."""
+    return (width, color if _shows(color) else None) if width > 0 else None
+
+
+def label_has_underlay(style: ButtonStyle) -> bool:
+    """Whether something is drawn under the label of a button: an outline or a shadow, in a color
+    that shows.
+    """
+    return (style.text_outline_width > 0 and _shows(style.text_outline_color)) or (
+        _label_shadow(style) is not None
+    )
+
+
+def _label_shadow(style: ButtonStyle) -> _Shadow | None:
+    """The shadow of the label as :func:`_layers` takes it; ``None``: none that shows."""
+    if not (style.text_shadow and _shows(style.text_shadow_color)):
+        return None
+    return (
+        style.text_shadow_color,
+        style.text_shadow_dx,
+        style.text_shadow_dy,
+        style.text_shadow_blur,
+    )
+
+
 def figure_of(element: ShapeElement) -> shapes.Figure:
     """The outlines of a shape as it is turned, from the corner of its box."""
     rect = element.rect
@@ -612,20 +651,10 @@ def look(element: MenuElement) -> tuple[object, ...]:
     if not isinstance(element, TextElement | ShapeElement) or not has_underlay(element):
         return ()
     rect = element.rect
-    shadow = None
-    if _shadowed(element):
-        shadow = (
-            element.shadow_color,
-            element.shadow_dx,
-            element.shadow_dy,
-            element.shadow_blur,
-        )
+    shadow = _shadow_of(element)
     if isinstance(element, TextElement):
         font = element.font
-        outline = None
-        if element.outline_width:  # one that does not show still widens the shadow
-            color = element.outline_color if _outlined(element) else None
-            outline = (element.outline_width, color)
+        outline = _outline(element.outline_width, element.outline_color)
         return (
             "text", rect.width, rect.height, element.text, font.family, font.size, font.bold,
             font.italic, element.align.value, outline, shadow,
@@ -634,6 +663,23 @@ def look(element: MenuElement) -> tuple[object, ...]:
         "shape", rect.width, rect.height, element.shape.value, element.corner_radius,
         element.rotation, element.stroke_width, shadow,
     )  # fmt: skip
+
+
+def label_look(style: ButtonStyle) -> tuple[object, ...]:
+    """What the layers under the label of a button are made from, its letters apart; empty when
+    nothing of them shows.
+    """
+    if not label_has_underlay(style):
+        return ()
+    outline = _outline(style.text_outline_width, style.text_outline_color)
+    return ("label", outline, _label_shadow(style))
+
+
+def _shadow_of(element: TextElement | ShapeElement) -> _Shadow | None:
+    """The shadow of an element as :func:`_layers` takes it; ``None``: none that shows."""
+    if not _shadowed(element):
+        return None
+    return element.shadow_color, element.shadow_dx, element.shadow_dy, element.shadow_blur
 
 
 def underlays(
@@ -655,17 +701,58 @@ def underlays(
     """
     if not isinstance(element, TextElement | ShapeElement) or not has_underlay(element):
         return []
-    left, top, width, height = _mask_box(element)
+    outline = None
+    if isinstance(element, TextElement):
+        outline = _outline(element.outline_width, element.outline_color)
+    return _layers(_mask_box(element), silhouette, outline, _shadow_of(element))
+
+
+def label_underlays(
+    style: ButtonStyle,
+    area: tuple[float, float, float, float],
+    size: int,
+    silhouette: Callable[[int, int, int, int], bytes],
+) -> list[Layer]:
+    """The layers under the label of a button, in the order they are painted: its shadow, then its
+    outline, made as those of a text (:func:`underlays`).
+
+    ``area``: the box that the letters are laid out in (left, top, right and bottom, from any
+    corner: the layers are placed from the same), which cuts them where they do not fit in it;
+    ``size``: that of the font; ``silhouette(left, top, width, height)`` gives the mask of the
+    letters in that box. The renderer cuts what it draws to the picture of the button.
+    """
+    if not label_has_underlay(style):
+        return []
+    outline = _outline(style.text_outline_width, style.text_outline_color)
+    shadow = _label_shadow(style)
+    # the room of :func:`_mask_box`, around the box that the letters are laid out in
+    margin = style.text_outline_width + (shadow[3] if shadow else 0) + 1 + math.ceil(size / 4)
+    left, top = math.floor(area[0]) - margin, math.floor(area[1]) - margin
+    box = left, top, math.ceil(area[2]) + margin - left, math.ceil(area[3]) + margin - top
+    return _layers(box, silhouette, outline, shadow)
+
+
+def _layers(
+    box: tuple[int, int, int, int],
+    silhouette: Callable[[int, int, int, int], bytes],
+    outline: _Outline | None,
+    shadow: _Shadow | None,
+) -> list[Layer]:
+    """The shadow and the outline of the silhouette in ``box`` (left, top, width and height),
+    none for a box too large (:data:`_MOST_PIXELS`), whose silhouette is then not asked.
+    """
+    left, top, width, height = box
     if width * height > _MOST_PIXELS or max(width, height) > _LONGEST_SIDE:
         return []
     mask = silhouette(left, top, width, height)
     layers: list[Layer] = []
-    if isinstance(element, TextElement) and element.outline_width > 0:
-        mask = spread(mask, width, height, element.outline_width)
-        if _outlined(element):
-            layers.append(Layer(left, top, width, height, tinted(mask, element.outline_color)))
-    if _shadowed(element):
-        soft = blurred(mask, width, height, element.shadow_blur)
-        x, y = left + element.shadow_dx, top + element.shadow_dy
-        layers.insert(0, Layer(x, y, width, height, tinted(soft, element.shadow_color)))
+    if outline is not None:
+        spread_by, color = outline
+        mask = spread(mask, width, height, spread_by)
+        if color is not None:
+            layers.append(Layer(left, top, width, height, tinted(mask, color)))
+    if shadow is not None:
+        color, dx, dy, blur = shadow
+        soft = blurred(mask, width, height, blur)
+        layers.insert(0, Layer(left + dx, top + dy, width, height, tinted(soft, color)))
     return layers

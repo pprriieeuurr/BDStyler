@@ -71,8 +71,9 @@ more room.
   **slideshow**. A line too narrow for all of its words
   leaves out those that the signs at its end or the shape of its dot already say. Click a title to see the **Title** tab on the right; double-click a slot to choose
   its video; right-click a title for its commands (choose its video, or photos for a slot, analyze it again,
-  rename it, delete it, play it when the disc starts, create, edit or remove its pop-up menu). The button above
-  the list adds videos; a right-click on the heading of the list adds a
+  rename it, delete it, play it when the disc starts, create, edit or remove its pop-up menu). Above the list,
+  one button adds videos and another [an empty slot](05-videos-and-titles.md#adding-an-empty-slot); a
+  right-click on the heading of the list adds a
   [slideshow of photos](05-videos-and-titles.md#photo-slideshows-experimental) (experimental).
 * **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
   and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the
@@ -185,7 +186,9 @@ open. The list on the left holds:
 
 * **Home**: the first templates, to start a new project in one click, and your recent projects.
 * **New** (**Ctrl+N**): every template, with what it holds and its color schemes; choose one, then click
-  **Create the project**. The box at the top searches the templates. **Import a template…** adds a template
+  **Create the project**. The box at the top searches the templates. When the open project has videos (or
+  slots to fill), **Apply to open project** gives it the menus of the chosen template instead
+  ([how](06-menus.md#giving-your-project-the-menus-of-a-template)). **Import a template…** adds a template
   that someone gave you (a `.bdtemplate` file); your own templates can be exported, renamed and deleted
   here.
 * **Open**: **Open a project…**, **Import a DVDStyler project…** (experimental,

@@ -321,6 +321,11 @@ private fun TitlesSection(editor: EditorContext, titleId: String?, showTitle: (S
             )
         }
         IconAction(
+            icon = "slot",
+            description = stringResource(R.string.titles_add_slot),
+            onClick = { model.addSlot(showTitle) },
+        )
+        IconAction(
             icon = "video_add",
             description = stringResource(R.string.titles_add_videos),
             onClick = { editor.choose(Purpose.AddVideos) },

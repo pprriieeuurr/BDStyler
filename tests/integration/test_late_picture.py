@@ -3,7 +3,8 @@
 the way, and each chapter falls on the picture that the chapter editor shows at its time.
 
 Every picture of the source has its number drawn in its top rows (``numbered_clip``), so that the
-picture of a mark of the disc and the picture of the preview can be told.
+picture of a mark of the disc and the picture of the preview can be told. The chapters that a
+list of frame numbers gives (``core.chapter_files``) fall on those very pictures.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import pytest
 
 from bdstyler.bdmv import WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.core.chapter_files import import_chapters
 from bdstyler.core.frames import FrameSource, frame_source, keep_offset, step_frames
 from bdstyler.diagnostics import bdparse
 from bdstyler.encoders.ffmpeg import extract_frame
@@ -231,6 +233,27 @@ def test_the_chapters_of_built_fields_are_on_the_pictures_of_the_editor(
     assert marked == [previewed(source, time) for time in times]
 
 
+# under half a picture the disc holds nothing, and over it one; the chapters are counted from
+# the first picture either way. A second late, the last pictures of an MP4 come after the length
+# of its video stream: their chapters are kept
+@pytest.mark.parametrize(
+    ("container", "late"), [("mkv", 0.01), ("mkv", 0.02), ("mkv", 0.03), ("mp4", 1.0)]
+)
+def test_the_chapters_of_a_list_of_frame_numbers_are_on_those_pictures(
+    tmp_path: Path, numbered_clip: Callable[..., Path], container: str, late: float
+) -> None:
+    picture = numbered_clip("mp4", seconds=SECONDS, fps=FPS, gop=FPS)
+    source = with_sound(picture, tmp_path / f"film.{container}", late=late)
+    project = project_of({"Film": (source, Deinterlace.AUTO)}, FPS_25)
+    numbers = [0, 13, 62, 125, PICTURES - 1]
+    listed = tmp_path / "frames.txt"
+    listed.write_text("".join(f"{number}\n" for number in numbers), encoding="utf-8")
+    [title] = project.titles
+    title.chapters = list(import_chapters(listed, title.media, title.name).chapters)
+    _, marked = written(project, tmp_path)
+    assert marked == numbers
+
+
 def test_the_preview_of_a_chapter_between_two_pictures_steps_one_picture_at_a_time(
     tmp_path: Path, numbered_clip: Callable[..., Path]
 ) -> None:
@@ -238,8 +261,10 @@ def test_the_preview_of_a_chapter_between_two_pictures_steps_one_picture_at_a_ti
     source = with_sound(picture, tmp_path / "film.mkv", late=0.01)
     project = project_of({"Film": (source, Deinterlace.AUTO)}, FPS_25)
     [title] = project.titles
+    listed = tmp_path / "frames.txt"
+    listed.write_text("62\n", encoding="utf-8")
+    at = import_chapters(listed, title.media, title.name).chapters[-1].time_ms
     frames = frame_source(title)
     assert isinstance(frames, FrameSource)
-    at = 62 * 40 + 10  # the instant of picture 62 of this file, between two of the grid
     around = [keep_offset(frames, at, step_frames(frames, at, count)) for count in (-1, 0, 1)]
     assert [previewed(source, time) for time in around] == [61, 62, 63]

@@ -26,6 +26,16 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 * Pour un titre qui a déjà une vidéo, le bouton indique **Remplacer la vidéo…**. Le titre garde son nom,
   ce qui le suit et les boutons qui y mènent.
 
+### Ajouter un emplacement vide
+
+Pour un [modèle à vous](06-menus.md#enregistrer-vos-menus-comme-modèle) qui propose plus de titres que vous
+n'avez de vidéos, ajoutez vous-même des **emplacements vides** : cliquez sur **Ajouter un emplacement
+vide**, le bouton au carré en pointillés de l'en-tête **Titres & vidéos** (ou faites un clic droit sur cet
+en-tête et choisissez-le). Un titre apparaît à la fin de la liste, nommé d'après son rang (**Vidéo 3** pour
+le troisième) et suivi de **(à choisir)**. Renommez-le dans l'onglet **Titre**, puis donnez-lui sur votre
+menu un bouton qui le lit ([Les boutons](07-buttons.md)) : aucun bouton n'y mène avant. Les vidéos ajoutées
+ensuite remplissent d'abord les emplacements libres.
+
 ### Les noms des vidéos
 
 Un texte, ou un bouton, peut **montrer le nom d'une vidéo** : renommer le titre le réécrit aussitôt. C'est
@@ -346,10 +356,10 @@ un titre qui n'en a pas, la touche ne fait rien.
   se modifie comme les autres : [Les menus](06-menus.md#le-menu-pop-up-dun-titre) dit ce qu'il a de
   différent, et [Les boutons](07-buttons.md#dans-le-menu-pop-up-dun-titre) ce que font ses boutons.
 * **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
-  n'avez changé que les couleurs du menu, il suit le titre de lui-même (ses pistes, ses chapitres, sa
-  vidéo, et les autres vidéos du disque : ajoutées, retirées ou renommées). Un menu que vous avez changé autrement
-  reste comme vous l'avez laissé : le refaire le met à jour, et ce que vous y avez changé est perdu
-  (**Ctrl+Z** le fait revenir).
+  n'avez changé que les couleurs du menu, et le contour et l'ombre de ses libellés, il suit le titre de
+  lui-même (ses pistes, ses chapitres, sa vidéo, et les autres vidéos du disque : ajoutées, retirées ou
+  renommées). Un menu que vous avez changé autrement reste comme vous l'avez laissé : le refaire le met à
+  jour, et ce que vous y avez changé est perdu (**Ctrl+Z** le fait revenir).
 * **Retirer le menu pop-up** l'enlève du titre, une fois que vous avez confirmé.
 
 Le menu du clic droit sur un titre, dans le volet de gauche, crée, modifie et retire lui aussi son menu
@@ -380,6 +390,8 @@ Pour faire les chapitres d'un seul coup, dépliez **Créer automatiquement**, so
 * **Chapitrer** remplace tous les chapitres par un toutes les N minutes (choisissez N dans **Toutes
   les**).
 * **Reprendre ceux du fichier** remet les chapitres que contient le fichier vidéo, s'il en a.
+* **Importer un fichier de chapitres…** remplace tous les chapitres par ceux d'un fichier fait ailleurs
+  ([plus bas](#fichiers-de-chapitres)).
 * **Détecter** cherche dans la vidéo elle-même des images noires, des silences ou des changements de scène
   et remplace tous les chapitres par ceux qu'il trouve
   ([plus bas](#détecter-les-chapitres-daprès-limage-et-le-son)).
@@ -418,6 +430,25 @@ supprimez ces pages, refaites-les comme ci-dessus, et seulement ensuite supprime
 les nouvelles pages copient l'allure. Si le réglage **À la fin** d'un titre, ou un bouton d'un menu gardé, menait à
 l'un des menus supprimés, choisissez à nouveau sa destination : les vérifications de **Compiler le disque** le
 signalent.
+
+#### Fichiers de chapitres
+
+Une vidéo qui n'a pas ses propres chapitres (la plupart des fichiers `.ts`, par exemple) peut recevoir ceux d'un
+fichier écrit par un autre programme, sans être réencapsulée. BDStyler lit ces formes, quel que soit le nom du
+fichier :
+
+* le texte simple d'OGM, de mkvmerge et de mkvextract (`CHAPTER01=00:05:30.000`, puis `CHAPTER01NAME=…`) ;
+* les chapitres XML de Matroska (MKVToolNix) ;
+* le texte de métadonnées de ffmpeg (`;FFMETADATA1`, puis `[CHAPTER]`) ;
+* un instant par ligne, `HH:MM:SS.mmm` ou `M:SS`, suivi ou non d'un nom ;
+* un **numéro d'image** par ligne, compté à partir de 0, suivi ou non d'un nom : il devient un instant selon la
+  cadence de la vidéo, qui doit donc être constante.
+
+Les chapitres du fichier remplacent ceux du titre, en une étape pour **Ctrl+Z**. Un instant après la fin de la
+vidéo est laissé de côté, comme un deuxième chapitre au même instant ; le message dit combien. Un fichier
+inutilisable ne change rien, et le message dit pourquoi, avec le numéro de ligne quand une ligne d'une liste,
+d'un texte OGM ou des métadonnées de ffmpeg n'est pas comprise, ou qu'une ligne de XML est mal formée. En
+ligne de commande, `bdstyler-cli new` a l'option `--chapters VIDÉO=FICHIER`.
 
 #### Placer les chapitres sur l'image
 

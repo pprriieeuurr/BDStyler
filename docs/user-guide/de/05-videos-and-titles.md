@@ -26,6 +26,17 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * Bei einem Titel, der schon ein Video hat, heißt die Schaltfläche **Video ersetzen…**. Der Titel behält
   seinen Namen, was auf ihn folgt, und die Schaltflächen, die zu ihm führen.
 
+### Einen leeren Platzhalter hinzufügen
+
+Für eine [eigene Vorlage](06-menus.md#ihre-menüs-als-vorlage-speichern) mit mehr Titeln, als Sie Videos
+haben, fügen Sie selbst **leere Platzhalter** hinzu: Klicken Sie auf **Leeren Platzhalter hinzufügen**, die
+Schaltfläche mit dem gestrichelten Quadrat in der Kopfzeile **Titel & Videos** (oder klicken Sie mit der
+rechten Maustaste auf diese Kopfzeile und wählen Sie den Befehl). Am Ende der Liste erscheint ein Titel,
+nach seinem Platz benannt (**Video 3** für den dritten) und mit **(auszuwählen)** gekennzeichnet. Benennen
+Sie ihn auf der Registerkarte **Titel** um und geben Sie ihm dann auf Ihrem Menü eine Schaltfläche, die ihn
+abspielt ([Schaltflächen](07-buttons.md)): Vorher führt keine Schaltfläche zu ihm. Danach hinzugefügte
+Videos füllen zuerst die freien Platzhalter.
+
 ### Die Namen der Videos
 
 Ein Text oder eine Schaltfläche kann **den Namen eines Videos zeigen**: Wird der Titel umbenannt, ändert sich
@@ -355,10 +366,11 @@ ohne Pop-up-Menü tut die Taste nichts.
   Editor. Es wird wie die anderen geändert: [Menüs](06-menus.md#das-pop-up-menü-eines-titels) sagt, was daran
   anders ist, und [Schaltflächen](07-buttons.md#im-pop-up-menü-eines-titels), was seine Schaltflächen tun.
 * **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
-  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst (seinen Spuren, seinen Kapiteln,
-  seinem Video und den anderen Videos der Disc, die hinzugefügt, entfernt oder umbenannt werden). Ein
-  Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es gelassen haben: Neu erstellen bringt es
-  auf den neuesten Stand, und was Sie darin geändert haben, geht verloren (**Strg+Z** holt es zurück).
+  Sie im Menü nur die Farben sowie Kontur und Schatten der Beschriftungen geändert haben, folgt es dem Titel
+  von selbst (seinen Spuren, seinen Kapiteln, seinem Video und den anderen Videos der Disc, die hinzugefügt,
+  entfernt oder umbenannt werden). Ein Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es
+  gelassen haben: Neu erstellen bringt es auf den neuesten Stand, und was Sie darin geändert haben, geht
+  verloren (**Strg+Z** holt es zurück).
 * **Pop-up-Menü entfernen** nimmt es dem Titel weg, sobald Sie bestätigt haben.
 
 Auch das Rechtsklickmenü eines Titels, im linken Bereich, erstellt, bearbeitet und entfernt sein Pop-up-Menü,
@@ -389,6 +401,8 @@ Um die Kapitel in einem Zug zu erzeugen, klappen Sie **Automatisch erstellen** u
 * **Kapitel erstellen** ersetzt alle Kapitel durch eines alle N Minuten (wählen Sie N bei **Alle**).
 * **Kapitel der Datei übernehmen** setzt die Kapitel wieder ein, die die Videodatei enthält, falls sie
   welche hat.
+* **Kapiteldatei importieren…** ersetzt alle Kapitel durch die einer anderswo erstellten Datei
+  ([siehe unten](#kapiteldateien)).
 * **Erkennen** sucht im Video selbst nach Schwarzbildern, Stille oder Szenenwechseln und ersetzt alle
   Kapitel durch die gefundenen
   ([weiter unten](#kapitel-anhand-von-bild-und-ton-erkennen)).
@@ -430,6 +444,25 @@ Inhalt bleibt, aber nichts führt mehr dorthin. Ein Titel, der schon Kapitelseit
 oben neu, und löschen Sie erst danach Ihr altes Hauptmenü, dessen Aussehen die neuen Seiten übernehmen.
 Führte **Am Ende** eines Titels oder eine Schaltfläche eines behaltenen Menüs zu einem der gelöschten Menüs,
 wählen Sie das Ziel neu: Die Prüfungen von **Disc kompilieren** nennen es.
+
+#### Kapiteldateien
+
+Ein Video ohne eigene Kapitel (etwa die meisten `.ts`-Dateien) kann die Kapitel einer Datei übernehmen, die ein
+anderes Programm geschrieben hat, ohne neu verpackt zu werden. BDStyler liest diese Formen, unabhängig vom
+Dateinamen:
+
+* den einfachen Text von OGM, mkvmerge und mkvextract (`CHAPTER01=00:05:30.000`, dann `CHAPTER01NAME=…`);
+* die XML-Kapitel von Matroska (MKVToolNix);
+* den Metadatentext von ffmpeg (`;FFMETADATA1`, dann `[CHAPTER]`);
+* je Zeile eine Zeit `HH:MM:SS.mmm` oder `M:SS`, mit oder ohne Namen dahinter;
+* je Zeile eine **Bildnummer**, ab 0 gezählt, mit oder ohne Namen dahinter: Sie wird anhand der Bildrate des
+  Videos in eine Zeit umgerechnet; das Video braucht also eine konstante Bildrate.
+
+Die Kapitel der Datei ersetzen die des Titels, in einem Schritt für **Strg+Z**. Eine Zeit nach dem Ende des Videos
+wird weggelassen, ebenso ein zweites Kapitel zum selben Zeitpunkt; die Meldung sagt, wie viele. Eine Datei, die
+sich nicht verwenden lässt, ändert nichts, und die Meldung nennt den Grund, mit der Zeilennummer, wenn eine Zeile
+einer Liste, eines OGM-Texts oder der ffmpeg-Metadaten nicht verstanden wird oder eine XML-Zeile fehlerhaft ist.
+In der Befehlszeile hat `bdstyler-cli new` die Option `--chapters VIDEO=DATEI`.
 
 #### Kapitel im Bild setzen
 

@@ -124,6 +124,9 @@ class ExpectedButton:
 class ExpectedMenu:
     """A menu. It holds a picture, unless it moves (:attr:`moves`): ``music``, it plays a sound
     track; ``video`` (since 2.8.0), a video behind it. Its clip then plays again and again.
+
+    With an ``end`` (EXPERIMENTAL), it is shown for a time only: a still menu holds its picture
+    for ``hold`` seconds, a menu that moves plays its clip once; then the disc goes there.
     """
 
     id: str
@@ -134,6 +137,11 @@ class ExpectedMenu:
     height: int = 1080
     music: bool = False
     video: bool = False
+    #: Where the disc goes once the menu has been shown, as ``ExpectedButton.jump``, or
+    #: ``"stop"``; ``None``: nowhere.
+    end: str | None = None
+    #: How long a still menu that has an ``end`` is shown (s); ``None`` for the others.
+    hold: float | None = None
 
     @property
     def moves(self) -> bool:
@@ -214,6 +222,9 @@ _COMPARISONS: dict[int, Callable[[int, int], bool]] = {
     7: operator.lt,
 }
 _STEPS = 1000  # more than any object of a disc: a loop without end stops here
+#: The bits of the UO mask of next (4), search (1 to 3) and fast forward (11), counted from the
+#: most significant: off while a menu that ends is shown.
+_END_KEYS = sum(1 << (63 - bit) for bit in (1, 2, 3, 4, 11))
 #: Where commands lead: the number of a title, and the (PlayList, chapter from 1) of an object.
 _Jump = tuple[int | None, tuple[int, int] | None]
 #: Where a set-top player leaves the commands of a button: it runs nothing of what follows.
@@ -1180,6 +1191,8 @@ class _Judge(_Files):
         if name == "PLAY_PL_PM":
             movie = self.movie_of(number)
             return f"chapter:{movie}:{mark + 1}", movie
+        if name == "BREAK":  # the object ends: nothing follows
+            return "stop", None
         return name, None
 
     def follow(self, machine: _Machine) -> tuple[str, int | None]:
@@ -1234,11 +1247,13 @@ class _Judge(_Files):
             self.check(then == own, f"{tag}: title {movie} then ends as alone, -> {then}")
 
     def check_alone(self) -> None:
-        """A movie started by a button of one movie, with the disc or by "Top Menu", ends as
-        its end action says, even once a button that plays several has been pressed.
+        """A movie started by a button of one movie, with the disc, by "Top Menu" or by the end
+        of a menu, ends as its end action says, even once a button that plays several has been
+        pressed.
         """
         if not self.held:
             return
+        self.check_menu_ends_alone()
         starts = [
             (label, self.commands_of(self.disc["index"][key].get("movie_object", -1)))
             for key, label in (("first_playback", "First Playback"), ("top_menu", "Top Menu"))
@@ -1257,6 +1272,30 @@ class _Judge(_Files):
             if judged:
                 where = f" (wrong in title {', '.join(map(str, sorted(wrong)))})" if wrong else ""
                 self.check(not wrong, f"{tag}: the movie ends as alone, after a list{where}")
+
+    def check_menu_ends_alone(self) -> None:
+        """The movie that the end of a menu starts, once a button that plays several has been
+        pressed and the menus were called, ends as it does alone.
+        """
+        for menu in self.expected.menus:
+            if not (menu.end or "").startswith(("title:", "chapter:")):
+                continue
+            wrong: set[int] = set()
+            judged = False
+            for registers in self.held:
+                machine = self.player(dict(registers))
+                machine.run(self.title_commands(self.menu_title[menu.id]))
+                _, launched = self.follow(machine)
+                if launched is None:  # judged by check_end_of_menu
+                    continue
+                judged = True
+                destination, _ = self.follow(machine)
+                if destination != self.leads(self.expected.titles[launched - 1].end):
+                    wrong.add(launched)
+            if judged:
+                where = f" (wrong in title {', '.join(map(str, sorted(wrong)))})" if wrong else ""
+                tag = f"menu {menu.name}: once it has ended"
+                self.check(not wrong, f"{tag}, the movie ends as alone, after a list{where}")
 
     # --- "Resume" (EXPERIMENTAL) -------------------------------------------------
     def check_resume(self) -> None:
@@ -1659,7 +1698,9 @@ class _Judge(_Files):
         item = playlist["items"][0]
         stream = self.disc["streams"].get(item["clip"], {})
         name = menu.name
-        if menu.moves:
+        if menu.end is not None:
+            self.check_end_of_menu(menu, number, playlist)
+        elif menu.moves:
             self.check_motion(menu, number, item)
         else:
             self.check(item["still_mode"] == 2, f"menu {name}: picture held forever (still_mode=2)")
@@ -1692,7 +1733,7 @@ class _Judge(_Files):
             if menu.default in wanted_ids and wanted_ids.index(menu.default) < len(disc_ids)
             else None
         )
-        if menu.moves:
+        if menu.moves and menu.end is None:
             self.check_kept_selection(menu, number, page["default_selected"], default)
         else:
             self.check(
@@ -1703,10 +1744,10 @@ class _Judge(_Files):
         for wanted, found in zip(menu.buttons, buttons, strict=False):
             self.check_button(name, wanted, found, objects, disc_ids, wanted_ids)
 
-    def check_motion(self, menu: ExpectedMenu, number: int, item: Mapping[str, Any]) -> None:
+    def check_sounds_of_menu(self, menu: ExpectedMenu, item: Mapping[str, Any]) -> None:
         """A menu that moves: its clip is played to its end, with one sound track with a music
-        and none without (a video behind it gives no sound), and the object of the menu plays it
-        again without end."""
+        and none without (a video behind it gives no sound).
+        """
         name = menu.name
         of = "music" if menu.music else "video"
         self.check(
@@ -1716,6 +1757,43 @@ class _Judge(_Files):
         sound = [stream["kind"] for stream in item["streams"]].count("audio")
         wanted, expected = (1, "its music: 1") if menu.music else (0, "no music: 0")
         self.check(sound == wanted, f"menu {name}: {sound} audio track(s) in the MPLS ({expected})")
+
+    def check_end_of_menu(
+        self, menu: ExpectedMenu, number: int, playlist: Mapping[str, Any]
+    ) -> None:
+        """A menu that ends (EXPERIMENTAL): a still one holds its picture for its time, one that
+        moves plays its clip once, the keys that would go to its end at once are off, and its
+        object then leads where its end says.
+        """
+        name, item = menu.name, playlist["items"][0]
+        if menu.moves:
+            self.check_sounds_of_menu(menu, item)
+        else:
+            held = max(1, int((menu.hold or 0) + 0.5) - 1)
+            self.check(
+                (item["still_mode"], item["still_time"]) == (1, held),
+                f"menu {name}: picture held {item['still_time']} s after its clip "
+                f"(still_mode={item['still_mode']}, expected {held} s)",
+            )
+        masks = (playlist.get("uo_mask"), item.get("uo_mask"))
+        off = all(int(mask or "0", 16) & _END_KEYS == _END_KEYS for mask in masks)
+        self.check(off, f"menu {name}: next, fast forward and search are off")
+        machine = self.player()
+        played = _played(machine.run(self.title_commands(number)))
+        wanted_clip = self.playlist_of_title.get(number)
+        self.check(played == wanted_clip, f"menu {name}: plays PlayList {played}")
+        found, _ = self.arrived(machine.after_play())
+        wanted = self.leads(menu.end)
+        self.check(
+            found == wanted, f"menu {name}: once it has played -> {found} (expected {wanted})"
+        )
+
+    def check_motion(self, menu: ExpectedMenu, number: int, item: Mapping[str, Any]) -> None:
+        """A menu that moves and does not end: see :meth:`check_sounds_of_menu`, and the object
+        of the menu plays its clip again without end.
+        """
+        name = menu.name
+        self.check_sounds_of_menu(menu, item)
         played = self.playlist_of_title.get(number)
         commands = self.title_commands(number)
         plays = [

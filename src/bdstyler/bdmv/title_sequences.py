@@ -13,7 +13,9 @@ a general register of the player (:data:`SEQUENCE_REGISTER`) and completes the c
   title goes on to the next one; after the last one it clears the register, then does what its
   own end action says;
 * the start of the disc clears the register: a player may keep its registers when it starts
-  again; so does "Top Menu" on a disc without a menu, where it plays the first movie.
+  again; so does "Top Menu" on a disc without a menu, where it plays the first movie;
+* a menu that ends by playing a video (:mod:`bdstyler.bdmv.menu_end`) clears it before its jump,
+  which no button writes: a list left for the menus does not go on with that video.
 
 A register is zero when a disc is loaded. A disc without such a button is written as before,
 byte for byte.
@@ -126,8 +128,19 @@ def played_in_turn(sequences: Sequence[Sequence[int]]) -> Iterator[None]:
                 title_object = written[number - 1]
                 after = title_object.index(hdmv.play_pl(number)) + 1
                 title_object[after:after] = commands
-            # First Playback, then Top Menu, which plays the first movie on a disc without menu
             clear = hdmv.move(SEQUENCE_REGISTER, 0)
+            # a menu that ends by playing a video: before its jump, the last command, which the
+            # GOTOs of its loop stay right with
+            for number, (kind, ident, _) in enumerate(self.titles, 1):
+                if kind != "menu":
+                    continue
+                menu = self.program.menu(ident)
+                if menu.loop is None or program.parse_action(menu.end or "stop")[0] not in (
+                    kit_nav.PLAYS
+                ):
+                    continue
+                written[number - 1].insert(len(written[number - 1]) - 1, clear)
+            # First Playback, then Top Menu, which plays the first movie on a disc without menu
             alone = (
                 [self.first_play] if self.program.menus else [self.first_play, self.first_play + 1]
             )

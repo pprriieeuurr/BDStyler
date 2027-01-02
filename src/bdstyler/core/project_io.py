@@ -4,8 +4,8 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 15,
-      "app_version": "2.11.0",
+      "schema_version": 16,
+      "app_version": "2.13.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -165,6 +165,15 @@ A slideshow (experimental) is ``null`` for a title that plays a video, else its 
 and ``transition_ms``, its ``fit`` and its ``music`` (a path or ``null``). The chapters of such a
 title follow its photos: they are written again on opening if they do not
 (:func:`bdstyler.core.slideshow.sync_chapters`).
+
+Schema 16 adds the outline and the shadow of the label of a button, the same in its three states
+(``menus[].elements[].style``: ``text_outline_color``, ``text_outline_width``, ``text_shadow``,
+``text_shadow_color``, ``text_shadow_dx``, ``text_shadow_dy`` and ``text_shadow_blur``), and what
+the disc does once a menu has been shown for its length (``menus[].end_action``, an action, with
+``clip_duration_ms`` then holding that length for a still menu too). A project of schema 15 or
+before has none of them, so the migration changes nothing. Every version that reads no further
+than schema 15, release 2.12.0 included, refuses a schema 16 file, as it would drop these when it
+saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -338,6 +347,9 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 14 → 15: no button that plays several titles or resumes a film, no language of a track and
     # no slideshow: the fields are read with their defaults.
     14: _unchanged,
+    # 15 → 16: no outline nor shadow on the labels of the buttons and no end of a menu; the
+    # fields are read with their defaults.
+    15: _unchanged,
 }
 
 

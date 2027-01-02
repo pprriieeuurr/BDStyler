@@ -378,7 +378,7 @@ private fun StyleTab(editor: EditorContext, menu: MenuState?, element: ElementSt
             FormSection(stringResource(R.string.inspector_font)) { FontProperties(content.font, sync, element.id, set) }
             FormSection(stringResource(R.string.property_color)) { TextColorFields(editor, content, set) }
             FormSection(stringResource(R.string.property_outline)) {
-                TextOutlineFields(editor, content, sync, element.id, set)
+                TextOutlineFields(editor, content.outlineColor, content.outlineWidth, sync, element.id, set)
             }
             FormSection(stringResource(R.string.property_shadow)) {
                 ShadowFields(editor, content.shadow, sync, element.id, set)

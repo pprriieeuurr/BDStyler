@@ -80,8 +80,9 @@ def generate_chapter_menu(
     ``options``: the grid, the menu that "Retour" leads to, the menu that the pages take their
     look from, whether the buttons show the video, and whether the pages are the disc's menu
     (:class:`ChapterMenuOptions`): they then join the pages of the other titles of the series,
-    the first page of the series becomes the main menu, and an empty main menu goes
-    (:func:`~bdstyler.core.chapter_series.plan_generation`), all in the same step.
+    the first page of the series becomes the main menu, and an empty main menu goes, its end
+    passing to that page (:func:`~bdstyler.core.chapter_series.plan_generation`), all in the same
+    step.
     ``ChapterMenuError`` (a ``ValueError``) if the title cannot have a chapter menu, or has one
     already: nothing was pushed then. ``measure``: how wide a text is, which cuts the labels that
     are too long (Qt's, by default).
@@ -91,7 +92,16 @@ def generate_chapter_menu(
     with doc.macro(text):
         for page in plan.pages:
             doc.undo_stack.push(AddMenuCommand(doc, page))
-        _push_outcome(doc, plan.edits, plan.end_actions, plan.first_play, plan.top_menu_id, text)
+        _push_outcome(
+            doc,
+            plan.edits,
+            plan.end_actions,
+            plan.menu_end_actions,
+            plan.first_play,
+            plan.top_menu_id,
+            plan.top_menu_end,
+            text,
+        )
         if plan.remove_menu_id is not None:
             doc.undo_stack.push(RemoveMenuCommand(doc, plan.remove_menu_id))
     return [page.id for page in plan.pages]
@@ -100,11 +110,18 @@ def generate_chapter_menu(
 def push_series_removal(doc: ProjectDocument, removal: SeriesRemoval, text: str) -> None:
     """The commands of what joins the chapter pages of a series around the pages of titles that
     are removed (:func:`~bdstyler.core.chapter_series.plan_series_removal`), and what moves the
-    main menu, the ends of the titles and the start of the disc away from them. To be pushed in
-    a macro, before the commands that remove the titles and the pages.
+    main menu, the ends of the titles and of the menus and the start of the disc away from them.
+    To be pushed in a macro, before the commands that remove the titles and the pages.
     """
     _push_outcome(
-        doc, removal.edits, removal.end_actions, removal.first_play, removal.top_menu_id, text
+        doc,
+        removal.edits,
+        removal.end_actions,
+        removal.menu_end_actions,
+        removal.first_play,
+        removal.top_menu_id,
+        removal.top_menu_end,
+        text,
     )
 
 
@@ -112,8 +129,10 @@ def _push_outcome(
     doc: ProjectDocument,
     edits: tuple[PageEdit, ...],
     end_actions: tuple[tuple[str, Action], ...],
+    menu_end_actions: tuple[tuple[str, Action | None], ...],
     first_play: Action | None,
     top_menu_id: str | None,
+    top_menu_end: tuple[Action, int | None] | None,
     text: str,
 ) -> None:
     """The commands of the changes of a plan of a series to the menus that stay and to the
@@ -125,6 +144,10 @@ def _push_outcome(
         SetFieldCommand.for_title(doc, title_id, "end_action", action, text)
         for title_id, action in end_actions
     ]
+    commands += [
+        SetFieldCommand.for_menu(doc, menu_id, "end_action", ending, text)
+        for menu_id, ending in menu_end_actions
+    ]
     if first_play is not None:
         commands.append(SetFieldCommand.for_project(doc, "first_play", first_play, text))
     if top_menu_id is not None:
@@ -132,6 +155,14 @@ def _push_outcome(
     for command in commands:
         if not command.changes_nothing:
             doc.undo_stack.push(command)
+    if top_menu_end is not None:
+        assert top_menu_id is not None
+        ending, length = top_menu_end
+        # made one by one, after the commands above: one of them may have changed the same end
+        for field, value in (("end_action", ending), ("clip_duration_ms", length)):
+            command = SetFieldCommand.for_menu(doc, top_menu_id, field, value, text)
+            if not command.changes_nothing:
+                doc.undo_stack.push(command)
 
 
 def update_chapter_menu(
@@ -155,6 +186,8 @@ def update_chapter_menu(
             doc.undo_stack.push(AddMenuCommand(doc, copy.deepcopy(page), index))
         for edit in plan.edits:
             _push_edit(doc, edit, text)
+        for menu_id, ending in plan.menu_end_actions:
+            doc.undo_stack.push(SetFieldCommand.for_menu(doc, menu_id, "end_action", ending, text))
     return report
 
 

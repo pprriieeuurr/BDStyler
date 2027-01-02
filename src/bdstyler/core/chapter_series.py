@@ -24,7 +24,7 @@ desktop application turns the same plans into commands of its history.
 from __future__ import annotations
 
 import copy
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 
 from bdstyler.core.chapter_menus import (
@@ -42,6 +42,8 @@ from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_edit import PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.models import (
+    AUTOMATIC_END_AFTER_MS,
+    DEFAULT_END_AFTER_MS,
     Action,
     ActionKind,
     Background,
@@ -61,6 +63,7 @@ __all__ = [
     "SeriesRemoval",
     "apply_generation",
     "apply_series_removal",
+    "carried_length",
     "crosses",
     "has_back",
     "is_blank_menu",
@@ -404,7 +407,9 @@ def series_neighbors(project: Project, title_id: str) -> tuple[Menu | None, Menu
 
 
 def is_blank_menu(menu: Menu) -> bool:
-    """A menu as a new project has it: nothing on it, no music, the default background."""
+    """A menu as a new project has it: nothing on it, no music, the default background. It may
+    have an end (``Menu.end_action``): without a button it is no menu of a disc all the same.
+    """
     return (
         menu.chapter_pages is None
         and not menu.elements
@@ -420,9 +425,10 @@ def is_blank_menu(menu: Menu) -> bool:
 class ChapterMenuGeneration:
     """What generating the chapter menu of a title does to a project, to be done in this order:
     the menus ``pages`` go after the last menu, the menus that stay get their ``edits``, the disc
-    gets its main menu ``top_menu_id``, the titles of ``end_actions`` their end of playback, the
-    disc its start ``first_play`` (``None``: each stays as it is), and the menu
-    ``remove_menu_id`` goes.
+    gets its main menu ``top_menu_id``, the titles of ``end_actions`` and the menus of
+    ``menu_end_actions`` their end, the disc its start ``first_play`` (``None``: each stays as it
+    is, but for a menu, which no longer ends), the main menu ``top_menu_id`` the end
+    ``top_menu_end`` of the menu that it replaces, and the menu ``remove_menu_id`` goes.
     """
 
     title_id: str
@@ -430,8 +436,12 @@ class ChapterMenuGeneration:
     edits: tuple[PageEdit, ...] = ()
     top_menu_id: str | None = None
     end_actions: tuple[tuple[str, Action], ...] = ()
+    menu_end_actions: tuple[tuple[str, Action | None], ...] = ()
     first_play: Action | None = None
     remove_menu_id: str | None = None
+    #: What followed the empty main menu that goes, and the length that the new main menu gets for
+    #: it (``None``: automatic); ``None``: that menu keeps what it has.
+    top_menu_end: tuple[Action, int | None] | None = None
 
 
 def plan_generation(
@@ -447,9 +457,10 @@ def plan_generation(
     :func:`~bdstyler.core.chapter_menus.chapter_pages`. With it, the pages join the series: the
     pages of the titles before and after get the links that cross to them, the first page of the
     series becomes the main menu, and the menu that was the main one is removed when nothing is on
-    it (that of a new project); the start of the disc and the ends of the titles that named it go
-    to the main menu. A main menu with content stays, but nothing leads to it. ``ChapterMenuError``
-    as :func:`~bdstyler.core.chapter_menus.chapter_pages`.
+    it (that of a new project); the start of the disc and the ends of the titles and of the menus
+    that named it go to the main menu, and what followed it (its ``end_action``) follows the new
+    main menu, if that one has no end of its own. A main menu with content stays, but nothing
+    leads to it. ``ChapterMenuError`` as :func:`~bdstyler.core.chapter_menus.chapter_pages`.
     """
     options = options or ChapterMenuOptions()
     if not options.standalone:
@@ -486,8 +497,14 @@ def plan_generation(
     main = project.main_menu()
     replaced = main if main is not None and main.chapter_pages is None else None
     removed = replaced.id if replaced is not None and is_blank_menu(replaced) else None
+    top_menu_end = None
     if removed is not None:
+        assert replaced is not None
         _retarget(project, removed, changed)
+        top = ends[order[0]][0]
+        new_main = next((page for page in pages if page.id == top), None) or project.get_menu(top)
+        assert new_main is not None
+        top_menu_end = _passed_on_end(project, replaced, new_main, gone={removed})
 
     def named(action: Action) -> bool:
         return (
@@ -504,8 +521,19 @@ def plan_generation(
         end_actions=tuple(
             (title.id, main_menu_start()) for title in project.titles if named(title.end_action)
         ),
+        menu_end_actions=_menu_ends(
+            project,
+            lambda menu: (
+                replaced is not None
+                and menu.id != replaced.id
+                and menu.end_action is not None
+                and named(menu.end_action)
+            ),
+            ends[order[0]][0],
+        ),
         first_play=main_menu_start() if named(project.first_play) else None,
         remove_menu_id=removed,
+        top_menu_end=top_menu_end,
     )
 
 
@@ -513,7 +541,15 @@ def apply_generation(project: Project, plan: ChapterMenuGeneration) -> None:
     """Does ``plan`` (made for ``project`` as it is) to ``project``."""
     for page in plan.pages:
         project.add_menu(copy.deepcopy(page))
-    _apply(project, plan.edits, plan.end_actions, plan.first_play, plan.top_menu_id)
+    _apply(
+        project,
+        plan.edits,
+        plan.end_actions,
+        plan.menu_end_actions,
+        plan.first_play,
+        plan.top_menu_id,
+        plan.top_menu_end,
+    )
     if plan.remove_menu_id is not None:
         project.remove_menu(plan.remove_menu_id)
 
@@ -565,7 +601,7 @@ def _new_link(
     with the look of the link of that kind that the pages of the title have (and its text), else
     of their other link, else of the buttons of the page.
     """
-    made = link_button(look_of(scaled_menu(page, MenuResolution.HD_1080)), role, target)
+    made = link_button(look_of(page), role, target)
     if page.resolution is not MenuResolution.HD_1080:
         holder = Menu(resolution=MenuResolution.HD_1080, elements=[made])
         made = scaled_menu(holder, page.resolution).buttons()[0]
@@ -621,8 +657,10 @@ def _retarget(project: Project, removed: str, changed: dict[str, Menu]) -> None:
 class SeriesRemoval:
     """What goes with titles that are removed from the series, to be done in this order: the menus
     that stay get their ``edits``, the disc gets its main menu ``top_menu_id``, the titles of
-    ``end_actions`` their end of playback, the disc its start ``first_play`` (``None``: each stays
-    as it is), and then the menus ``pages`` go.
+    ``end_actions`` and the menus of ``menu_end_actions`` their end, the disc its start
+    ``first_play`` (``None``: each stays as it is, but for a menu, which no longer ends), the main
+    menu ``top_menu_id`` the end ``top_menu_end`` of the page that it replaces, and then the menus
+    ``pages`` go.
     """
 
     pages: tuple[str, ...] = ()
@@ -631,7 +669,11 @@ class SeriesRemoval:
     edits: tuple[PageEdit, ...] = ()
     top_menu_id: str | None = None
     end_actions: tuple[tuple[str, Action], ...] = ()
+    menu_end_actions: tuple[tuple[str, Action | None], ...] = ()
     first_play: Action | None = None
+    #: What followed the main menu that goes, and the length that the new main menu gets for it
+    #: (``None``: automatic); ``None``: that menu keeps what it has.
+    top_menu_end: tuple[Action, int | None] | None = None
 
 
 def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRemoval:
@@ -639,9 +681,12 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
     (``project`` is not changed; the titles themselves are not removed). Their pages go, unless a
     button of the user's is on one (it stays in the series then); the links of the pages around
     them join the titles before and after; if the main menu goes, the first page that is left takes
-    its place; the titles and the start of the disc that showed a page that goes show the main menu,
-    and when no menu at all is left, the start of the disc plays the first title that stays. A
-    button of the user's that showed a page that goes is left as it is, without a destination.
+    its place, and what followed it (its ``end_action``) follows that page, unless the page has an
+    end of its own or the end played a title of ``removed`` or showed a page that goes or that page
+    itself (it is lost then). The titles, the menus (at their end) and the start of the disc that
+    showed a page that goes show the main menu, and when no menu at all is left, the start of the
+    disc plays the first title that stays. A button of the user's that showed a page that goes is
+    left as it is, without a destination.
     """
     removed = set(removed)
     series = SeriesLinks(project)
@@ -676,6 +721,11 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
         left = [p.id for key in members for p in sets[key] if p.id not in leaving]
         left = left or [menu.id for menu in project.menus if menu.id not in leaving]
         top = left[0] if left else None
+    top_menu_end = None
+    if top is not None:
+        new_main = project.get_menu(top)
+        assert main is not None and new_main is not None
+        top_menu_end = _passed_on_end(project, main, new_main, gone=leaving, removed=removed)
 
     def shows(action: Action) -> bool:
         return action.kind is ActionKind.JUMP_MENU and action.menu_id in leaving
@@ -691,6 +741,7 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
         stays = next((title.id for title in project.titles if title.id not in removed), None)
         if lost and stays is not None:
             first_play = title_start(stays)
+    main_after = top or (main.id if main is not None and main.id not in leaving else None)
     return SeriesRemoval(
         pages=tuple(menu.id for menu in project.menus if menu.id in leaving),
         kept=tuple(kept),
@@ -701,7 +752,70 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
             for title in project.titles
             if title.id not in removed and shows(title.end_action)
         ),
+        menu_end_actions=_menu_ends(
+            project,
+            lambda menu: (
+                menu.id not in leaving and menu.end_action is not None and shows(menu.end_action)
+            ),
+            main_after,
+        ),
         first_play=first_play,
+        top_menu_end=top_menu_end,
+    )
+
+
+def _passed_on_end(
+    project: Project,
+    old: Menu,
+    new: Menu,
+    *,
+    gone: Collection[str],
+    removed: Collection[str] = (),
+) -> tuple[Action, int | None] | None:
+    """What followed the main menu ``old``, and the length that it was shown for, for ``new``,
+    which takes its place while the menus ``gone`` and the titles ``removed`` go. ``None``: ``new``
+    keeps what it has, because it has an end of its own, or ``old`` had none that can follow it:
+    one that plays a removed title, or shows a menu that goes or ``new`` itself.
+
+    The length goes with the end (:func:`carried_length`), even when none was chosen: what a still
+    menu has left from an end that it no longer has would count.
+    """
+    ending = project.end_of_menu(old)
+    if ending is None or ending.title_id in removed:
+        return None
+    here = {new.id, *gone}  # showing one of these from ``new``, once main, shows it again
+    if ending.kind is ActionKind.JUMP_MENU and ending.menu_id in here:
+        return None
+    own = new.end_action
+    if own is not None and not (
+        own.kind is ActionKind.JUMP_MENU and (own.menu_id is None or own.menu_id in here)
+    ):
+        return None
+    return copy.deepcopy(ending), carried_length(old, new)
+
+
+def carried_length(old: Menu, new: Menu) -> int | None:
+    """The length with which ``new`` takes over the end of ``old``, so that it comes about as long
+    after the menu appears: the one chosen for ``old``; without one, automatic again, or, from a
+    still menu to one that moves or back, what ``old`` was shown for: 60 s for a still menu,
+    5 minutes, the shortest automatic length, for one that moves.
+    """
+    if old.clip_duration_ms is not None or old.moves == new.moves:
+        return old.clip_duration_ms
+    return DEFAULT_END_AFTER_MS if new.moves else AUTOMATIC_END_AFTER_MS
+
+
+def _menu_ends(
+    project: Project, changes: Callable[[Menu], bool], main_id: str | None
+) -> tuple[tuple[str, Action | None], ...]:
+    """The new end of the menus of ``changes``, whose end showed a menu that the main menu
+    ``main_id`` takes the place of: the main menu, and none for the main menu itself, which would
+    show itself.
+    """
+    return tuple(
+        (menu.id, None if menu.id == main_id else main_menu_start())
+        for menu in project.menus
+        if changes(menu)
     )
 
 
@@ -709,7 +823,15 @@ def apply_series_removal(project: Project, removal: SeriesRemoval) -> None:
     """Does ``removal`` (made for ``project`` as it is) to ``project``; the titles are removed
     by the caller.
     """
-    _apply(project, removal.edits, removal.end_actions, removal.first_play, removal.top_menu_id)
+    _apply(
+        project,
+        removal.edits,
+        removal.end_actions,
+        removal.menu_end_actions,
+        removal.first_play,
+        removal.top_menu_id,
+        removal.top_menu_end,
+    )
     for menu_id in removal.pages:
         project.remove_menu(menu_id)
     if project.top_menu_id in removal.pages:
@@ -794,8 +916,10 @@ def _apply(
     project: Project,
     edits: tuple[PageEdit, ...],
     end_actions: tuple[tuple[str, Action], ...],
+    menu_end_actions: tuple[tuple[str, Action | None], ...],
     first_play: Action | None,
     top_menu_id: str | None,
+    top_menu_end: tuple[Action, int | None] | None,
 ) -> None:
     for edit in edits:
         menu = project.find_menu(edit.menu_id)
@@ -807,7 +931,18 @@ def _apply(
         if title is None:
             raise KeyError(title_id)
         title.end_action = copy.deepcopy(action)
+    for menu_id, ending in menu_end_actions:
+        menu = project.get_menu(menu_id)
+        if menu is None:
+            raise KeyError(menu_id)
+        menu.end_action = copy.deepcopy(ending)
     if first_play is not None:
         project.first_play = copy.deepcopy(first_play)
     if top_menu_id is not None:
         project.top_menu_id = top_menu_id
+    if top_menu_end is not None:
+        main = project.main_menu()
+        assert main is not None
+        ending, length = top_menu_end
+        main.end_action = copy.deepcopy(ending)
+        main.clip_duration_ms = length

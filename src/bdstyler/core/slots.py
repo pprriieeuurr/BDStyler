@@ -4,7 +4,8 @@ A template (:mod:`bdstyler.core.templates`) gives a project whose buttons alread
 that have no video yet (``Title.source_path`` is ``None``, and there is no slideshow): these titles
 are the *slots*. The user only brings the videos: they fill the free slots in order, or one slot at
 a time, and the buttons, menus and navigation stay as they are. What a template leaves unused can
-be removed in one go, buttons included.
+be removed in one go, buttons included. Whoever composes a template adds slots of their own
+(:func:`new_slot`).
 
 Everything here works on the model alone (no Qt): ``gui/operations.py`` turns it into undoable
 commands.
@@ -43,6 +44,7 @@ __all__ = [
     "lists_without",
     "moments_following",
     "natural_order",
+    "new_slot",
     "picture_following_actions",
     "plan_slot_removal",
     "set_moments",
@@ -79,6 +81,19 @@ def empty_slots(project: Project) -> list[Title]:
     return [title for title in project.titles if is_slot(title)]
 
 
+def new_slot(project: Project) -> Title:
+    """A slot ready to add to ``project``: a title that waits for its video, as the templates have.
+
+    It is named after its place in the list of titles, and passes over a number whose name another
+    title has already, so that the two can be told apart. No button leads to it yet.
+    """
+    names = {" ".join(title.name.split()) for title in project.titles}
+    number = len(project.titles) + 1
+    while (name := tr("Vidéo {number}").format(number=number)) in names:
+        number += 1
+    return Title(name=name)
+
+
 def natural_order(paths: Sequence[Path]) -> list[Path]:
     """Paths sorted by name, numbers by value and accents aside: "Episode 2" before "Episode 10",
     "Été" before "Zoo".
@@ -100,11 +115,14 @@ def natural_order(paths: Sequence[Path]) -> list[Path]:
 
 def _actions(project: Project) -> Iterator[Action]:
     """Every navigation action of the project: buttons (those of the pop-up menus too), end of
-    the titles, disc startup.
+    the titles and of the menus, disc startup.
     """
     yield project.first_play
     for title in project.titles:
         yield title.end_action
+    for menu in project.menus:
+        if menu.end_action is not None:
+            yield menu.end_action
     for menu in project.every_menu():
         for button in menu.buttons():
             yield from button.actions
@@ -133,7 +151,23 @@ def even_chapters(duration_ms: int, count: int) -> list[Chapter]:
     ]
 
 
-def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str, Any]:
+def spread_chapters(project: Project, title_id: str, duration_ms: int) -> list[Chapter]:
+    """Chapters spread over a video that has none, as many as the menus ask of it (a chapter menu
+    of a template); none if they ask for one at most, or if the video is too short for them (a
+    second each at least).
+    """
+    needed = chapters_needed(project, title_id)
+    if needed > 1 and duration_ms >= needed * _MIN_CHAPTER_MS:
+        return even_chapters(duration_ms, needed)
+    return []
+
+
+def video_fields(
+    project: Project,
+    title: Title,
+    analysis: Analysis,
+    chapters: Sequence[Chapter] | None = None,
+) -> dict[str, Any]:
     """Fields to set on ``title`` so that it plays the video analyzed in ``analysis``.
 
     The title keeps its name, its end of playback and the buttons that lead to it. Its tracks
@@ -143,7 +177,8 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     with it. If it then has none while the menus lead to several of its chapters (a chapter
     menu of a template), that many chapters are spread evenly over the video, so that every
     chapter button works. The real chapters of a video are never replaced: if there are fewer
-    than buttons, the validation points at the buttons left over.
+    than buttons, the validation points at the buttons left over. ``chapters``, when given, are
+    the chapters of the video instead of all of that.
     """
     files = [track for track in title.subtitle_tracks if track.is_file]
     fields: dict[str, Any] = {"source_path": analysis.path, "media": analysis.info}
@@ -164,14 +199,14 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
         for track in fresh:
             track.default = False  # at most one track at startup: the one already chosen
     fields["subtitle_tracks"] = fresh + files
+    if chapters is not None:
+        fields["chapters"] = list(chapters)
+        return fields
     duration = info.duration_ms
     chapters = chapters_for(info) or [
         chapter for chapter in own_chapters if not duration or chapter.time_ms < duration
     ]
-    needed = chapters_needed(project, title.id)
-    if not chapters and needed > 1 and duration >= needed * _MIN_CHAPTER_MS:
-        chapters = even_chapters(duration, needed)
-    fields["chapters"] = chapters
+    fields["chapters"] = chapters or spread_chapters(project, title.id, duration)
     return fields
 
 
@@ -372,6 +407,9 @@ class SlotRemoval:
     thumbnails: list[tuple[str, str]] = field(default_factory=list)
     #: New end of playback of the titles kept that went on to a removed title.
     end_actions: dict[str, Action] = field(default_factory=dict)
+    #: New end of the menus kept whose end led to a removed title or menu; ``None``: the menu
+    #: no longer ends (what it led to is now the menu itself).
+    menu_end_actions: dict[str, Action | None] = field(default_factory=dict)
     #: New startup of the disc if it started a removed title, otherwise ``None``.
     first_play: Action | None = None
     #: How many buttons led to one of ``titles``, those on a removed menu included.
@@ -381,6 +419,9 @@ class SlotRemoval:
     relinks: list[PageEdit] = field(default_factory=list)
     #: The new main menu if the main one was a page of a series that goes, otherwise ``None``.
     top_menu_id: str | None = None
+    #: With it, what followed that page and for how long it was shown, for the new main menu (see
+    #: :attr:`~bdstyler.core.chapter_series.SeriesRemoval.top_menu_end`); made with ``relinks``.
+    top_menu_end: tuple[Action, int | None] | None = None
 
     @property
     def button_count(self) -> int:
@@ -473,6 +514,7 @@ def plan_slot_removal(project: Project, *, relink_series: bool = False) -> SlotR
     )
     removal.relinks = list(series.edits)
     removal.top_menu_id = series.top_menu_id
+    removal.top_menu_end = series.top_menu_end
     emptied = set(removal.menus)
     for menu in [*joined.menus, *popups]:
         out = set(removal.buttons.get(menu.id, ()))
@@ -493,6 +535,15 @@ def plan_slot_removal(project: Project, *, relink_series: bool = False) -> SlotR
             action = _leaving(_skipping(project, title.end_action, removed), emptied)
             if action != title.end_action:
                 removal.end_actions[title.id] = action
+    main = project.main_menu()
+    main_id = removal.top_menu_id or (main.id if main is not None else None)
+    for menu in joined.menus:
+        if menu.id in emptied or menu.end_action is None:
+            continue
+        ending = _leaving(_skipping(project, menu.end_action, removed), emptied)
+        if ending != menu.end_action:
+            itself = ending.kind is ActionKind.JUMP_MENU and (ending.menu_id or main_id) == menu.id
+            removal.menu_end_actions[menu.id] = None if itself else ending
     first_play = _leaving(_skipping(project, project.first_play, removed), emptied)
     if first_play != project.first_play:
         if first_play.kind not in _DESTINATION_KINDS:
@@ -515,7 +566,10 @@ def _with_the_series_joined(project: Project, series: SeriesRemoval) -> Project:
     if not series.pages:
         return project
     copied = copy.deepcopy(project)
-    apply_series_removal(copied, SeriesRemoval(edits=series.edits, top_menu_id=series.top_menu_id))
+    joined = SeriesRemoval(
+        edits=series.edits, top_menu_id=series.top_menu_id, top_menu_end=series.top_menu_end
+    )
+    apply_series_removal(copied, joined)
     return copied
 
 
@@ -649,8 +703,9 @@ def _ways(
     """Each menu and each video reached once the buttons of ``buttons``, the videos of
     ``removed`` and the menus of ``without`` are gone, with the one that it is first reached from
     (``None``: the disc starts there, or it is the main menu). Through the buttons that show, as a
-    disc presses them (their first jump), the ends of the videos reached and their pop-up menus:
-    those made by BDStyler are made again, and lead at least where they lead now.
+    disc presses them (their first jump), the ends of the menus and of the videos reached and
+    their pop-up menus: those made by BDStyler are made again, and lead at least where they lead
+    now.
     """
     main = project.main_menu()
     main_id = main.id if main is not None else None
@@ -678,6 +733,8 @@ def _ways(
             continue
         if node in menus:
             actions = pressed(menus[node])
+            if (ending := project.end_of_menu(menus[node])) is not None:
+                actions.append(_skipping(project, ending, removed))
         elif node in titles:
             title = titles[node]
             actions = [_skipping(project, title.end_action, removed)]

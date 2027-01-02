@@ -15,6 +15,7 @@ import pytest
 from bdstyler.models import (
     SHADOW,
     Button,
+    ButtonStyle,
     ImageElement,
     Menu,
     Project,
@@ -123,7 +124,8 @@ class TestDefaults:
         assert {name: data[name] for name in DEFAULTS[kind]} == DEFAULTS[kind]
         assert list(data)[-len(DEFAULTS[kind]) :] == list(DEFAULTS[kind])
 
-    def test_a_button_has_none_of_them(self) -> None:
+    def test_a_button_has_none_of_them_among_its_own_fields(self) -> None:
+        """Those of its label are in its style (:class:`TestLabelOfAButton`)."""
         new = {name for fields in DEFAULTS.values() for name in fields}
         assert not new & set(to_jsonable(Button()))
 
@@ -276,6 +278,64 @@ class TestLimits:
         loaded = from_jsonable(ShapeElement, data)
         assert (loaded.rotation, loaded.gradient_angle, loaded.shadow_dx) == (45, 180, -3)
         assert type(loaded.rotation) is int
+
+
+#: What schema 16 adds to the style of a button: the outline and the shadow of its label, named as
+#: those of a text, with the same defaults.
+LABEL_DEFAULTS = {f"text_{name}": value for name, value in DEFAULTS[TextElement].items()}
+LABEL_LIMITS = [
+    ("text_outline_width", 0, 100),
+    ("text_shadow_dx", -500, 500),
+    ("text_shadow_dy", -500, 500),
+    ("text_shadow_blur", 0, 100),
+]
+LABEL_COLORS = ["text_outline_color", "text_shadow_color"]
+
+
+class TestLabelOfAButton:
+    def test_a_new_button_has_none(self) -> None:
+        style = Button().style
+        assert {name: getattr(style, name) for name in LABEL_DEFAULTS} == LABEL_DEFAULTS
+        data = to_jsonable(Button())["style"]
+        assert {name: data[name] for name in LABEL_DEFAULTS} == LABEL_DEFAULTS
+        assert list(data)[-len(LABEL_DEFAULTS) :] == list(LABEL_DEFAULTS)
+
+    def test_a_file_without_them_loads_with_the_defaults(self) -> None:
+        button = Button(name="ancien", rect=Rect(10, 20, 300, 100))
+        data = to_jsonable(button)
+        for name in LABEL_DEFAULTS:
+            del data["style"][name]
+        assert from_jsonable(Button, data) == button
+
+    def test_a_button_keeps_them(self) -> None:
+        button = Button()
+        button.style = dataclasses.replace(
+            button.style,
+            text_outline_color="#112233FF",
+            text_outline_width=3,
+            text_shadow=True,
+            text_shadow_color="#44556677",
+            text_shadow_dx=-7,
+            text_shadow_dy=9,
+            text_shadow_blur=0,
+        )
+        assert reloaded(button, Button) == button
+
+    @pytest.mark.parametrize(("field", "low", "high"), LABEL_LIMITS)
+    def test_the_limits_are_those_of_a_text(self, field: str, low: int, high: int) -> None:
+        for value in (low, high):
+            assert getattr(ButtonStyle(**{field: value}), field) == value
+        for value in (low - 1, high + 1):
+            with pytest.raises(ValueError) as refused:
+                ButtonStyle(**{field: value})
+            said = f"ButtonStyle.{field} : valeur {value} hors limites (de {low} à {high})"
+            assert str(refused.value) == said
+
+    @pytest.mark.parametrize("field", LABEL_COLORS)
+    def test_a_color_is_kept_in_one_form(self, field: str) -> None:
+        assert getattr(ButtonStyle(**{field: "#a1b2c3"}), field) == "#A1B2C3FF"
+        with pytest.raises(ValueError, match="Couleur invalide"):
+            ButtonStyle(**{field: "rouge"})
 
 
 class TestExtent:

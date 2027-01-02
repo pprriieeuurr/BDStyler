@@ -4,7 +4,8 @@
 
 A menu is a title of the disc ([How a disc is built](01-how-a-disc-is-built.md#titles)): a clip that holds
 a picture on screen, and an **Interactive Graphics** (IG) stream with its buttons, on one page. The menu
-stays on screen until a button is pressed: it has no time-out.
+stays on screen until a button is pressed, unless something is chosen for the end of its duration
+([The end of a menu](#the-end-of-a-menu)).
 
 When the disc is written, each menu is drawn at 1920 × 1080 (1280 × 720 on a 720p disc, the size of the
 video format of the disc) by the painters of the editor itself:
@@ -47,14 +48,16 @@ Other things to know:
 
 A text can have an **Outline** and a **Shadow**, an image an **Opacity**, a shape a **Rotation** by any
 angle, a **Gradient** and a **Shadow** ([Menus](../user-guide/en/06-menus.md#texts) in the user guide; the
-fields are in [The project file](../reference/project-file.md#elements)). All of them are **flattened into
-the background picture** with the element that has them:
+fields are in [The project file](../reference/project-file.md#elements)), and the label of a button an
+**Outline** and a **Shadow** [of its own](#the-outline-and-the-shadow-of-a-button-label). All of them, except
+those of the label of a button, are **flattened into the background picture** with the element that has them:
 
 * they are in **full color**: a blurred shadow or a gradient uses as many colors as it needs, and none of
   the [254 entries](#the-palette-of-the-buttons) of the buttons;
 * they **never change on screen**: like the element, they are the same whatever button is selected;
-* **the buttons have none**. For a shadow under a button, put a shape with a shadow under it: it belongs to
-  the background, and stays when the button changes state.
+* **the box of a button has none**. For a shadow under a button, put a shape with a shadow under it: it belongs
+  to the background, and stays when the button changes state. The [label](#the-outline-and-the-shadow-of-a-button-label)
+  is the exception, and its effects are part of the pictures of the button.
 
 How they are drawn:
 
@@ -98,6 +101,29 @@ pixel.
 The background picture is then encoded as video like any other. **One player has shown a menu with some of
 these effects, and nobody has looked at them closely**: how a set-top player shows a soft shadow or a
 gradient once encoded is what test A4 of [QUALIFICATION.md](../QUALIFICATION.md) looks at.
+
+### The outline and the shadow of a button label
+
+The label of a button has an **Outline** and a **Shadow** too, in the **Text outline** and **Text shadow** sections
+of its **Style** tab, kept in its [style](../reference/project-file.md#button-style) (schema 16) with the same
+limits as those of a text, and the same in the three states. Unlike those of a text, they are **part of the three
+pictures of the button**:
+
+* they are drawn under the letters, the shadow first, then the outline, from the silhouette of the letters, by
+  the same code as those of a text (`bdstyler.core.effects.label_underlays`). The letters keep their size, their
+  place and their lines, and a label without a visible effect is drawn as it was, to the pixel;
+* they are **cut to what the button covers** (its box, with the plate of a
+  [label placed apart](#the-text-apart-from-the-picture)), which is all that the disc holds of the button: a wide
+  outline or a far shadow on a button that is too small for it is cut at its edges;
+* they share the [254 colors](#the-palette-of-the-buttons) of the buttons of their menu: a soft shadow is many
+  shades, which leave fewer to the rest of a menu whose buttons already have many colors;
+* the [conversion to the other format](#a-menu-in-the-other-format) scales their width, offsets and blur, and
+  **Resize the text too** does so when [several elements are resized](#resizing-several-elements-together).
+
+A generated chapter menu, a chapter menu made again and a standard pop-up menu that BDStyler makes again by
+itself, or when a template is applied, keep those of the buttons that they take their look from (**Make the
+pop-up menu again** does not), and a pop-up menu that only differs in them still follows its title. **No
+player has been tried with them.**
 
 ## A menu in the other format
 
@@ -188,7 +214,8 @@ the disc written on the computer and the Android application draw it the same wa
    shows all of the picture and lets the plate show around it, **stretch** gives it the shape of the
    button. A picture of exactly the size of the button is not scaled, whatever the fit;
 3. **the border** of the state, over the picture: a translucent border lets the picture show under it;
-4. **the text**, over everything.
+4. **the text**, over everything, its [shadow and outline](#the-outline-and-the-shadow-of-a-button-label), if it
+   has any, just under its letters.
 
 With one picture for the three states, what tells them apart is what is drawn over it: the fill (a
 translucent plate tints it), the border and the color of the text. A **Selected** state with a thick
@@ -281,7 +308,7 @@ buttons** does it for all of them, in one undo step (**Inside the button** bring
 * **The plate** is a box with the fill and the border of the button in that state, its corners rounded by the button's
   **Corner radius** (whatever its shape), at most 16 pixels so that no line of the text runs out of it, but neither
   its picture nor its shape, and the label in the color of the text of that state, centered, on as many lines as it
-  needs. Letters that do not fit are drawn smaller, down to 12 pixels (or the size of the letters of the button, if
+  needs, with the [outline and the shadow](#the-outline-and-the-shadow-of-a-button-label) of the label. Letters that do not fit are drawn smaller, down to 12 pixels (or the size of the letters of the button, if
   smaller), and cut beyond that. An empty label draws no plate.
 * **What the button covers** is the picture and the plate: the three pictures of the button are of that size on the
   disc, transparent between the two, and the checks of the frame and of overlaps look at all of it
@@ -362,8 +389,22 @@ slightly closer one that is offset. **Left** and **Right** stay on the row: a bu
 within half the button's height wins over any other, so that **Right** goes from **Previous** to **Back**
 (to **Next** on a page without **Back**) rather than up to a chapter button. In a menu where that would
 leave a button that the arrows cannot reach, such as one between two rows, distance and offset alone
-decide, for the whole menu. On a tie, the first button of the list wins. A side without any button stays
-empty: no wrap-around from the last button to the first, which you can add by hand.
+decide, for the whole menu. On a tie, the first button of the list wins.
+
+In a grid, **Left** and **Right** also go on from one row to the next, as text is read (since 2.13.0):
+**Right** at the end of a row leads to the start of the next one (from chapter 4 to chapter 5 in rows of
+four), **Left** at the start of a row to the end of the one above, and from the last button back to the
+first. A grid is two rows or more, at least one of them with several buttons, of buttons of about one size
+that do more than lead to a menu (or, in a menu of links only, of any). The buttons above and under it are
+read with it, such as a **Play all** above the episodes or the buttons of the pages under the chapters:
+**Left** from the first chapter of a page goes to the leftmost button of the pages (**Previous**, or
+**Back** or **Next** on the first page), **Right** from the last one to the rightmost (**Next**, or **Back**
+or **Previous** on the last page). An arrow keeps the button that is beside it on that side. It goes straight
+up or down only in a grid filled row after row (every row as long as the first one, but for a shorter last one):
+with seven chapters in rows of three, **Right** from the seventh goes straight up to the first. The rows are not
+linked where that would put a button out of reach, or make the arrows go round a few of the buttons only, as in
+some lists filled column after column. Elsewhere, a side without any button stays empty: you can fill it by hand.
+**Up** and **Down** never go round. A menu that you already have keeps its arrows until they are computed again.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
 chosen one is hidden). In a menu that moves (with music, or with a video behind it), the button chosen
@@ -630,8 +671,9 @@ then needs none: the pages take the look of a new menu). With that choice:
   update keeps the links as they are;
 * **the first page of the series becomes the main menu**. A main menu with nothing on it (no element, no music, the
   default background: that of a new project) is removed, and the buttons, the ends of playback and the start of the
-  disc that named it show the main menu instead. A main menu with something on it is kept, but nothing leads to it
-  any more, and the dialog says so;
+  disc that named it show the main menu instead. [What followed it](#the-end-of-a-menu), and after how long, goes
+  to the new main menu, unless that page has an end of its own. A main menu with something on it is kept, but nothing
+  leads to it any more, and the dialog says so;
 * all of it is one step of **Ctrl+Z**.
 
 Nothing more is written in the project: the series is read from the buttons. A title is part of it when none of its
@@ -645,7 +687,9 @@ series (above).
 
 **Removing titles.** Deleting a title of the series deletes its pages with it, joins the pages around them, and keeps
 the main menu and the start of the disc on a menu that is left; **Remove the empty slots**, and `bdstyler-cli new`, do
-the same. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
+the same. [The end](#the-end-of-a-menu) of a main menu that is deleted passes to the page that takes its place, with
+its length, unless that page has one of its own, or the end played a removed title or showed a deleted page or that
+page itself: it is then gone with the menu. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
 pages of a title that have a **Back** button stay, as before. A button of yours that showed a page that is deleted with
 a title has no destination then (the check `action.target_missing` says it); **Remove the empty slots** takes such a
 button away with the page, as one that plays a slot, and a menu left with no button goes too (the main menu, or a page
@@ -685,7 +729,8 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 
 Since 2.8.0, a menu that moves, with a music or a video behind it, has a **Menu length** in the **Menu**
 section of its properties, and a music has a **Fade-in** and a **Fade-out** (experimental, never tried on
-a player). A still menu and a pop-up menu have neither.
+a player). A still menu has no fade, and a length only when [something follows it](#the-end-of-a-menu); a pop-up
+menu has neither.
 
 * **Menu length**: **Automatic (≥ 5 min)**, the lengths that this page describes, or from 5 to
   3600 seconds (`--menu-length` of [the command line](07-command-line.md) also takes 1 to 4). The clip
@@ -696,6 +741,35 @@ a player). A still menu and a pop-up menu have neither.
   where the last play of the music ends.
 * In the [project file](../reference/project-file.md#menu), `clip_duration_ms` of the menu, and
   `fade_in_ms` and `fade_out_ms` of its music. Replacing the music keeps its fades, removing it drops them.
+
+### The end of a menu
+
+> [!WARNING]
+> **Experimental, never tried on a player** (since 2.13.0).
+
+**At the end of its duration**, in the **Menu** section of the properties of a menu of the disc, says what the
+player does once the menu has been shown for its length: stop the playback, play a title, or show another menu.
+Without it, a still menu stays and a menu that moves starts over, and the disc is written exactly as before.
+
+* **The length** is **Menu length** (`clip_duration_ms`). A still menu has one only with an end: 60 seconds when
+  none is chosen. A menu that moves with an **Automatic** length ends after its clip, at least five minutes.
+* **A menu that moves** is played once and its movie object then goes to the destination. Music is repeated and
+  cut to the length as usual.
+* **A still menu** is a clip of a few pictures held for a finite time: the PlayItem says `still_mode` 1 and a
+  `still_time` of the length less the second of the clip, in whole seconds (at least 1, so that a length of one
+  second, which `--menu-length` takes, holds two). Its object waits there, then goes on.
+* **The countdown** runs while the viewer moves from button to button, and starts again each time the menu is
+  shown.
+* **Keys**: the PlayList and the PlayItem of such a menu prohibit the next chapter, fast forward and the title,
+  chapter and time searches, which would reach the end at once. `bdmvkit` has no name for the "still off"
+  operation of the remote: a player may end a still menu early, for instance on **Play**.
+* **Stop playback** is the end of the menu's object: BDStyler adds a `Break` after it (`bdmv/menu_end.py`), so
+  that it does not run into anything else.
+* **Titles played in a row and resume**: an end that plays a title or a chapter clears the list of **Play all**
+  first; an end to another menu keeps it. A movie that starts forgets where **Resume playback** would go.
+* A menu set to show itself has no end: it stays, or starts over.
+* `--menu-length` of [the command line](07-command-line.md) sets the length of a menu that has an end, but no
+  option sets the end itself: it is chosen in the application, or in the project file.
 
 ## A video behind a menu
 
@@ -824,9 +898,10 @@ menu**, when the disc has one, **From the start** and **Close**:
   [color schemes](../user-guide/en/06-menus.md#colors-of-the-whole-project), and the bar stays dark.
 
 It is made from the title and the disc as they are at that moment, and **follows them as long as nothing in it
-is changed but its colors**: tracks checked, unchecked or moved, chapters added, another video file, or
-another video of the disc added, removed or renamed, make it again, with the colors that it has (in the language in
-which it was made, after a change of the disc format too). A menu changed otherwise stays as it is, and an
+is changed but its colors, and the outline and shadow of its labels**: tracks checked, unchecked or moved,
+chapters added, another video file, or another video of the disc added, removed or renamed, make it again,
+with the colors, outline and shadow that it has (in the language in which it was made, after a change of the
+disc format too). A menu changed otherwise stays as it is, and an
 update of the chapter menu does not touch it; **Make the pop-up menu again** starts from the title once more,
 and forgets what was changed by hand.
 

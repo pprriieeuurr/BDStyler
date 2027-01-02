@@ -58,7 +58,7 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     **Background**, then **Video** to choose a file of the phone, and **Scaling**. The phone measures the video
     and refuses a file that it cannot read ([A video behind a menu](06-menus.md#a-video-behind-a-menu)). A menu with
     music or a video has **Menu length (s, 0 = automatic)**, and its music has **Fade-in (s)** and **Fade-out (s)**,
-    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). A button that shows a video has
+    in whole seconds ([The length of a menu](06-menus.md#the-length-of-a-menu)). Since 2.13.0, **At the end of its duration** says what follows a menu (experimental: [What happens after a menu](06-menus.md#what-happens-after-a-menu)). A button that shows a video has
     a **Label** choice: **In the button**, **Under the picture**, **Right of the picture**, **Left of the picture**
     or **Above the picture** ([text apart from the picture](07-buttons.md#text-apart-from-the-picture)). Dragging
     the plate moves the whole button; the text alone cannot be moved on the phone, and **Placed by hand** says
@@ -72,7 +72,9 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     ffmpeg is missing is not made, as for any other picture of a menu.
     The effects of a text, an image and a shape are set here too, with the same fields and the same
     limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
-    [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
+    [Menus](06-menus.md#texts)), and so are the **Outline** and the **Shadow** of the
+    [label of a button](07-buttons.md#the-outline-and-the-shadow-of-the-label), under its font. The menu is
+    drawn with them. The **−** and **+** buttons of an angle go
     round: from 345 on to 0, and from 0 back to 345. The two offsets of a shadow can be negative, so their
     fields open the keyboard of letters, where the minus sign is among the symbols (the keyboard of
     numbers of some phones has none); the **−** button goes below zero too. **X** and **Y** open the
@@ -86,10 +88,11 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     or is longer than the menu, and after the item was changed by something other than that field, such as
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
-  * **Titles**: add videos, choose the video of a title or read it again (**Analyze again**: your tracks and
+  * **Titles**: add videos or [an empty slot](05-videos-and-titles.md#adding-an-empty-slot) that waits for one
+    (**Add an empty slot**); choose the video of a title or read it again (**Analyze again**: your tracks and
     their settings are kept, whereas choosing a video makes them anew; versions of the application up to 2.10.5
-    lack it), set its chapters (also automatic chapters, or
-    those of the file), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
+    lack it), set its chapters (also automatic chapters, those of the video, or those of a
+    [chapter file](05-videos-and-titles.md#chapter-files)), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
     when the chapters change: pages of 3 columns by 2 rows, **Back** to the main menu, the look of the main menu, no
     picture of the video; see [Menus](06-menus.md#managing-the-menus), the pages are not tried on a player yet, and
     nothing leads to the first one until you add a **Go to a menu** button toward it), its audio tracks and subtitles,
@@ -173,7 +176,7 @@ meanwhile; **Back to editing**, or the Back gesture, returns to the editor, on t
 * It starts on the menu shown (from a pop-up menu, with its film playing and the menu open). It does not play
   what the disc plays first.
 * Touch a button of the menu to press it, or use the remote control drawn on the screen: **Top Menu**,
-  **Pop-up menu**, the arrows and **OK**, **Previous chapter**, **Next chapter** and **End of the title**. A
+  **Pop-up menu**, the arrows and **OK**, **Previous chapter**, **Next chapter** and **End of the title** (in a menu with an end, **End of the menu duration**). A
   keyboard works too (the arrows, **Enter**, **Home** for Top Menu, **Page up**, **Page down**, **End** and
   **P**), and so do the arrows and **OK** of a remote control.
 * The videos are not shown: a dark screen gives the title, the chapter and the tracks, over a bar of the
@@ -210,9 +213,10 @@ phone makes the same one as the computer.
   from the tracks and the chapters of the title and from the other videos, and opens it in the **Menus** tab. **Edit the pop-up menu**
   opens the one that the title already has.
 * **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
-  have changed nothing in the menu but its colors, it follows the title by itself, as on the computer. What
-  you changed otherwise is lost when you make it again. **Remove the pop-up menu** takes it away. Neither
-  asks you to confirm: **Undo** brings the menu back.
+  have changed nothing in the menu but its colors, and the outline and shadow of its labels, it follows the
+  title by itself, as on the computer. Making it again loses all that you changed in it, colors, outline and
+  shadow included. **Remove the pop-up menu** takes it away. Neither asks you to confirm: **Undo** brings the
+  menu back.
 * In the **Menus** tab, the list of the menus has it after the others, as **Pop-up menu of “Film”**. It is
   edited like them, over a picture of the film, or a dark gray when the phone has none to show; this is never
   burned. It has no name to give, no background and no music. It cannot be duplicated or made the main menu,
@@ -256,8 +260,8 @@ colors of the window.
   bottom has the zoom (5 % to 800 %), 100 % and **Fit to the window**.
 * **Right**: the **inspector**: **Properties**, **Title**, **Navigation** and **Style** of what is
   selected (the element, else the menu, or the title chosen in the side panel). The effects of an
-  element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
-  **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
+  element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text or of the
+  label of a button, **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
   **Shape** section of the **Properties** tab. With several elements selected, it says how many, with buttons to
   duplicate or delete them; **Navigation** and **Style** are for one element only.
 * **The pop-up menu of a title** ([above](#the-pop-up-menu-of-a-title)): the commands that create it, open

@@ -1,12 +1,12 @@
-"""Templates in the window: a new project from one of them, the project saved as a template of
-the user, and those templates imported, exported, renamed and deleted
-(:mod:`bdstyler.core.user_templates`).
+"""Templates in the window: a new project from one of them, one applied to the open project, the
+project saved as a template of the user, and those templates imported, exported, renamed and
+deleted (:mod:`bdstyler.core.user_templates`).
 
 :class:`TemplateFiles` is a base class of :class:`~bdstyler.gui.main_window.MainWindow`, above
 what the File menu does with projects (:mod:`bdstyler.gui.project_files`). The window provides
 the store of the templates and the dialogs that the tests replace (``ask_new_template``,
-``ask_template_name``, ``confirm_delete_template``, ``choose_template_file``,
-``choose_template_destination``).
+``ask_apply_template``, ``ask_template_name``, ``confirm_delete_template``,
+``choose_template_file``, ``choose_template_destination``).
 """
 
 from __future__ import annotations
@@ -20,9 +20,10 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QWidget
 
+from bdstyler.core.restyle import Restyle, RestyleChoices, restyle, videos_of
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.slots import empty_slots
-from bdstyler.core.templates import get_template
+from bdstyler.core.templates import Template, get_template
 from bdstyler.core.title_names import (
     NamesError,
     apply_names,
@@ -42,13 +43,17 @@ from bdstyler.core.user_templates import (
     suggested_file_name,
 )
 from bdstyler.i18n import tr, tr_noop, trn
-from bdstyler.models import Project
+from bdstyler.models import Project, Title, VideoFormat
 
+from .chapter_menu_ops import qt_measure
 from .design.widgets import repolish
 from .document import ProjectDocument
+from .painting import text_shows_whole
 from .pending_entry import enter_typed_field
 from .project_files import ProjectFiles
 from .qt_utils import picture_readable
+from .restyle_dialog import ApplyTemplateDialog
+from .restyle_ops import apply_restyle
 from .start_folders import DOCUMENTS, dialog_start, last_folder, remember_folder
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 
@@ -94,6 +99,12 @@ class TemplateFiles(ProjectFiles):
         template_store: TemplateStore
         show_information: Callable[[str, str], None]
         ask_new_template: Callable[[Project], TemplateForm | None]
+        ask_apply_template: Callable[
+            [str, Callable[[RestyleChoices], Restyle], list[Title]], RestyleChoices | None
+        ]
+        close_backstage: Callable[[], None]
+        open_menu: Callable[[str], object]
+        _with_undo_advice: Callable[[str], str]
         ask_template_name: Callable[[UserTemplate], tuple[str, str] | None]
         confirm_delete_template: Callable[[str], bool]
         choose_template_file: Callable[[], Path | None]
@@ -104,23 +115,10 @@ class TemplateFiles(ProjectFiles):
         """Replaces the project, without asking, by a new one made from the template ``key``,
         of BDStyler or of the user, in the colors of ``variant`` (the usual ones by default).
         """
-        problems: list[str] = []  # linked files that the copies of the template replace
-        try:
-            template = (
-                self.template_store.get(key) if key.startswith(KEY_PREFIX) else get_template(key)
-            )
-            project = template.build(variant)
-            if isinstance(template, UserTemplate):
-                problems = self.template_store.apply_links(
-                    template, project, readable=picture_readable
-                )
-        except KeyError:
-            self.report_error(tr("Modèle introuvable"), tr("Ce modèle n'existe plus."))
+        made = self._build_template(key, variant)
+        if made is None:
             return
-        except TemplateError as exc:
-            _LOG.warning("Template not used: %s (%s)", key, exc)
-            self.report_error(tr("Modèle illisible"), str(exc))
-            return
+        template, project, problems = made
         named, unused = self._name_from_list(project)
         self.set_document(ProjectDocument(project))
         free = len(empty_slots(self.document.project))
@@ -137,6 +135,69 @@ class TemplateFiles(ProjectFiles):
             self.statusBar().showMessage(message, 30000)
         if unused:
             self.show_information(tr("Liste de noms non utilisée"), unused)
+        self._report_unused_links(key, problems)
+
+    # ------------------------------------------------------------------ the open project
+    def apply_template(self, key: str, variant: str | None = None) -> None:
+        """Gives the open project the menus of the template ``key``, of BDStyler or of the user,
+        in the colors of ``variant``: its videos take the places of the template
+        (:mod:`bdstyler.core.restyle`). A box says what changes and lets the person choose; the
+        change is one step that can be undone.
+        """
+        enter_typed_field(self)
+        doc = self.document
+        made = self._build_template(key, variant, doc.project.disc.video_format)
+        if made is None:
+            return
+        template, built, problems = made
+        if not built.titles:  # a template of the user saved from a project without a video
+            self.report_error(
+                tr("Modèle non appliqué"), tr("Ce modèle n'a aucun emplacement vidéo.")
+            )
+            return
+
+        def preview(choices: RestyleChoices) -> Restyle:
+            return restyle(doc.project, built, choices, measure=qt_measure(), fits=text_shows_whole)
+
+        choices = self.ask_apply_template(template.name, preview, videos_of(doc.project))
+        if choices is None or doc is not self.document:
+            return
+        self.close_backstage()
+        apply_restyle(doc, preview(choices))
+        main = doc.project.main_menu()
+        if main is not None:
+            self.open_menu(main.id)
+        message = tr("Modèle « {name} » appliqué au projet").format(name=template.name)
+        self.statusBar().showMessage(self._with_undo_advice(message), 10000)
+        self._report_unused_links(key, problems)
+
+    def _build_template(
+        self, key: str, variant: str | None, video_format: VideoFormat | None = None
+    ) -> tuple[Template | UserTemplate, Project, list[str]] | None:
+        """The template ``key``, of BDStyler or of the user, the project made from it, and why the
+        linked files that stayed copies did; ``None`` once the error is shown, if the template
+        cannot be used.
+        """
+        problems: list[str] = []
+        try:
+            template = (
+                self.template_store.get(key) if key.startswith(KEY_PREFIX) else get_template(key)
+            )
+            project = template.build(variant, video_format)
+            if isinstance(template, UserTemplate):
+                problems = self.template_store.apply_links(
+                    template, project, readable=picture_readable
+                )
+        except KeyError:
+            self.report_error(tr("Modèle introuvable"), tr("Ce modèle n'existe plus."))
+            return None
+        except TemplateError as exc:
+            _LOG.warning("Template not used: %s (%s)", key, exc)
+            self.report_error(tr("Modèle illisible"), str(exc))
+            return None
+        return template, project, problems
+
+    def _report_unused_links(self, key: str, problems: list[str]) -> None:
         if problems:
             _LOG.warning("Linked files not used by the template %s: %s", key, "; ".join(problems))
             self.show_information(
@@ -349,6 +410,14 @@ class TemplateFiles(ProjectFiles):
         form = dialog.form() if dialog.exec() == QDialog.DialogCode.Accepted else None
         dialog.deleteLater()
         return form
+
+    def _ask_apply_template_box(
+        self, name: str, preview: Callable[[RestyleChoices], Restyle], videos: list[Title]
+    ) -> RestyleChoices | None:
+        dialog = ApplyTemplateDialog(name, preview, videos, parent=self._dialog_parent())
+        choices = dialog.choices() if dialog.exec() == QDialog.DialogCode.Accepted else None
+        dialog.deleteLater()
+        return choices
 
     def _ask_template_name_box(self, template: UserTemplate) -> tuple[str, str] | None:
         dialog = RenameTemplateDialog(

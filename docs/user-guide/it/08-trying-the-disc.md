@@ -23,7 +23,7 @@ per tornare alla modifica.
 | **Home** | Top Menu | torna al menu principale, da qualsiasi punto |
 | **Pag giù** | Successivo | capitolo successivo del titolo in riproduzione |
 | **Pag su** | Precedente | capitolo precedente del titolo in riproduzione |
-| **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo (in una [sequenza di titoli](07-buttons.md#riprodurre-titoli-di-seguito), il successivo) |
+| **Fine** | | in un menu con [qualcosa da fare alla fine](06-menus.md#cosa-segue-un-menu), lo fa; durante un titolo, salta alla sua fine, per vedere che cosa viene dopo (in una [sequenza di titoli](07-buttons.md#riprodurre-titoli-di-seguito), il successivo) |
 | **P** | Pop-up | apre il menu a comparsa del titolo in riproduzione, sopra di esso, o lo chiude |
 
 ![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/it/simulation.webp)

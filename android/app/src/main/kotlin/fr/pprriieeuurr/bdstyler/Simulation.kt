@@ -173,7 +173,7 @@ private fun ChapterBar(chapters: List<Pair<Float, Float>>, chapter: Int) {
     }
 }
 
-/** The keys of the remote; those of a film are offered while one plays. */
+/** The keys of the remote; those of a film are offered while one plays, and "end" in a menu that ends. */
 @Composable
 private fun Remote(model: EditorModel, played: SimulationState) {
     val film = played.screen == "movie"
@@ -211,8 +211,8 @@ private fun Remote(model: EditorModel, played: SimulationState) {
         OutlinedButton(onClick = { model.remote("next_chapter") }, enabled = film) {
             Text(stringResource(R.string.remote_next_chapter))
         }
-        OutlinedButton(onClick = { model.remote("end") }, enabled = film) {
-            Text(stringResource(R.string.remote_end))
+        OutlinedButton(onClick = { model.remote("end") }, enabled = film || played.menuEnds) {
+            Text(stringResource(if (played.menuEnds) R.string.remote_end_menu else R.string.remote_end))
         }
     }
 }

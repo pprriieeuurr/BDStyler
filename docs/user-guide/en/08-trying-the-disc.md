@@ -21,7 +21,7 @@ menu open. Press **F5** again, or click **Edit**, to go back to editing.
 | **Home** | Top Menu | go back to the main menu, from anywhere |
 | **Page Down** | Next | next chapter of the title playing |
 | **Page Up** | Previous | previous chapter of the title playing |
-| **End** | | jump to the end of the title playing, to see what follows it (in a [row of titles](07-buttons.md#playing-titles-in-a-row), the next one) |
+| **End** | | in a menu with [something to do at its end](06-menus.md#what-happens-after-a-menu), do it; during a title, jump to its end, to see what follows it (in a [row of titles](07-buttons.md#playing-titles-in-a-row), the next one) |
 | **P** | Pop-up | open the pop-up menu of the title playing, over it, or close it |
 
 ![The simulation: the first title started from the menu and stopped at its second chapter, with its chapters, the tracks chosen and the keys of the remote control](../../images/simulation.png)

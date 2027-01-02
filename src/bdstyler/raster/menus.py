@@ -25,6 +25,7 @@ import re
 import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
@@ -56,6 +57,7 @@ from bdstyler.models import (
     BackgroundKind,
     Button,
     ButtonState,
+    ButtonStyle,
     FitMode,
     FontStyle,
     ImageElement,
@@ -409,7 +411,7 @@ def _label_on_plate(
     cut = painter.plate_cut(font, area.width)
     high = painter.text_height(button.label, font, area.width, cut=cut) > area.height
     down = 0.0 if high else 0.5
-    painter.text(area, button.label, font, style.text_color, 0.5, down, cut=cut)
+    painter.label(area, button.label, font, style.text_color, down, button.style, cut=cut)
 
 
 def _plate_letters(painter: _Painter, button: Button, area: _Area) -> FontStyle:
@@ -506,7 +508,7 @@ def _box_of_button(
         taken = painter.text_height(label, font, layout.label.width, one_line)
         widest = painter.text_width(label, font, layout.label.width, one_line)
         content = _Area(*label_for(button, layout, taken, widest))
-    painter.text(content, label, font, style.text_color, 0.5, 0.5, one_line=one_line)
+    painter.label(content, label, font, style.text_color, 0.5, button.style, one_line)
     return painter
 
 
@@ -689,6 +691,31 @@ class _Painter(Canvas):
         line. ``cut``: the pieces that its paragraphs are wrapped by.
         """
         letters, box = self.letters(area, text, font, across, down, one_line, cut)
+        self.fill(letters, RGBA.from_hex(color), box)
+
+    def label(
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        color: str,
+        down: float,
+        style: ButtonStyle,
+        one_line: bool = False,
+        cut: Callable[[str], list[str]] = _CUTS.split,
+    ) -> None:
+        """The label of a button, centred as :meth:`text` writes it, over the outline and the
+        shadow that ``style`` gives it (:func:`bdstyler.core.effects.label_underlays`), which the
+        picture drawn on cuts: that of the button.
+        """
+        if not (text and effects.label_has_underlay(style)):
+            self.text(area, text, font, color, 0.5, down, one_line, cut)
+            return
+        outlines, box = self.letters(area, text, font, 0.5, down, one_line, cut)
+        letters = Cover(outlines)  # drawn twice: under themselves first, then here
+        mask = partial(letters.mask, box=box)
+        for layer in effects.label_underlays(style, area, font.size, mask):
+            self.paste(layer.pixels, layer.width, layer.x, layer.y)
         self.fill(letters, RGBA.from_hex(color), box)
 
     def text_height(

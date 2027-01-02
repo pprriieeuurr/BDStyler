@@ -500,6 +500,53 @@ class TestTheDiscsMenu:
         doc.undo_stack.redo()
         assert state(doc) == after
 
+    def test_the_end_of_the_empty_main_menu_passes_to_the_first_page_in_the_same_step(
+        self,
+    ) -> None:
+        doc, [a] = films(4)
+        empty = doc.project.menus[0]
+        empty.end_action, empty.clip_duration_ms = Action(kind=ActionKind.NONE), 45_000
+        before = state(doc)
+        [page] = generate_chapter_menu(doc, a.id, ALONE, narrow)
+        assert doc.undo_stack.count() == 1
+        main = doc.project.main_menu()
+        assert main is not None and main.id == page and doc.project.get_menu(empty.id) is None
+        assert (main.end_action, main.clip_duration_ms) == (Action(kind=ActionKind.NONE), 45_000)
+        after = state(doc)
+        doc.undo_stack.undo()
+        assert state(doc) == before
+        doc.undo_stack.redo()
+        assert state(doc) == after
+
+    @pytest.mark.parametrize("slot", [False, True])
+    @pytest.mark.parametrize("length", [None, 45_000])
+    def test_the_end_of_a_main_menu_that_goes_passes_on_in_the_same_step(
+        self, slot: bool, length: int | None
+    ) -> None:
+        doc, [a, b] = series(9, 9)
+        gone = pages_of(doc.project, a.id)
+        new_main = pages_of(doc.project, b.id)[0]
+        gone[0].end_action, gone[0].clip_duration_ms = Action(kind=ActionKind.NONE), length
+        new_main.clip_duration_ms = 5_000  # left from an end that it no longer has
+        # the new main page showed a page that goes: its end is changed, then replaced
+        new_main.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=gone[1].id)
+        if slot:
+            a.source_path = None
+        before = state(doc)
+        if slot:
+            remove_empty_slots(doc)
+        else:
+            delete_title(doc, a.id)
+        assert doc.undo_stack.count() == 1
+        main = doc.project.main_menu()
+        assert main is not None and main.id == new_main.id
+        assert (main.end_action, main.clip_duration_ms) == (Action(kind=ActionKind.NONE), length)
+        after = state(doc)
+        doc.undo_stack.undo()
+        assert state(doc) == before
+        doc.undo_stack.redo()
+        assert state(doc) == after
+
     def test_a_project_without_a_menu_gets_its_main_menu(self) -> None:
         doc, [a] = films(4)
         doc.project.menus.clear()

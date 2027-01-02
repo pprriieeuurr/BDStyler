@@ -131,7 +131,7 @@ class TextElement(ElementBase):
         self.color = normalize_color(self.color)
         self.outline_color = normalize_color(self.outline_color)
         check_range("TextElement.outline_width", self.outline_width, 0, OUTLINE_LIMIT)
-        _check_shadow(self)
+        check_shadow(self)
 
 
 @dataclass(kw_only=True)
@@ -177,7 +177,7 @@ class ShapeElement(ElementBase):
         check_range("ShapeElement.stroke_width", self.stroke_width, 0, STROKE_LIMIT)
         check_range("ShapeElement.corner_radius", self.corner_radius, 0, COORDINATE_LIMIT)
         check_range("ShapeElement.gradient_angle", self.gradient_angle, 0, 359)
-        _check_shadow(self)
+        check_shadow(self)
 
     def extent_of(self, rect: Rect) -> Rect:
         return shapes.extent(rect, self.rotation)
@@ -201,11 +201,16 @@ class ShapeElement(ElementBase):
         return bounds.intersects(rect) or bounds.intersects(shapes.extent(rect, 90))
 
 
-def _check_shadow(element: TextElement | ShapeElement) -> None:
-    """The color and the limits of a shadow: the same under a text and under a shape."""
-    owner = type(element).__name__
-    element.shadow_color = normalize_color(element.shadow_color)
-    for name in ("shadow_dx", "shadow_dy"):
-        offset = getattr(element, name)
-        check_range(f"{owner}.{name}", offset, -SHADOW_OFFSET_LIMIT, SHADOW_OFFSET_LIMIT)
-    check_range(f"{owner}.shadow_blur", element.shadow_blur, 0, BLUR_LIMIT)
+def check_shadow(owner: object, prefix: str = "") -> None:
+    """The color and the limits of a shadow: the same under a text, under a shape and under the
+    label of a button, whose settings are named ``prefix`` and then as those of the elements.
+    """
+    kind = type(owner).__name__
+    color = f"{prefix}shadow_color"
+    setattr(owner, color, normalize_color(getattr(owner, color)))
+    for axis in ("dx", "dy"):
+        name = f"{prefix}shadow_{axis}"
+        offset = getattr(owner, name)
+        check_range(f"{kind}.{name}", offset, -SHADOW_OFFSET_LIMIT, SHADOW_OFFSET_LIMIT)
+    blur = f"{prefix}shadow_blur"
+    check_range(f"{kind}.{blur}", getattr(owner, blur), 0, BLUR_LIMIT)

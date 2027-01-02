@@ -167,6 +167,13 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
         inspector = !inspector
     }
 
+    // The title chosen shows in the inspector, which comes back if it was hidden, as on the computer.
+    val showTitle: (String) -> Unit = {
+        model.selectTitle(it)
+        tab = INSPECTOR_TITLE
+        inspector = true
+    }
+
     val commands = windowCommands(
         editor,
         menu,
@@ -175,6 +182,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
         toggleSidebar = toggleSidebar,
         toggleInspector = toggleInspector,
         openCompile = { compile = true },
+        showTitle = showTitle,
     )
 
     // Undo, redo, the clipboard, the selection and its arrows, delete and escape are the window's
@@ -290,11 +298,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                             chosen,
                             markedTitle,
                             metrics,
-                            showTitle = {
-                                model.selectTitle(it)
-                                tab = INSPECTOR_TITLE
-                                inspector = true // as on the computer, where the pane shows up
-                            },
+                            showTitle = showTitle,
                             modifier = Modifier.width(metrics.sidebarWidth).takingKeyboardOnPress(toWindow),
                         )
                         Hairline(vertical = true)
@@ -484,6 +488,7 @@ private fun windowCommands(
     toggleSidebar: () -> Unit,
     toggleInspector: () -> Unit,
     openCompile: () -> Unit,
+    showTitle: (String) -> Unit,
 ): List<Command> {
     val model = editor.model
     val project = editor.project
@@ -557,6 +562,9 @@ private fun windowCommands(
     }
     commands += Command(stringResource(R.string.titles_add_videos), add, icon = "video_add", enabled = true) {
         editor.choose(Purpose.AddVideos)
+    }
+    commands += Command(stringResource(R.string.titles_add_slot), add, icon = "slot", enabled = true) {
+        model.addSlot(showTitle)
     }
     commands += Command(stringResource(R.string.toolbar_new_menu), add, icon = "menu_new", enabled = true) { model.addMenu() }
 

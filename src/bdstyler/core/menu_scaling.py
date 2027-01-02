@@ -96,17 +96,20 @@ _SHADOW = (
     ("shadow_dy", SHADOW_OFFSET_LIMIT),
     ("shadow_blur", BLUR_LIMIT),
 )
+#: The effects of the label of a button are in its style, under the names of those of a text.
+_LABEL = "style.text_"
 #: What the editors offer of the lengths of the effects (either way, for an offset): a menu
 #: taken to a larger size keeps them within it, or within what they were if they were beyond it
 #: (a file written by hand). A menu made at 1280 × 720 with the widest of them is thus taken to
 #: 1920 × 1080 with values that the properties show, and that ``core/effects.py`` counts the
 #: pixels for; going down, a length only gets smaller.
-_OFFERED = {
+_OFFERED_OF_A_TEXT = {
     "outline_width": OUTLINE_OFFERED,
     "shadow_dx": SHADOW_OFFSET_OFFERED,
     "shadow_dy": SHADOW_OFFSET_OFFERED,
     "shadow_blur": BLUR_OFFERED,
 }
+_OFFERED = _OFFERED_OF_A_TEXT | {_LABEL + name: most for name, most in _OFFERED_OF_A_TEXT.items()}
 
 #: The fields that hold a length, by kind of element: the dotted path and the largest value that
 #: the model accepts (either way, for the offset of a shadow, which may be negative). The rectangle
@@ -126,6 +129,8 @@ LENGTHS: dict[type[ElementBase], tuple[tuple[str, int], ...]] = {
         ("style.normal.border_width", STROKE_LIMIT),
         ("style.selected.border_width", STROKE_LIMIT),
         ("style.activated.border_width", STROKE_LIMIT),
+        (f"{_LABEL}outline_width", OUTLINE_LIMIT),
+        *((_LABEL + name, high) for name, high in _SHADOW),
     ),
 }
 
@@ -200,7 +205,7 @@ def _scaled_label(button: Button, label: Rect, rect: Rect, factor: Fraction) -> 
     return clamped_rect(scaled.x - rect.x, scaled.y - rect.y, scaled.width, scaled.height)
 
 
-def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
+def _element_changes(element: Any, factor: Fraction, within_offered: bool) -> list[MenuChange]:
     changes: list[MenuChange] = []
     if isinstance(element, ShapeElement) and element.rotation % 180 == 90:
         # turned a quarter turn, a shape fills the box by which it is placed, not its own: that
@@ -215,21 +220,24 @@ def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
         label = _scaled_label(element, element.label_rect, rect, factor)
         if label != element.label_rect:
             changes.append(MenuChange(element.id, "label_rect", label))
-    for path, value in scaled_lengths(element, factor).items():
+    for path, value in scaled_lengths(element, factor, within_offered=within_offered).items():
         changes.append(MenuChange(element.id, path, value))
     return changes
 
 
-def scaled_lengths(element: ElementBase, factor: Fraction) -> dict[str, int]:
+def scaled_lengths(
+    element: ElementBase, factor: Fraction, *, within_offered: bool = True
+) -> dict[str, int]:
     """The lengths of ``element`` (:data:`LENGTHS`) multiplied by ``factor``, those that change:
     dotted path to new value. Each is rounded half up (a length that was not zero keeps at least
     one pixel, with its sign, even by a small factor) and held where the model, or for the effects
-    the editors, accept it.
+    the editors, accept it. Without ``within_offered``, the model alone holds the effects: for a
+    copy that is only worked on and then taken back to its size.
     """
     changed: dict[str, int] = {}
     for path, high in LENGTHS.get(type(element), ()):
         old = _read(element, path)
-        if path in _OFFERED:
+        if within_offered and path in _OFFERED:
             high = min(high, max(_OFFERED[path], abs(old)))
         new = _scaled_length(old, factor, high)
         if old and not new:  # a factor small enough rounds it away
@@ -252,9 +260,12 @@ def with_scaled_lengths(element: _Element, factor: Fraction) -> _Element:
     return scaled
 
 
-def scaling_changes(menu: Menu, target: MenuResolution) -> list[MenuChange]:
+def scaling_changes(
+    menu: Menu, target: MenuResolution, *, within_offered: bool = True
+) -> list[MenuChange]:
     """What taking ``menu`` to the size ``target`` changes: empty if it already has it. Apply
     the changes in this order (:func:`apply_menu_changes`, or one undo command each).
+    ``within_offered``: as in :func:`scaled_lengths`.
     """
     if menu.resolution is target:
         return []
@@ -262,7 +273,7 @@ def scaling_changes(menu: Menu, target: MenuResolution) -> list[MenuChange]:
     shrinks = target.size[0] < menu.size[0]
     content: list[MenuChange] = []
     for element in menu.elements:
-        content.extend(_element_changes(element, factor))
+        content.extend(_element_changes(element, factor, within_offered))
     if menu.guides:
         guides = [
             Guide(
@@ -287,10 +298,12 @@ def apply_menu_changes(menu: Menu, changes: list[MenuChange]) -> None:
         _write(target, change.field, copy.deepcopy(change.value))
 
 
-def scaled_menu(menu: Menu, target: MenuResolution) -> Menu:
+def scaled_menu(menu: Menu, target: MenuResolution, *, within_offered: bool = True) -> Menu:
     """A copy of ``menu`` taken to the size ``target`` (``menu`` is left as it is); the same
     identifiers, so the navigation and the default button are those of ``menu``.
+    ``within_offered``: as in :func:`scaled_lengths`.
     """
     scaled = copy.deepcopy(menu)
-    apply_menu_changes(scaled, scaling_changes(scaled, target))
+    changes = scaling_changes(scaled, target, within_offered=within_offered)
+    apply_menu_changes(scaled, changes)
     return scaled

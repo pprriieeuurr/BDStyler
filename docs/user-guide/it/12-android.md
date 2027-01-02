@@ -61,7 +61,7 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     telefono, e **Adattamento**. Il telefono misura il video e rifiuta un file che non riesce a leggere
     ([Un video dietro un menu](06-menus.md#un-video-dietro-un-menu)). Un menu con musica o con un video ha
     **Durata del menu (s, 0 = automatica)**, e la sua musica ha **Dissolvenza in entrata (s)** e
-    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)).
+    **Dissolvenza in uscita (s)**, in secondi interi ([La durata di un menu](06-menus.md#la-durata-di-un-menu)). Dalla 2.13.0, **Al termine della sua durata** dice cosa segue un menu (sperimentale: [Cosa segue un menu](06-menus.md#cosa-segue-un-menu)).
     Un pulsante che mostra un video ha una scelta **Etichetta**: **Nel pulsante**, **Sotto l'immagine**,
     **A destra dell'immagine**, **A sinistra dell'immagine** o **Sopra l'immagine**
     ([il testo separato dall'immagine](07-buttons.md#il-testo-separato-dallimmagine)). Trascinando la
@@ -77,8 +77,9 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     disegnare perché manca ffmpeg non viene creato, come per qualsiasi altra immagine di un menu. Anche gli
     effetti di un testo, di un'immagine e di una forma si regolano
     qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
-    **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
-    disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
+    **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)), così come il **Contorno** e
+    l'**Ombra** dell'[etichetta di un pulsante](07-buttons.md#il-contorno-e-lombra-delletichetta), sotto il suo
+    carattere. Il menu viene disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
     due scostamenti di un'ombra possono essere negativi: per questo i loro campi aprono la tastiera delle
     lettere, dove il segno meno si trova tra i simboli (la tastiera numerica di alcuni telefoni non lo
     ha); anche il pulsante **−** scende sotto lo zero. **X** e **Y** aprono la tastiera delle lettere
@@ -92,10 +93,11 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     termina pochi pixel prima, lo supera o è più lungo di esso, e dopo che l'elemento è stato modificato
     da qualcosa di diverso da quel campo, per esempio trascinandolo. Se tocchi il numero o annulli una
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
-  * **Titoli**: aggiungi video, scegli il video di un titolo o rileggilo (**Analizza di nuovo**: le tue tracce e
+  * **Titoli**: aggiungi video o [uno slot vuoto](05-videos-and-titles.md#aggiungere-uno-slot-vuoto) che ne aspetta
+    uno (**Aggiungi uno slot vuoto**); scegli il video di un titolo o rileggilo (**Analizza di nuovo**: le tue tracce e
     le loro impostazioni restano, mentre scegliere un video le ricrea; le versioni dell'applicazione fino
-    alla 2.10.5 non hanno questo pulsante), regola i suoi capitoli (anche capitoli automatici,
-    o quelli del file), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
+    alla 2.10.5 non hanno questo pulsante), regola i suoi capitoli (anche capitoli automatici, quelli del video o
+    quelli di un [file di capitoli](05-videos-and-titles.md#file-di-capitoli)), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
     menu dei capitoli** quando i capitoli cambiano: pagine di 3 colonne per 2 righe, **Indietro** verso il menu
     principale, l'aspetto del menu principale, nessuna immagine del video; vedi [I
     menu](06-menus.md#gestire-i-menu), le pagine non sono ancora state provate su un lettore, e niente porta
@@ -188,7 +190,7 @@ visto.
   riproduce ciò che il disco riproduce per primo.
 * Tocca un pulsante del menu per premerlo, o usa il telecomando disegnato sullo schermo: **Top Menu**,
   **Menu a comparsa**, le frecce e **OK**, **Capitolo precedente**, **Capitolo successivo** e **Fine del
-  titolo**. Funziona anche una tastiera (le frecce, **Invio**, **Home** per Top Menu, **Pag su**,
+  titolo** (in un menu che ha una fine, **Fine della durata del menu**). Funziona anche una tastiera (le frecce, **Invio**, **Home** per Top Menu, **Pag su**,
   **Pag giù**, **Fine** e **P**), e così le frecce e **OK** di un telecomando.
 * I video non vengono mostrati: uno schermo scuro indica il titolo, il capitolo e le tracce, sopra una barra
   dei capitoli.
@@ -225,9 +227,9 @@ telecomando apre sopra il film mentre viene riprodotto
   dalle tracce e dai capitoli del titolo e dagli altri video, e lo apre nella scheda **Menu**. **Modifica il menu a comparsa**
   apre quello che il titolo ha già.
 * **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
-  hai cambiato solo i colori, segue il titolo da sé, come sul computer. Ciò che hai modificato in altro modo
-  si perde quando lo rifai. **Rimuovi il menu a comparsa** lo toglie al titolo. Nessuno dei due chiede
-  conferma: **Annulla** fa tornare il menu.
+  hai cambiato solo i colori e il contorno e l'ombra delle etichette, segue il titolo da sé, come sul computer.
+  Tutto ciò che hai modificato, compresi colori, contorno e ombra, si perde quando lo rifai. **Rimuovi il menu
+  a comparsa** lo toglie al titolo. Nessuno dei due chiede conferma: **Annulla** fa tornare il menu.
 * Nella scheda **Menu**, l'elenco dei menu lo ha dopo gli altri, come **Menu a comparsa di “Film”**. Si
   modifica come loro, sopra un'immagine del film, o un grigio scuro quando il telefono non ne ha da mostrare;
   questo non viene mai masterizzato. Non ha un nome da dare, né sfondo né musica. Non si può duplicare né
@@ -275,7 +277,7 @@ video, le licenze) prende i colori della finestra.
 * **A destra**: l'**ispettore**: **Proprietà**, **Titolo**, **Navigazione** e **Stile** di ciò che è
   selezionato (l'elemento, altrimenti il menu, o il titolo scelto nel pannello laterale). Gli effetti di un
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
-  testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
+  testo o dell'etichetta di un pulsante, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
   è nella sezione **Forma** della scheda **Proprietà**. Con più elementi selezionati, l'ispettore dice quanti
   sono, con i pulsanti per duplicarli o eliminarli; **Navigazione** e **Stile** valgono per un solo elemento.
 * **Il menu a comparsa di un titolo** ([più sopra](#il-menu-a-comparsa-di-un-titolo)): i comandi che lo

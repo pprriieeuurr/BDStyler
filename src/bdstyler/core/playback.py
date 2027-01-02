@@ -2,8 +2,9 @@
 
 A :class:`Player` plays a :class:`~bdstyler.bdmv.plan.DiscPlan` — what the disc will do — with
 neither picture nor sound: its menus and their buttons, its movies chapter by chapter, the pop-up
-menu of a movie, what follows the end of each one, the audio and subtitle tracks chosen, the "Top
-Menu" and "Pop-up" keys of the remote. It knows nothing of Qt: the menu scene shows its state
+menu of a movie, what follows the end of each one and of a menu that ends, the audio and subtitle
+tracks chosen, the "Top Menu" and "Pop-up" keys of the remote. It knows nothing of Qt: the menu
+scene shows its state
 (``gui/menu_editor/scene.py``) and the main window gives it the keys. Its words are made here, as
 those of the diagnosis are.
 
@@ -25,6 +26,8 @@ It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler c
 * otherwise a movie starts with its own subtitles (its track "at start", or none), unless the
   button that started it chose its tracks;
 * at its end, a movie goes where its end action says, or the playback stops;
+* a menu with an end action (EXPERIMENTAL) goes there once it has been shown for its length, or
+  stops the playback; a movie that it plays starts on its own, not in a list of videos;
 * "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie);
 * a button that resumes (EXPERIMENTAL, :mod:`bdstyler.bdmv.resume`) goes back to the movie that
   was last left for a menu, by "Top Menu" or a button of its pop-up menu, where it was and with
@@ -87,7 +90,7 @@ class RemoteKey(StrEnum):
     TOP_MENU = "top_menu"
     NEXT_CHAPTER = "next_chapter"
     PREVIOUS_CHAPTER = "previous_chapter"
-    END = "end"  # the movie reaches its end
+    END = "end"  # the movie reaches its end, or the menu the end of its length
     POPUP = "popup"  # opens or closes the pop-up menu of the movie
 
 
@@ -184,6 +187,8 @@ class Player:
             return self.previous_chapter()
         if key is RemoteKey.POPUP:
             return self.popup_key()
+        if self.state.screen is Screen.MENU:
+            return self.end_of_menu()
         return self.end_of_title()
 
     def activate(self, button_id: str) -> Playback:
@@ -274,6 +279,20 @@ class Player:
                 state = replace(state, sequence=())
         after = self._go(destination, state, keep_tracks=False)
         message = tr("Fin de « {title} » → {where}").format(title=title.name, where=_where(after))
+        return self._set(replace(after, message=message))
+
+    def end_of_menu(self) -> Playback:
+        """The menu shown has been shown for its length: what its end action says, if it has one.
+        Nobody counts the time here: the key stands for it.
+        """
+        state = self.state
+        if state.screen is not Screen.MENU or state.menu is None or state.menu.end is None:
+            return state
+        menu, destination = state.menu, state.menu.end
+        if destination.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER):
+            state = replace(state, sequence=())
+        after = self._go(destination, state, keep_tracks=False)
+        message = tr("Fin du menu « {name} » → {where}").format(name=menu.name, where=_where(after))
         return self._set(replace(after, message=message))
 
     def top_menu(self) -> Playback:

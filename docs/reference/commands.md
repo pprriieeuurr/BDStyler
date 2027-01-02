@@ -28,6 +28,7 @@ the [user guide](../user-guide/en/12-android.md).
 | Command | Where | Shortcut |
 |---|---|---|
 | **New project…**: start from a template or an empty project | File view › **Home** (a click on a template) or **New** (choose a template, then **Create the project**) | Ctrl+N, opens **New** |
+| **Apply to open project**: the open project keeps its videos and takes the menus of a template ([templates](../advanced-guide/05-templates.md#applying-a-template-to-an-open-project)) | File view › **New** (choose a template, then **Apply to open project**) | |
 | **Import a template…**: add a `.bdtemplate` file to your templates | File view › **New** | |
 | **Export…**, **Rename…**, **Delete…** a template of yours | File view › **New**, under the templates, once one of yours is chosen | |
 | **Open…** a project | File view › **Open** or **Home** › **Open a project…** | Ctrl+O |
@@ -133,6 +134,7 @@ reordered or renamed, and cannot be the main menu.
 | **Add videos…**: they fill the empty slots first, in the order of their names; the others become new titles | **Add videos** in the toolbar; the button of the **TITLES & VIDEOS** heading; right-click beside the titles; drop the files on the window | |
 | **Add a slideshow…** (**experimental**, since 2.11.0): a new title that shows the photos you choose, sorted by name, one chapter a photo, with the music of your choice ([photo slideshows](../advanced-guide/02-video-and-audio.md#photo-slideshows-experimental)); not in the toolbar | right-click on the **TITLES & VIDEOS** heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Name the videos from a list…**: a plain text file, one name per line, in the order of the videos; the texts and buttons that show a name follow ([names of the videos](../user-guide/en/05-videos-and-titles.md#the-names-of-the-videos)) | the list button of the **TITLES & VIDEOS** heading, shown when there are titles; right-click on the heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
+| **Add an empty slot**: a title that waits for its video, named after its place in the list, to compose a [template](../advanced-guide/05-templates.md#slots) with more videos than you have; the videos added afterwards fill it, and no button of a menu leads to it until you give it one | the button of the **TITLES & VIDEOS** heading; right-click on the heading or beside the titles; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Remove the empty slots**, and the buttons that lead to them | the button of the **TITLES & VIDEOS** heading, shown when there are empty slots; right-click beside the titles | |
 | **Choose the video…** of a slot, **Replace the video…** of a title, **Replace with a video…** of a slideshow (which asks first, then removes the photos, their durations, the transition and the music; **Undo** brings them back) | the button of the **Title** tab; right-click on the title; a double-click on an empty slot | |
 | **Choose photos…** (since 2.11.0): an empty slot becomes a slideshow, keeping its name, its end of playback and the buttons that lead to it | the button of the **Title** tab; right-click on the title | |
@@ -145,6 +147,9 @@ reordered or renamed, and cannot be the main menu.
 | **Create the pop-up menu**, called **Edit the pop-up menu** once the title has one: the menu that the **Pop-up** key of the remote shows over the title (experimental, since 2.4.0; see [Pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)) | the **Pop-up menu** section of the **Title** tab; right-click on the title; the search | |
 | **Make the pop-up menu again**: the ready-made menu, from the tracks and the chapters that the title has now | the **Pop-up menu** section of the **Title** tab, when the title has one | |
 | **Remove the pop-up menu** | the **Pop-up menu** section of the **Title** tab; right-click on the title | |
+
+What follows a menu once it has been shown for its length (**At the end of its duration**, experimental) is set
+in the properties of the menu, and in the project file (`end_action`); the command line has no option for it.
 
 The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** tab;
 the time offset, the forced flag and the styles kept of a subtitle track (since 1.5.0) are under the table of

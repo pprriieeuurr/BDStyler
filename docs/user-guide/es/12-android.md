@@ -62,7 +62,7 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Ajuste**. El teléfono mide el vídeo y rechaza un archivo que no puede leer
     ([Un vídeo de fondo](06-menus.md#un-vídeo-de-fondo)). Un menú con música o con un vídeo tiene
     **Duración del menú (s, 0 = automática)**, y su música tiene **Fundido de entrada (s)** y
-    **Fundido de salida (s)**, en segundos enteros ([La duración de un menú](06-menus.md#la-duración-de-un-menú)).
+    **Fundido de salida (s)**, en segundos enteros ([La duración de un menú](06-menus.md#la-duración-de-un-menú)). Desde la 2.13.0, **Al final de su duración** decide lo que sigue a un menú (experimental: [Lo que sigue a un menú](06-menus.md#lo-que-sigue-a-un-menú)).
     Un botón que muestra un vídeo tiene la opción **Etiqueta**: **Dentro del botón**, **Debajo de la imagen**,
     **A la derecha de la imagen**, **A la izquierda de la imagen** o **Encima de la imagen**
     ([el texto separado de la imagen](07-buttons.md#el-texto-separado-de-la-imagen)). Arrastrar la placa mueve el
@@ -77,8 +77,9 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     aplicación no puede dibujar porque falta ffmpeg no se crea, como con cualquier otra imagen de un menú.
     Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
     los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
-    **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
-    ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
+    **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)), igual que el **Contorno** y la
+    **Sombra** de la [etiqueta de un botón](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta), debajo de su
+    fuente. El menú se dibuja con ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
     desplazamientos de una sombra pueden ser negativos: por eso sus campos abren el teclado de letras,
     donde el signo menos está entre los símbolos (el teclado numérico de algunos teléfonos no lo tiene);
     el botón **−** también baja de cero. **X** e **Y** también abren el teclado de letras mientras el
@@ -92,10 +93,11 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
-  * **Títulos**: añade vídeos, elige el vídeo de un título o vuelve a leerlo (**Volver a analizar**: se conservan
+  * **Títulos**: añade vídeos o [un hueco vacío](05-videos-and-titles.md#añadir-un-hueco-vacío) que espera uno
+    (**Añadir un hueco vacío**); elige el vídeo de un título o vuelve a leerlo (**Volver a analizar**: se conservan
     tus pistas y sus ajustes, mientras que elegir un vídeo las rehace; las versiones de la aplicación hasta
-    la 2.10.5 no tienen este botón), ajusta sus capítulos (también capítulos automáticos,
-    o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
+    la 2.10.5 no tienen este botón), ajusta sus capítulos (también capítulos automáticos, los del vídeo o los de
+    un [archivo de capítulos](05-videos-and-titles.md#archivos-de-capítulos)), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
     **Actualizar el menú de capítulos** cuando los capítulos cambian: páginas de 3 columnas por 2 filas,
     **Volver** al menú principal, el aspecto del menú principal, sin imagen del vídeo; consulta [Los
     menús](06-menus.md#gestionar-los-menús), las páginas todavía no se han probado en un reproductor, y nada
@@ -186,7 +188,7 @@ menú visto.
   reproduce lo que el disco reproduce primero.
 * Toca un botón del menú para pulsarlo, o usa el mando a distancia dibujado en la pantalla: **Top Menu**,
   **Menú emergente**, las flechas y **OK**, **Capítulo anterior**, **Capítulo siguiente** y **Final del
-  título**. Un teclado también funciona (las flechas, **Intro**, **Inicio** para Top Menu, **RePág**, **AvPág**,
+  título** (en un menú que tiene un final, **Fin de la duración del menú**). Un teclado también funciona (las flechas, **Intro**, **Inicio** para Top Menu, **RePág**, **AvPág**,
   **Fin** y **P**), igual que las flechas y el **OK** de un mando a distancia.
 * Los vídeos no se muestran: una pantalla oscura da el título, el capítulo y las pistas, sobre una barra de los
   capítulos.
@@ -223,9 +225,10 @@ del mando a distancia abre sobre la película mientras se reproduce
   preparado a partir de las pistas y los capítulos del título y de los demás vídeos, y lo abre en la pestaña **Menús**. **Editar el
   menú emergente** abre el que el título ya tiene.
 * **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Rara vez hace falta:
-  mientras en el menú no hayas cambiado más que los colores, sigue solo al título, como en el ordenador. Lo
-  que hayas cambiado de otra manera se pierde al volver a crearlo. **Quitar el menú emergente** se lo quita al
-  título. Ninguno de los dos pide confirmación: **Deshacer** recupera el menú.
+  mientras en el menú no hayas cambiado más que los colores y el contorno y la sombra de las etiquetas, sigue
+  solo al título, como en el ordenador. Todo lo que hayas cambiado, incluidos los colores, el contorno y la
+  sombra, se pierde al volver a crearlo. **Quitar el menú emergente** se lo quita al título. Ninguno de los dos
+  pide confirmación: **Deshacer** recupera el menú.
 * En la pestaña **Menús**, la lista de los menús lo tiene después de los demás, como **Menú emergente de
   «Película»**. Se edita como ellos, sobre una imagen de la película, o un gris oscuro cuando el teléfono no
   tiene ninguna que mostrar; eso nunca se graba. No se le pone nombre, ni fondo ni música. No se puede
@@ -271,7 +274,7 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
 * **A la derecha**: el **inspector**: **Propiedades**, **Título**, **Navegación** y **Estilo** de lo
   seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral). Los efectos de un
   elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
-  de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
+  de un texto o de la etiqueta de un botón, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
   forma está en la sección **Forma** de la pestaña **Propiedades**. Con varios elementos seleccionados, dice
   cuántos, con botones para duplicarlos o eliminarlos; **Navegación** y **Estilo** son para un solo elemento.
 * **El menú emergente de un título** ([más arriba](#el-menú-emergente-de-un-título)): los comandos que lo

@@ -19,7 +19,7 @@ from .button import Button
 from .chapter_pages import pages_of, staleness
 from .elements import ImageElement, TextElement
 from .enums import SlideTransition
-from .menu import CLIP_MS_MAX, CLIP_MS_MIN, FADE_MS_MAX, Menu, MenuElement
+from .menu import CLIP_MS_MAX, CLIP_MS_MIN, END_ACTION_KINDS, FADE_MS_MAX, Menu, MenuElement
 from .project import Project
 from .slideshow import MAX_SLIDES, MAX_TRANSITION_MS, MIN_SLIDE_MS, MIN_TRANSITION_MS
 from .title import Title
@@ -131,6 +131,7 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
     if owner is None:
         issues.extend(_check_motion(menu))
         issues.extend(_check_labels_apart(menu))
+        issues.extend(_check_end_action(project, menu))
     disc_resolution = project.disc.menu_resolution
     if menu.resolution is not disc_resolution:
         # One video format for the whole disc (bdmvkit writes one): every menu has its size.
@@ -214,9 +215,35 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
     return issues
 
 
+def _check_end_action(project: Project, menu: Menu) -> list[Issue]:
+    """What the disc does once the menu has been shown for its length: a target that exists, and
+    a kind that the end of a menu can have. The disc is written without another kind, which only a
+    file written by hand holds. The action of a pop-up menu is not used, and not checked.
+    """
+    action = menu.end_action
+    if action is None:
+        return []
+    where = tr("Fin du menu « {name} »").format(name=menu.name)
+    if action.kind not in END_ACTION_KINDS:
+        message = tr(
+            "{where} : un menu ne peut qu'arrêter la lecture, lire un titre ou aller à un menu : "
+            "le disque est écrit sans cette action."
+        )
+        return [
+            Issue(
+                Severity.WARNING,
+                "menu.end_action_ignored",
+                message.format(where=where),
+                menu.id,
+            )
+        ]
+    return _check_action(project, action, where=where, menu_id=menu.id)
+
+
 def _check_motion(menu: Menu) -> list[Issue]:
-    """The length of the clip of a menu that moves and the fades of its music, within the limits
-    that the editor offers (a file written by hand may hold anything).
+    """The length of the clip of a menu that moves, which is also how long a still menu with an
+    end action is shown, and the fades of its music, within the limits that the editor offers (a
+    file written by hand may hold anything).
     """
     issues: list[Issue] = []
     length = menu.clip_duration_ms

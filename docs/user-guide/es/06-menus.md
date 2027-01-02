@@ -100,8 +100,11 @@ muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Inf
   vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
-* **Duración del menú** (desde la 2.8.0), solo en un menú con música o con un vídeo de fondo: cuánto dura su
-  clip en el disco ([La duración de un menú](#la-duración-de-un-menú)).
+* **Al final de su duración** (desde la 2.13.0, experimental): lo que hace el reproductor cuando el menú ha
+  estado en pantalla durante su duración ([Lo que sigue a un menú](#lo-que-sigue-a-un-menú)).
+* **Duración del menú** (desde la 2.8.0), solo en un menú con música, con un vídeo de fondo o con algo que
+  hacer al final: cuánto dura su clip en el disco, o cuánto sigue el menú en pantalla
+  ([La duración de un menú](#la-duración-de-un-menú)).
 * **Fondo** y **Música**: ver más abajo.
 * **Información**: cuántos elementos y botones tiene el menú, la plantilla del proyecto y la
   [comprobación Blu-ray](04-the-window.md#el-panel-propiedades).
@@ -185,7 +188,36 @@ termina. Eso puede mostrar un breve momento en negro. Desde la 2.8.0, **Duració
   exactamente.
 
 Una duración corta hace que el disco ocupe menos y se cree antes, pero el menú vuelve a empezar más a menudo.
-Un menú fijo (sin música ni vídeo) y un menú emergente no son películas de este tipo: no tienen ese campo.
+Un menú fijo (sin música ni vídeo) no es una película de este tipo: solo tiene ese campo cuando se elige algo
+para [su final](#lo-que-sigue-a-un-menú). Un menú emergente no lo tiene nunca.
+
+## Lo que sigue a un menú
+
+Desde la 2.13.0, **Al final de su duración**, en la sección **Menú** de las propiedades de un menú, decide lo que
+hace el reproductor cuando el menú ha estado en pantalla durante su duración:
+
+* **El menú vuelve a empezar** (un menú con música o vídeo) o **El menú sigue en pantalla** (un menú fijo): el
+  valor inicial, lo que hacía un disco hasta ahora;
+* **Detener la reproducción**: ya no se reproduce nada;
+* **Reproducir «…»**: un título del disco, por ejemplo la película, que así empieza sola si nadie elige;
+* **Volver al menú principal**, o **Menú «…»**: otro menú.
+
+**Duración del menú** dice entonces al cabo de cuánto. Un menú fijo muestra ese campo una vez elegido un final:
+60 segundos al principio, de 5 segundos a 1 hora. Un menú con música o vídeo conserva su duración; en
+**Automática (≥ 5 min)**, el final no llega hasta pasados al menos cinco minutos.
+
+> [!WARNING]
+> **Experimental: nunca probado en un reproductor.** Pruébalo primero en un disco regrabable.
+
+* El tiempo se cuenta desde que aparece el menú. Pasar de un botón a otro no lo reinicia: a quien todavía esté
+  leyendo el menú se le saca de él cuando se cumple. Volver a mostrar el menú sí lo reinicia.
+* Para que no se llegue al final a mano, el disco pide al reproductor que rechace el capítulo siguiente, el
+  avance rápido y el salto a un instante mientras se muestra un menú así. Un reproductor puede aun así terminar
+  antes un menú fijo, por ejemplo con su tecla de **Reproducción**.
+* Un final que reproduce un título lo reproduce solo, incluso después de **Reproducir todo**. Un botón
+  [**Reanudar la reproducción**](07-buttons.md#el-botón-de-reanudar-experimental) ya no sabe entonces dónde
+  estaba la película. Un final que muestra otro menú lo conserva.
+* La [simulación](08-trying-the-disc.md) no cuenta el tiempo: pulsa **Fin** en un menú para ver lo que le sigue.
 
 ## Añadir elementos
 
@@ -264,9 +296,11 @@ BDStyler no conserva las dos casillas una vez cerrada la ventana.
 
 Desde la 2.10.0, con varios elementos seleccionados, la pestaña **Estilo** los ajusta juntos. Tiene las secciones de cada tipo
 de elemento de la selección: **Fuente** para los textos y los botones, **Apariencia (3 estados)** para los
-botones, **Contorno** para los textos, **Relleno y contorno** y **Degradado** para las formas, **Sombra** para
-los textos y las formas, **Opacidad** para las imágenes. Cuando algo solo afecta a una parte de los elementos,
-una línea **Se aplica a:** dice cuáles.
+botones, **Contorno** para los textos y los botones, **Relleno y contorno** y **Degradado** para las formas,
+**Sombra** para los textos, las formas y los botones, **Opacidad** para las imágenes. En un botón, **Contorno** y
+**Sombra** son los [de su etiqueta](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta). Una sección que solo afecta a
+botones se llama **Contorno del texto** o **Sombra del texto**. Cuando algo solo afecta a una parte de los
+elementos, una línea **Se aplica a:** dice cuáles.
 
 * Donde los elementos difieren, un campo muestra **(varios)**, un color enseña los suyos uno al lado del otro y
   una casilla queda marcada a medias. Nada cambia mientras no cambies tú un campo.
@@ -566,8 +600,8 @@ mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a te
 
 ## Las sombras
 
-Un texto o una forma puede proyectar una sombra: su propia silueta en un solo color, desplazada y
-desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
+Un texto, una forma o la etiqueta de un botón puede proyectar una sombra: su propia silueta en un solo color,
+desplazada y desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
 
 * **Color de la sombra**: el color de la sombra, con su opacidad. Al principio una sombra es negra, al
   60 %.
@@ -577,13 +611,15 @@ desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta
 * **Desenfoque**: a lo largo de cuántos píxeles se difumina el borde de la sombra, de 0 a 50; con 0 el
   borde es nítido.
 
-La sombra de un texto sigue sus letras, con su contorno si lo tienen; la sombra de una forma sigue la
-forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
+La sombra de un texto o de una etiqueta sigue sus letras, con su contorno si lo tienen; la sombra de una forma
+sigue la forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
 
-Una sombra y un contorno se dibujan alrededor de su elemento: pueden salirse de su marco, y del menú,
-donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic sobre ellos no
-lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color; los botones no
-tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
+La sombra y el contorno de un texto o de una forma se dibujan alrededor de su elemento: pueden salirse de su
+marco, y del menú, donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic
+sobre ellos no lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color. Los de la
+[etiqueta de un botón](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta) forman parte, en cambio, de las
+imágenes del botón: se recortan en sus bordes y comparten los colores de los botones
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
 
 ## El menú emergente de un título
 
@@ -636,6 +672,41 @@ menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-bar
 
 Todo el cambio se deshace con un solo **Ctrl+Z**.
 
+## Dar a tu proyecto los menús de una plantilla
+
+Un proyecto ya hecho puede tomar los menús de una plantilla (de BDStyler o tuya) sin volver a empezar: sus
+vídeos se quedan, con sus nombres, pistas, capítulos y ajustes.
+
+1. Con el proyecto abierto, haz clic en **Archivo** y luego en **Nuevo**.
+2. Elige una plantilla y una de sus combinaciones de colores, y haz clic en **Aplicar al proyecto abierto**
+   (junto a **Crear el proyecto**).
+3. Un cuadro muestra qué vídeo ocupa cada hueco de la plantilla, en el orden del proyecto; **Subir** y
+   **Bajar** lo cambian. También dice lo que hace el cambio: qué menús se sustituyen, para qué vídeos no
+   tiene hueco la plantilla y qué pasa con los menús de capítulos.
+4. Haz clic en **Aplicar**. **Ctrl+Z** devuelve el proyecto anterior.
+
+* **Todos los menús del disco se sustituyen** por los de la plantilla, con sus imágenes y textos. El nombre
+  del proyecto y los ajustes del disco se quedan.
+* El **título** escrito en el menú principal y su **música** se conservan, aunque la plantilla tenga los
+  suyos, salvo que desmarques sus casillas. Un título demasiado largo para el de la plantilla se escribe con
+  letra más pequeña, y el cuadro lo dice si aun así se cortara. Un título que muestra el nombre de un
+  vídeo no se conserva.
+* Lo que hace el **menú principal** [al final](#lo-que-sigue-a-un-menú), y al cabo de cuánto, también se
+  conserva. Los finales de los demás menús desaparecen con ellos, y el cuadro dice cuáles.
+* Un **hueco sin vídeo** se quita con sus botones, salvo que desmarques **Quitar los huecos sin vídeo**. Un
+  **vídeo sin hueco** se queda en el disco, sin botón en los menús (salvo para un botón **Reproducir todo**,
+  que también lo reproduce).
+* Un [menú de capítulos generado por BDStyler](05-videos-and-titles.md#capítulos) se rehace con el estilo
+  de la plantilla cuando esta tiene un menú de capítulos para ese vídeo; si no, se quita, y el cuadro lo
+  dice: **Generar el menú de capítulos** lo vuelve a crear.
+* Un **vídeo sin capítulos** recibe algunos, repartidos a lo largo de su duración, si los menús de la
+  plantilla tienen botones de capítulo para él; el cuadro lo dice.
+* Los [menús emergentes](05-videos-and-titles.md#menú-emergente) que hayas retocado se conservan (un botón
+  que mostraba un menú desaparecido muestra el menú del mismo nombre, o si no el menú principal); los ya
+  hechos se rehacen con los colores de los nuevos menús, con el contorno y la sombra que tenían sus botones.
+  Un vídeo que no tenía recibe uno ya preparado si la plantilla los tiene (**Quitar el menú emergente** lo
+  quita).
+
 ## Guardar tus menús como plantilla
 
 **Archivo › Guardar como plantilla** guarda los menús del proyecto, con sus imágenes y su música, como una
@@ -645,7 +716,8 @@ en lugar de solo copiarlo: cada proyecto nuevo lee entonces ese archivo tal como
 para cada disco, por ejemplo). Un [vídeo de fondo](#un-vídeo-de-fondo) no se conserva: el menú toma en su lugar
 su color de fondo liso. Los menús emergentes de los títulos quedan fuera: sus botones son las pistas y
 los capítulos de tus vídeos. Un [pase de fotos](05-videos-and-titles.md#pases-de-fotos-experimental) pasa a ser
-un hueco vacío, como cualquier vídeo.
+un hueco vacío, como cualquier vídeo. Para una plantilla con más títulos que los vídeos que tienes,
+[añade huecos vacíos](05-videos-and-titles.md#añadir-un-hueco-vacío).
 Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
 otra persona.
 

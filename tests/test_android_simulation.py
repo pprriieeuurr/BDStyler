@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from bdstyler.core.templates import build_template
-from bdstyler.models import Button, ButtonState, SubtitleTrack
+from bdstyler.models import Action, ActionKind, Button, ButtonState, SubtitleTrack
 
 from .test_android_bridge import run_android
 from .test_android_editor_kotlin import function, sources, squeezed
@@ -52,7 +52,10 @@ def test_the_disc_is_played_with_the_remote_from_the_menu_shown(editor: ModuleTy
     assert started["lines"] == [] and started["chapters"] == [] and started["problem"] == ""
     assert session.simulate("down")["focus"] == first.navigation.down
     assert session.simulate("up")["focus"] == first.id
-    assert session.simulate("left")["focus"] == first.id  # nothing on that side
+    assert session.simulate("up")["focus"] == first.id  # nothing above
+    # nothing on that side: the grid goes round, "Retour" being read after its last button
+    assert session.simulate("left")["focus"] == labelled(chapters, "Retour").id
+    assert session.simulate("right")["focus"] == first.id
 
     second = chapters.buttons()[1]
     played = session.simulate("activate", second.id)
@@ -296,3 +299,14 @@ def test_the_simulation_needs_no_qt() -> None:
         "print(session.simulate('start', session.project.menus[0].id)['screen'])\n"
     )
     assert said.strip() == "menu"
+
+
+def test_the_end_key_is_offered_in_a_menu_that_ends(editor: ModuleType) -> None:
+    session = movie(editor)
+    main, chapters = session.project.menus
+    chapters.end_action = Action(kind=ActionKind.JUMP_MENU)
+
+    assert session.simulate("start", main.id)["ends"] is False
+    assert session.simulate("start", chapters.id)["ends"] is True
+    ended = session.simulate("end")
+    assert (ended["menu"], ended["ends"]) == (main.id, False)

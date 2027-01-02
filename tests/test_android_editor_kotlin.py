@@ -229,19 +229,34 @@ def test_each_field_set_is_a_field_that_the_editor_takes(editor: ModuleType) -> 
     assert disc == set(editor._DISC_FIELDS)
 
 
-def rows(text: str, piece: str, seen: frozenset[str] = frozenset()) -> set[str]:
+def rows(text: str, piece: str, seen: frozenset[str] = frozenset(), under: str = "") -> set[str]:
     """The fields that the rows of ``piece`` of Properties.kt set, those of the functions of that
     file that it calls for some of its rows among them (the phone and the tablet call the same).
+    ``under``: what the setter that it was given puts before the name of each field.
     """
     fields = {
-        field.replace("$state", state)
+        under + field.replace("$state", state)
         for field in re.findall(r'(?<![\w.])set\("([\w.$]+)"', piece)
         for state in ("normal", "selected", "activated")
     }
-    for helper in set(re.findall(r"(?<!fun )\b([A-Z]\w+)\(", piece)) - seen:
-        if re.search(rf"^(?:private |internal )?fun {helper}\(", text, re.M):
-            fields |= rows(text, function(text, helper), seen | {helper})
+    for call in re.finditer(r"(?<!fun )\b([A-Z]\w+)\(", piece):
+        helper = call[1]
+        if helper in seen or not re.search(rf"^(?:private |internal )?fun {helper}\(", text, re.M):
+            continue
+        given = arguments(piece, call.end() - 1)
+        prefix = label_effects(text) if "ofLabel(set)" in given else under
+        fields |= rows(text, function(text, helper), seen | {helper}, prefix)
     return fields
+
+
+def label_effects(text: str) -> str:
+    """What the setter of the rows of the label of a button (``ofLabel``) puts before each field
+    of Properties.kt.
+    """
+    assert "set(LABEL_EFFECTS + field, value, merge)" in function(text, "ofLabel")
+    found = re.search(r'\bconst val LABEL_EFFECTS = "([\w.]+)"', text)
+    assert found is not None
+    return found[1]
 
 
 def branch(text: str, kind: str, owner: str = "ElementProperties") -> str:
@@ -1413,8 +1428,8 @@ def test_a_side_that_the_canvas_gives_a_box_resized_is_a_side_that_the_editor_gi
 #: value that it shows and, for a number, what starts the key under which its steps are undone
 #: as one (a switch and a color have none: each change of theirs is a step).
 EFFECT_ROWS = {
-    "outline_color": ("property_outline", "content.outlineColor", None),
-    "outline_width": ("property_outline_width", "content.outlineWidth", "outline-"),
+    "outline_color": ("property_outline", "outlineColor", None),
+    "outline_width": ("property_outline_width", "outlineWidth", "outline-"),
     "shadow": ("property_shadow", "shadow.shown", None),
     "shadow_color": ("property_shadow_color", "shadow.color", None),
     "shadow_dx": ("property_shadow_dx", "shadow.dx", "shadow-dx-"),
@@ -1756,6 +1771,17 @@ def test_each_value_of_the_look_of_a_button_is_read_from_the_key_of_its_name() -
     ):
         key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
         assert f'{name} = style.{getter}("{key}")' in parsed, name
+    # the outline and the shadow of the label, whose keys are those of a text after "text_"
+    assert 'outlineColor = style.getString("text_outline_color")' in parsed
+    assert 'outlineWidth = style.getInt("text_outline_width")' in parsed
+    [shadow] = made(state, parsed, "ShadowState")
+    assert shadow == {
+        "shown": 'style.getBoolean("text_shadow")',
+        "color": 'style.getString("text_shadow_color")',
+        "dx": 'style.getInt("text_shadow_dx")',
+        "dy": 'style.getInt("text_shadow_dy")',
+        "blur": 'style.getInt("text_shadow_blur")',
+    }
 
 
 def test_the_picture_of_a_button_is_chosen_among_the_files_of_the_phone(

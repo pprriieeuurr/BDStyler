@@ -75,8 +75,9 @@ elles pour donner plus de place à l'une.
   laisse de côté ceux que disent déjà les signes de sa fin ou la forme de son point. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
   double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes
   (choisir sa vidéo, ou des photos pour un emplacement, l'analyser à nouveau, le renommer, le supprimer, le
-  lire au démarrage du disque, créer, modifier ou retirer son menu pop-up). Le bouton au-dessus de la liste
-  ajoute des vidéos ; un clic droit sur l'en-tête de la liste ajoute un
+  lire au démarrage du disque, créer, modifier ou retirer son menu pop-up). Au-dessus de la liste, un bouton
+  ajoute des vidéos et un autre [un emplacement vide](05-videos-and-titles.md#ajouter-un-emplacement-vide) ; un
+  clic droit sur l'en-tête de la liste ajoute un
   [diaporama de photos](05-videos-and-titles.md#les-diaporamas-de-photos-expérimental) (expérimental).
 * **Calques** : une ligne par élément du menu ouvert, celui du dessus en haut, avec un œil pour le cacher
   et un cadenas pour le protéger, puis une ligne pour le **Fond** du menu. Le bouton en entonnoir filtre
@@ -201,7 +202,9 @@ sans projet à ouvrir. La liste de gauche contient :
 
 * **Accueil** : les premiers modèles, pour commencer un projet en un clic, et vos projets récents.
 * **Nouveau** (**Ctrl+N**) : tous les modèles, avec ce qu'ils contiennent et leurs coloris ; choisissez-en
-  un, puis cliquez sur **Créer le projet**. Le champ en haut cherche parmi les modèles. **Importer un
+  un, puis cliquez sur **Créer le projet**. Le champ en haut cherche parmi les modèles. Quand le projet
+  ouvert a des vidéos (ou des emplacements à remplir), **Appliquer au projet ouvert** lui donne plutôt les
+  menus du modèle choisi ([comment](06-menus.md#donner-à-votre-projet-les-menus-dun-modèle)). **Importer un
   modèle…** ajoute un modèle que quelqu'un vous a donné (un fichier `.bdtemplate`) ; vos propres modèles
   peuvent être exportés, renommés et supprimés ici.
 * **Ouvrir** : **Ouvrir un projet…**, **Importer un projet DVDStyler…** (expérimental,

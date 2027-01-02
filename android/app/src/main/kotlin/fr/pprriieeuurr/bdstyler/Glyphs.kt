@@ -47,6 +47,7 @@ internal val GLYPH_DRAWINGS: Map<String, String> = mapOf(
     "disc" to """<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" stroke="{a}"/>""",
     "star" to """<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" stroke="{a}"/>""",
     "video" to """<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/><path d="M10.5 9.5l4 2.5-4 2.5z" fill="{a}" stroke="{a}"/>""",
+    "slot" to """<rect x="3" y="4" width="18" height="16" rx="1.5" stroke-dasharray="3 2.5"/><path d="M12 9v6M9 12h6" stroke="{a}"/>""",
     "slots_remove" to """<path d="M11.5 20H3V4h18v7.5"/><path d="M7 4v16M3 9h4M3 15h4M17 4v7"/><path d="M14 17.5h7" stroke="{a}" stroke-width="2"/>""",
     "filter" to """<path d="M3.5 5h17l-6.5 7.5v5.8l-4 1.8v-7.6z"/>""",
     "chevron_down" to """<path d="M6 9l6 6 6-6"/>""",

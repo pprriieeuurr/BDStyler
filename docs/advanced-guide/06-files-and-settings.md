@@ -9,8 +9,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 15,
-  "app_version": "2.11.0",
+  "schema_version": 16,
+  "app_version": "2.13.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 15 is the current one, from 2.11.0 (2.8 to 2.10 write 14, 2.7 writes 13,
-  2.6 writes 12, 2.4 and 2.5 write 11, 2.3 writes 10, 2.2 writes 9). An older project is brought up to date
+* **Versions**: `schema_version` 16 is the current one, written since 2.13.0 (2.11 and 2.12 write 15,
+  2.8 to 2.10 write 14, 2.7 writes 13, 2.6 writes 12, 2.4 and 2.5 write 11, 2.3 writes 10, 2.2 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -47,22 +47,25 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   schema 11 to 12 changes nothing (schema 12 adds the DVD discs, which an older project does not have),
   schema 12 to 13 adds the links of the texts to the names of the videos (a project that had none has none),
   schema 13 to 14 adds the length of the menu clips, the fades of their music, the length of the videos
-  behind them and the boxes of the labels placed apart (a project that had none has none), and schema 14 to
+  behind them and the boxes of the labels placed apart (a project that had none has none), schema 14 to
   15 changes nothing (schema 15 adds lists of titles played in a row, tracks chosen by language, **Resume
-  playback** and slideshows, which an older project does not have);
+  playback** and slideshows, which an older project does not have), and schema 15 to 16 changes nothing either
+  (schema 16 adds the outline and the shadow of the labels of the buttons, which an older project does not
+  have);
   the menus of an older project are drawn as they were, to the pixel. A project from a later
   version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
-  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 15
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 15 one, BDStyler 2.2, which
-  writes schema 9, a schema 10 to 15 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 15 one,
-  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 to 15 one, BDStyler 2.6, which writes schema 12,
-  a schema 13 to 15 one, BDStyler 2.7, which writes schema 13, a schema 14 or 15 one, and BDStyler 2.8 to
-  2.10, which write schema 14, a schema 15 one, rather than open it and drop its guides and groups, the
-  deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
-  shapes of its buttons, the pop-up menus of its titles, the links of its texts to the names of the videos,
-  the lengths, fades and label boxes of its menus, or what 2.11.0 added when it saves it again, or draw its
+  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 16
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 16 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 to 16 one, BDStyler 2.3.0, which writes schema 10, a schema 11 to 16 one,
+  BDStyler 2.4 and 2.5, which write schema 11, a schema 12 to 16 one, BDStyler 2.6, which writes schema 12,
+  a schema 13 to 16 one, BDStyler 2.7, which writes schema 13, a schema 14 to 16 one, BDStyler 2.8 to 2.10,
+  which write schema 14, a schema 15 or 16 one, and BDStyler 2.11 and 2.12, which write schema 15, a schema 16 one,
+  rather than open it and drop its guides and groups, the deinterlacing of its titles, the look of its
+  subtitles, the effects of its elements, the pictures or the shapes of its buttons, the pop-up menus of its
+  titles, the links of its texts to the names of the videos, the lengths, fades and label boxes of its menus,
+  what 2.11.0 added, or the outline and the shadow of its button labels when it saves it again, or draw its
   turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
@@ -145,6 +148,11 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     by language (`language`), **Resume playback** and the photo slideshows (`titles[].slideshow`, experimental)
     ([the reference](../reference/project-file.md#action)). Every file saved by 2.11.0 says schema 15,
     whatever the project uses, so that every earlier version, 2.10.6 included, refuses it.
+  * **Schema 16** (since 2.13.0) holds the outline and the shadow of the label of a button
+    (`text_outline_width`, `text_shadow` and their fields in [the style of a button](../reference/project-file.md#button-style)),
+    optional fields whose defaults draw nothing; and what follows a menu once it has been shown for its length
+    (`menus[].end_action`, experimental). Every file saved by those versions says schema 16, whatever the project
+    uses, so that every earlier version, 2.12.0 included, refuses it rather than open it and drop them.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

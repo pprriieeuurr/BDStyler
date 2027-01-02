@@ -72,6 +72,7 @@ from bdstyler.core.group_resize import ResizeOptions
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
+from bdstyler.core.restyle import Restyle, RestyleChoices
 from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
@@ -261,6 +262,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.show_import_notes: Callable[[str, list[str]], None] = self._show_import_notes_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
+        #: Template applied to the open project: what is chosen, or ``None``.
+        self.ask_apply_template: Callable[
+            [str, Callable[[RestyleChoices], Restyle], list[Title]], RestyleChoices | None
+        ] = self._ask_apply_template_box
         #: How the chapter menu of a title is made: the choices of the user, or ``None``.
         self.ask_chapter_menu: Callable[[Project, Title], ChapterMenuOptions | None] = (
             self._ask_chapter_menu_box
@@ -389,6 +394,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.popupRemovalRequested.connect(self.remove_title_popup)
         tree.chapterMenuRequested.connect(self.request_chapter_menu)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
+        tree.addSlotRequested.connect(self.add_slot)
         tree.nameVideosRequested.connect(self.name_videos_from_list)
 
     def _build_window(self) -> None:
@@ -523,6 +529,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         view.backRequested.connect(self.close_backstage)
         view.pageChanged.connect(self._on_file_page_changed)
         view.templateChosen.connect(self._create_from_backstage)
+        view.templateApplied.connect(self._apply_from_backstage)
         view.importRequested.connect(self.import_template)
         view.exportRequested.connect(self.export_template)
         view.renameRequested.connect(self.rename_template)
@@ -820,6 +827,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
 
     def _create_from_backstage(self, key: str, variant: str) -> None:
         self._start(StartChoice(template=key, variant=variant or None))
+
+    def _apply_from_backstage(self, key: str, variant: str) -> None:
+        self.apply_template(key, variant or None)
 
     def _open_from_backstage(self, path: str) -> None:
         self._start(StartChoice(path=Path(path)))
@@ -2327,6 +2337,18 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         self.statusBar().showMessage(summary, 10000)
         self._offer_preferences(analyses)
 
+    def add_slot(self) -> None:
+        """Adds a title without a video to the project, and shows it, to name it: the videos added
+        afterwards fill it. Undoable.
+        """
+        enter_typed_field(self)  # first: the panel of the title is filled for the new one
+        title_id = ops.add_slot(self.document)
+        name = self.document.require_title(title_id).name
+        message = tr("Emplacement « {name} » ajouté").format(name=name)
+        self.statusBar().showMessage(self._with_undo_advice(message), 10000)
+        self._navigation.select_title(title_id)
+        self.show_title(title_id)
+
     def add_slideshow(self) -> None:
         """Asks for photos and adds a title that shows them in a slideshow, sorted by name, one
         chapter a photo (EXPERIMENTAL).
@@ -2712,6 +2734,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         titles = self._player.plan.titles if self._player is not None else ()
         if any(title.popup is not None for title in titles):
             keys = f"{keys} · {popup_key()}"
+        menus = self._player.plan.menus if self._player is not None else ()
+        if any(menu.end is not None for menu in menus):
+            keys = f"{keys} · " + tr("Fin, dans un menu : la fin de sa durée")
         return keys
 
     def _simulated_player(self) -> Player | None:

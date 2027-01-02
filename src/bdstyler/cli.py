@@ -18,7 +18,8 @@
                      [--menu-length [MENU=]SECONDS] [--fade-in [MENU=]SECONDS]
                      [--fade-out [MENU=]SECONDS]
                      [--picture PICTURE=IMAGE] [--text TEXT=VALUE] [--subtitles VIDEO=FILE]
-                     [--names FILE] [--keep-order] [--use-copies] [--overwrite]
+                     [--chapters VIDEO=FILE] [--names FILE] [--keep-order] [--use-copies]
+                     [--overwrite]
                      [--language CODE] [--json]
     bdstyler-cli import-dvdstyler FILE.dvds --out PROJECT [--overwrite] [--language CODE] [--json]
 
@@ -99,7 +100,8 @@
   ``--video-background`` cannot both be given to the same menu, nor both without ``MENU=``; one
   that names a menu takes precedence over one without. A menu with music or a video background
   moves: ``--menu-length`` chooses how long its clip lasts (1 to 3600 seconds, 0 for automatic, at
-  least 5 minutes), ``--fade-in`` and ``--fade-out`` the fades of its music (0 to 60 seconds).
+  least 5 minutes), which for a menu with an end action (that of a template) is also how long it is
+  shown before it, ``--fade-in`` and ``--fade-out`` the fades of its music (0 to 60 seconds).
   Without ``MENU=``, they apply to every menu that they can apply to (an error if there is none),
   and a menu named that they cannot apply to is an error. A project already there is only replaced
   with ``--overwrite``. Nothing is written if a video cannot be analyzed.
@@ -172,6 +174,7 @@ from bdstyler.burn.system_tool import (
     start_burn,
 )
 from bdstyler.core import diagnosis, dvdstyler_import, quick_disc
+from bdstyler.core.chapter_files import ChapterFileError, import_chapters, summary
 from bdstyler.core.disc_choices import DISC_RATES, VIDEO_FORMAT
 from bdstyler.core.folder_image import (
     TemporaryImage,
@@ -230,6 +233,7 @@ from bdstyler.models import (
     ActionKind,
     BackgroundKind,
     Button,
+    Chapter,
     DiscType,
     FrameRate,
     ImageElement,
@@ -721,8 +725,8 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
         default=[],
         metavar=tr("[MENU=]SECONDES"),
         help=tr(
-            "durée d'un menu avec musique ou vidéo de fond (nom ou numéro), ou de tous ; "
-            "0 : automatique"
+            "durée d'un menu avec musique, vidéo de fond ou action de fin (nom ou numéro), ou de "
+            "tous ; 0 : automatique"
         ),
     )
     options.add_argument(
@@ -759,6 +763,16 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
         default=[],
         metavar=tr("VIDÉO=FICHIER"),
         help=tr("ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"),
+    )
+    options.add_argument(
+        "--chapters",
+        action="append",
+        default=[],
+        metavar=tr("VIDÉO=FICHIER"),
+        help=tr(
+            "remplace les chapitres d'une vidéo par ceux d'un fichier (OGM, XML Matroska, "
+            "ffmetadata, instants ou numéros d'images)"
+        ),
     )
     options.add_argument(
         "--names",
@@ -1378,7 +1392,10 @@ def _new(args: argparse.Namespace) -> int:
             )
         ordered = videos if args.keep_order else natural_order(videos)
         subtitles = _subtitles(args, videos)
+        chapter_files = _chapter_files(args, videos)
         analyses = _analyses(ordered)
+        chapters, left_out = _chapters(chapter_files, analyses)
+        warnings += left_out
         name = (args.name or "").strip() or target.stem
         project.name = name
         project.disc.volume_label = normalize_volume_label(name)
@@ -1391,7 +1408,7 @@ def _new(args: argparse.Namespace) -> int:
         if args.subtitle_color is not None:
             project.disc.subtitle_color = SubtitleColor(args.subtitle_color)
         before = _contents(project)
-        titles = quick_disc.fill_slots(project, analyses, relink_series=True)
+        titles = quick_disc.fill_slots(project, analyses, relink_series=True, chapters=chapters)
         kept = _contents(project)
         gone = {identifier for identifier in before if identifier not in kept}
         if frame_rate is not None:
@@ -1399,7 +1416,7 @@ def _new(args: argparse.Namespace) -> int:
         with popups_follow(project):
             for title, video in zip(titles, ordered, strict=True):
                 quick_disc.add_subtitles(title, subtitles.get(video, []))
-    except (quick_disc.QuickDiscError, TemplateError, NamesError) as exc:
+    except (quick_disc.QuickDiscError, TemplateError, NamesError, ChapterFileError) as exc:
         raise _Unusable(str(exc)) from exc
     try:
         save_project(project, target)
@@ -1451,6 +1468,7 @@ def _check_writable(args: argparse.Namespace) -> None:
         *args.fade_out,
         *args.picture,
         *args.subtitles,
+        *args.chapters,
     ]
     for value in values:
         try:
@@ -1620,11 +1638,51 @@ def _menu_seconds(project: Project, value: str, option: str) -> tuple[str, int]:
 
 
 def _subtitles(args: argparse.Namespace, videos: list[Path]) -> dict[Path, list[Path]]:
-    """``--subtitles VIDEO=FILE``: a path of the video, or its file name when only one of the
-    videos has it.
+    """``--subtitles VIDEO=FILE``."""
+    return _of_videos("--subtitles", args.subtitles, videos)
+
+
+def _chapter_files(args: argparse.Namespace, videos: list[Path]) -> dict[Path, Path]:
+    """``--chapters VIDEO=FILE``: one file for a video."""
+    found = _of_videos("--chapters", args.chapters, videos)
+    for video, files in found.items():
+        if len(files) > 1:
+            raise _Unusable(
+                tr("--chapters : un seul fichier par vidéo, pas plusieurs pour « {video} »").format(
+                    video=video.name
+                )
+            )
+    return {video: files[0] for video, files in found.items()}
+
+
+def _chapters(
+    files: Mapping[Path, Path], analyses: Sequence[Analysis]
+) -> tuple[dict[Path, tuple[Chapter, ...]], list[str]]:
+    """The chapters that the files of ``--chapters`` give to their videos, and what to say of
+    the instants left out; :class:`~bdstyler.core.chapter_files.ChapterFileError` for a file that
+    gives none.
+    """
+    chapters: dict[Path, tuple[Chapter, ...]] = {}
+    notes: list[str] = []
+    for analysis in analyses:
+        path = files.get(analysis.path)
+        if path is None:
+            continue
+        imported = import_chapters(path, analysis.info, analysis.path.name)
+        chapters[analysis.path] = imported.chapters
+        if imported.beyond or imported.repeated:
+            notes.append(
+                tr("{what} : {value}").format(what=analysis.path.name, value=summary(imported))
+            )
+    return chapters, notes
+
+
+def _of_videos(option: str, values: Sequence[str], videos: list[Path]) -> dict[Path, list[Path]]:
+    """The ``VIDEO=FILE`` values of ``option``, the video being one of ``videos``: a path of the
+    video, or its file name when only one of the videos has it.
     """
     found: dict[Path, list[Path]] = {}
-    for value in args.subtitles:
+    for value in values:
         at = value.find("=")
         while at >= 0:
             name = value[:at]
@@ -1637,9 +1695,9 @@ def _subtitles(args: argparse.Namespace, videos: list[Path]) -> dict[Path, list[
         else:
             raise _Unusable(
                 tr(
-                    "--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
+                    "{option} attend « vidéo=fichier », la vidéo étant une de celles données : "
                     "« {value} »"
-                ).format(value=value)
+                ).format(option=option, value=value)
             )
     return found
 

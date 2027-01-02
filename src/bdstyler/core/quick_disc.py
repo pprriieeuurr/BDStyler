@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
+from bdstyler.core.chapter_series import SeriesRemoval, apply_series_removal
 from bdstyler.core.media_import import (
     Analysis,
     disc_frame_rate,
@@ -22,7 +23,6 @@ from bdstyler.core.media_import import (
     menu_video,
 )
 from bdstyler.core.navigation import auto_navigation
-from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
@@ -45,9 +45,11 @@ from bdstyler.core.user_templates import (
 )
 from bdstyler.i18n import join_list, tr
 from bdstyler.models import (
+    Action,
     ActionKind,
     BackgroundKind,
     Button,
+    Chapter,
     ImageElement,
     Menu,
     MenuMusic,
@@ -313,19 +315,19 @@ def apply_changes(
 
 
 def _set_motion(project: Project, changes: Changes) -> None:
-    """The lengths of the menus that move and the fades of their music."""
+    """The lengths of the menus that move or have an end action, and the fades of their music."""
     lengths = _menu_settings(
         project,
         changes.lengths,
         "--menu-length",
-        applies=lambda menu: menu.moves,
+        applies=lambda menu: menu.moves or project.end_of_menu(menu) is not None,
         refused=tr(
-            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas de "
-            "durée à choisir"
+            "le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) et n'a pas d'action "
+            "de fin : il n'a pas de durée à choisir"
         ),
         nothing=tr(
-            "aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut rien "
-            "changer"
+            "aucun menu ne s'anime (ni musique ni vidéo de fond) ni n'a d'action de fin : "
+            "--menu-length ne peut rien changer"
         ),
     )
     fades: dict[str, dict[str, int]] = {}
@@ -520,13 +522,19 @@ def _music(path: Path) -> MenuMusic:
 # Its videos
 # --------------------------------------------------------------------------- #
 def fill_slots(
-    project: Project, analyses: Sequence[Analysis], *, relink_series: bool = False
+    project: Project,
+    analyses: Sequence[Analysis],
+    *,
+    relink_series: bool = False,
+    chapters: Mapping[Path, Sequence[Chapter]] | None = None,
 ) -> list[Title]:
     """The empty slots of ``project`` play the videos of ``analyses``, in this order; the slots
     left empty are removed, with the buttons that led to them, and so are the buttons that ask a
     video for a chapter that it does not have (:func:`remove_missing_chapters`). The disc takes
-    the frame rate of the videos. ``relink_series``: see :func:`remove_empty_slots`. Returns the
-    titles filled; ``ValueError`` without any video, or for more videos than there are slots.
+    the frame rate of the videos. ``relink_series``: see :func:`remove_empty_slots`.
+    ``chapters``: chapters of some of the videos, by the path of the video, instead of those of
+    the file (:func:`video_fields`). Returns the titles filled; ``ValueError`` without any video,
+    or for more videos than there are slots.
     """
     slots = empty_slots(project)
     if not analyses or len(analyses) > len(slots):
@@ -534,7 +542,7 @@ def fill_slots(
     filled = slots[: len(analyses)]
     with popups_follow(project):
         for slot, analysis in zip(filled, analyses, strict=True):
-            fields = video_fields(project, slot, analysis)
+            fields = video_fields(project, slot, analysis, (chapters or {}).get(analysis.path))
             set_moments(project, thumbnail_moments(project, slot, fields))
             for name, value in fields.items():
                 setattr(slot, name, value)
@@ -573,10 +581,12 @@ def remove_empty_slots(project: Project, *, relink_series: bool = False) -> None
 
 
 def _remove(project: Project, removal: SlotRemoval) -> None:
-    for edit in removal.relinks:
-        apply_edit(_menu(project, edit.menu_id), edit)
-    if removal.top_menu_id is not None:
-        project.top_menu_id = removal.top_menu_id
+    joined = SeriesRemoval(
+        edits=tuple(removal.relinks),
+        top_menu_id=removal.top_menu_id,
+        top_menu_end=removal.top_menu_end,
+    )
+    apply_series_removal(project, joined)
     for menu_id, button_ids in removal.buttons.items():
         menu = _menu(project, menu_id)
         gone = set(button_ids)
@@ -595,6 +605,8 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
         title = project.get_title(title_id)
         if title is not None:
             title.end_action = action
+    for menu_id, ending in removal.menu_end_actions.items():
+        _menu(project, menu_id).end_action = ending
     if removal.first_play is not None:
         project.first_play = removal.first_play
     for title_id in removal.titles:
@@ -608,7 +620,8 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
 
 def remove_missing_chapters(project: Project) -> None:
     """The buttons that ask a video for a chapter that it does not have are removed, and the menus
-    that lose some get their navigation computed again.
+    that lose some get their navigation computed again. So is the end of a menu
+    (``Menu.end_action``) that asks for one, which only a file written by hand holds.
 
     A chapter menu of a template gets as many chapters as it has buttons, spread over a video
     without any (``core.slots.video_fields``), unless the video is too short for them (a second
@@ -622,15 +635,16 @@ def remove_missing_chapters(project: Project) -> None:
         if not is_slot(title)
     }
 
-    def asks_too_much(button: Button) -> bool:
-        return any(
-            action.kind is ActionKind.PLAY_CHAPTER
-            and action.chapter_number > chapters.get(action.title_id or "", action.chapter_number)
-            for action in button.actions
+    def asks_too_much(action: Action) -> bool:
+        number = action.chapter_number
+        return action.kind is ActionKind.PLAY_CHAPTER and number > chapters.get(
+            action.title_id or "", number
         )
 
     for menu in project.menus:
-        gone = {button.id for button in menu.buttons() if asks_too_much(button)}
+        if menu.end_action is not None and asks_too_much(menu.end_action):
+            menu.end_action = None
+        gone = {button.id for button in menu.buttons() if any(map(asks_too_much, button.actions))}
         if gone:
             menu.elements = [element for element in menu.elements if element.id not in gone]
             if menu.default_button_id in gone:

@@ -90,6 +90,18 @@ class TestAChapterIsAdded:
         # the page has a button more: the arrows of its buttons are computed again, and no more
         assert {change.field for change in edit.changes} == {"navigation"}
 
+    def test_the_new_buttons_have_the_outline_and_the_shadow_of_the_others(self) -> None:
+        project, title = made(6)  # one page, full: a second one is made
+        for button in pages_of(project, title.id)[0].buttons():
+            button.style.text_outline_width, button.style.text_shadow = 3, True
+        title.chapters += after(title)
+        updated(project, title)
+        assert len(pages_of(project, title.id)) == 2
+        for page in pages_of(project, title.id):
+            for button in page.buttons():
+                style = button.style
+                assert (style.text_outline_width, style.text_shadow) == (3, True), button.label
+
     def test_the_new_button_is_in_the_cell_after_the_last_one(self) -> None:
         project, title = made(7)
         before = pages_of(project, title.id)[1].buttons()[0].rect

@@ -25,6 +25,15 @@ of the list.
 * For a title that already has a video, the button reads **Replace the video…**. The title keeps its name,
   what follows it and the buttons that lead to it.
 
+### Adding an empty slot
+
+For a [template of your own](06-menus.md#saving-your-menus-as-a-template) with more titles than you have
+videos, add **empty slots** yourself: click **Add an empty slot**, the button with the dashed square in the
+**Titles & videos** heading (or right-click that heading and choose it). A title appears at the end of the
+list, named after its place (**Video 3** for the third one) and marked **(to choose)**. Rename it on the
+**Title** tab, then give it a button on your menu that plays it ([Buttons](07-buttons.md)): no button leads to
+it before you do. The videos you add afterwards fill the free slots first.
+
 ### The names of the videos
 
 A text, or a button, can **show the name of a video**: renaming the title rewrites it at once. The heading
@@ -320,10 +329,10 @@ saves a trip back to the main menu. Each title has its own; during a title witho
   editor. It is changed like the others: [Menus](06-menus.md#the-pop-up-menu-of-a-title) says what is
   different in it, and [Buttons](07-buttons.md#in-the-pop-up-menu-of-a-title) what its buttons do.
 * **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
-  have changed nothing in the menu but its colors, it follows the title by itself (its tracks, its
-  chapters, its video, and the other videos of the disc: added, removed or renamed). A menu that you
-  changed otherwise stays as you left it: making it again brings it up to date, and what you changed in it
-  is lost (**Ctrl+Z** brings it back).
+  have changed nothing in the menu but its colors, and the outline and shadow of its labels, it follows the
+  title by itself (its tracks, its chapters, its video, and the other videos of the disc: added, removed or
+  renamed). A menu that you changed otherwise stays as you left it: making it again brings it up to date,
+  and what you changed in it is lost (**Ctrl+Z** brings it back).
 * **Remove the pop-up menu** takes it away from the title, once you have confirmed.
 
 The right-click menu of a title, in the left pane, also creates, edits and removes its pop-up menu, and the
@@ -353,6 +362,8 @@ To make the chapters in one go, unfold **Create automatically**, under that fiel
 
 * **Create chapters** replaces all the chapters with one every N minutes (choose N in **Every**).
 * **Use the file's chapters** puts back the chapters that the video file holds, if it has any.
+* **Import a chapter file…** replaces all the chapters with those of a file made elsewhere
+  ([below](#chapter-files)).
 * **Detect** looks in the video itself for black pictures, silences or scene changes and replaces all the
   chapters with the ones it finds
   ([below](#detecting-chapters-from-the-picture-and-the-sound)).
@@ -387,6 +398,24 @@ to it any more. A title that already has chapter pages offers **Update the chapt
 their **Back**: delete those pages, generate them again as above, and only then delete your old main menu, whose
 look the new pages copy. If a title's **At the end**, or a button of a menu you kept, led to one of the menus you
 deleted, choose its target again: the checks of **Compile disc** name it.
+
+#### Chapter files
+
+A video that has no chapter of its own (most `.ts` files, for one) can take the chapters of a file that some
+other program wrote, without being remuxed. BDStyler reads these forms, whatever the name of the file:
+
+* the plain text of OGM, mkvmerge and mkvextract (`CHAPTER01=00:05:30.000`, then `CHAPTER01NAME=…`);
+* the XML chapters of Matroska (MKVToolNix);
+* the metadata text of ffmpeg (`;FFMETADATA1`, then `[CHAPTER]`);
+* one time a line, `HH:MM:SS.mmm` or `M:SS`, with a name after it or not;
+* one **frame number** a line, counted from 0, with a name after it or not: it is turned into a time at the
+  frame rate of the video, so the video needs a constant one.
+
+The chapters of the file replace those of the title, in one step for **Ctrl+Z**. A time after the end of the
+video is left out, and so is a second chapter at the same instant; the message says how many. A file that
+cannot be used changes nothing, and the message says why, with the line number when a line of a list, of an
+OGM text or of ffmpeg's metadata is not understood, or a line of XML is malformed. On the command line,
+`bdstyler-cli new` takes `--chapters VIDEO=FILE`.
 
 #### Placing chapters on the picture
 

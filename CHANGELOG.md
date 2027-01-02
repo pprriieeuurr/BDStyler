@@ -41,6 +41,77 @@ warning of the [README](README.md)).
   (`.m2ts`), the core of a TrueHD read alone could give nothing, so it was taken for silence and its volume
   was not set.
 
+## 2.13.0 — 2027-01-02
+
+**The outline and the shadow of button labels, a template applied to the open project, chapter files,
+arrows that go through a grid of buttons, and what follows a menu after a set time**, all asked for on the
+forum. None has been tried on a set-top player, a phone or a tablet. **The project file moves to schema 16**:
+2.12.0 and every earlier release refuse a project or a template saved by this version.
+
+### Added
+
+* **What follows a menu once it has been shown for a set time** (experimental, never tried on a player). In the
+  properties of a menu, **At the end of its duration** stops the playback, plays a title (a film that starts by
+  itself if nobody chooses) or shows another menu, after the **Menu length**, which a still menu gets too (60
+  seconds to start with, from 5 seconds to 1 hour). The time runs while the viewer moves from button to button and
+  starts again each time the menu is shown. A menu with music or video on **Automatic** only reaches its end after
+  at least five minutes. The disc asks the player to refuse next chapter, fast forward and the searches on such a
+  menu, but a player may still end a still menu early, for instance on **Play**. An end that plays a video forgets
+  where **Resume playback** would have gone back. The simulation does not count the time: **End**, in a menu, goes
+  there. Offered in the Android editor too; the command line has no option to choose it (`--menu-length` sets
+  the length of a menu that has one, from a template). A disc whose menus have no end is written as before.
+* **An outline and a shadow for the label of a button**, so that it stays readable over a photo or a video. The
+  **Style** tab of a button has the **Text outline** and **Text shadow** sections, under the font, with the
+  settings of those of a text; they are the same in the three states, and with several elements selected that tab
+  sets them for the buttons too. The Android editor has them as well. They are part of the pictures of the button:
+  they are cut to what it covers and drawn in the 254 colors of the buttons of its menu. New buttons, the
+  templates and the ready-made pop-up menus have none; a generated chapter menu takes those of the button it is
+  styled from, and a pop-up menu that BDStyler makes again by itself (to follow its title, or when a template is
+  applied) keeps yours; **Make the pop-up menu again** starts without them. A label without them is drawn as
+  before, to the pixel.
+* **A template applied to the open project** (on a computer). On the **New** page, choose a template and click
+  **Apply to open project**: the videos keep their tracks, chapters and settings and take the slots of the
+  template, in an order that you can change, and the menus of the disc become those of the template. A box
+  says first which menus are replaced, which videos have no slot, what happens to the chapter menus and to the
+  titles without a video, and what the videos get that they had not: a ready-made pop-up menu if the template
+  has them, and chapters spread over a video without any where the menus of the template show chapters. The
+  title written on the main menu (in smaller letters if it needs them to fit; not one that shows the name of a
+  video) and its music can be kept, the pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
+* **Chapters from a file**: in the chapters of a title, **Import a chapter file…** reads the text of OGM and
+  mkvmerge (`CHAPTER01=…`), the chapter XML of Matroska, the metadata text of ffmpeg, a list of times or a
+  list of frame numbers, counted from 0; on the command line, `bdstyler-cli new --chapters VIDEO=FILE`; on
+  Android too. Until now only the chapters that the video itself holds could be taken, so a `.ts` had to be
+  remuxed first.
+
+### Fixed
+
+* **The arrows of a grid of buttons go from row to row.** **Compute the menu navigation**, which the chapter
+  menus use, did not take **Right** at the end of a row to the next row, nor **Left** at its start to the row
+  above: there was no direct way from chapter 4 to chapter 5, or from 8 to 9. They now go on to the next row
+  and back to the one above, and from the last button to the first. The buttons above and below a grid, such
+  as **Play all** or the buttons of the pages, are read with it: **Left** from the first chapter of a page
+  goes to **Previous** and **Right** from its last one to **Next**, also with five buttons a row. Menus made
+  before keep their arrows: use **Compute the menu navigation** on each of them, chapter pages too. The arrows
+  of a list filled column after column stay as they were where linking its rows would make them go round a few
+  buttons only. Reported on the forum.
+
+## 2.12.0 — 2027-01-02
+
+**An empty video slot can be added by hand**, to compose a template with more videos than you have yet
+([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The project file and the `.bdtemplate` file
+do not change: 2.11.0 opens a project or a template that has such a slot, like any other.
+
+### Added
+
+* **Add an empty slot**: the button with the dashed square in the **Titles & videos** heading, the right-click
+  menu of that heading and of the room beside the titles, the command search, and the **Titles** menu of a Mac.
+  The new title is added at the end of the list, named after its place (**Video 3** for the third one), and
+  waits for its video as the slots of the templates do: the videos added afterwards fill it, and **Remove the
+  empty slots** takes it away. No button of a menu leads to it until you give it one.
+* **Add an empty slot on Android** too: beside **Add videos** on a phone; in the heading of the titles of the
+  side panel and in the search for a command on a tablet. The slot that it adds opens on the screen. It has not
+  been run on a phone or a tablet.
+
 ## 2.11.0 — 2027-01-01
 
 **Play all, sound and subtitles by their language, Resume, slideshows of photos, more of the computer in the

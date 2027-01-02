@@ -66,12 +66,13 @@ from bdstyler.core.chapter_menus import (
     refusal,
 )
 from bdstyler.core.chapter_series import SeriesLinks, crosses
-from bdstyler.core.disc_start import start_after_menu_removal
+from bdstyler.core.disc_start import main_menu_start, start_after_menu_removal
 from bdstyler.core.menu_scaling import scale_length, scaled_menu
 from bdstyler.core.page_edit import FieldChange, PageEdit, apply_edit, edit_of, settle_arrows
 from bdstyler.core.page_layout import finish
 from bdstyler.i18n import trc
 from bdstyler.models import (
+    Action,
     ActionKind,
     Button,
     ElementBase,
@@ -156,18 +157,20 @@ def _placed_in(button: Button, cell: Rect) -> None:
 class ChapterMenuUpdate:
     """What brings the pages of a title up to date, to be done in this order: take away the pages
     ``remove_pages`` (by id, the last one first), put in ``add_pages`` (each with its place among
-    the menus of the project, in increasing order), then the edit of each page that changes.
+    the menus of the project, in increasing order), then the edit of each page that changes, and
+    the new end of each menu of ``menu_end_actions`` (``None``: it no longer ends).
     """
 
     title_id: str
     add_pages: tuple[tuple[int, Menu], ...] = ()
     remove_pages: tuple[str, ...] = ()
     edits: tuple[PageEdit, ...] = ()
+    menu_end_actions: tuple[tuple[str, Action | None], ...] = ()
 
     @property
     def is_empty(self) -> bool:
         """Whether the pages are up to date: there is nothing to do."""
-        return not (self.add_pages or self.remove_pages or self.edits)
+        return not (self.add_pages or self.remove_pages or self.edits or self.menu_end_actions)
 
 
 def plan_update(
@@ -188,7 +191,8 @@ def plan_update(
 
 def apply_update(project: Project, plan: ChapterMenuUpdate) -> None:
     """Does ``plan`` (made for ``project`` as it is) to ``project``. A page that goes was the start
-    of the disc, or its main menu: the main menu takes over, as when a menu is deleted.
+    of the disc, or its main menu: the main menu takes over, as when a menu is deleted, and so it
+    does at the end of the menus that led there.
     """
     for menu_id in plan.remove_pages:
         start = start_after_menu_removal(project, menu_id)
@@ -204,6 +208,11 @@ def apply_update(project: Project, plan: ChapterMenuUpdate) -> None:
         if menu is None:
             raise KeyError(edit.menu_id)
         apply_edit(menu, edit)
+    for menu_id, ending in plan.menu_end_actions:
+        ended = project.get_menu(menu_id)
+        if ended is None:
+            raise KeyError(menu_id)
+        ended.end_action = copy.deepcopy(ending)
 
 
 class _Planner:
@@ -272,7 +281,7 @@ class _Planner:
             # first, its own arrangement
             label_place="right" if self.arrangement is not None else "inside",
         )
-        self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
+        self.look = look_of(self.pages[-1])
         self.drafts: dict[MenuResolution, list[Draft]] = {}
         self.names = {menu.name for menu in project.menus}  # the names that the pages cannot take
 
@@ -655,6 +664,12 @@ class _Planner:
         ideal = self._wanted()[number]
         page = ideal.menu
         page.name = self._free_name(number)
+        last = self.pages[-1]  # the new page ends as the last one does, after the same time
+        if last.end_action is not None:
+            page.end_action = copy.deepcopy(last.end_action)
+            if page.end_action.menu_id == last.id:
+                page.end_action.menu_id = page.id
+            page.clip_duration_ms = last.clip_duration_ms
         for rank, (item, grid_id) in enumerate(zip(ideal.items, ideal.grid, strict=True)):
             button = self._existing(page, grid_id)
             self._style(button, self._look_of_rank(rank, len(self.pages)), page)
@@ -713,9 +728,28 @@ class _Planner:
         new = [self._new(number, ids) for number in range(staying, len(wanted))]
         edits += self._incoming(ids)
         last = next(i for i, menu in enumerate(self.project.menus) if menu.id == self.pages[-1].id)
+        removed = tuple(page.id for page in reversed(self.pages[staying:]))
         return ChapterMenuUpdate(
             self.title.id,
             add_pages=tuple((last + 1 + n, menu) for n, menu in enumerate(new)),
-            remove_pages=tuple(page.id for page in reversed(self.pages[staying:])),
+            remove_pages=removed,
             edits=tuple(edits),
+            menu_end_actions=self._ends_without(set(removed)),
+        )
+
+    def _ends_without(self, removed: set[str]) -> tuple[tuple[str, Action | None], ...]:
+        """The new end of the menus that stay and led, at their end, to one of the pages
+        ``removed``: the main menu, and none for the main menu itself.
+        """
+        staying = [menu for menu in self.project.menus if menu.id not in removed]
+        main = self.project.main_menu()
+        main_id = main.id if main is not None and main.id not in removed else None
+        if main_id is None and staying:
+            main_id = staying[0].id
+        return tuple(
+            (menu.id, None if menu.id == main_id else main_menu_start())
+            for menu in staying
+            if menu.end_action is not None
+            and menu.end_action.kind is ActionKind.JUMP_MENU
+            and menu.end_action.menu_id in removed
         )

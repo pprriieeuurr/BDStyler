@@ -77,6 +77,7 @@ def test_its_chapters_are_its_photos(editor: ModuleType, tmp_path: Path) -> None
         ("delete_chapter", {"title_id": title.id, "index": 1}),
         ("auto_chapters", {"title_id": title.id, "minutes": 1.0}),
         ("import_chapters", {"title_id": title.id}),
+        ("import_chapter_file", {"title_id": title.id, "path": str(tmp_path / "chapters.txt")}),
         ("edit_chapter", {"title_id": title.id, "index": 1, "time": "00:00:07.000"}),
     ]
     for operation, arguments in refused:

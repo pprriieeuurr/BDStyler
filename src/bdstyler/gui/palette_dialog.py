@@ -76,6 +76,8 @@ _PAINTED = (
     ("button.normal.fill", tr_noop("fond des boutons")),
     ("button.normal.border", tr_noop("bords des boutons")),
     ("button.normal.text", tr_noop("texte des boutons")),
+    ("button.text.outline", tr_noop("contour du texte des boutons")),
+    ("button.text.shadow", tr_noop("ombre du texte des boutons")),
     ("button.selected", tr_noop("bouton sélectionné")),
     ("button.activated", tr_noop("bouton activé")),
 )

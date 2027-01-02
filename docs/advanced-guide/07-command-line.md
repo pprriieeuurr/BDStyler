@@ -137,26 +137,30 @@ Project saved: C:\Videos\season1.bdstyler
 | `--background [MENU=]IMAGE` | the background picture of a menu (its name or number), or of every menu |
 | `--video-background [MENU=]VIDEO` | a [video behind a menu](04-menus-in-depth.md#a-video-behind-a-menu), or behind every menu (experimental, since 2.8.0) |
 | `--music [MENU=]SOUND` | the music of a menu, or of every menu |
-| `--menu-length [MENU=]SECONDS` | how long the clip of a menu with music or a video lasts: 1 to 3600 seconds, or 0 for automatic (since 2.8.0) |
+| `--menu-length [MENU=]SECONDS` | how long the clip of a menu with music or a video lasts: 1 to 3600 seconds, or 0 for automatic (since 2.8.0); also how long a menu with an end action is shown before it |
 | `--fade-in [MENU=]SECONDS`, `--fade-out [MENU=]SECONDS` | the [fades](04-menus-in-depth.md#the-length-of-a-menu-clip-and-the-fades-of-its-music) of the music of a menu: 0 to 60 seconds (since 2.8.0) |
 | `--picture PICTURE=FILE` | replaces a picture laid on a menu: its number, else the name of its file, else that of the element |
 | `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
 | `--names FILE` | gives the videos the names of a list, one per line, in the order of the slots ([names of the videos](05-templates.md#names-of-the-videos)) |
 | `--subtitles VIDEO=FILE` | adds a subtitle file (SRT, ASS, SSA or WebVTT) to a video, named by its path or its file name |
+| `--chapters VIDEO=FILE` | replaces the chapters of a video with those of a [chapter file](../user-guide/en/05-videos-and-titles.md#chapter-files) |
 | `--keep-order` | the videos in the order of the command line |
 | `--use-copies` | takes the copy of the template for a linked file that cannot be used, instead of stopping |
 | `--overwrite` | replaces a project already there (only a project that BDStyler can open) |
 | `--language CODE`, `--json` | the language of the messages and of the template; the result as JSON |
 
 The `--background`, `--video-background`, `--music`, `--menu-length`, `--fade-in`, `--fade-out`, `--picture`,
-`--text` and `--subtitles` options can be given several times. A text is looked for as it is written, then
+`--text`, `--subtitles` and `--chapters` options can be given several times. A text is looked for as it is written, then
 without regard to capitals: every text or button that has it is replaced. A reference that names nothing, a file
-that cannot be used, two files for one menu or an element changed twice stops the command, and nothing is
-written.
+that cannot be used, two files for one menu or two chapter files for one video, or an element changed twice
+stops the command, and nothing is written.
 
 Without `MENU=`, an option applies to every menu that it can apply to; a menu named takes precedence over it.
 `--background` and `--video-background` cannot both be given to one menu, nor both without `MENU=`.
-`--menu-length` applies to the menus that have a music or a video behind them, `--fade-in` and `--fade-out` to
+`--menu-length` applies to the menus that have a music or a video behind them, or
+[something to do at their end](04-menus-in-depth.md#the-end-of-a-menu) (a template can carry it; 0 gives a still
+one 60 seconds, and a still one is shown 2 seconds at least; no option chooses the end itself), `--fade-in` and
+`--fade-out` to
 those that have a music, after what `--music` and `--video-background` of the same command put there; it is
 an error if none can take them, if a menu named cannot, or if one of them is given twice for one menu or twice
 for all. The seconds may be written with a point or a comma.

@@ -38,7 +38,7 @@ from bdstyler.bdmv.plan import (
     track_languages,
     without_forced_copy_box,
 )
-from bdstyler.core import arrange, media_import
+from bdstyler.core import arrange, chapter_files, media_import
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.chapter_menus import ChapterMenuError
 from bdstyler.core.chapters import (
@@ -100,6 +100,7 @@ from bdstyler.core.slots import (
     lists_without,
     moments_following,
     natural_order,
+    new_slot,
     picture_following_actions,
     set_moments,
     thumbnail_moments,
@@ -143,6 +144,7 @@ from bdstyler.core.video_format import apply_video_format, picture_name, rates_o
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
+    END_ACTION_KINDS,
     Ac3BitRate,
     Action,
     ActionKind,
@@ -230,6 +232,11 @@ LANGUAGES = (
 _COMMON = {"name", "visible", "locked"}
 _FONT = {"font.size", "font.bold", "font.italic"}
 _SHADOW = {"shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}
+#: The outline and the shadow of the label of a button, the same in its three states: those of a
+#: text, under ``style.text_``.
+_LABEL_EFFECTS = tuple(
+    f"text_{name}" for name in sorted({"outline_color", "outline_width"} | _SHADOW)
+)
 _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
     TextElement: _COMMON
     | _FONT
@@ -243,6 +250,7 @@ _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
     Button: _COMMON
     | _FONT
     | {"label", "style.corner_radius", "thumbnail_title_id", "thumbnail_time"}
+    | {f"style.{name}" for name in _LABEL_EFFECTS}
     | button_pictures.FIELDS
     | {
         f"style.{state.value}.{field}"
@@ -849,6 +857,16 @@ class Editor:
         if start is not None:  # the disc started on this menu: it starts on the main menu now
             self.project.first_play = start
 
+    def op_set_menu_end_action(self, menu_id: str, action: Mapping[str, Any] | None = None) -> None:
+        """What follows a menu of the disc once it has been shown for its length; ``None``: a
+        still menu stays, one that moves starts over.
+        """
+        menu = self._disc_menu(menu_id)
+        ending = None if action is None else self._action(action)
+        if ending is not None and ending.kind not in END_ACTION_KINDS:
+            raise EditError(f"not what can follow a menu: {ending.kind.value}")
+        menu.end_action = ending
+
     def op_set_menu(self, menu_id: str, field: str, value: Any) -> None:
         menu = self._menu(menu_id)
         if field not in _MENU_FIELDS:
@@ -1171,8 +1189,9 @@ class Editor:
 
     def op_copy_style(self, menu_id: str, element_id: str, everywhere: bool = False) -> None:
         """Gives the other buttons of the menu, or of the project, the look of this one. Given to
-        the whole project, the standard pop-up menus only take its colors: their sizes and their
-        font fit their rows, and they go on following their titles.
+        the whole project, the standard pop-up menus only take its colors, with the outline and the
+        shadow of its label: their sizes and their font fit their rows, and they go on following
+        their titles.
         """
         source = self._button(menu_id, element_id)
         menus = self.project.every_menu() if everywhere else [self._menu(menu_id)]
@@ -1191,6 +1210,8 @@ class Editor:
                         given, kept = source.style.for_state(state), button.style.for_state(state)
                         kept.fill, kept.border_color = given.fill, given.border_color
                         kept.text_color = given.text_color
+                    for name in _LABEL_EFFECTS:
+                        setattr(button.style, name, getattr(source.style, name))
                 else:
                     button.style = copy.deepcopy(source.style)
                     button.font = copy.deepcopy(source.font)
@@ -1223,6 +1244,14 @@ class Editor:
         set_moments(self.project, thumbnail_moments(self.project, title, fields))
         for name, value in fields.items():
             setattr(title, name, value)
+
+    def op_add_slot(self) -> str:
+        """Adds an empty slot, a title that waits for its video, as **Add an empty slot** does on
+        the desktop; answers its identifier.
+        """
+        title = new_slot(self.project)
+        self.project.add_title(title)
+        return title.id
 
     def op_add_videos(self, paths: Sequence[str]) -> dict[str, Any]:
         """The videos fill the free slots first, then become new titles, as on the desktop;
@@ -1367,6 +1396,20 @@ class Editor:
         if title.media is None or not title.media.chapters:
             raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
         self._set_chapters(title, media_import.chapters_for(title.media))
+
+    def op_import_chapter_file(self, title_id: str, path: str) -> dict[str, list[str]]:
+        """Replaces the chapters with those of the file ``path`` (frame numbers, OGM text,
+        Matroska XML, ffmetadata or a list of instants,
+        :mod:`bdstyler.core.chapter_files`); answers what to tell of the instants left out.
+        """
+        title = self._video_title(title_id)
+        try:
+            imported = chapter_files.import_chapters(Path(path), title.media, title.name)
+        except chapter_files.ChapterFileError as exc:
+            raise EditError(str(exc)) from exc
+        self._set_chapters(title, list(imported.chapters))
+        left_out = imported.beyond or imported.repeated
+        return {"warnings": [chapter_files.summary(imported)] if left_out else []}
 
     def op_generate_chapter_menu(self, title_id: str) -> dict[str, list[str]]:
         """Adds the pages of the chapter menu of the title after the last menu (a button for each
@@ -1821,6 +1864,7 @@ def _with_field(obj: Any, parts: Sequence[str], value: Any) -> Any:
 
 def _converted(name: str, value: Any) -> Any:
     """A value from JSON, as the field ``name`` holds it."""
+    name = name.removeprefix("text_")  # those of the label of a button are kept as a text's are
     if name == "align":
         return TextAlign(value)
     if name in ("fit", "image_fit"):
@@ -1946,6 +1990,19 @@ def _action_state(action: Action) -> dict[str, Any]:
     }
 
 
+def _menu_end_state(menu: Menu, project: Project) -> dict[str, Any] | None:
+    """The end of ``menu`` as it is chosen: none for a menu that would show itself, which the disc
+    reads as no end.
+    """
+    ending, main = menu.end_action, project.main_menu()
+    if ending is None:
+        return None
+    shown = ending.menu_id or (main.id if main is not None else None)
+    if ending.kind is ActionKind.JUMP_MENU and shown == menu.id:
+        return None
+    return _action_state(ending)
+
+
 def _font_state(font: FontStyle) -> dict[str, Any]:
     return {"size": font.size, "bold": font.bold, "italic": font.italic}
 
@@ -2042,6 +2099,7 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
             font=_font_state(element.font),
             style={
                 "corner_radius": style.corner_radius,
+                **{name: getattr(style, name) for name in _LABEL_EFFECTS},
                 **button_pictures.style_state(style, lost),
                 **looks,
             },
@@ -2101,6 +2159,8 @@ def _menu_state(menu: Menu, project: Project, lost: set[Path]) -> dict[str, Any]
         "music": _text(music.path) if music is not None else None,
         "moves": menu.moves,
         "clip_duration": 0 if length is None else (length + 500) // 1000,  # s; 0: automatic
+        "end_action": _menu_end_state(menu, project),
+        "ends": project.end_of_menu(menu) is not None,  # its length counts, moving or not
         # whole seconds, up: a fade is never shown as none
         "fade_in": math.ceil(fades[0] / 1000),
         "fade_out": math.ceil(fades[1] / 1000),

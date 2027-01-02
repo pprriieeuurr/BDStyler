@@ -18,13 +18,23 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.11.0.** It adds a real **Play all** (a button plays several videos in a row), the **choice
-> of the sound and subtitles by their language**, a **Resume** button and **slideshows of photos** (both
-> **experimental**), the **import of DVDStyler projects** (**experimental**, not tried on projects made with
-> DVDStyler) and, in the Android editor, the selection of several elements, copy and paste, the simulation
-> and templates of your own. **Nothing of it has been tried on a set-top player, a phone or a tablet**. It
-> also keeps **Delete**, pressed in the **Title** tab, from removing an element of the menu
-> ([CHANGELOG](CHANGELOG.md)). **The project file moves to schema 15.**
+> **Version 2.13.0.** It adds what was asked for on the forum: the **outline and shadow of the text of
+> buttons**, a **template applied to the project that is open** (**Apply to open project**), **chapters from a
+> file** (OGM and Matroska chapters, ffmpeg metadata, lists of times or of frame numbers) and **what follows a
+> menu after a set time** (**experimental**, never tried on a player); **Left** and **Right** now go from one
+> row of a grid of buttons to the next. **Nothing of it has been tried on a set-top player, a phone or a
+> tablet. The project file moves to schema 16** ([CHANGELOG](CHANGELOG.md)).
+> 2.12.0 added **Add an empty slot**: a title that waits for its video, added by hand, so
+> that a template can take more videos than you have yet
+> ([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The Android editor has it too (tried on
+> no phone or tablet). Discs and project files did not change.
+> 2.11.0 added a real **Play all** (a button plays several videos in a row), the **choice of the sound and
+> subtitles by their language**, a **Resume** button and **slideshows of photos** (both **experimental**),
+> the **import of DVDStyler projects** (**experimental**, not tried on projects made with DVDStyler) and, in
+> the Android editor, the selection of several elements, copy and paste, the simulation and templates of
+> your own. **Nothing of it has been tried on a set-top player, a phone or a tablet**. It also kept
+> **Delete**, pressed in the **Title** tab, from removing an element of the menu. **The project file moved
+> to schema 15.**
 > 2.10.6 fixed subtitle lines missing at the end of a video whose sound starts before
 > its picture (from a subtitle file, or a text, DVD or DVB track), and warns of the lines that a negative
 > time offset takes before the first picture of a copied video; compile such a disc again if a line was
@@ -193,7 +203,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
   pop-up menu: all **experimental** (see above), and each can be taken off. Since 2.11.0, each video of the
   series, wedding, travel and baby templates goes back to the menu at its end, and **Play all** (**The whole
-  trip**) plays them in a row (tried on no set-top player).
+  trip**) plays them in a row (tried on no set-top player). Since 2.13.0, **Apply to open project** gives the
+  project that you work on the menus of another template: its videos take the places of the template and keep
+  their tracks, chapters and settings.
 * **Video names that follow**: the heading and the video buttons of the templates show the names of the videos,
   and renaming a video rewrites them. A **list of names** (a text file, one name per line) names all the videos
   at once, also each time a project is made from a template; any text or button can be made to show a video's
@@ -209,15 +221,19 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   **Export…** writes one, **Import a template…** (or a drop on the window, or a double click where BDStyler
   is installed) adds one that you received. A template holds no video, photo, subtitle, chapter or pop-up
   menu: a slideshow becomes an empty video slot. Since 2.11.0, the Android editor keeps and shares them too
-  (tried on no phone or tablet).
+  (tried on no phone or tablet). Since 2.12.0, **Add an empty slot** adds video slots by hand, for a
+  template with more videos than you have.
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
   more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
-  them, not looked at closely yet); moving, resizing (several selected elements together too, since 2.8.0),
+  them, not looked at closely yet), and an outline and a shadow for the **label of a button**, drawn in the
+  pictures of the button, in its colors (tried on no player); moving, resizing (several selected elements together too, since 2.8.0),
   snapping (to the other items, the frame, the safe areas, the guides and the grid), rulers with guides you drag
   out of them, alignment and even spacing, grouping, a layers list (hide, lock, rename, reorder), copy and paste
   (from one menu or project to another), zoom, undo/redo.
+  Since 2.13.0, a menu of the disc can also stop the playback, play a title or show another menu **once it has
+  been shown for a set time** (**experimental, never tried on a player**).
   Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
   a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show
   **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
@@ -253,13 +269,15 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of
   the other videos, then the main menu, one that plays the title from the start and one that closes it —,
-  and you change it like any other menu; a menu that you leave as it is, its colors aside, follows its title
-  by itself. A track chosen there changes at once and stays chosen for the titles that follow, a chapter is
-  reached without starting the movie again, and every button closes the menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
+  and you change it like any other menu; a menu that you leave as it is, its colors and the outline and shadow
+  of its labels aside, follows its title by itself. A track chosen there changes at once and stays chosen for
+  the titles that follow, a chapter is reached without starting the movie again, and every button closes the
+  menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
   back and VLC played it; the [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a
   player, `--popup`.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
-  ↻ to convert), chapters (typed in, automatic every N minutes, taken from the file, or **detected** at
+  ↻ to convert), chapters (typed in, automatic every N minutes, taken from the video or from a
+  **chapter file** (frame numbers, OGM, Matroska XML, ffmetadata), or **detected** at
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;
   placed on the picture of the video, with a slider and steps of one picture), **deinterlacing** of an
   interlaced video (automatic from the analysis, or chosen for each title; an experimental choice
@@ -538,9 +556,10 @@ where the same commands use `.venv/bin/python`.
    videos fill the free slots of the template first, in the order of their names, then become new titles,
    each one analyzed right away (tracks, chapters, compliance). Double-click a free slot in the list of the
    titles, on the left, to choose its video alone; **Remove the empty slots**, above that list, takes out
-   the slots left over and the buttons that lead to them.
+   the slots left over and the buttons that lead to them. **Add an empty slot**, above that list too, adds
+   a title that waits for its video.
 
-   ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
+   ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the buttons that import a template and apply the selected one to the open project](docs/images/start-page.png)
 
 2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
    and subtitles, and makes its pop-up menu. A right click in that list also adds a slideshow of photos

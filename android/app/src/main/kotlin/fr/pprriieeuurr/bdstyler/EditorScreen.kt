@@ -111,7 +111,8 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
             purpose is Purpose.AddImage || purpose is Purpose.ElementImage || purpose is Purpose.ButtonImage ||
                 purpose is Purpose.BackgroundImage || kind == "image" -> document.launch(arrayOf("image/*"))
             purpose is Purpose.Music || kind == "audio" -> document.launch(arrayOf("audio/*"))
-            purpose is Purpose.Subtitle || kind == "subtitle" -> document.launch(arrayOf("*/*"))
+            purpose is Purpose.Subtitle || kind == "subtitle" || purpose is Purpose.ChapterFile ->
+                document.launch(arrayOf("*/*"))
             seesAllVideos(context) -> {
                 model.purpose = null
                 model.chooseVideos(purpose)

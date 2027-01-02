@@ -1832,6 +1832,10 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
+msgid "Fin des menus : fonction expérimentale, jamais essayée sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Musique des menus : fonction expérimentale, relue par des logiciels et "
 "encore peu essayée sur platine."
@@ -1928,7 +1932,7 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py bdstyler/core/descriptions.py
-#: bdstyler/core/pipeline.py
+#: bdstyler/core/pipeline.py bdstyler/gui/restyle_dialog.py
 #, python-brace-format
 msgid "« {name} »"
 msgstr ""
@@ -3430,8 +3434,8 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid ""
-"durée d'un menu avec musique ou vidéo de fond (nom ou numéro), ou de tous ; "
-"0 : automatique"
+"durée d'un menu avec musique, vidéo de fond ou action de fin (nom ou "
+"numéro), ou de tous ; 0 : automatique"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3465,6 +3469,12 @@ msgstr ""
 
 #: bdstyler/cli.py
 msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
+msgstr ""
+
+#: bdstyler/cli.py
+msgid ""
+"remplace les chapitres d'une vidéo par ceux d'un fichier (OGM, XML Matroska, "
+"ffmetadata, instants ou numéros d'images)"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3760,9 +3770,14 @@ msgstr ""
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid "--chapters : un seul fichier par vidéo, pas plusieurs pour « {video} »"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid ""
-"--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
-"« {value} »"
+"{option} attend « vidéo=fichier », la vidéo étant une de celles données : « "
+"{value} »"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -4242,6 +4257,108 @@ msgstr ""
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr ""
 
+#: bdstyler/core/chapter_files.py bdstyler/subtitles.py
+#, python-brace-format
+msgid "Lecture impossible de « {name} » : {error}"
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Fichier de chapitres trop gros (plus de 1 Mio) : {name}"
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » n'est pas un fichier texte."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Aucun chapitre dans « {name} »."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} », ligne {line} : « {text} » n'est pas compris."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"« {name} », ligne {line} : les instants HH:MM:SS:images ne sont pas lus. "
+"Donnez HH:MM:SS.mmm ou des numéros d'images."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"« {name} » mêle des numéros d'images et des instants (ligne {line}) : un "
+"seul genre à la fois."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » n'est pas un fichier de chapitres Matroska lisible."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"La cadence de la vidéo de « {name} » est inconnue : analysez-la avant "
+"d'importer des numéros d'images."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid ""
+"La vidéo de « {name} » n'a pas une cadence constante : des numéros d'images "
+"n'y désignent pas un instant sûr. Donnez des instants HH:MM:SS.mmm."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "Aucun chapitre de « {name} » ne commence avant la fin de la vidéo."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "« {name} » a {count} chapitres : un titre en prend {maximum} au plus."
+msgstr ""
+
+#: bdstyler/core/chapter_files.py bdstyler/core/chapters.py
+#: bdstyler/core/dvdstyler_import.py bdstyler/core/media_import.py
+#: bdstyler/core/slots.py bdstyler/core/templates.py
+#: bdstyler/models/chapter_pages.py
+#, python-brace-format
+msgid "Chapitre {number}"
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} chapitre importé du fichier"
+msgid_plural "{count} chapitres importés du fichier"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "numéros d'images lus à {rate} i/s"
+msgstr ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} laissé de côté : après la fin de la vidéo"
+msgid_plural "{count} laissés de côté : après la fin de la vidéo"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/chapter_files.py
+#, python-brace-format
+msgid "{count} laissé de côté : au même instant qu'un autre"
+msgid_plural "{count} laissés de côté : au même instant qu'un autre"
+msgstr[0] ""
+msgstr[1] ""
+
 #: bdstyler/core/chapter_menu_update.py bdstyler/core/chapter_menus.py
 msgctxt "bouton de menu"
 msgid "Début"
@@ -4294,9 +4411,9 @@ msgstr ""
 msgid "Depuis le début"
 msgstr ""
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/standard_popup.py
-#: bdstyler/core/templates.py bdstyler/gui/chapter_editor.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/core/chapter_menus.py bdstyler/core/restyle.py
+#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
+#: bdstyler/gui/chapter_editor.py bdstyler/gui/title_panel.py
 msgid "Chapitres"
 msgstr ""
 
@@ -4342,13 +4459,6 @@ msgstr ""
 
 #: bdstyler/core/chapters.py
 msgid "L'intervalle de chapitrage automatique doit être d'au moins 1 seconde"
-msgstr ""
-
-#: bdstyler/core/chapters.py bdstyler/core/dvdstyler_import.py
-#: bdstyler/core/media_import.py bdstyler/core/slots.py
-#: bdstyler/core/templates.py bdstyler/models/chapter_pages.py
-#, python-brace-format
-msgid "Chapitre {number}"
 msgstr ""
 
 #: bdstyler/core/chapters.py
@@ -5743,7 +5853,7 @@ msgstr[1] ""
 msgid "« {name} » ne contient aucune piste audio."
 msgstr ""
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/gui/chapter_editor.py
 #, python-brace-format
 msgid "Analyse de « {name} »…"
 msgstr ""
@@ -6380,7 +6490,8 @@ msgid_plural "Impossible d'effacer {paths} : supprimez-les vous-même."
 msgstr[0] ""
 msgstr[1] ""
 
-#: bdstyler/core/playback.py bdstyler/gui/title_panel.py
+#: bdstyler/core/playback.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Menu « {name} »"
 msgstr ""
@@ -6421,6 +6532,11 @@ msgstr ""
 #: bdstyler/core/playback.py
 #, python-brace-format
 msgid "Fin de « {title} » → {where}"
+msgstr ""
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "Fin du menu « {name} » → {where}"
 msgstr ""
 
 #: bdstyler/core/playback.py
@@ -6560,14 +6676,14 @@ msgstr ""
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
 msgid ""
-"le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) : il n'a pas "
-"de durée à choisir"
+"le menu « {name} » ne s'anime pas (ni musique ni vidéo de fond) et n'a pas "
+"d'action de fin : il n'a pas de durée à choisir"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py
 msgid ""
-"aucun menu ne s'anime (ni musique ni vidéo de fond) : --menu-length ne peut "
-"rien changer"
+"aucun menu ne s'anime (ni musique ni vidéo de fond) ni n'a d'action de fin : "
+"--menu-length ne peut rien changer"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py
@@ -6652,6 +6768,12 @@ msgstr ""
 msgid "Diaporama"
 msgstr ""
 
+#: bdstyler/core/slots.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr ""
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
@@ -6684,11 +6806,6 @@ msgstr ""
 #: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/main_window.py
 #: bdstyler/gui/shell/title_bar.py
 msgid "Fermer"
-msgstr ""
-
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
 msgstr ""
 
 #: bdstyler/core/standard_popup.py
@@ -8102,6 +8219,16 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/actions.py
+msgid "Ajouter un &emplacement vide"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Un titre sans vidéo, à remplir plus tard ou à garder dans un modèle ; les "
+"vidéos ajoutées ensuite le remplissent"
+msgstr ""
+
+#: bdstyler/gui/actions.py
 msgid "&Retirer les emplacements vides"
 msgstr ""
 
@@ -8887,6 +9014,17 @@ msgid "Remplace les chapitres par ceux que contient la vidéo."
 msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
+msgid "Importer un fichier de chapitres…"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid ""
+"Remplace les chapitres par ceux d'un fichier : texte OGM (CHAPTER01=…), XML "
+"Matroska, ffmetadata, ou un instant HH:MM:SS.mmm ou un numéro d'image par "
+"ligne."
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
 msgid ""
 "Images noires ou silences : les coupures entre séquences, par exemple les "
 "pauses publicitaires d'un enregistrement. Noir et silence : les deux à la "
@@ -8980,6 +9118,15 @@ msgid "{count} chapitre repris du fichier."
 msgid_plural "{count} chapitres repris du fichier."
 msgstr[0] ""
 msgstr[1] ""
+
+#: bdstyler/gui/chapter_editor.py
+msgid "Importer un fichier de chapitres"
+msgstr ""
+
+#: bdstyler/gui/chapter_editor.py
+#, python-brace-format
+msgid "Chapitres ({patterns});;Tous les fichiers (*)"
+msgstr ""
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Détection annulée : les chapitres n'ont pas changé."
@@ -10119,6 +10266,11 @@ msgstr ""
 msgid "Ajouter des vidéos"
 msgstr ""
 
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "Emplacement « {name} » ajouté"
+msgstr ""
+
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
 msgid "Ajouter un diaporama"
 msgstr ""
@@ -10275,6 +10427,10 @@ msgstr ""
 msgid ""
 "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
+msgstr ""
+
+#: bdstyler/gui/main_window.py
+msgid "Fin, dans un menu : la fin de sa durée"
 msgstr ""
 
 #: bdstyler/gui/main_window.py
@@ -10582,6 +10738,11 @@ msgstr ""
 msgid "Refaire le menu pop-up"
 msgstr ""
 
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/shell/sidebar.py
+msgid "Ajouter un emplacement vide"
+msgstr ""
+
 #: bdstyler/gui/operations.py
 msgid "Modifier le diaporama"
 msgstr ""
@@ -10633,6 +10794,10 @@ msgstr ""
 
 #: bdstyler/gui/operations.py
 msgid "Reprendre les chapitres du fichier"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Importer des chapitres"
 msgstr ""
 
 #: bdstyler/gui/operations.py
@@ -10746,6 +10911,14 @@ msgstr ""
 
 #: bdstyler/gui/palette_dialog.py
 msgid "texte des boutons"
+msgstr ""
+
+#: bdstyler/gui/palette_dialog.py
+msgid "contour du texte des boutons"
+msgstr ""
+
+#: bdstyler/gui/palette_dialog.py
+msgid "ombre du texte des boutons"
 msgstr ""
 
 #: bdstyler/gui/palette_dialog.py
@@ -11080,6 +11253,29 @@ msgid "Activé"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Le menu reste affiché pendant cette durée, puis la platine fait ce qui est "
+"choisi à la fin."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"À la fin de cette durée, la platine fait ce qui est choisi au lieu de "
+"relancer le menu. En automatique, le menu dure au moins 5 minutes. Si la fin "
+"lit une vidéo, un bouton « Reprendre la lecture » ne sait plus où en était "
+"le film."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"À la fin de cette durée, la platine relance le menu après un court moment de "
+"noir : plus elle est courte, plus cela arrive souvent. En automatique, le "
+"menu dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 "
+"minutes) ; sa musique est jouée en entier. Sans musique, sa vidéo est jouée "
+"en entier, 10 minutes au plus."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "Opacité du fond"
 msgstr ""
 
@@ -11119,13 +11315,13 @@ msgstr ""
 msgid "Supprimer l'action"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
-#: bdstyler/gui/slideshow_editor.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/restyle_dialog.py
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/slideshow_editor.py
 msgid "Monter"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
-#: bdstyler/gui/slideshow_editor.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/restyle_dialog.py
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/slideshow_editor.py
 msgid "Descendre"
 msgstr ""
 
@@ -11359,25 +11555,52 @@ msgstr ""
 msgid "(premier bouton)"
 msgstr ""
 
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Ce que fait la platine quand le menu a été affiché pendant sa durée. Le "
+"décompte continue pendant qu'on se déplace dans le menu. Fonction "
+"expérimentale, jamais essayée sur une platine."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "À la fin de sa durée"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Le menu recommence"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Le menu reste affiché"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+msgid "Arrêter la lecture"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Lire « {name} »"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+msgid "Retour au menu principal"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Fin du menu"
+msgstr ""
+
 #: bdstyler/gui/properties_panel.py bdstyler/gui/slideshow_editor.py
 msgid " s"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
-msgid "Automatique (≥ 5 min)"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid ""
-"À la fin de cette durée, la platine relance le menu après un court moment de "
-"noir : plus elle est courte, plus cela arrive souvent. En automatique, le "
-"menu dure au moins 5 minutes, et au moins autant que sa vidéo (jusqu'à 10 "
-"minutes) ; sa musique est jouée en entier. Sans musique, sa vidéo est jouée "
-"en entier, 10 minutes au plus."
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
 msgid "Durée du menu"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
+msgid "Automatique (≥ 5 min)"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
@@ -11586,6 +11809,10 @@ msgid "Contour"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
+msgid "Ombre"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Épaisseur du contour"
 msgstr ""
 
@@ -11626,10 +11853,6 @@ msgid "Angle du dégradé"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
-msgid "Ombre"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Couleur de l'ombre"
 msgstr ""
 
@@ -11643,6 +11866,14 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
 msgid "Flou"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
+msgid "Contour du texte"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
+msgid "Ombre du texte"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/several_style.py
@@ -11788,6 +12019,187 @@ msgid ""
 "perdues."
 msgstr ""
 
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Appliquer « {name} » au projet"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid ""
+"Les menus du projet deviennent ceux du modèle. Les vidéos gardent leurs "
+"pistes, leurs chapitres et leurs réglages, et les menus pop-up retouchés "
+"restent. Ctrl+Z rend ensuite le projet d'avant."
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid "Vidéos, dans l'ordre des emplacements"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid "&Retirer les emplacements sans vidéo"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid "Garder la &musique du menu principal"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid "&Appliquer"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "{video} → {place}"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "{video} → sans bouton"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Garder le &titre « {title} » sur le menu principal"
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Menu remplacé, avec ses images et ses textes : {menus}."
+msgid_plural "Menus remplacés, avec leurs images et leurs textes : {menus}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Musique retirée avec son menu : {menus}."
+msgid_plural "Musiques retirées avec leurs menus : {menus}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Vidéo de fond retirée avec son menu : {menus}."
+msgid_plural "Vidéos de fond retirées avec leurs menus : {menus}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Action de fin de durée retirée avec son menu : {menus}."
+msgid_plural "Actions de fin de durée retirées avec leurs menus : {menus}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid ""
+"{count} vidéo n'a pas de place dans ce modèle : elle reste sur le disque, "
+"sans bouton à elle dans les menus."
+msgid_plural ""
+"{count} vidéos n'ont pas de place dans ce modèle : elles restent sur le "
+"disque, sans bouton à elles dans les menus."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Menu de chapitres refait dans le style du modèle : {videos}."
+msgid_plural "Menus de chapitres refaits dans le style du modèle : {videos}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid ""
+"Ce modèle n'a pas de place pour le menu de chapitres de {videos} : il est "
+"retiré (« Générer le menu de chapitres » le refait)."
+msgid_plural ""
+"Ce modèle n'a pas de place pour les menus de chapitres de {videos} : ils "
+"sont retirés (« Générer le menu de chapitres » les refait)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres retiré, la vidéo n'ayant pas deux chapitres : {videos}."
+msgid_plural ""
+"Menus de chapitres retirés, les vidéos n'ayant pas deux chapitres : {videos}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid ""
+"« {video} » : les menus du modèle montrent {shown} chapitre sur {total}."
+msgid_plural ""
+"« {video} » : les menus du modèle montrent {shown} chapitres sur {total}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "{count} chapitre réparti est ajouté à « {video} », qui n'en avait pas."
+msgid_plural ""
+"{count} chapitres répartis sont ajoutés à « {video} », qui n'en avait pas."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Un menu pop-up (expérimental) est ajouté à : {videos}."
+msgid_plural "Des menus pop-up (expérimentaux) sont ajoutés à : {videos}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Au démarrage, le disque lit « {video} »."
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid ""
+"Le titre du menu principal ne tient pas dans ce modèle, même en plus petits "
+"caractères : il sera coupé."
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "{count} emplacement sans vidéo est retiré, avec ses boutons."
+msgid_plural ""
+"{count} emplacements sans vidéo sont retirés, avec leurs boutons."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Titre sans vidéo du projet retiré : {titles}."
+msgid_plural "Titres sans vidéo du projet retirés : {titles}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "{count} emplacement reste à remplir."
+msgid_plural "{count} emplacements restent à remplir."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_dialog.py
+msgid "Dans ce modèle, cet emplacement n'a pas de bouton."
+msgstr ""
+
+#: bdstyler/gui/restyle_dialog.py
+#, python-brace-format
+msgid "Dans ce modèle, {count} de ces emplacements n'a pas de bouton."
+msgid_plural "Dans ce modèle, {count} de ces emplacements n'ont pas de bouton."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/restyle_ops.py
+msgid "Appliquer un modèle"
+msgstr ""
+
 #: bdstyler/gui/several_style.py bdstyler/gui/slideshow_editor.py
 msgid "(plusieurs)"
 msgstr ""
@@ -11923,6 +12335,15 @@ msgstr ""
 
 #: bdstyler/gui/shell/file_view.py
 msgid "Créer le projet"
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
+msgid "Appliquer au projet ouvert"
+msgstr ""
+
+#: bdstyler/gui/shell/file_view.py
+msgid ""
+"Les menus du projet ouvert deviennent ceux du modèle ; ses vidéos restent."
 msgstr ""
 
 #: bdstyler/gui/shell/file_view.py
@@ -12475,6 +12896,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou choisissez « Ajouter des vidéos… »."
+msgid_plural ""
+"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
+"dans la fenêtre, ou choisissez « Ajouter des vidéos… »."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/template_files.py
+msgid "Modèle non appliqué"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+msgid "Ce modèle n'a aucun emplacement vidéo."
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid "Modèle « {name} » appliqué au projet"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
 msgid "Modèle introuvable"
 msgstr ""
 
@@ -12485,17 +12930,6 @@ msgstr ""
 #: bdstyler/gui/template_files.py
 msgid "Modèle illisible"
 msgstr ""
-
-#: bdstyler/gui/template_files.py
-#, python-brace-format
-msgid ""
-"Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou choisissez « Ajouter des vidéos… »."
-msgid_plural ""
-"Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-"dans la fenêtre, ou choisissez « Ajouter des vidéos… »."
-msgstr[0] ""
-msgstr[1] ""
 
 #: bdstyler/gui/template_files.py
 msgid "Fichiers liés non utilisés"
@@ -12980,19 +13414,6 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "Retour au menu principal"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Lire « {name} »"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
-msgid "Arrêter la lecture"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Un titre du disque a au plus {count} pistes audio."
 msgstr ""
@@ -13386,6 +13807,18 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "Fin du menu « {name} »"
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"{where} : un menu ne peut qu'arrêter la lecture, lire un titre ou aller à un "
+"menu : le disque est écrit sans cette action."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "Menu « {name} » : sa durée doit aller de 1 seconde à 1 heure."
 msgstr ""
 
@@ -13636,11 +14069,6 @@ msgstr ""
 #: bdstyler/subtitle_vtt.py
 #, python-brace-format
 msgid "« {name} » ne contient aucun sous-titre WebVTT lisible."
-msgstr ""
-
-#: bdstyler/subtitles.py
-#, python-brace-format
-msgid "Lecture impossible de « {name} » : {error}"
 msgstr ""
 
 #: bdstyler/subtitles.py

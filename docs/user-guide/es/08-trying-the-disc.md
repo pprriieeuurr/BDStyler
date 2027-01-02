@@ -22,7 +22,7 @@ principio, con su menú abierto. Pulsa **F5** otra vez, o haz clic en **Edición
 | **Inicio** | Top Menu | vuelve al menú principal, desde cualquier sitio |
 | **AvPág** | Siguiente | capítulo siguiente del título en reproducción |
 | **RePág** | Anterior | capítulo anterior del título en reproducción |
-| **Fin** | | salta al final del título en reproducción, para ver qué viene después (en una [serie de títulos seguidos](07-buttons.md#reproducir-títulos-seguidos), el siguiente) |
+| **Fin** | | en un menú con [algo que hacer al final](06-menus.md#lo-que-sigue-a-un-menú), lo hace; durante un título, salta a su final, para ver qué viene después (en una [serie de títulos seguidos](07-buttons.md#reproducir-títulos-seguidos), el siguiente) |
 | **P** | Pop-up | abre el menú emergente del título en reproducción, sobre él, o lo cierra |
 
 ![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/es/simulation.webp)
