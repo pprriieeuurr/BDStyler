@@ -65,7 +65,8 @@ MENU_CHANNELS: Final = 2
 class _Sound(NamedTuple):
     """What a measure reads: audio stream ``stream`` of ``source`` (``None``: its first), brought
     to ``channels`` channels, for its first ``seconds`` (``None``: all of it). ``music``: it is
-    the music of a menu, read as :data:`~bdstyler.encoders.tools.SOUND_INPUT` says.
+    the music of a menu, read as :data:`~bdstyler.encoders.tools.SOUND_INPUT` says. ``companion``:
+    a stream that ffmpeg reads as well, the TrueHD of ``stream`` when that is its AC-3 core.
     """
 
     source: Path
@@ -73,6 +74,7 @@ class _Sound(NamedTuple):
     channels: int
     seconds: float | None
     music: bool = False
+    companion: int | None = None
 
 
 def _music_of(menu: MenuPlan) -> _Sound:
@@ -107,7 +109,13 @@ def _measured(track: _ClipTrack) -> bool:
 
 
 def _sound(job: _ClipJob, track: _ClipTrack) -> _Sound:
-    return _Sound(job.title.source, track.stream, track.channels, job.duration_s)
+    return _Sound(
+        job.title.source,
+        track.stream,
+        track.channels,
+        job.duration_s,
+        companion=track.companion,
+    )
 
 
 def _to_measure(plan: DiscPlan, jobs: Sequence[_ClipJob]) -> dict[_Sound, str]:
@@ -172,6 +180,7 @@ def measure_all(
                 channels=sound.channels,
                 duration_s=sound.seconds,
                 sound=sound.music,
+                companion=sound.companion,
                 ffmpeg=ffmpeg,
                 on_fraction=context.window(start, end, message),
                 cancel=context.cancel,
