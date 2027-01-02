@@ -246,6 +246,7 @@ from bdstyler.encoders.ffprobe import (
     probe_rotation,
     probe_sound,
     sounds_of_unknown_rate,
+    truehd_cores,
 )
 from bdstyler.encoders.runner import ProcessTimeout
 from bdstyler.encoders.tools import SERVICE_NAME, SOUND_INPUT, TOOL_HINT, lacks_libx264
@@ -463,6 +464,10 @@ class _ClipTrack:
     sample_rate: int = 48_000
     bit_depth: int = 16
     gain_db: float | None = None
+    #: The TrueHD stream whose PID holds ``stream``, the AC-3 core of a Blu-ray stream, read as
+    #: well when it is measured: ffmpeg can give nothing of a core that it reads alone
+    #: (:func:`~bdstyler.encoders.ffprobe.truehd_cores`).
+    companion: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -875,8 +880,14 @@ def _audio_args(encode: Any, track: _ClipTrack, k: int) -> list[str]:
     return args
 
 
-def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]) -> _ClipTrack:
-    """Clip track for ``audio``; ``audio_streams``: indexes of the file's audio streams.
+def _clip_track(
+    title: TitlePlan,
+    audio: AudioPlan,
+    audio_streams: Sequence[int],
+    companions: Mapping[int, int] | None = None,
+) -> _ClipTrack:
+    """Clip track for ``audio``; ``audio_streams``: indexes of the file's audio streams;
+    ``companions``: the TrueHD stream of each of its AC-3 cores of a Blu-ray stream.
 
     Without a designated stream, it is the file's first audio stream — or silence if it has none.
     """
@@ -903,6 +914,7 @@ def _clip_track(title: TitlePlan, audio: AudioPlan, audio_streams: Sequence[int]
         bit_rate=audio.bit_rate,
         sample_rate=audio.sample_rate,
         bit_depth=audio.bit_depth,
+        companion=None if stream is None or companions is None else companions.get(stream),
     )
 
 
@@ -1604,6 +1616,7 @@ class BdmvkitWriter:
         infos: dict[Path, MediaInfo] = {}
         probings: dict[Path, tuple[str, ...]] = {}
         starts: dict[Path, FileStarts] = {}
+        companions: dict[Path, Mapping[int, int]] = {}  # the TrueHD of each AC-3 core
         jobs: list[_ClipJob] = []
         for title in plan.titles:
             context.check()
@@ -1637,10 +1650,15 @@ class BdmvkitWriter:
                 else:
                     turned = self._rotation(title.source, info.video.index)
             audio_streams = [stream.index for stream in info.audio]
+            if title.source not in companions:
+                companions[title.source] = self._companions(title.source, info)
             job = _ClipJob(
                 title=title,
                 video_stream=info.video.index,
-                tracks=tuple(_clip_track(title, audio, audio_streams) for audio in title.audio),
+                tracks=tuple(
+                    _clip_track(title, audio, audio_streams, companions[title.source])
+                    for audio in title.audio
+                ),
                 duration_s=duration_ms / 1000,
                 subtitles=tuple(
                     _clip_subtitle(title, subtitle, info, assets_dir)
@@ -2767,6 +2785,13 @@ class BdmvkitWriter:
     def _probe(self, source: Path) -> MediaInfo:
         try:
             return probe_media(source)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
+
+    def _companions(self, source: Path, info: MediaInfo) -> Mapping[int, int]:
+        """:func:`~bdstyler.encoders.ffprobe.truehd_cores`, a failure said as the writer says it."""
+        try:
+            return truehd_cores(source, info)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc
 

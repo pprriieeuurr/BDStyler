@@ -72,6 +72,7 @@ __all__ = [
     "probe_sound",
     "run_probe",
     "timing_command",
+    "truehd_cores",
 ]
 
 #: ffprobe field orders that indicate an interlaced stream, with the field that comes first in
@@ -769,6 +770,31 @@ def _empty_core(stream: Mapping[str, Any], streams: Iterable[Any]) -> bool:
         and not _int(stream.get("channels"))
         and stream.get("id") in _truehd_pids(streams)
     )
+
+
+def truehd_cores(
+    path: Path, info: MediaInfo, *, ffprobe: str | None = None, timeout: float = 60.0
+) -> dict[int, int]:
+    """By the index of each AC-3 core of ``path`` (``info``: its analysis), the index of the TrueHD
+    stream that holds it on its PID, for a Blu-ray stream (``.m2ts``). What reads a core alone must
+    read its TrueHD as well: read alone, a core can give no packet and no error (seen with ffmpeg
+    9.0.2, from a file with a picture too), which the loudness measure takes for silence. The
+    writer of a disc reads the picture with it, which gave the core; it reads the TrueHD as well.
+
+    Raises as :func:`probe_answer`.
+    """
+    if "mpegts" not in (info.container or "").split(","):
+        return {}
+    if not {"ac3", "truehd"} <= {stream.codec for stream in info.audio}:
+        return {}
+    answer = probe_answer(path, ffprobe=ffprobe, timeout=timeout)
+    streams = [s for s in answer.get("streams") or [] if isinstance(s, Mapping)]
+    tracks = _truehd_pids(streams)
+    return {
+        _int(stream.get("index")) or 0: tracks[stream["id"]]
+        for stream in streams
+        if stream.get("codec_name") == "ac3" and stream.get("id") in tracks
+    }
 
 
 # --------------------------------------------------------------------------- #

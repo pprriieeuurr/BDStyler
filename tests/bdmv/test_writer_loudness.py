@@ -272,6 +272,20 @@ class TestWhichSoundsAreMeasured:
         assert film == f"[0:1]{GAIN},apad[a0];[0:3]apad[a3];[0:1]{GAIN},apad[a4]"
         assert bonus == f"[0:1]{GAIN},apad[a0]"
 
+    def test_the_core_of_a_truehd_is_measured_with_it(
+        self,
+        fake_kit: SimpleNamespace,
+        fake_loudness: FakeLoudness,
+        prepared: Prepared,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The AC-3 core of a Blu-ray stream, read alone, can give nothing to the meter."""
+        monkeypatch.setattr(bdmvkit_writer, "truehd_cores", lambda source, info: {2: 1})
+        fake_kit.media[FILM] = media(Path(FILM), seconds=1800.0, audio=(1, 2))
+        write(levelled(with_sound(prepared, AudioPlan(stream_index=2, channels=6))), prepared)
+        measured = [(c.stream, c.companion) for c in fake_loudness.calls if c.source.name == FILM]
+        assert measured == [(2, 1)]
+
     def test_a_silence_made_up_for_a_file_without_sound_is_not(
         self, fake_kit: SimpleNamespace, fake_loudness: FakeLoudness, prepared: Prepared
     ) -> None:

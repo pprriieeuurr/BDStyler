@@ -30,6 +30,7 @@ from bdstyler.encoders.ffprobe import (
     probe_sound,
     run_probe,
     sounds_of_unknown_rate,
+    truehd_cores,
 )
 from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import (
@@ -1053,3 +1054,33 @@ class TestTrueHdOfABluRay:
         assert [a.codec for a in probe_media(source, ffprobe="ffprobe").audio] == ["truehd"]
         assert len(commands) == 1
         assert sounds_of_unknown_rate(source, ffprobe="ffprobe") == frozenset()
+
+    def test_the_cores_are_found_with_their_truehd(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "disc.m2ts"
+        source.write_bytes(b"x")
+        answer = blu_ray(THD, CORE, AC3_ALONE)
+        self.answering(monkeypatch, answer)
+        info = parse_probe(answer, source)
+        assert truehd_cores(source, info, ffprobe="ffprobe") == {2: 1}
+
+    @pytest.mark.parametrize(
+        ("answer", "container"),
+        [
+            (blu_ray(THD, CORE), "matroska,webm"),  # a Matroska file keeps the core apart
+            (blu_ray(AC3_ALONE), "mpegts"),  # no TrueHD: nothing is read
+        ],
+    )
+    def test_nothing_else_is_asked_of_the_file(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        answer: dict[str, Any],
+        container: str,
+    ) -> None:
+        commands = self.answering(monkeypatch, answer)
+        info = parse_probe(answer, tmp_path / "film")
+        info.container = container
+        assert truehd_cores(tmp_path / "film", info, ffprobe="ffprobe") == {}
+        assert commands == []
