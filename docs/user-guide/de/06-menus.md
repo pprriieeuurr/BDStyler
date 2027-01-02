@@ -734,7 +734,8 @@ Einstellungen.
   Projekts und die Einstellungen der Disc bleiben.
 * Der **Titel** auf dem Hauptmenü und seine **Musik** bleiben, auch wenn die Vorlage eigene hat, sofern Sie
   ihre Kästchen nicht abwählen. Ein Titel, der für den der Vorlage zu lang ist, wird kleiner geschrieben,
-  und das Fenster sagt es, wenn er trotzdem abgeschnitten würde.
+  und das Fenster sagt es, wenn er trotzdem abgeschnitten würde. Ein Titel, der den Namen eines Videos
+  zeigt, wird nicht übernommen.
 * Was das **Hauptmenü** [an seinem Ende](#was-nach-einem-menü-geschieht) tut, und nach welcher Zeit, bleibt
   ebenfalls erhalten. Die Enden der anderen Menüs verschwinden mit ihnen, und das Fenster nennt sie.
 * Ein **Platzhalter ohne Video** wird mit seinen Schaltflächen entfernt, sofern Sie **Platzhalter ohne Video

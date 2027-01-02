@@ -53,7 +53,7 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 12 | 2.6.0 and its fixes | the DVD discs: `"dvd5"` and `"dvd9"` for `disc_type` (AVCHD, experimental) |
 | 13 | 2.7.0 and its fixes | the texts that show the name of a title: `name_title_id` for a [text](#text) and a [button](#button) |
 | 14 | 2.8.0 to 2.10.6 | the length of the clip of a menu that moves (`clip_duration_ms`) and the fades of its music (`fade_in_ms`, `fade_out_ms`) ([menu](#menu)), the length of its background video (`video_duration_ms`, [background](#background)), and the text of a video button apart from its picture (`label_rect` of a [button](#button)) |
-| 15 | 2.11.0 | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
+| 15 | 2.11.0 and 2.12.0 | the actions that play several titles one after the other (`"play_titles"` and `title_ids`) and that resume playback (`"resume"`, experimental), the sound and subtitles chosen by their language (`language` of an [action](#action)), and the photo slideshow of a title (`slideshow`, experimental: [title](#title), [slideshow](#slideshow)) |
 | 16 | 2.13.0 | the outline and the shadow of the label of a button: `text_outline_color`, `text_outline_width`, `text_shadow` and its fields, in its [style](#button-style); and what follows a menu once it has been shown for its length (`end_action` of a [menu](#menu), experimental) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two

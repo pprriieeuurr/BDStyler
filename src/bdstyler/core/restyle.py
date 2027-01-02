@@ -202,12 +202,17 @@ def restyle(
         shows = fits or partial(_estimated_fits, measure=measure or estimated_width)
         heading_cut = not _write_heading(result, heading, shows)
     music = _music_to_keep(project, result)
+    timed = None  # the main menu as the template times what follows it, if the music changes
     if music and choices.keep_music:
         old, new = project.main_menu(), result.main_menu()
         assert old is not None and new is not None
+        timed = copy.copy(new)
         new.music, new.clip_duration_ms = copy.deepcopy(old.music), old.clip_duration_ms
     ended = renewed | _same_pages(project, result)  # an end follows its page, not the first one
-    _keep_end(project, result, ended)
+    kept = _keep_end(project, result, ended)
+    new_main = result.main_menu()
+    if timed is not None and not kept and new_main is not None and result.end_of_menu(new_main):
+        new_main.clip_duration_ms = carried_length(timed, new_main)  # the end of the template
     lost, short = _chapters_lost(project, result, videos, remade, lost)
     ids = {video.id for video in videos}
     places = tuple(
@@ -754,21 +759,23 @@ def _followed(ending: Action, result: Project, renewed: dict[str, str]) -> Actio
     return ending
 
 
-def _keep_end(project: Project, result: Project, renewed: dict[str, str]) -> None:
+def _keep_end(project: Project, result: Project, renewed: dict[str, str]) -> bool:
     """What follows the main menu, and after how long, goes to the new one, whatever the person
-    keeps of its music; not where it led to a video that is not on the disc any more.
+    keeps of its music; not where it led to a video that is not on the disc any more. Returns
+    whether the new main menu has the end of the project.
     """
     old, new = project.main_menu(), result.main_menu()
     if old is None or new is None or (ending := project.end_of_menu(old)) is None:
-        return
+        return False
     ending = _followed(ending, result, renewed)
     if ending.title_id is not None and result.get_title(ending.title_id) is None:
-        return
+        return False
     new.end_action = ending
     if result.end_of_menu(new) is None:
         new.end_action = None  # the menu that it showed gave way to the main menu
-    else:
-        new.clip_duration_ms = carried_length(old, new)
+        return False
+    new.clip_duration_ms = carried_length(old, new)
+    return True
 
 
 def _on_main(ending: Action | None, project: Project) -> Action | None:

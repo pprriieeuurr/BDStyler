@@ -689,7 +689,8 @@ vídeos se quedan, con sus nombres, pistas, capítulos y ajustes.
   del proyecto y los ajustes del disco se quedan.
 * El **título** escrito en el menú principal y su **música** se conservan, aunque la plantilla tenga los
   suyos, salvo que desmarques sus casillas. Un título demasiado largo para el de la plantilla se escribe con
-  letra más pequeña, y el cuadro lo dice si aun así se cortara.
+  letra más pequeña, y el cuadro lo dice si aun así se cortara. Un título que muestra el nombre de un
+  vídeo no se conserva.
 * Lo que hace el **menú principal** [al final](#lo-que-sigue-a-un-menú), y al cabo de cuánto, también se
   conserva. Los finales de los demás menús desaparecen con ellos, y el cuadro dice cuáles.
 * Un **hueco sin vídeo** se quita con sus botones, salvo que desmarques **Quitar los huecos sin vídeo**. Un

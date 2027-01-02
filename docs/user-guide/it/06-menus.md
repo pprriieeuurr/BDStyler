@@ -693,7 +693,8 @@ suoi video restano, con nomi, tracce, capitoli e impostazioni.
   del progetto e le impostazioni del disco.
 * Il **titolo** scritto nel menu principale e la sua **musica** vengono mantenuti, anche se il modello ha i
   suoi, se non togli la spunta alle loro caselle. Un titolo troppo lungo per quello del modello viene scritto
-  con caratteri più piccoli, e la finestra lo segnala se risultasse comunque tagliato.
+  con caratteri più piccoli, e la finestra lo segnala se risultasse comunque tagliato. Un titolo che
+  mostra il nome di un video non viene ripreso.
 * Anche ciò che il **menu principale** fa [alla fine](#cosa-segue-un-menu), e dopo quanto, viene mantenuto. Le
   fini degli altri menu se ne vanno con loro, e la finestra dice quali.
 * Uno **slot senza video** viene rimosso con i suoi pulsanti, se non togli la spunta a **Rimuovi gli slot

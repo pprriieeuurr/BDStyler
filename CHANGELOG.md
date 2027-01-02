@@ -41,12 +41,12 @@ forum. None has been tried on a set-top player, a phone or a tablet. **The proje
   before, to the pixel.
 * **A template applied to the open project** (on a computer). On the **New** page, choose a template and click
   **Apply to open project**: the videos keep their tracks, chapters and settings and take the slots of the
-  template, in an order that you can change, and the menus of the disc become those of the template. A box says
-  first which menus are replaced, which videos have no slot, what happens to the chapter menus and to the
+  template, in an order that you can change, and the menus of the disc become those of the template. A box
+  says first which menus are replaced, which videos have no slot, what happens to the chapter menus and to the
   titles without a video, and what the videos get that they had not: a ready-made pop-up menu if the template
   has them, and chapters spread over a video without any where the menus of the template show chapters. The
-  title written on the main menu (in smaller letters if it needs them to fit) and its music can be kept, the
-  pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
+  title written on the main menu (in smaller letters if it needs them to fit; not one that shows the name of a
+  video) and its music can be kept, the pop-up menus that you edited stay, and **Ctrl+Z** undoes it all.
 * **Chapters from a file**: in the chapters of a title, **Import a chapter file…** reads the text of OGM and
   mkvmerge (`CHAPTER01=…`), the chapter XML of Matroska, the metadata text of ffmpeg, a list of times or a
   list of frame numbers, counted from 0; on the command line, `bdstyler-cli new --chapters VIDEO=FILE`; on
@@ -55,14 +55,14 @@ forum. None has been tried on a set-top player, a phone or a tablet. **The proje
 
 ### Fixed
 
-* **The arrows of a grid of buttons go from row to row.** **Compute the menu navigation**, which the
-  chapter menus use, gave **Right** at the end of a row and **Left** at its start nowhere to go: there was
-  no direct way from chapter 4 to chapter 5, or from 8 to 9. They now go on to the next row and back to
-  the one above, and from the last button to the first. The buttons above and below a grid, such as
-  **Play all** or the buttons of the pages, are read with it: **Left** from the first chapter of a page
-  goes to **Previous** and **Right** from its last one to **Next**, also with five buttons a row. Menus
-  made before keep their arrows: compute them again, or generate the chapter menu again. The arrows of a
-  list filled column after column stay as they were where linking its rows would make them go round a few
+* **The arrows of a grid of buttons go from row to row.** **Compute the menu navigation**, which the chapter
+  menus use, did not take **Right** at the end of a row to the next row, nor **Left** at its start to the row
+  above: there was no direct way from chapter 4 to chapter 5, or from 8 to 9. They now go on to the next row
+  and back to the one above, and from the last button to the first. The buttons above and below a grid, such
+  as **Play all** or the buttons of the pages, are read with it: **Left** from the first chapter of a page
+  goes to **Previous** and **Right** from its last one to **Next**, also with five buttons a row. Menus made
+  before keep their arrows: use **Compute the menu navigation** on each of them, chapter pages too. The arrows
+  of a list filled column after column stay as they were where linking its rows would make them go round a few
   buttons only. Reported on the forum.
 
 ## 2.12.0 — 2027-01-02

@@ -698,7 +698,7 @@ vidéos restent, avec leurs noms, leurs pistes, leurs chapitres et leurs réglag
   du projet et les réglages du disque restent.
 * Le **titre** écrit sur le menu principal et sa **musique** sont gardés, même si le modèle a les siens, sauf
   si vous décochez leurs cases. Un titre trop long pour celui du modèle est écrit en plus petits caractères,
-  et la boîte le signale s'il restait coupé.
+  et la boîte le signale s'il restait coupé. Un titre qui affiche le nom d'une vidéo n'est pas repris.
 * Ce que fait le **menu principal** [à sa fin](#ce-qui-suit-un-menu), et au bout de combien de temps, est gardé
   aussi. Les fins des autres menus partent avec eux, et la boîte dit lesquelles.
 * Un **emplacement sans vidéo** est retiré avec ses boutons, sauf si vous décochez **Retirer les

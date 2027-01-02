@@ -644,7 +644,7 @@ starting over: its videos stay, with their names, tracks, chapters and settings.
   name of the project and the settings of the disc stay.
 * The **title** written on the main menu and its **music** are kept, even when the template has its own,
   unless you untick their boxes. A title too long for the template's is written in smaller letters, and the
-  box says when it would still be cut.
+  box says when it would still be cut. A title that shows the name of a video is not carried over.
 * What the **main menu** does [at its end](#what-happens-after-a-menu), and after how long, is kept too. The ends
   of the other menus go with them, and the box says which.
 * A **slot without a video** is removed with its buttons, unless you untick **Remove the slots without a
