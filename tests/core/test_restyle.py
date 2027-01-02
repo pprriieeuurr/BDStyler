@@ -663,6 +663,17 @@ def test_the_title_that_is_kept_is_measured_as_it_is_drawn() -> None:
     assert heading_of(shown.project, "Vacances 2026").font.size == 60 and not shown.heading_cut
 
 
+# a renderer can show a title whole in some size and cut it in smaller letters, which lean over
+# the edge of the box by a pixel; the letters of "series" shrink down to 48 px
+@pytest.mark.parametrize(("whole", "size"), [((49, 50), 50), ((51,), 51)])
+def test_the_title_that_is_kept_is_not_said_cut_for_its_smallest_letters(
+    whole: tuple[int, ...], size: int
+) -> None:
+    project = with_heading_and_music()
+    result = restyle(project, built("series", project), fits=lambda text: text.font.size in whole)
+    assert heading_of(result.project, "Vacances 2026").font.size == size and not result.heading_cut
+
+
 #: A title too long for "birthday" in letters larger than those of "Surprise !" (48 px there).
 LONG_TITLE = "Les 70 ans de Mamie : la fête surprise à la maison de campagne"
 

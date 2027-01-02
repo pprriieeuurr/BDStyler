@@ -76,6 +76,9 @@ _PLAYS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER, ActionKind.PLAY_TITLES
 #: How far the letters of a title that is kept shrink so that the box of the template's title
 #: shows it whole: to this share of their size.
 _HEADING_FLOOR = 0.5
+#: How many sizes, from the smallest that such a title can take up, are tried before saying that
+#: its box cuts it.
+_SIZES_TRIED_FROM_THE_FLOOR = 4
 #: What a line of a text takes of the height of its box, in sizes of its letters, at most,
 #: where no renderer says.
 _LINE_HEIGHT = 1.25
@@ -888,11 +891,16 @@ def _fit_heading(element: TextElement, others: int, fits: TextFit) -> bool:
 
     if shows(size):
         return True
-    if not shows(floor):
+    # A size can cut a text that a larger one shows whole: a letter then leans over the edge of
+    # the box by a pixel. So a few sizes from the floor up are tried before saying that the box
+    # cuts it.
+    smallest = range(floor, min(floor + _SIZES_TRIED_FROM_THE_FLOOR, size))
+    fitting = next((letters for letters in smallest if shows(letters)), None)
+    if fitting is None:
+        element.font = replace(element.font, size=floor)
         return False
-    # The largest size that shows it whole, found by halving, as a renderer takes a while to
-    # say: letters that shrink never show less of a text.
-    fitting, too_large = floor, size
+    # The largest size that shows it whole, found by halving, as a renderer takes a while to say.
+    too_large = size
     while too_large - fitting > 1:
         middle = (fitting + too_large) // 2
         if shows(middle):
