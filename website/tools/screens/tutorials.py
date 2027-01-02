@@ -38,6 +38,17 @@ def _new_page(window: Any, key: str, variant: str = "") -> Any:
     return page
 
 
+def _scroll_to_looks(window: Any) -> None:
+    """Scrolls the panel of a button to its section "Appearance (3 states)"."""
+    from PySide6.QtWidgets import QGroupBox
+
+    from bdstyler.i18n import tr
+
+    boxes = window._props.findChildren(QGroupBox)
+    looks = next(box for box in boxes if box.title() == tr("Apparence (3 états)"))
+    scroll_to(window._props, looks.parentWidget())
+
+
 def _texts(menu: Any) -> list[Any]:
     from bdstyler.models import TextElement
 
@@ -465,7 +476,9 @@ def scratch(stage: Stage) -> None:
     first = main.get_element(window.add_element(ElementKind.BUTTON, at=QPointF(330, 860)))
     _place(window, first, 140, 810, 370, 100)
     write(window, first, "label", words["buttons"][0])
+    _scroll_to_looks(window)  # the three states are under the font and its effects
     stage.shoot(window, "menu-from-scratch-button", bench(window), STEP)
+    window._props.verticalScrollBar().setValue(0)  # back to the top for the next pictures
 
     for label in words["buttons"][1:]:
         window.duplicate_selection()
