@@ -881,11 +881,26 @@ def _fit_heading(element: TextElement, others: int, fits: TextFit) -> bool:
     """
     size = element.font.size
     floor = min(size, max(round(size * _HEADING_FLOOR), others + 1))
-    for smaller in range(size, floor - 1, -1):
-        element.font = replace(element.font, size=smaller)
-        if fits(element):
-            return True
-    return False
+
+    def shows(letters: int) -> bool:
+        element.font = replace(element.font, size=letters)
+        return fits(element)
+
+    if shows(size):
+        return True
+    if not shows(floor):
+        return False
+    # The largest size that shows it whole, found by halving, as a renderer takes a while to
+    # say: letters that shrink never show less of a text.
+    fitting, too_large = floor, size
+    while too_large - fitting > 1:
+        middle = (fitting + too_large) // 2
+        if shows(middle):
+            fitting = middle
+        else:
+            too_large = middle
+    element.font = replace(element.font, size=fitting)
+    return True
 
 
 def _estimated_fits(element: TextElement, *, measure: TextMeasure) -> bool:
