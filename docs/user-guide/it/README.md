@@ -7,11 +7,16 @@ te (dalla 2.6.0, un disco così si può creare anche su un DVD, come esperimento
 funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che compare, e il
 [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
-La guida segue **BDStyler 2.13**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
+La guida segue **BDStyler 2.14**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.1 crea gli stessi dischi della
 versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
 immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)). Il
 [menu a comparsa di un titolo](05-videos-and-titles.md#menu-a-comparsa) è nuovo nella 2.4.0 (sperimentale).
+
+Novità della 2.14.0: con **Audio originale**, una
+[traccia TrueHD viene copiata](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)
+così com'è, Dolby Atmos compreso, con un core AC-3 che BDStyler le aggiunge (sperimentale, non provato su
+nessun lettore).
 
 Novità della 2.13.0: l'etichetta di un pulsante può avere [contorno e ombra](07-buttons.md#il-contorno-e-lombra-delletichetta),
 un modello si può [applicare al progetto aperto](06-menus.md#dare-al-tuo-progetto-i-menu-di-un-modello), i

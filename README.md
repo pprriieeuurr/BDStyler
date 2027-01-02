@@ -18,12 +18,17 @@ burned with it.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.13.0.** It adds what was asked for on the forum: the **outline and shadow of the text of
+> **Version 2.14.0.** With **Original sound**, a **TrueHD is now copied**, Dolby Atmos included, with an AC-3
+> core that BDStyler makes from it (**experimental**, tried on no player), and an ffmpeg built without libx264
+> is refused before anything is encoded ([issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52)). **A disc of a project
+> that already asked for the original sound of a TrueHD changes**: write it to a rewritable disc or a folder
+> first. Project files do not change ([CHANGELOG](CHANGELOG.md)).
+> 2.13.0 added what was asked for on the forum: the **outline and shadow of the text of
 > buttons**, a **template applied to the project that is open** (**Apply to open project**), **chapters from a
 > file** (OGM and Matroska chapters, ffmpeg metadata, lists of times or of frame numbers) and **what follows a
 > menu after a set time** (**experimental**, never tried on a player); **Left** and **Right** now go from one
 > row of a grid of buttons to the next. **Nothing of it has been tried on a set-top player, a phone or a
-> tablet. The project file moves to schema 16** ([CHANGELOG](CHANGELOG.md)).
+> tablet. The project file moved to schema 16.**
 > 2.12.0 added **Add an empty slot**: a title that waits for its video, added by hand, so
 > that a template can take more videos than you have yet
 > ([issue 51](https://github.com/pprriieeuurr/BDStyler/issues/51)). The Android editor has it too (tried on

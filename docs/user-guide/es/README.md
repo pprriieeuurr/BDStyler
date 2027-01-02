@@ -7,11 +7,15 @@ diseñado por ti (desde la 2.6.0, un disco así también se puede crear en un DV
 funciona un Blu-ray por dentro: la guía explica cada palabra la primera vez que aparece, y el
 [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
 
-La guía sigue **BDStyler 2.13**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
+La guía sigue **BDStyler 2.14**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
 ([la ventana](04-the-window.md) muestra sus partes). La versión 2.1 crea los mismos discos que la
 versión 1.6, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas, imágenes
 translúcidas) ([cómo conseguirla](02-installing.md#descargar-bdstyler)). El
 [menú emergente de un título](05-videos-and-titles.md#menú-emergente) es nuevo en la 2.4.0 (experimental).
+
+Novedades de la 2.14.0: con **Sonido original**, una
+[pista TrueHD se copia](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original) tal cual,
+Dolby Atmos incluido, con un núcleo AC-3 que BDStyler le añade (experimental, sin probar en ningún reproductor).
 
 Novedades de la 2.13.0: la etiqueta de un botón puede tener [contorno y sombra](07-buttons.md#el-contorno-y-la-sombra-de-la-etiqueta),
 una plantilla se puede [aplicar al proyecto abierto](06-menus.md#dar-a-tu-proyecto-los-menús-de-una-plantilla),

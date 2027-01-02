@@ -11,7 +11,11 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.14.0 — 2027-01-02
+
+**A TrueHD can now be copied, Dolby Atmos included**, and two defects of 2.13.0 are fixed, after a
+report on [issue 52](https://github.com/pprriieeuurr/BDStyler/issues/52). The copy is experimental:
+**no player has been tried**. The project file does not change (schema 16).
 
 ### Changed
 

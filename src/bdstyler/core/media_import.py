@@ -294,7 +294,7 @@ def new_title(path: Path, analysis: Analysis | None = None) -> Title:
 
 
 def _empty_cores(old: MediaInfo | None, info: MediaInfo) -> set[int]:
-    """The streams of the analysis ``old`` of a Blu-ray stream that hold nothing: up to 2.11.0, the
+    """The streams of the analysis ``old`` of a Blu-ray stream that hold nothing: up to 2.13.0, the
     AC-3 core that ffmpeg announces on the PID of a TrueHD without one was listed as a stereo
     sound, which the analysis leaves out now (:func:`~bdstyler.encoders.ffprobe.parse_probe`).
     ``info``, the new analysis, no longer has it.

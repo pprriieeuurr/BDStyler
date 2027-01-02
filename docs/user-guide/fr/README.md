@@ -7,11 +7,15 @@ d'expérience : [les disques AVCHD sur DVD](09-making-the-disc.md#disques-avchd-
 Inutile de savoir comment un Blu-ray fonctionne de l'intérieur : le guide explique chaque mot la première
 fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire) les rassemble tous.
 
-Le guide suit **BDStyler 2.13**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.14**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
 [menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.4.0 (expérimental).
+
+Nouveau dans la 2.14.0 : avec **Son d'origine**, un
+[TrueHD est copié](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal) tel quel, Dolby Atmos
+compris, avec un cœur AC-3 que BDStyler lui ajoute (expérimental, essayé sur aucune platine).
 
 Nouveau dans la 2.13.0 : le libellé d'un bouton peut avoir un [contour et une ombre](07-buttons.md#le-contour-et-lombre-du-libellé),
 un modèle peut être [appliqué au projet ouvert](06-menus.md#donner-à-votre-projet-les-menus-dun-modèle), les

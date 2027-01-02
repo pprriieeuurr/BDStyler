@@ -235,7 +235,7 @@ class TestRefresh:
 
     @pytest.mark.parametrize("default", [1, 2], ids=["a sound by default", "the core by default"])
     def test_the_core_that_held_nothing_goes_and_the_other_choices_stay(self, default: int) -> None:
-        """Up to 2.11.0, the analysis of a Blu-ray stream listed a stereo AC-3 for the core of a
+        """Up to 2.13.0, the analysis of a Blu-ray stream listed a stereo AC-3 for the core of a
         TrueHD that has none: analyzing again keeps what the user chose for the real tracks.
         """
         truehd = AudioStreamInfo(index=1, codec="truehd", channels=6)

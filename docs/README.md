@@ -2,7 +2,7 @@
 
 BDStyler makes Blu-ray discs with interactive menus from your videos, on Windows, macOS, Linux and
 Android, and burns them; since 2.6.0 it also makes AVCHD discs on DVD (experimental). This documentation
-describes **BDStyler 2.13**.
+describes **BDStyler 2.14**.
 
 ## For everyone
 
